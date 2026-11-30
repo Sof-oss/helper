@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29T03:13:03+03:00",
+  "updated": "2026-11-30T03:00:10+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -50,7 +50,7 @@
     {
       "name": "Искра",
       "level": 1,
-      "members": 1,
+      "members": 2,
       "leader": {
         "id": 8275,
         "name": "Шут"
@@ -86,7 +86,7 @@
     {
       "name": "Военные Сталкеры",
       "level": 1,
-      "members": 6,
+      "members": 7,
       "leader": {
         "id": 3037,
         "name": "[Военстал] Крот"
@@ -95,7 +95,7 @@
     {
       "name": "МОНОЛИТ",
       "level": 1,
-      "members": 18,
+      "members": 19,
       "leader": {
         "id": 4817,
         "name": "🪬МОНОЛИТ🪬ХАРОН"
@@ -158,7 +158,7 @@
     {
       "name": "Бандиты",
       "level": 1,
-      "members": 11,
+      "members": 12,
       "leader": {
         "id": 3178,
         "name": "«Братва» Изверг"
