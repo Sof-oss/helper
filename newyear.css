@@ -22,7 +22,19 @@ html.ny body {
   z-index: 28;
   pointer-events: none;
 }
-html:not(.ny) :is(.ny-layer, .ny-fx-layer, .ny-garland, .ny-sidor, .ny-walker, .ny-target, .ny-tree, .ny-tree-slot, .ny-egg, .ny-egg-slot) {
+html:not(.ny)
+  :is(
+    .ny-layer,
+    .ny-fx-layer,
+    .ny-garland,
+    .ny-sidor,
+    .ny-walker,
+    .ny-target,
+    .ny-tree,
+    .ny-tree-slot,
+    .ny-egg,
+    .ny-egg-slot
+  ) {
   display: none;
 }
 
@@ -282,7 +294,11 @@ html.ny .home-hero::before {
     0 12px 28px rgba(0, 0, 0, 0.68),
     inset 0 1px 0 rgba(255, 224, 175, 0.16);
   color: #eef6ff;
-  font: 500 13px/1.4 "Rubik", "Segoe UI", Arial, sans-serif;
+  font:
+    500 13px/1.4 "Rubik",
+    "Segoe UI",
+    Arial,
+    sans-serif;
   text-align: left;
   opacity: 0;
   transform: translateY(8px) scale(0.96);

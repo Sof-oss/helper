@@ -104,7 +104,11 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     assert.match(read("info.html"), /<script src="\/season-ny\.js\?v=[\w-]+" defer><\/script><\/head>/);
     const seasonNy = read("season-ny.js");
     assert.doesNotMatch(seasonNy, /__NY_V__/, "версия декора должна быть подставлена");
-    assert.match(seasonNy, /from:"12-04",to:"01-10"/);
+    /* окно дат берём из исходника, а не из литерала: иначе тест падает каждый раз, когда владелец двигает сроки */
+    const nySrc = fs.readFileSync(path.join(ROOT, "season-ny.js"), "utf8");
+    const nyWin = /from:\s*"([\d-]+)",\s*to:\s*"([\d-]+)"/.exec(nySrc);
+    assert.ok(nyWin, "в season-ny.js должно быть окно from/to");
+    assert.ok(seasonNy.includes('from:"' + nyWin[1] + '",to:"' + nyWin[2] + '"'), "окно дат попало в сборку");
     assert.ok(fs.existsSync(path.join(out, "newyear.css")), "стили декора копируются в сборку");
     assert.ok(!precache.includes("/newyear.css"), "стили сезона не входят в статическую оболочку");
     assert.ok(!precache.includes("/"), "страницы не входят в статическую оболочку");

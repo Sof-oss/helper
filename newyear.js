@@ -218,7 +218,13 @@
       var cap = el(
         "div",
         "ny-frost-cap",
-        '<span class="ny-frost-l">' + FROST_CORNER_SVG + "</span>" + mid + '<span class="ny-frost-r">' + FROST_CORNER_SVG + "</span>"
+        '<span class="ny-frost-l">' +
+          FROST_CORNER_SVG +
+          "</span>" +
+          mid +
+          '<span class="ny-frost-r">' +
+          FROST_CORNER_SVG +
+          "</span>"
       );
       cap.style.left = Math.round(r.left + window.scrollX) + "px";
       cap.style.top = Math.round(r.top + window.scrollY) + "px";
@@ -269,7 +275,9 @@
     sidor = el(
       "button",
       "ny-sidor" + (/^\/calculator/.test(location.pathname) ? " ny-sidor-r" : ""),
-      '<img alt="" src="' + img("sidorovich-ded") + '"><span class="ny-sidor-bubble" role="status" aria-live="polite"></span>'
+      '<img alt="" src="' +
+        img("sidorovich-ded") +
+        '"><span class="ny-sidor-bubble" role="status" aria-live="polite"></span>'
     );
     sidor.type = "button";
     sidor.setAttribute("aria-label", "Сидорович в шапке Деда Мороза - поздравить с Новым годом");
@@ -432,7 +440,10 @@
       }
     );
     a.querySelectorAll("*").forEach(function (e) {
-      if (e.closest(".ny-fx-layer, .ny-tree, .ny-tree-slot, .ny-sidor") || getComputedStyle(e).backgroundImage === "none")
+      if (
+        e.closest(".ny-fx-layer, .ny-tree, .ny-tree-slot, .ny-sidor") ||
+        getComputedStyle(e).backgroundImage === "none"
+      )
         return;
       var r = e.getBoundingClientRect();
       if (r.width * r.height < ar(a) * 0.5) out.push(r);

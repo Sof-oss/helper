@@ -86,7 +86,13 @@ test("newyear.css / newyear.js: Сидорович без тряски блок�
   assert.doesNotMatch(css, /—/);
   assert.doesNotMatch(js, /—/);
 
-  for (const f of ["bunker-hero.webp", "bunker-hero-800.webp", "sidorovich-ded.webp", "zone-tree.webp", "snowman-target.webp"]) {
+  for (const f of [
+    "bunker-hero.webp",
+    "bunker-hero-800.webp",
+    "sidorovich-ded.webp",
+    "zone-tree.webp",
+    "snowman-target.webp"
+  ]) {
     const p = path.join(ROOT, "assets", "newyear", f);
     assert.ok(fs.existsSync(p), "нет файла " + f);
     assert.ok(fs.statSync(p).size > 4000, f + ": файл подозрительно маленький");
