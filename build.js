@@ -330,11 +330,16 @@ const HW_SEASON = (() => {
   if (!m) throw new Error("season.js: не найдена строка var SEASON = { … } (нужна шапке, см. partials/header.html)");
   return m[1];
 })();
+const NY_SEASON = (() => {
+  const m = /var SEASON_NY = (\{[^}]*\});/.exec(fs.readFileSync(path.join(ROOT, "season-ny.js"), "utf8"));
+  if (!m) throw new Error("season-ny.js: не найдена строка var SEASON_NY = { … }");
+  return m[1];
+})();
 function applyIncludes(html, from) {
   /* «?» тура в шапке есть на каждой странице, чтобы кнопки стояли одинаково; там, где тура нет, место под ним пустое */
   const tour = /<script\b[^>]*\bsrc=["']?[^"'>\s]*\btour\.js/.test(html);
   return html.replace(INCLUDE, (m, name, active) => {
-    let part = partial(name).split("__HW_SEASON__").join(HW_SEASON);
+    let part = partial(name).split("__HW_SEASON__").join(HW_SEASON).split("__NY_SEASON__").join(NY_SEASON);
     if (!tour)
       part = part
         .split('<button type="button" class="tour-help"')
@@ -629,10 +634,11 @@ const LOCAL_CSS = /<link rel="stylesheet" href="(\/?)([^":]+\.css)">\n?/g;
 const LAZY_JS = {
   "my-place.js": ["top100-data.js"],
   "season.js": ["halloween.js"],
+  "season-ny.js": ["newyear.js"],
   "home-3d.js": ["src/zone-bg.js", "src/zone-scenes.js", "src/zone-theme.js"],
   "calculator.js": ["src/calc-talents.js", "src/calc-tokens.js", "src/calc-compare.js"]
 };
-const EVERY_PAGE_JS = ["season.js", "intro.js", "sw-register.js"];
+const EVERY_PAGE_JS = ["season.js", "season-ny.js", "intro.js", "sw-register.js"];
 function pageWords(name, html) {
   const srcs = [html],
     seen = new Set();
@@ -888,8 +894,7 @@ function pwaTags(html, from) {
   /* сезонное оформление (season.js сам решает, включать ли его) - тоже на каждую страницу */
   if (!hasScript(html, "season.js") && fs.existsSync(path.join(OUT, "season.js")))
     html = html.replace("</body>", '<script src="/season.js" defer></script></body>');
-  /* Новый год - в <head>: чем раньше скрипт найдут, тем раньше он попросит свои стили и фото. Сам он выполняется
-     после разбора страницы (defer), поэтому разметке ничего не стоит. */
+  /* Новый год - в <head>: чем раньше скрипт найдут, тем раньше он попросит свои стили и фото. */
   if (!hasScript(html, "season-ny.js") && fs.existsSync(path.join(OUT, "season-ny.js")))
     html = html.replace("</head>", '<script src="/season-ny.js" defer></script></head>');
   /* интро для новичков: стили подключает встроенный скрипт в <head> (INTRO_FLAG), скрипт - в конце */
@@ -917,7 +922,7 @@ if (fs.existsSync(path.join(OUT, "season.js"))) {
 }
 
 if (fs.existsSync(path.join(OUT, "season-ny.js"))) {
-  const hh = crypto.createHash("sha256");
+  const nh = crypto.createHash("sha256");
   const nyDir = path.join(OUT, "assets", "newyear");
   const nyFiles = ["newyear.css", "newyear.js"]
     .map(f => path.join(OUT, f))
@@ -929,9 +934,9 @@ if (fs.existsSync(path.join(OUT, "season-ny.js"))) {
             .map(f => path.join(nyDir, f))
         : []
     );
-  nyFiles.filter(f => fs.existsSync(f)).forEach(f => hh.update(fs.readFileSync(f)));
-  const seasonFile = path.join(OUT, "season-ny.js");
-  fs.writeFileSync(seasonFile, fs.readFileSync(seasonFile, "utf8").replace("__NY_V__", hh.digest("hex").slice(0, 10)));
+  nyFiles.filter(f => fs.existsSync(f)).forEach(f => nh.update(fs.readFileSync(f)));
+  const nyFile = path.join(OUT, "season-ny.js");
+  fs.writeFileSync(nyFile, fs.readFileSync(nyFile, "utf8").replace("__NY_V__", nh.digest("hex").slice(0, 10)));
 }
 
 /* Тур (tour.js, ~28 КБ) нужен редко, поэтому вместо <script src="tour.js"> на странице - маленький загрузчик. Он грузит

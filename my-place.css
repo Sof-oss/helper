@@ -657,7 +657,96 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hw-rank svg,
-  .hw-rank-face {
+  .hw-rank-face,
+  .ny-rank svg,
+  .ny-rank-core {
     animation: none;
   }
 }
+
+.ny-rank {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: -4px 6px 10px 0;
+  padding: 5px 14px 5px 8px;
+  border: 1px solid #3c82b5;
+  background:
+    radial-gradient(circle at 18px 50%, rgba(105, 200, 255, 0.3), transparent 62%),
+    linear-gradient(180deg, #102438, #07111c);
+  box-shadow:
+    0 0 16px rgba(90, 190, 255, 0.25),
+    inset 0 0 0 1px rgba(170, 230, 255, 0.1);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.ny-rank svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+  filter: drop-shadow(0 0 5px rgba(125, 215, 255, 0.65));
+  animation: ny-rank-spin 12s linear infinite;
+}
+.ny-rank-star,
+.ny-rank-arms {
+  fill: none;
+  stroke: #bde8ff;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ny-rank-arms {
+  stroke: #7cd0ff;
+  stroke-width: 1.35;
+}
+.ny-rank-core {
+  fill: #ffd88a;
+  stroke: #fff3d1;
+  stroke-width: 1.1;
+  animation: ny-rank-glow 3s ease-in-out infinite;
+}
+.ny-rank span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ny-rank small {
+  font:
+    600 9.5px/1 "ZoneMono",
+    ui-monospace,
+    "Cascadia Mono",
+    Consolas,
+    monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #82b8db;
+}
+.ny-rank b {
+  font-family: var(--f-display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #d6f1ff;
+  text-shadow:
+    0 0 10px rgba(105, 200, 255, 0.55),
+    0 1px 0 rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+@keyframes ny-rank-glow {
+  0%,
+  100% {
+    fill: #ffd88a;
+  }
+  50% {
+    fill: #ffe9b8;
+  }
+}
+@keyframes ny-rank-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+

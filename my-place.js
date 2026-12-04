@@ -334,6 +334,24 @@
     '<path class="hw-rank-face" d="M7.6 11.6 9.6 13l-2 .6zM16.4 11.6 14.4 13l2 .6zM7.8 16.2l1.5.9 1.3-.9 1.4.9 1.4-.9 1.3.9 1.5-.9"/></svg>' +
     "<span><small>Особое звание · Хэллоуин</small><b>Тыквенный сталкер</b></span></div>";
 
+  const NY_FOUND_KEY = "hotzNyFound";
+  const NY_EGG_PAGES = 6;
+  function winterHunter() {
+    try {
+      const list = JSON.parse(localStorage.getItem(NY_FOUND_KEY) || "[]");
+      return Array.isArray(list) && new Set(list).size >= NY_EGG_PAGES;
+    } catch {
+      return false;
+    }
+  }
+  const NY_RANK =
+    '<div class="ny-rank" title="Все новогодние тайники Зоны найдены - награда за Новый год в Зоне">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path class="ny-rank-star" d="M12 2.5v19M3.77 7.25l16.46 9.5M20.23 7.25l-16.46 9.5"/>' +
+    '<path class="ny-rank-arms" d="M9.6 4.7 12 7l2.4-2.3M9.6 19.3 12 17l2.4 2.3M4.7 10.2 7.8 9.6 7.1 6.5M19.3 13.8l-3.1.6.7 3.1M16.9 6.5l-.7 3.1 3.1.6M7.1 17.5l.7-3.1-3.1-.6"/>' +
+    '<circle class="ny-rank-core" cx="12" cy="12" r="2.2"/></svg>' +
+    "<span><small>Особое звание · Новый год</small><b>Снежный сталкер</b></span></div>";
+
   /* карточка игрока (player-card.js): «Это я» и «Сравнить» под шапкой «Личного дела» */
   function initCard() {
     const curId = () => {
@@ -348,8 +366,8 @@
       if (!id || !h2) return;
       const me = ZP.getMe(),
         mine = !!me && (me.id === id || (!me.id && me.n === h2.textContent));
-      const oldRank = head.querySelector(".hw-rank");
-      if (oldRank) oldRank.remove();
+      head.querySelectorAll(".hw-rank, .ny-rank").forEach(n => n.remove());
+      if (mine && winterHunter()) h2.insertAdjacentHTML("afterend", NY_RANK);
       if (mine && pumpkinHunter()) h2.insertAdjacentHTML("afterend", HW_RANK);
       head.insertAdjacentHTML(
         "afterend",

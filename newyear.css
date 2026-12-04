@@ -1,6 +1,10 @@
-/* «Новый год в бункере» - стили сезонного оформления. */
+/* «Новый год в бункере» - снег, тёплый отсвет, гирлянда, стол в блоке героя, иней, ёлка, Сидорович, снеговик, сталкер-Дед и тайники. */
 
-/* снег и тёплый отсвет - по экрану, поверх контента, но под шапкой */
+html.ny body {
+  overflow-x: clip;
+}
+
+/* снег и тёплый отсвет по экрану (под шапкой, но поверх фона) */
 .ny-layer {
   position: fixed;
   inset: 0;
@@ -8,7 +12,17 @@
   overflow: hidden;
   pointer-events: none;
 }
-html:not(.ny) :is(.ny-layer, .ny-garland) {
+/* слой инея и тайников по координатам страницы */
+.ny-fx-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 28;
+  pointer-events: none;
+}
+html:not(.ny) :is(.ny-layer, .ny-fx-layer, .ny-garland, .ny-sidor, .ny-walker, .ny-target, .ny-tree, .ny-tree-slot, .ny-egg, .ny-egg-slot) {
   display: none;
 }
 
@@ -31,7 +45,6 @@ html:not(.ny) :is(.ny-layer, .ny-garland) {
     transform: translateY(calc(100vh + 24px));
   }
 }
-/* покачивание отдельным свойством: не мешает падению в transform */
 @keyframes ny-sway {
   0%,
   100% {
@@ -41,7 +54,6 @@ html:not(.ny) :is(.ny-layer, .ny-garland) {
     translate: 8px 0;
   }
 }
-
 .ny-warm {
   position: absolute;
   inset: 0;
@@ -81,7 +93,6 @@ html:not(.ny) :is(.ny-layer, .ny-garland) {
   border-radius: 45% 45% 50% 50%;
   animation: ny-blink 4.2s ease-in-out infinite;
 }
-/* патрон: тёмный цоколь над лампочкой */
 .ny-bulb::before {
   content: "";
   position: absolute;
@@ -119,8 +130,7 @@ html:not(.ny) :is(.ny-layer, .ny-garland) {
   }
 }
 
-/* Стол в бункере - фото в CSS: адрес с хэшем приходит из season-ny.js (--ny-hero).
-   Поверх фото: строки развёртки ПДА, затемнение под текстом и тёплый скрим по краям. */
+/* стол в бункере на главной */
 html.ny .home-hero {
   background-color: #070d18;
   background-image:
@@ -144,16 +154,446 @@ html.ny .home-hero {
     0 0 0 1px rgba(255, 150, 70, 0.12),
     0 18px 40px rgba(0, 0, 0, 0.45);
 }
-/* подпись на фото: тень плотнее обычной, буквы не теряются на светлых предметах */
 html.ny .home-hero p {
   text-shadow:
     0 0 2px rgba(0, 0, 0, 0.9),
     0 1px 2px rgba(0, 0, 0, 0.95),
     0 2px 14px rgba(0, 0, 0, 0.9);
 }
-/* знак радиации поверх фото почти не читается - приглушаем, чтобы не выглядел пятном */
 html.ny .home-hero::before {
   opacity: 0.05;
+}
+
+/* кристаллический иней и сосульки на верхних кромках блоков сайта */
+.ny-frost-cap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 20px;
+  pointer-events: none;
+  border-top: 1.5px solid rgba(226, 246, 255, 0.56);
+  border-radius: 6px 6px 0 0;
+  background:
+    radial-gradient(40% 100% at 12% 0, rgba(228, 248, 255, 0.22), transparent 80%),
+    radial-gradient(40% 100% at 88% 0, rgba(228, 248, 255, 0.22), transparent 80%),
+    linear-gradient(180deg, rgba(208, 242, 255, 0.2) 0%, rgba(160, 220, 255, 0.07) 48%, transparent 100%);
+  box-shadow:
+    inset 0 2px 9px -2px rgba(185, 238, 255, 0.28),
+    0 -1px 6px rgba(135, 212, 255, 0.22);
+}
+.ny-frost-l,
+.ny-frost-r {
+  position: absolute;
+  top: -1px;
+  width: 96px;
+  height: 20px;
+  display: block;
+}
+.ny-frost-l {
+  left: 4px;
+}
+.ny-frost-r {
+  right: 4px;
+  transform: scaleX(-1);
+}
+.ny-frost-m {
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  width: 78px;
+  height: 14px;
+  transform: translateX(-50%);
+  display: block;
+  opacity: 0.85;
+}
+.ny-frost-cap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 1px 2px rgba(6, 18, 30, 0.45));
+}
+
+/* Сидорович в шапке Деда Мороза (слева снизу или справа на /calculator; по клику поздравляет и не пропадает) */
+.ny-sidor {
+  position: fixed;
+  left: 16px;
+  bottom: 0;
+  z-index: 44;
+  width: 108px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translateY(108%);
+  transition: transform 0.65s cubic-bezier(0.22, 0.85, 0.32, 1);
+}
+.ny-sidor.ny-sidor-r {
+  left: auto;
+  right: 76px;
+}
+.ny-sidor.up {
+  transform: translateY(4px);
+}
+.ny-sidor img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.72));
+  transition:
+    transform 0.22s ease,
+    filter 0.22s ease;
+}
+.ny-sidor:hover img,
+.ny-sidor:focus-visible img {
+  transform: translateY(-3px) scale(1.03);
+  filter: drop-shadow(0 0 12px rgba(255, 195, 115, 0.45)) drop-shadow(0 4px 14px rgba(0, 0, 0, 0.72));
+}
+.ny-sidor:focus-visible {
+  outline: none;
+}
+.ny-sidor.greet img {
+  animation: ny-sidor-nod 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+@keyframes ny-sidor-nod {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: translateY(-7px) scale(1.06) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.ny-sidor-bubble {
+  position: absolute;
+  left: 8px;
+  bottom: calc(100% + 10px);
+  width: max-content;
+  min-width: 210px;
+  max-width: min(296px, calc(100vw - 36px));
+  padding: 9px 13px;
+  border: 1px solid rgba(255, 188, 110, 0.65);
+  border-radius: 4px;
+  background: rgba(10, 14, 20, 0.96);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 224, 175, 0.16);
+  color: #eef6ff;
+  font: 500 13px/1.4 "Rubik", "Segoe UI", Arial, sans-serif;
+  text-align: left;
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  transform-origin: 24px 100%;
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+.ny-sidor-bubble::after {
+  content: "";
+  position: absolute;
+  left: 34px;
+  top: 100%;
+  border: 7px solid transparent;
+  border-top-color: rgba(255, 188, 110, 0.65);
+}
+.ny-sidor.ny-sidor-r .ny-sidor-bubble {
+  left: auto;
+  right: 4px;
+  transform-origin: calc(100% - 28px) 100%;
+}
+.ny-sidor.ny-sidor-r .ny-sidor-bubble::after {
+  left: auto;
+  right: 32px;
+}
+.ny-sidor-bubble > span {
+  display: block;
+}
+.ny-sidor-who {
+  margin-bottom: 4px;
+  font: 700 10px/1.2 var(--mono, monospace);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffcb7a;
+}
+.ny-sidor.open .ny-sidor-bubble {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* увеличенная мишень в калькуляторе: аномальный снеговик */
+.ny-host {
+  position: relative;
+}
+.ny-target {
+  position: absolute;
+  right: 16px;
+  bottom: calc(100% - 10px);
+  z-index: 3;
+  width: 82px;
+  pointer-events: none;
+}
+.ny-target img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 12px rgba(100, 200, 255, 0.48)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
+  transform-origin: 50% 100%;
+  animation: ny-sway-snowman 3s ease-in-out infinite alternate;
+}
+.ny-target span {
+  position: absolute;
+  right: calc(100% + 10px);
+  bottom: 18px;
+  width: max-content;
+  padding: 4px 10px;
+  border: 1px solid rgba(118, 205, 255, 0.55);
+  background: rgba(8, 15, 24, 0.92);
+  color: #bde6ff;
+  font: 600 11px/1.2 var(--mono, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+@keyframes ny-sway-snowman {
+  from {
+    transform: rotate(-2deg) translateY(0);
+  }
+  to {
+    transform: rotate(2deg) translateY(-3px);
+  }
+}
+
+/* сталкер-Дед на /top100 и /compare */
+.ny-walker {
+  position: fixed;
+  right: 0;
+  bottom: -6px;
+  z-index: 44;
+  width: 72px;
+  transform: translateX(120%);
+  pointer-events: none;
+}
+.ny-walker img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.7)) brightness(0.95);
+}
+.ny-walker.walk {
+  animation: ny-shamble 16s linear forwards;
+}
+.ny-walker.walk img {
+  transform-origin: 50% 100%;
+  animation: ny-sway-snowman 1.15s ease-in-out infinite alternate;
+}
+@keyframes ny-shamble {
+  0% {
+    transform: translateX(120%);
+  }
+  40% {
+    transform: translateX(-185px);
+  }
+  60% {
+    transform: translateX(-185px);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+/* увеличенная ёлка Зоны в подвале (помещается внутри высокого подвала, не перекрывая верхние блоки) */
+html.ny .site-footer.ny-footer-tall {
+  min-height: 204px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-top: 22px;
+  padding-bottom: 18px;
+}
+html.ny .site-footer.ny-footer-tall:has(.ny-egg-slot) {
+  padding-bottom: 10px;
+}
+.ny-tree {
+  position: absolute;
+  right: clamp(86px, 11vw, 190px);
+  bottom: 8px;
+  z-index: 4;
+  width: 116px;
+  pointer-events: none;
+}
+html.ny body:has(.ny-sidor-r) .ny-tree {
+  right: clamp(204px, 16vw, 250px);
+}
+.ny-tree img,
+.ny-tree-slot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 14px rgba(110, 205, 255, 0.36)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.68));
+}
+.ny-tree-slot {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+  pointer-events: none;
+}
+.ny-tree-slot .ny-tree {
+  position: static;
+  width: 112px;
+}
+
+/* пасхалка: новогодний хабар-тайник на 6 разделах */
+.ny-egg {
+  position: absolute;
+  bottom: 6px;
+  z-index: 5;
+  width: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0.42;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.ny-egg img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 5px rgba(120, 215, 255, 0.45));
+}
+.ny-egg.bl {
+  left: 8px;
+}
+.ny-egg.br {
+  right: 8px;
+}
+.ny-egg:hover,
+.ny-egg:focus-visible {
+  opacity: 1;
+  transform: scale(1.16);
+}
+.ny-egg.boo {
+  opacity: 1;
+  animation: ny-boo 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes ny-boo {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.55) translateY(-6px) rotate(-6deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.ny-bubble {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  width: max-content;
+  max-width: 248px;
+  padding: 7px 11px;
+  border: 1px solid rgba(112, 204, 255, 0.65);
+  background: rgba(8, 15, 24, 0.95);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+  color: #d6f1ff;
+  font: 600 12px/1.35 var(--mono, monospace);
+  text-align: left;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+.ny-bubble > span {
+  display: block;
+}
+.ny-bubble .ny-say {
+  font:
+    italic 600 13px/1.3 "Rubik",
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  color: #e6f7ff;
+}
+.ny-bubble .ny-count {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(112, 204, 255, 0.45);
+  font: 700 11px/1.3 var(--mono, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffd77a;
+}
+.ny-bubble .ny-hint {
+  margin-top: 3px;
+  font: 500 11px/1.35 var(--mono, monospace);
+  color: #9ec0d6;
+}
+.ny-egg.br .ny-bubble {
+  left: auto;
+  right: -4px;
+  transform: none;
+}
+.ny-egg.bl .ny-bubble {
+  left: -4px;
+  transform: none;
+}
+.ny-egg.boo .ny-bubble {
+  animation: ny-say 6.4s ease forwards;
+}
+@keyframes ny-say {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  4%,
+  93% {
+    opacity: 1;
+  }
+}
+.ny-egg.free {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 24px;
+  pointer-events: auto;
+}
+.ny-egg-slot {
+  display: flex;
+  align-items: center;
+  min-height: 68px;
+  padding: 18px 12px;
+  margin-top: 12px;
+  position: relative;
+  clear: both;
+}
+.ny-egg-slot.left {
+  justify-content: flex-start;
+}
+.ny-egg-slot.right {
+  justify-content: flex-end;
+}
+.ny-egg-slot .ny-egg {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  flex: none;
+  width: 24px;
+  min-height: 24px;
+}
+
+/* баннер события в «Новостях Зоны» зимой светится холодным сиянием */
+html.ny .zn-event {
+  box-shadow: 0 0 22px rgba(105, 195, 255, 0.18);
 }
 
 @media (max-width: 760px) {
@@ -178,10 +618,37 @@ html.ny .home-hero::before {
     height: calc(10px * var(--s, 1));
     margin-left: calc(-3.5px * var(--s, 1));
   }
+  .ny-sidor,
+  .ny-walker,
+  .ny-target {
+    display: none;
+  }
+  .ny-frost-cap {
+    height: 16px;
+  }
+  .ny-frost-l,
+  .ny-frost-r {
+    width: 74px;
+    height: 15px;
+  }
+  .ny-frost-m {
+    display: none;
+  }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .ny-snow i,
-  .ny-bulb {
+  .ny-bulb,
+  .ny-sidor.greet img,
+  .ny-target img,
+  .ny-egg.boo {
     animation: none;
+  }
+  .ny-sidor {
+    transition: none;
+  }
+  .ny-egg.boo .ny-bubble {
+    animation: none;
+    opacity: 1;
   }
 }

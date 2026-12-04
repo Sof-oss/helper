@@ -65,7 +65,7 @@ export default [
     }
   },
   {
-    files: ["achievements.js"],
+    files: ["achievements.js", "season-ny.js"],
     languageOptions: {
       globals: { module: "readonly" }
     }
