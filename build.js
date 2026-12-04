@@ -888,6 +888,10 @@ function pwaTags(html, from) {
   /* сезонное оформление (season.js сам решает, включать ли его) - тоже на каждую страницу */
   if (!hasScript(html, "season.js") && fs.existsSync(path.join(OUT, "season.js")))
     html = html.replace("</body>", '<script src="/season.js" defer></script></body>');
+  /* Новый год - в <head>: чем раньше скрипт найдут, тем раньше он попросит свои стили и фото. Сам он выполняется
+     после разбора страницы (defer), поэтому разметке ничего не стоит. */
+  if (!hasScript(html, "season-ny.js") && fs.existsSync(path.join(OUT, "season-ny.js")))
+    html = html.replace("</head>", '<script src="/season-ny.js" defer></script></head>');
   /* интро для новичков: стили подключает встроенный скрипт в <head> (INTRO_FLAG), скрипт - в конце */
   if (introPage(from) && !hasScript(html, "intro.js"))
     html = html.replace("</body>", '<script src="/intro.js" defer></script></body>');
@@ -910,6 +914,24 @@ if (fs.existsSync(path.join(OUT, "season.js"))) {
   hwFiles.filter(f => fs.existsSync(f)).forEach(f => hh.update(fs.readFileSync(f)));
   const seasonFile = path.join(OUT, "season.js");
   fs.writeFileSync(seasonFile, fs.readFileSync(seasonFile, "utf8").replace("__HW_V__", hh.digest("hex").slice(0, 10)));
+}
+
+if (fs.existsSync(path.join(OUT, "season-ny.js"))) {
+  const hh = crypto.createHash("sha256");
+  const nyDir = path.join(OUT, "assets", "newyear");
+  const nyFiles = ["newyear.css", "newyear.js"]
+    .map(f => path.join(OUT, f))
+    .concat(
+      fs.existsSync(nyDir)
+        ? fs
+            .readdirSync(nyDir)
+            .sort()
+            .map(f => path.join(nyDir, f))
+        : []
+    );
+  nyFiles.filter(f => fs.existsSync(f)).forEach(f => hh.update(fs.readFileSync(f)));
+  const seasonFile = path.join(OUT, "season-ny.js");
+  fs.writeFileSync(seasonFile, fs.readFileSync(seasonFile, "utf8").replace("__NY_V__", hh.digest("hex").slice(0, 10)));
 }
 
 /* Тур (tour.js, ~28 КБ) нужен редко, поэтому вместо <script src="tour.js"> на странице - маленький загрузчик. Он грузит

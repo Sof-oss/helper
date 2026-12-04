@@ -99,6 +99,14 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
       precache.some(u => /^\/tour\.js\?v=/.test(u)),
       "tour.js входит в оболочку"
     );
+    /* Новый год: загрузчик стоит в <head> (иначе поздно просит стили и фото), версия подставлена */
+    assert.match(index, /<script src="\/season-ny\.js\?v=[\w-]+" defer><\/script><\/head>/);
+    assert.match(read("info.html"), /<script src="\/season-ny\.js\?v=[\w-]+" defer><\/script><\/head>/);
+    const seasonNy = read("season-ny.js");
+    assert.doesNotMatch(seasonNy, /__NY_V__/, "версия декора должна быть подставлена");
+    assert.match(seasonNy, /from:"12-04",to:"01-10"/);
+    assert.ok(fs.existsSync(path.join(out, "newyear.css")), "стили декора копируются в сборку");
+    assert.ok(!precache.includes("/newyear.css"), "стили сезона не входят в статическую оболочку");
     assert.ok(!precache.includes("/"), "страницы не входят в статическую оболочку");
     assert.ok(!precache.includes("/top100"), "страница Топ-100 не входит в оболочку");
     assert.ok(!precache.some(u => /^\/top100-data\.js/.test(u)), "данные Топ-100 не входят в оболочку");

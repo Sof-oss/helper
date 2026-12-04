@@ -6,3 +6,6 @@ top100/heart-of-the-zone-top100-all.csv
 
 # модель для build-depth.py (скачивается сама)
 .cache/
+
+# временный кэш IDE Qoder (node-compile-cache): создаётся заново при каждом запуске
+.qoder/tmp/
