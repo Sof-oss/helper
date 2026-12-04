@@ -42,10 +42,11 @@
   }
 
   var running = false;
-  var bgLayer, fxLayer, garland, sidor, walker, target, treeHost, treeSlot, egg;
+  var bgLayer, fxLayer, garland, sidor, walker, target, greetOverlay, egg;
   var frostCaps = [];
   var ro,
     relayoutRaf = 0;
+  var GREET_KEY = CORE.GREET_KEY || "hotzNyGreeted";
 
   /* проверка видимых блоков для инея, пасхалки и ёлки */
   function solid(e) {
@@ -177,64 +178,58 @@
     return g;
   }
 
-  /* 3. Кристаллический иней и сосульки на верхних кромках блоков сайта */
-  var FROST_CORNER_SVG =
-    '<svg viewBox="0 0 96 20" aria-hidden="true">' +
-    '<path d="M0 0h96v2.2c-9 0-13 2.3-17.5 3.6-3.8-2-6.5-2.6-10.5-1.2-3.4 1.2-5 6.8-7.2 6.8-2.4 0-3.5-5.6-6.8-5.6-3.4 0-4.8 9.2-7.2 9.2s-3.6-8.4-7-8.4c-3 0-4.2 5.4-6.8 5.4-2.4 0-3.8-4.5-6.6-4.5-2.5 0-4.4 9.5-6.8 9.5-2.2 0-3.2-7.8-6-7.8-2.4 0-4 4.2-6.6 4.2-2.6 0-4-3.4-7-2.6V0Z" fill="rgba(166,225,255,0.34)"/>' +
-    '<path d="M0 0h96v1.6c-10 .2-15 1.9-20 2.5-4.5-.9-8-.9-13 .2-4 .9-6 3.5-8.5 3.5-2.4 0-4-3-7.5-3-3.4 0-5 4.4-7.4 4.4-2.3 0-3.5-3.8-6.6-3.8-3 0-4.4 2.8-7 2.8-2.4 0-4-2.4-6.5-2.4-2.4 0-4.2 4.6-6.8 4.6-2.2 0-3.4-4-6.4-4-2.4 0-4.1 2-6.3 1.4V0Z" fill="rgba(226,247,255,0.52)"/>' +
-    '<path d="M2 1.1c10 .4 18 1.5 28 .8 11-.7 22-.8 34-.4 10 .3 18 .6 28 .2" stroke="rgba(255,255,255,0.78)" stroke-width=".95" stroke-linecap="round" fill="none"/>' +
-    '<path d="M13 2.5v13.2M26.5 2.4v8.2M39 2.2v11.6M52 2.2v12.8M65.5 2v8" stroke="rgba(235,249,255,0.68)" stroke-width=".9" stroke-linecap="round"/>' +
-    '<circle cx="19" cy="4.2" r=".9" fill="rgba(255,255,255,0.9)"/>' +
-    '<circle cx="44" cy="3.6" r=".8" fill="rgba(230,247,255,0.85)"/>' +
-    '<circle cx="71" cy="3" r=".75" fill="rgba(255,255,255,0.82)"/>' +
-    "</svg>";
-  var FROST_MID_SVG =
-    '<svg viewBox="0 0 78 14" aria-hidden="true">' +
-    '<path d="M0 0h78v1.6c-8 .2-12 3.2-16 3.2-3.5 0-5.5-2.2-9.5-1.6-3.6.6-5.2 6.4-7.5 6.4-2.2 0-3.5-5-6.8-5-3.4 0-4.6 7.8-6.8 7.8s-3.6-6.2-7-6.2c-3.2 0-5 3.6-8.4 2.8-3.6-.8-9-2-16-2V0Z" fill="rgba(216,244,255,0.42)"/>' +
-    '<path d="M4 1c14 .5 24 .2 36 .5 12 .3 22 .1 34-.4" stroke="rgba(255,255,255,0.62)" stroke-width=".8" stroke-linecap="round" fill="none"/>' +
-    '<path d="M29 1.6v8.2M45 1.8v6.6" stroke="rgba(255,255,255,0.6)" stroke-width=".8" stroke-linecap="round"/>' +
-    "</svg>";
-
+  /* 3. Натуральный кристаллический иней на верхних кромках блоков сайта */
   function placeFrost() {
     if (!fxLayer) return;
     frostCaps.forEach(function (n) {
       n.remove();
     });
     frostCaps = [];
+    var cornerSrc = img("frost-corner");
+    var edgeSrc = img("frost-edge");
     var ps = perches().filter(function (p) {
       return !p.classList.contains("site-header");
     });
     ps.forEach(function (p) {
       var r = p.getBoundingClientRect();
-      if (r.width < 220 || r.height < 48) return;
-      var capRect = { left: r.left, right: r.right, top: r.top, bottom: r.top + 16 };
+      if (r.width < 220 || r.height < 52) return;
+      var capRect = { left: r.left, right: r.right, top: r.top, bottom: r.top + 24 };
       if (
         fixedChrome.some(function (f) {
           return intersects(capRect, f, 4);
         })
       )
         return;
-      var mid = r.width >= 360 ? '<span class="ny-frost-m">' + FROST_MID_SVG + "</span>" : "";
+      var cornerW = Math.min(250, Math.round(r.width * 0.44));
+      var mid = r.width >= 480 ? '<img class="ny-frost-m" alt="" src="' + edgeSrc + '">' : "";
       var cap = el(
         "div",
         "ny-frost-cap",
-        '<span class="ny-frost-l">' +
-          FROST_CORNER_SVG +
-          "</span>" +
+        '<img class="ny-frost-l" alt="" src="' +
+          cornerSrc +
+          '">' +
           mid +
-          '<span class="ny-frost-r">' +
-          FROST_CORNER_SVG +
-          "</span>"
+          '<img class="ny-frost-r" alt="" src="' +
+          cornerSrc +
+          '">'
       );
       cap.style.left = Math.round(r.left + window.scrollX) + "px";
       cap.style.top = Math.round(r.top + window.scrollY) + "px";
       cap.style.width = Math.round(r.width) + "px";
+      cap.style.setProperty("--frost-w", cornerW + "px");
       fxLayer.appendChild(cap);
       frostCaps.push(cap);
     });
   }
 
-  /* 4. Сидорович в шапке Деда Мороза (слева снизу, по клику поздравляет с Новым годом и остаётся) */
+  /* 4. Сидорович в шапке Деда Мороза (только на главной странице, по клику поздравляет и остаётся) */
+  function isHome() {
+    if (CORE.isHomePage) return CORE.isHomePage(location.pathname);
+    var p = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
+    if (p.length > 1) p = p.replace(/\/$/, "");
+    return p === "/";
+  }
+
   var SIDOR_LINES = [
     "Ну, здорово, сталкер! С Новым годом тебя! Хабара побольше, да чтоб выброс стороной обходил!",
     "Короче, бродяга, я тебя с Новым годом поздравляю и в благородство играть не буду: заглянешь после курантов - подгоню тушёночки!",
@@ -244,20 +239,59 @@
     "Запомни: кто в Новый год к Сидоровичу заглянул - тому весь год в вылазках везёт!",
     "С Новым годом, боец! Пусть в следующем году в схроне всегда лежит лишний артефакт!"
   ];
-  var sidorIdx = -1;
+  var SIDOR_BAG_KEY = "hotzNySidorBag";
+  var sidorState = { bag: [], last: -1 };
+  try {
+    var savedSidor = JSON.parse(sessionStorage.getItem(SIDOR_BAG_KEY) || "null");
+    if (savedSidor && typeof savedSidor === "object") sidorState = savedSidor;
+  } catch (e) {}
   var onDocClickForSidor = null;
   var onDocKeyForSidor = null;
 
+  function nextSidorGreeting() {
+    if (CORE.drawSidorLine) {
+      var res = CORE.drawSidorLine(SIDOR_LINES, sidorState);
+      sidorState = res.state;
+      try {
+        sessionStorage.setItem(SIDOR_BAG_KEY, JSON.stringify(sidorState));
+      } catch (e) {}
+      return res.line;
+    }
+    var n = SIDOR_LINES.length;
+    if (!sidorState.bag || !sidorState.bag.length) {
+      var b = [];
+      for (var k = 0; k < n; k++) b.push(k);
+      for (var i = b.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = b[i];
+        b[i] = b[j];
+        b[j] = t;
+      }
+      if (n > 1 && b[b.length - 1] === sidorState.last) {
+        var h = b[b.length - 1];
+        b[b.length - 1] = b[0];
+        b[0] = h;
+      }
+      sidorState.bag = b;
+    }
+    var idx = sidorState.bag.pop();
+    sidorState.last = idx;
+    try {
+      sessionStorage.setItem(SIDOR_BAG_KEY, JSON.stringify(sidorState));
+    } catch (e) {}
+    return SIDOR_LINES[idx];
+  }
+
   function showSidorGreeting() {
     if (!sidor) return;
-    sidorIdx = (sidorIdx + 1) % SIDOR_LINES.length;
+    var line = nextSidorGreeting();
     var bubble = sidor.querySelector(".ny-sidor-bubble");
     if (bubble) {
       bubble.innerHTML = "";
       var who = el("span", "ny-sidor-who");
       who.textContent = "Сидорович // Бункер";
       var txt = el("span", "ny-sidor-text");
-      txt.textContent = SIDOR_LINES[sidorIdx];
+      txt.textContent = line;
       bubble.appendChild(who);
       bubble.appendChild(txt);
     }
@@ -271,13 +305,11 @@
   }
 
   function spawnSidorovich() {
-    if (narrow.matches) return;
+    if (narrow.matches || !isHome()) return;
     sidor = el(
       "button",
-      "ny-sidor" + (/^\/calculator/.test(location.pathname) ? " ny-sidor-r" : ""),
-      '<img alt="" src="' +
-        img("sidorovich-ded") +
-        '"><span class="ny-sidor-bubble" role="status" aria-live="polite"></span>'
+      "ny-sidor",
+      '<img alt="" src="' + img("sidorovich-ded") + '"><span class="ny-sidor-bubble" role="status" aria-live="polite"></span>'
     );
     sidor.type = "button";
     sidor.setAttribute("aria-label", "Сидорович в шапке Деда Мороза - поздравить с Новым годом");
@@ -304,18 +336,104 @@
       }, 450);
   }
 
-  /* 5. Увеличенный снеговик-мишень (калькулятор) и шагающий сталкер-Дед (/top100, /compare) */
+  /* 5. Интерактивный снеговик-мишень (калькулятор: реакция на клики/тапы как от выстрелов) и сталкер-Дед */
+  function fireSnowmanHit(ev) {
+    if (!target) return;
+    var body = target.querySelector(".ny-target-body");
+    var holesWrap = target.querySelector(".ny-target-holes");
+    var tag = target.querySelector(".ny-target-tag");
+    if (!body) return;
+    var rect = body.getBoundingClientRect();
+    var hasPt = ev && ev.detail !== 0 && typeof ev.clientX === "number" && ev.clientY > 0;
+    var rx = hasPt
+      ? Math.max(8, Math.min(rect.width - 8, ev.clientX - rect.left))
+      : rect.width * (0.35 + Math.random() * 0.3);
+    var ry = hasPt
+      ? Math.max(8, Math.min(rect.height - 8, ev.clientY - rect.top))
+      : rect.height * (0.28 + Math.random() * 0.28);
+    var ratioY = rect.height > 0 ? ry / rect.height : 0.5;
+    target.hits = (target.hits || 0) + 1;
+    var hit = CORE.rollSnowmanHit
+      ? CORE.rollSnowmanHit(ratioY, target.hits)
+      : { damage: 140, crit: ratioY <= 0.38, headshot: ratioY <= 0.38, streak: target.hits, label: "-140" };
+    target.totalDamage = (target.totalDamage || 0) + hit.damage;
+    target.setAttribute("data-dir", rx < rect.width * 0.5 ? "l" : "r");
+
+    target.classList.remove("hit");
+    void target.offsetWidth;
+    target.classList.add("hit");
+
+    if (tag) {
+      tag.textContent = "Попаданий: " + target.hits + " · Урон " + target.totalDamage;
+      clearTimeout(target.tagTimer);
+      target.tagTimer = later(function () {
+        if (tag && target) {
+          target.hits = 0;
+          target.totalDamage = 0;
+          tag.textContent = "Мишень: аномальный снеговик";
+        }
+      }, 4500);
+    }
+
+    if (holesWrap) {
+      while (holesWrap.children.length >= 6) holesWrap.firstElementChild.remove();
+      var hole = el("span", "ny-hit-hole" + (hit.crit ? " crit" : ""));
+      hole.style.left = Math.round(rx) + "px";
+      hole.style.top = Math.round(ry) + "px";
+      hole.style.setProperty("--rot", Math.round(rnd(0, 360)) + "deg");
+      holesWrap.appendChild(hole);
+      later(function () {
+        if (hole.parentNode) hole.remove();
+      }, 3200);
+    }
+
+    if (!rm.matches) {
+      var burst = el("span", "ny-hit-burst" + (hit.crit ? " crit" : ""));
+      burst.style.left = Math.round(rx) + "px";
+      burst.style.top = Math.round(ry) + "px";
+      for (var i = 0; i < 6; i++) {
+        var ang = (Math.PI * 2 * i) / 6 + rnd(-0.32, 0.32);
+        var dist = rnd(14, 34);
+        var sh = el("i", "ny-hit-shard" + (i % 2 === 0 ? " spark" : ""));
+        sh.style.setProperty("--dx", Math.round(Math.cos(ang) * dist) + "px");
+        sh.style.setProperty("--dy", Math.round(Math.sin(ang) * dist - 4) + "px");
+        sh.style.setProperty("--rot", Math.round(rnd(-140, 140)) + "deg");
+        burst.appendChild(sh);
+      }
+      body.appendChild(burst);
+      later(function () {
+        if (burst.parentNode) burst.remove();
+      }, 520);
+    }
+
+    var pop = el("span", "ny-hit-dmg" + (hit.headshot ? " head" : hit.crit ? " crit" : ""));
+    pop.textContent = hit.label;
+    pop.style.left = Math.round(Math.max(18, Math.min(rect.width - 18, rx))) + "px";
+    pop.style.top = Math.round(Math.max(12, ry - 4)) + "px";
+    body.appendChild(pop);
+    later(function () {
+      if (pop.parentNode) pop.remove();
+    }, 850);
+  }
+
   function spawnCharacters() {
     var p = location.pathname;
     if (/^\/calculator/.test(p)) {
       var host = d.querySelector(".result-panel");
-      if (!host || narrow.matches) return;
+      if (!host) return;
       target = el(
-        "div",
+        "button",
         "ny-target",
-        '<img alt="" src="' + img("snowman-target") + '"><span>Мишень: аномальный снеговик</span>'
+        '<span class="ny-target-body"><img alt="" src="' +
+          img("snowman-target") +
+          '"><span class="ny-target-holes" aria-hidden="true"></span></span><span class="ny-target-tag">Мишень: аномальный снеговик</span>'
       );
-      target.setAttribute("aria-hidden", "true");
+      target.type = "button";
+      target.hits = 0;
+      target.totalDamage = 0;
+      target.setAttribute("aria-label", "Аномальный снеговик-мишень - нажми, чтобы выстрелить");
+      target.title = "Нажми или тапни по снеговику, чтобы выстрелить";
+      target.addEventListener("click", fireSnowmanHit);
       if (getComputedStyle(host).position === "static") host.classList.add("ny-host");
       host.appendChild(target);
       return;
@@ -334,39 +452,146 @@
     later(walkDed, rnd(34000, 52000));
   }
 
-  /* 6. Увеличенная ёлка Зоны в подвале (справа от подписи без наезда на кнопку «Наверх», верхние блоки и Сидоровича) */
-  function placeTree() {
-    var footer = d.querySelector(".site-footer");
-    if (!footer) return;
-    var w = window.innerWidth;
-    var note = footer.querySelector(".site-note");
-    var nr = note ? note.getBoundingClientRect() : null;
-    var rightSpace = nr ? w - nr.right : w / 2;
-    var minSpace = /^\/calculator/.test(location.pathname) ? 330 : 235;
-    if (!narrow.matches && w >= 1120 && rightSpace >= minSpace) {
-      if (treeSlot) {
-        treeSlot.remove();
-        treeSlot = null;
-      }
-      if (!treeHost) {
-        treeHost = el("div", "ny-tree", '<img alt="" src="' + img("zone-tree") + '">');
-        treeHost.setAttribute("aria-hidden", "true");
-      }
-      if (getComputedStyle(footer).position === "static") footer.classList.add("ny-host");
-      footer.classList.add("ny-footer-tall");
-      if (treeHost.parentNode !== footer) footer.appendChild(treeHost);
+  /* 6. Всплывающее поздравление с ёлкой Зоны при первом посещении (появляется один раз за сезон) */
+  var onDocKeyForGreet = null;
+
+  function currentSeasonId() {
+    if (CORE.getSeasonId) return CORE.getSeasonId(new Date());
+    var now = new Date();
+    var y = now.getFullYear();
+    return now.getMonth() >= 6 ? y + "-" + (y + 1) : y - 1 + "-" + y;
+  }
+
+  function markGreeted() {
+    try {
+      localStorage.setItem(GREET_KEY, currentSeasonId());
+    } catch (e) {}
+  }
+
+  function closeGreeting(restoreFocus) {
+    if (onDocKeyForGreet) {
+      d.removeEventListener("keydown", onDocKeyForGreet);
+      onDocKeyForGreet = null;
+    }
+    if (!greetOverlay) return;
+    var prevFocus = greetOverlay.prevFocus;
+    greetOverlay.classList.remove("open");
+    var elToRemove = greetOverlay;
+    greetOverlay = null;
+    later(function () {
+      if (elToRemove.parentNode) elToRemove.remove();
+    }, 220);
+    if (restoreFocus && prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected) {
+      try {
+        prevFocus.focus();
+      } catch (e) {}
+    }
+  }
+
+  function maybeShowGreeting() {
+    if (!running || greetOverlay) return;
+    if (root.classList.contains("tour-on") || d.querySelector("dialog[open], .modal.open")) {
+      later(maybeShowGreeting, 1800);
       return;
     }
-    footer.classList.remove("ny-footer-tall");
-    if (treeHost) {
-      treeHost.remove();
-      treeHost = null;
-    }
-    if (!treeSlot) {
-      treeSlot = el("div", "ny-tree-slot", '<div class="ny-tree"><img alt="" src="' + img("zone-tree") + '"></div>');
-      treeSlot.setAttribute("aria-hidden", "true");
-      footer.appendChild(treeSlot);
-    }
+    var stored = "";
+    try {
+      stored = localStorage.getItem(GREET_KEY) || "";
+    } catch (e) {}
+    var prefMode = "on";
+    try {
+      prefMode = localStorage.getItem(CORE.KEY || "hotzNewYear") || "on";
+    } catch (e) {}
+    var allowed = CORE.shouldShowGreeting
+      ? CORE.shouldShowGreeting(stored, prefMode, new Date())
+      : prefMode !== "off" && stored !== currentSeasonId();
+    if (!allowed) return;
+
+    markGreeted();
+
+    var copy = CORE.getGreetingContent
+      ? CORE.getGreetingContent(new Date())
+      : {
+          badge: "ПДА // С НАСТУПАЮЩИМ",
+          countdown: "Скоро Новый год",
+          title: "С наступающим Новым годом, сталкер!",
+          text: "Пока над Кордоном кружит снег, загляни на огонёк в бункер: пусть в новом году аномалии обходят стороной, а каждый рейд приносит достойный хабар.",
+          cta: "С наступающим!"
+        };
+
+    var overlay = el("div", "ny-greet-overlay");
+    var card = el("div", "ny-greet-card");
+    card.setAttribute("role", "dialog");
+    card.setAttribute("aria-modal", "true");
+    card.setAttribute("aria-labelledby", "nyGreetTitle");
+
+    var frostCorner = img("frost-corner");
+    card.innerHTML =
+      '<div class="ny-greet-frost" aria-hidden="true">' +
+      '<img class="ny-greet-fl" alt="" src="' +
+      frostCorner +
+      '">' +
+      '<img class="ny-greet-fr" alt="" src="' +
+      frostCorner +
+      '">' +
+      "</div>" +
+      '<button type="button" class="ny-greet-close" aria-label="Закрыть поздравление">&times;</button>' +
+      '<div class="ny-greet-stage" aria-hidden="true">' +
+      '<span class="ny-greet-aura"></span>' +
+      '<img class="ny-greet-tree" alt="" src="' +
+      img("zone-tree") +
+      '">' +
+      '<span class="ny-greet-snow" aria-hidden="true"></span>' +
+      "</div>" +
+      '<div class="ny-greet-body">' +
+      '<div class="ny-greet-meta">' +
+      '<span class="ny-greet-badge"></span>' +
+      '<span class="ny-greet-count"></span>' +
+      "</div>" +
+      '<h2 id="nyGreetTitle" class="ny-greet-title"></h2>' +
+      '<p class="ny-greet-text"></p>' +
+      '<div class="ny-greet-actions">' +
+      '<button type="button" class="ny-greet-btn"></button>' +
+      "</div>" +
+      "</div>";
+
+    card.querySelector(".ny-greet-badge").textContent = copy.badge;
+    card.querySelector(".ny-greet-count").textContent = copy.countdown;
+    card.querySelector(".ny-greet-title").textContent = copy.title;
+    card.querySelector(".ny-greet-text").textContent = copy.text;
+    var okBtn = card.querySelector(".ny-greet-btn");
+    okBtn.textContent = copy.cta;
+    var xBtn = card.querySelector(".ny-greet-close");
+
+    overlay.prevFocus = d.activeElement;
+    overlay.appendChild(card);
+    d.body.appendChild(overlay);
+    greetOverlay = overlay;
+
+    xBtn.addEventListener("click", function () {
+      closeGreeting(true);
+    });
+    okBtn.addEventListener("click", function () {
+      closeGreeting(true);
+    });
+    overlay.addEventListener("click", function (ev) {
+      if (ev.target === overlay) closeGreeting(true);
+    });
+    onDocKeyForGreet = function (ev) {
+      if (ev.key === "Escape" && greetOverlay) {
+        ev.preventDefault();
+        closeGreeting(true);
+      }
+    };
+    d.addEventListener("keydown", onDocKeyForGreet);
+
+    requestAnimationFrame(function () {
+      if (!greetOverlay) return;
+      greetOverlay.classList.add("open");
+      try {
+        okBtn.focus({ preventScroll: true });
+      } catch (e) {}
+    });
   }
 
   /* 7. Пасхалка «Снежный сталкер»: новогодний тайник в 6 разделах */
@@ -436,14 +661,11 @@
     }
     a.querySelectorAll("img, svg, video, canvas, picture, iframe, input, select, textarea, button, a").forEach(
       function (e) {
-        if (!e.closest(".ny-fx-layer, .ny-tree, .ny-tree-slot, .ny-sidor")) out.push(e.getBoundingClientRect());
+        if (!e.closest(".ny-fx-layer, .ny-sidor, .ny-greet-overlay")) out.push(e.getBoundingClientRect());
       }
     );
     a.querySelectorAll("*").forEach(function (e) {
-      if (
-        e.closest(".ny-fx-layer, .ny-tree, .ny-tree-slot, .ny-sidor") ||
-        getComputedStyle(e).backgroundImage === "none"
-      )
+      if (e.closest(".ny-fx-layer, .ny-sidor, .ny-greet-overlay") || getComputedStyle(e).backgroundImage === "none")
         return;
       var r = e.getBoundingClientRect();
       if (r.width * r.height < ar(a) * 0.5) out.push(r);
@@ -470,7 +692,7 @@
     if (
       !a.isConnected ||
       clickable(a) ||
-      a.closest("[hidden], dialog, .modal, .ny-fx-layer, .ny-tree, .ny-tree-slot, .ny-sidor")
+      a.closest("[hidden], dialog, .modal, .ny-fx-layer, .ny-sidor, .ny-greet-overlay")
     )
       return false;
     var rectA = a.getBoundingClientRect();
@@ -610,7 +832,6 @@
       relayoutRaf = 0;
       refreshObstacles();
       placeFrost();
-      placeTree();
       placeEgg();
     });
   }
@@ -635,10 +856,10 @@
 
     refreshObstacles();
     placeFrost();
-    placeTree();
     spawnEgg();
     spawnSidorovich();
     spawnCharacters();
+    later(maybeShowGreeting, 420);
 
     window.addEventListener("resize", relayout);
     window.addEventListener("scroll", relayout, { passive: true });
@@ -659,19 +880,19 @@
     running = false;
     timers.splice(0).forEach(clearTimeout);
     if (sidor && sidor.greetTimer) clearTimeout(sidor.greetTimer);
+    if (target && target.tagTimer) clearTimeout(target.tagTimer);
     if (onDocClickForSidor) d.removeEventListener("click", onDocClickForSidor);
     if (onDocKeyForSidor) d.removeEventListener("keydown", onDocKeyForSidor);
-    onDocClickForSidor = onDocKeyForSidor = null;
-    [bgLayer, fxLayer, garland, sidor, walker, target, treeHost, treeSlot, egg].forEach(function (n) {
+    if (onDocKeyForGreet) d.removeEventListener("keydown", onDocKeyForGreet);
+    onDocClickForSidor = onDocKeyForSidor = onDocKeyForGreet = null;
+    [bgLayer, fxLayer, garland, sidor, walker, target, greetOverlay, egg].forEach(function (n) {
       if (n) n.remove();
     });
     d.querySelectorAll(".ny-egg-slot").forEach(function (n) {
       n.remove();
     });
-    var footer = d.querySelector(".site-footer");
-    if (footer) footer.classList.remove("ny-footer-tall");
     frostCaps = [];
-    bgLayer = fxLayer = garland = sidor = walker = target = treeHost = treeSlot = egg = eggSpot = null;
+    bgLayer = fxLayer = garland = sidor = walker = target = greetOverlay = egg = eggSpot = null;
     window.removeEventListener("resize", relayout);
     window.removeEventListener("scroll", relayout);
     if (relayoutRaf) cancelAnimationFrame(relayoutRaf);

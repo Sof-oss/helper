@@ -22,19 +22,7 @@ html.ny body {
   z-index: 28;
   pointer-events: none;
 }
-html:not(.ny)
-  :is(
-    .ny-layer,
-    .ny-fx-layer,
-    .ny-garland,
-    .ny-sidor,
-    .ny-walker,
-    .ny-target,
-    .ny-tree,
-    .ny-tree-slot,
-    .ny-egg,
-    .ny-egg-slot
-  ) {
+html:not(.ny) :is(.ny-layer, .ny-fx-layer, .ny-garland, .ny-sidor, .ny-walker, .ny-target, .ny-greet-overlay, .ny-egg, .ny-egg-slot) {
   display: none;
 }
 
@@ -142,97 +130,91 @@ html:not(.ny)
   }
 }
 
-/* стол в бункере на главной */
+/* стол в бункере на главной: лёгкое затемнение только под текстом, чтобы сам стол хорошо просматривался */
 html.ny .home-hero {
   background-color: #070d18;
   background-image:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px),
     linear-gradient(
       180deg,
-      rgba(3, 7, 11, 0.3) 0%,
-      rgba(3, 7, 11, 0.05) 24%,
-      rgba(3, 7, 11, 0.26) 70%,
-      rgba(3, 7, 11, 0.52) 100%
+      rgba(3, 7, 11, 0.16) 0%,
+      rgba(3, 7, 11, 0.02) 28%,
+      rgba(3, 7, 11, 0.08) 72%,
+      rgba(3, 7, 11, 0.24) 100%
     ),
-    radial-gradient(64% 100% at 50% 56%, rgba(2, 5, 9, 0.32), rgba(2, 5, 9, 0.04) 62%, rgba(2, 5, 9, 0) 80%),
+    radial-gradient(56% 78% at 50% 52%, rgba(2, 5, 9, 0.18), rgba(2, 5, 9, 0.03) 64%, rgba(2, 5, 9, 0) 84%),
     var(--ny-hero, none);
   background-size: auto, auto, auto, cover;
   background-position: center;
   background-repeat: no-repeat;
-  border-color: rgba(255, 170, 90, 0.35);
+  border-color: rgba(255, 170, 90, 0.4);
   box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.5),
-    inset 0 0 60px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(255, 150, 70, 0.12),
-    0 18px 40px rgba(0, 0, 0, 0.45);
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+    inset 0 0 36px rgba(0, 0, 0, 0.22),
+    0 0 0 1px rgba(255, 150, 70, 0.14),
+    0 18px 40px rgba(0, 0, 0, 0.42);
 }
 html.ny .home-hero p {
   text-shadow:
-    0 0 2px rgba(0, 0, 0, 0.9),
-    0 1px 2px rgba(0, 0, 0, 0.95),
-    0 2px 14px rgba(0, 0, 0, 0.9);
+    0 0 3px rgba(0, 0, 0, 0.92),
+    0 1px 4px rgba(0, 0, 0, 0.95),
+    0 2px 16px rgba(0, 0, 0, 0.9);
 }
 html.ny .home-hero::before {
-  opacity: 0.05;
+  opacity: 0.04;
 }
 
-/* кристаллический иней и сосульки на верхних кромках блоков сайта */
+/* натуральный кристаллический иней на верхних углах и кромках блоков сайта */
 .ny-frost-cap {
   position: absolute;
   left: 0;
   top: 0;
-  height: 20px;
+  height: 80px;
+  overflow: hidden;
   pointer-events: none;
-  border-top: 1.5px solid rgba(226, 246, 255, 0.56);
   border-radius: 6px 6px 0 0;
   background:
-    radial-gradient(40% 100% at 12% 0, rgba(228, 248, 255, 0.22), transparent 80%),
-    radial-gradient(40% 100% at 88% 0, rgba(228, 248, 255, 0.22), transparent 80%),
-    linear-gradient(180deg, rgba(208, 242, 255, 0.2) 0%, rgba(160, 220, 255, 0.07) 48%, transparent 100%);
-  box-shadow:
-    inset 0 2px 9px -2px rgba(185, 238, 255, 0.28),
-    0 -1px 6px rgba(135, 212, 255, 0.22);
+    radial-gradient(28% 36% at 8% 0, rgba(215, 244, 255, 0.12), transparent 82%),
+    radial-gradient(28% 36% at 92% 0, rgba(215, 244, 255, 0.12), transparent 82%),
+    linear-gradient(180deg, rgba(212, 243, 255, 0.1) 0%, rgba(168, 224, 255, 0.025) 14%, transparent 32%);
+  box-shadow: inset 0 1px 0 rgba(235, 249, 255, 0.32);
 }
 .ny-frost-l,
 .ny-frost-r {
   position: absolute;
-  top: -1px;
-  width: 96px;
-  height: 20px;
+  top: 0;
+  width: var(--frost-w, 250px);
+  height: auto;
   display: block;
+  mix-blend-mode: screen;
+  opacity: 0.94;
 }
 .ny-frost-l {
-  left: 4px;
+  left: 0;
 }
 .ny-frost-r {
-  right: 4px;
+  right: 0;
   transform: scaleX(-1);
 }
 .ny-frost-m {
   position: absolute;
   left: 50%;
-  top: -1px;
-  width: 78px;
-  height: 14px;
+  top: 0;
+  width: min(320px, 46%);
+  height: auto;
   transform: translateX(-50%);
   display: block;
-  opacity: 0.85;
-}
-.ny-frost-cap svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 1px 2px rgba(6, 18, 30, 0.45));
+  mix-blend-mode: screen;
+  opacity: 0.88;
 }
 
-/* Сидорович в шапке Деда Мороза (слева снизу или справа на /calculator; по клику поздравляет и не пропадает) */
+/* Сидорович в шапке Деда Мороза (только на главной странице; по клику поздравляет и остаётся) */
 .ny-sidor {
   position: fixed;
   left: 16px;
   bottom: 0;
   z-index: 44;
-  width: 108px;
+  width: 112px;
   padding: 0;
   border: 0;
   background: none;
@@ -240,10 +222,6 @@ html.ny .home-hero::before {
   pointer-events: auto;
   transform: translateY(108%);
   transition: transform 0.65s cubic-bezier(0.22, 0.85, 0.32, 1);
-}
-.ny-sidor.ny-sidor-r {
-  left: auto;
-  right: 76px;
 }
 .ny-sidor.up {
   transform: translateY(4px);
@@ -294,11 +272,7 @@ html.ny .home-hero::before {
     0 12px 28px rgba(0, 0, 0, 0.68),
     inset 0 1px 0 rgba(255, 224, 175, 0.16);
   color: #eef6ff;
-  font:
-    500 13px/1.4 "Rubik",
-    "Segoe UI",
-    Arial,
-    sans-serif;
+  font: 500 13px/1.4 "Rubik", "Segoe UI", Arial, sans-serif;
   text-align: left;
   opacity: 0;
   transform: translateY(8px) scale(0.96);
@@ -316,15 +290,6 @@ html.ny .home-hero::before {
   border: 7px solid transparent;
   border-top-color: rgba(255, 188, 110, 0.65);
 }
-.ny-sidor.ny-sidor-r .ny-sidor-bubble {
-  left: auto;
-  right: 4px;
-  transform-origin: calc(100% - 28px) 100%;
-}
-.ny-sidor.ny-sidor-r .ny-sidor-bubble::after {
-  left: auto;
-  right: 32px;
-}
 .ny-sidor-bubble > span {
   display: block;
 }
@@ -340,27 +305,176 @@ html.ny .home-hero::before {
   transform: translateY(0) scale(1);
 }
 
-/* увеличенная мишень в калькуляторе: аномальный снеговик */
+/* интерактивная мишень в калькуляторе: аномальный снеговик (клик/тап = выстрел) */
 .ny-host {
   position: relative;
 }
 .ny-target {
   position: absolute;
   right: 16px;
-  bottom: calc(100% - 10px);
-  z-index: 3;
+  bottom: calc(100% - 14px);
+  z-index: 6;
   width: 82px;
-  pointer-events: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: crosshair;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
-.ny-target img {
+.ny-target:focus-visible {
+  outline: 1px dashed rgba(118, 205, 255, 0.8);
+  outline-offset: 4px;
+}
+.ny-target-body {
+  position: relative;
+  display: block;
+  width: 100%;
+  transform-origin: 50% 100%;
+}
+.ny-target-body img {
   display: block;
   width: 100%;
   height: auto;
   filter: drop-shadow(0 0 12px rgba(100, 200, 255, 0.48)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
   transform-origin: 50% 100%;
   animation: ny-sway-snowman 3s ease-in-out infinite alternate;
+  transition: filter 0.16s ease, transform 0.16s ease;
 }
-.ny-target span {
+.ny-target:hover .ny-target-body img {
+  filter: drop-shadow(0 0 16px rgba(130, 220, 255, 0.72)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
+  transform: scale(1.03);
+}
+.ny-target.hit .ny-target-body[data-dir="l"],
+.ny-target.hit[data-dir="l"] .ny-target-body {
+  animation: ny-recoil-r 0.38s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+.ny-target.hit[data-dir="r"] .ny-target-body {
+  animation: ny-recoil-l 0.38s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+.ny-target.hit .ny-target-body img {
+  filter: brightness(1.45) drop-shadow(0 0 16px rgba(160, 232, 255, 0.85)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
+}
+@keyframes ny-recoil-r {
+  0% { transform: scale(1) rotate(0); }
+  22% { transform: translate(4px, -3px) rotate(11deg) scale(0.95, 1.04); }
+  58% { transform: translate(-2px, 0) rotate(-5deg) scale(1.02, 0.98); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes ny-recoil-l {
+  0% { transform: scale(1) rotate(0); }
+  22% { transform: translate(-4px, -3px) rotate(-11deg) scale(0.95, 1.04); }
+  58% { transform: translate(2px, 0) rotate(5deg) scale(1.02, 0.98); }
+  100% { transform: scale(1) rotate(0); }
+}
+.ny-target-holes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ny-hit-hole {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 26, 38, 0.92) 26%, rgba(165, 232, 255, 0.82) 56%, transparent 74%);
+  box-shadow: 0 0 5px rgba(125, 220, 255, 0.7);
+  transform: rotate(var(--rot, 0deg));
+  animation: ny-hole-fade 3.2s ease forwards;
+}
+.ny-hit-hole.crit {
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  background: radial-gradient(circle, rgba(25, 12, 6, 0.94) 24%, rgba(255, 200, 110, 0.9) 56%, transparent 76%);
+  box-shadow: 0 0 8px rgba(255, 185, 85, 0.85);
+}
+@keyframes ny-hole-fade {
+  0%, 75% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+.ny-hit-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ny-hit-burst::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, rgba(145, 228, 255, 0.88) 38%, transparent 70%);
+  animation: ny-muzzle-pop 0.28s ease-out forwards;
+}
+.ny-hit-burst.crit::before {
+  background: radial-gradient(circle, #ffffff 0%, rgba(255, 208, 108, 0.92) 40%, transparent 72%);
+}
+@keyframes ny-muzzle-pop {
+  0% { transform: scale(0.35); opacity: 1; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+.ny-hit-shard {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 6px;
+  background: linear-gradient(180deg, #ffffff, #9ee2ff);
+  clip-path: polygon(50% 0%, 100% 65%, 50% 100%, 0% 65%);
+  animation: ny-shard-fly 0.48s cubic-bezier(0.16, 0.86, 0.36, 1) forwards;
+}
+.ny-hit-shard.spark {
+  width: 4px;
+  height: 4px;
+  clip-path: none;
+  border-radius: 50%;
+  background: #ffe199;
+  box-shadow: 0 0 6px rgba(255, 195, 90, 0.85);
+}
+@keyframes ny-shard-fly {
+  0% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx, 16px), var(--dy, -14px)) rotate(var(--rot, 90deg)) scale(0.2); opacity: 0; }
+}
+.ny-hit-dmg {
+  position: absolute;
+  z-index: 8;
+  transform: translate(-50%, 0);
+  width: max-content;
+  padding: 2px 6px;
+  border: 1px solid rgba(122, 214, 255, 0.58);
+  border-radius: 3px;
+  background: rgba(7, 13, 21, 0.9);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.72);
+  font: 700 11px/1.1 var(--mono, monospace);
+  letter-spacing: 0.04em;
+  color: #dff5ff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  animation: ny-dmg-rise 0.85s ease-out forwards;
+}
+.ny-hit-dmg.crit {
+  font-size: 12px;
+  border-color: rgba(255, 200, 102, 0.72);
+  color: #ffd982;
+}
+.ny-hit-dmg.head {
+  font-size: 12px;
+  border-color: rgba(255, 130, 88, 0.82);
+  color: #ffab82;
+}
+@keyframes ny-dmg-rise {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(0.84); }
+  22% { opacity: 1; transform: translate(-50%, -8px) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, -22px) scale(0.95); }
+}
+.ny-target-tag {
   position: absolute;
   right: calc(100% + 10px);
   bottom: 18px;
@@ -373,6 +487,7 @@ html.ny .home-hero::before {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
 }
 @keyframes ny-sway-snowman {
   from {
@@ -421,46 +536,231 @@ html.ny .home-hero::before {
   }
 }
 
-/* увеличенная ёлка Зоны в подвале (помещается внутри высокого подвала, не перекрывая верхние блоки) */
-html.ny .site-footer.ny-footer-tall {
-  min-height: 204px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+/* всплывающее новогоднее поздравление с ёлкой Зоны при первом заходе */
+.ny-greet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(3, 7, 12, 0.78);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+.ny-greet-overlay.open {
+  opacity: 1;
+}
+.ny-greet-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr);
   align-items: center;
-  padding-top: 22px;
-  padding-bottom: 18px;
+  gap: 24px;
+  width: min(690px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 26px 28px 26px 22px;
+  border-radius: 10px;
+  border: 1px solid rgba(118, 205, 255, 0.45);
+  border-top: 2px solid rgba(255, 185, 96, 0.78);
+  background:
+    radial-gradient(62% 86% at 18% 58%, rgba(255, 165, 76, 0.14), transparent 72%),
+    radial-gradient(68% 78% at 88% 14%, rgba(105, 198, 255, 0.12), transparent 68%),
+    linear-gradient(155deg, rgba(12, 21, 33, 0.99), rgba(6, 11, 18, 0.995) 74%);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.82),
+    0 0 36px rgba(96, 190, 255, 0.16),
+    inset 0 1px 0 rgba(225, 246, 255, 0.3);
+  color: #e8f2f9;
+  transform: translateY(10px) scale(0.97);
+  transition: transform 0.24s cubic-bezier(0.22, 0.9, 0.34, 1);
 }
-html.ny .site-footer.ny-footer-tall:has(.ny-egg-slot) {
-  padding-bottom: 10px;
+.ny-greet-overlay.open .ny-greet-card {
+  transform: translateY(0) scale(1);
 }
-.ny-tree {
+.ny-greet-frost {
   position: absolute;
-  right: clamp(86px, 11vw, 190px);
-  bottom: 8px;
-  z-index: 4;
-  width: 116px;
+  inset: 0 0 auto 0;
+  height: 76px;
+  overflow: hidden;
+  border-radius: 10px 10px 0 0;
   pointer-events: none;
 }
-html.ny body:has(.ny-sidor-r) .ny-tree {
-  right: clamp(204px, 16vw, 250px);
-}
-.ny-tree img,
-.ny-tree-slot img {
-  display: block;
-  width: 100%;
+.ny-greet-fl,
+.ny-greet-fr {
+  position: absolute;
+  top: 0;
+  width: min(210px, 46%);
   height: auto;
-  filter: drop-shadow(0 0 14px rgba(110, 205, 255, 0.36)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.68));
+  mix-blend-mode: screen;
+  opacity: 0.84;
 }
-.ny-tree-slot {
-  display: flex;
-  justify-content: center;
-  margin-top: 14px;
+.ny-greet-fl {
+  left: 0;
+}
+.ny-greet-fr {
+  right: 0;
+  transform: scaleX(-1);
+}
+.ny-greet-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(135, 206, 250, 0.28);
+  border-radius: 6px;
+  background: rgba(8, 15, 24, 0.72);
+  color: #b8d3e6;
+  font: 400 22px/1 sans-serif;
+  cursor: pointer;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.ny-greet-close:hover,
+.ny-greet-close:focus-visible {
+  color: #ffffff;
+  border-color: rgba(135, 206, 250, 0.72);
+  background: rgba(24, 42, 62, 0.9);
+  outline: none;
+}
+.ny-greet-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 10px 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(120, 204, 255, 0.18);
+  background:
+    radial-gradient(85% 68% at 50% 84%, rgba(208, 240, 255, 0.14), transparent 72%),
+    linear-gradient(180deg, rgba(8, 17, 28, 0.56), rgba(10, 22, 34, 0.78));
+  overflow: hidden;
+}
+.ny-greet-aura {
+  position: absolute;
+  width: 196px;
+  height: 196px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 194, 108, 0.28) 0%, rgba(108, 205, 255, 0.14) 48%, transparent 74%);
+  filter: blur(6px);
   pointer-events: none;
 }
-.ny-tree-slot .ny-tree {
-  position: static;
-  width: 112px;
+.ny-greet-snow {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 8px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(220, 244, 255, 0.34), rgba(160, 215, 255, 0.08) 62%, transparent 80%);
+  pointer-events: none;
+}
+.ny-greet-tree {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 204px;
+  height: auto;
+  filter:
+    drop-shadow(0 0 18px rgba(120, 215, 255, 0.36))
+    drop-shadow(0 10px 18px rgba(0, 0, 0, 0.72));
+}
+.ny-greet-body {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+.ny-greet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ny-greet-badge,
+.ny-greet-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 3px;
+  font: 700 10.5px/1.25 var(--mono, monospace);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.ny-greet-badge {
+  border: 1px solid rgba(118, 205, 255, 0.48);
+  background: rgba(14, 30, 48, 0.85);
+  color: #bce6ff;
+}
+.ny-greet-count {
+  border: 1px solid rgba(255, 192, 108, 0.5);
+  background: rgba(42, 26, 12, 0.78);
+  color: #ffd388;
+}
+.ny-greet-title {
+  margin: 0 0 10px;
+  font-family: var(--f-display, "Exo 2", sans-serif);
+  font-size: clamp(22px, 3vw, 27px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+.ny-greet-text {
+  margin: 0 0 18px;
+  font-size: 14.5px;
+  line-height: 1.56;
+  color: #d7e7f4;
+}
+.ny-greet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ny-greet-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 22px;
+  border: 1px solid rgba(255, 196, 110, 0.72);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(255, 174, 78, 0.28), rgba(188, 102, 32, 0.34));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 188, 0.28),
+    0 6px 20px rgba(0, 0, 0, 0.45);
+  color: #fff2dd;
+  font-family: var(--f-display, "Exo 2", sans-serif);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.ny-greet-btn:hover,
+.ny-greet-btn:focus-visible {
+  transform: translateY(-1px);
+  border-color: #ffd692;
+  background: linear-gradient(180deg, rgba(255, 184, 88, 0.42), rgba(204, 114, 38, 0.48));
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(255, 165, 70, 0.24);
+  outline: none;
 }
 
 /* пасхалка: новогодний хабар-тайник на 6 разделах */
@@ -615,15 +915,15 @@ html.ny .zn-event {
 @media (max-width: 760px) {
   html.ny .home-hero {
     background-image:
-      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px),
       linear-gradient(
         180deg,
-        rgba(3, 7, 11, 0.38) 0%,
-        rgba(3, 7, 11, 0.12) 22%,
-        rgba(3, 7, 11, 0.42) 62%,
-        rgba(3, 7, 11, 0.6) 100%
+        rgba(3, 7, 11, 0.22) 0%,
+        rgba(3, 7, 11, 0.05) 26%,
+        rgba(3, 7, 11, 0.18) 68%,
+        rgba(3, 7, 11, 0.32) 100%
       ),
-      radial-gradient(64% 100% at 50% 56%, rgba(2, 5, 9, 0.32), rgba(2, 5, 9, 0.04) 62%, rgba(2, 5, 9, 0) 80%),
+      radial-gradient(58% 78% at 50% 52%, rgba(2, 5, 9, 0.2), rgba(2, 5, 9, 0.04) 64%, rgba(2, 5, 9, 0) 84%),
       var(--ny-hero-800, none);
   }
   .ny-garland {
@@ -635,20 +935,57 @@ html.ny .zn-event {
     margin-left: calc(-3.5px * var(--s, 1));
   }
   .ny-sidor,
-  .ny-walker,
-  .ny-target {
+  .ny-walker {
     display: none;
   }
+  html.ny .content > .result-panel:first-child {
+    margin-top: 38px;
+  }
+  .ny-target {
+    right: 10px;
+    bottom: calc(100% - 8px);
+    width: 66px;
+  }
+  .ny-target-tag {
+    right: calc(100% + 8px);
+    bottom: 12px;
+    padding: 3px 7px;
+    font-size: 9px;
+    max-width: calc(100vw - 110px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .ny-frost-cap {
-    height: 16px;
+    height: 52px;
   }
   .ny-frost-l,
   .ny-frost-r {
-    width: 74px;
-    height: 15px;
+    width: min(170px, 46%);
   }
   .ny-frost-m {
     display: none;
+  }
+  .ny-greet-overlay {
+    padding: 12px;
+  }
+  .ny-greet-card {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 20px 18px 18px;
+    text-align: center;
+  }
+  .ny-greet-stage {
+    max-width: 210px;
+    margin: 0 auto;
+    padding: 8px 14px 10px;
+  }
+  .ny-greet-tree {
+    width: 148px;
+  }
+  .ny-greet-meta,
+  .ny-greet-actions {
+    justify-content: center;
   }
 }
 
@@ -657,10 +994,13 @@ html.ny .zn-event {
   .ny-bulb,
   .ny-sidor.greet img,
   .ny-target img,
+  .ny-target.hit .ny-target-body,
   .ny-egg.boo {
     animation: none;
   }
-  .ny-sidor {
+  .ny-sidor,
+  .ny-greet-overlay,
+  .ny-greet-card {
     transition: none;
   }
   .ny-egg.boo .ny-bubble {

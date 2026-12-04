@@ -4,6 +4,7 @@
   var SEASON_NY = { mode: "auto", from: "12-01", to: "01-15" };
 
   var KEY = "hotzNewYear";
+  var GREET_KEY = "hotzNyGreeted";
   var EGG_PAGES = ["/", "/info", "/top100", "/compare", "/calculator", "/guides"];
   var EGG_NAMES = {
     "/": "Главная",
@@ -84,13 +85,140 @@
     };
   }
 
+  function isHomePage(pathname) {
+    var p = String(pathname || "/")
+      .replace(/\.html$/, "")
+      .replace(/\/index$/, "/");
+    if (p.length > 1) p = p.replace(/\/$/, "");
+    return p === "/";
+  }
+
+  function rollSnowmanHit(hitRatioY, combo, randVal) {
+    var r = typeof randVal === "number" ? randVal : Math.random();
+    var y = typeof hitRatioY === "number" ? Math.max(0, Math.min(1, hitRatioY)) : 0.5;
+    var streak = typeof combo === "number" && combo > 0 ? Math.floor(combo) : 1;
+    var headshot = y <= 0.38;
+    var crit = headshot ? r < 0.72 : r < 0.22 || streak % 5 === 0;
+    var base = Math.round(115 + r * 52);
+    var mult = headshot ? 1.55 : crit ? 1.45 : 1;
+    var damage = Math.round(base * mult);
+    var label = headshot ? "ГОЛОВА! -" + damage : crit ? "КРИТ! -" + damage : "-" + damage;
+    return {
+      damage: damage,
+      crit: crit,
+      headshot: headshot,
+      streak: streak,
+      label: label
+    };
+  }
+
+  function getSeasonId(date) {
+    var now = date instanceof Date ? date : new Date();
+    var y = now.getFullYear();
+    var m = now.getMonth();
+    return m >= 6 ? y + "-" + (y + 1) : y - 1 + "-" + y;
+  }
+
+  function pluralDaysRu(n) {
+    var k = Math.abs(n) % 100;
+    var k1 = k % 10;
+    if (k >= 11 && k <= 19) return n + " дней";
+    if (k1 === 1) return n + " день";
+    if (k1 >= 2 && k1 <= 4) return n + " дня";
+    return n + " дней";
+  }
+
+  function getGreetingContent(date) {
+    var now = date instanceof Date ? date : new Date();
+    var m = now.getMonth();
+    var day = now.getDate();
+    if (m === 11) {
+      var nextYear = now.getFullYear() + 1;
+      var daysLeft = Math.max(1, 32 - day);
+      return {
+        upcoming: true,
+        targetYear: nextYear,
+        badge: "ПДА // С НАСТУПАЮЩИМ " + nextYear,
+        countdown: "До Нового года: " + pluralDaysRu(daysLeft),
+        title: "С наступающим Новым годом, сталкер!",
+        text: "Пока над Кордоном кружит снег, загляни на огонёк в бункер: пусть в новом году аномалии обходят стороной, ПДА ловит только добрые вести, а каждый рейд приносит достойный хабар.",
+        cta: "С наступающим!"
+      };
+    }
+    var curYear = now.getFullYear();
+    return {
+      upcoming: false,
+      targetYear: curYear,
+      badge: "ПДА // ЭФИР БУНКЕРА · " + curYear,
+      countdown: "С Новым " + curYear + " годом!",
+      title: "С Новым годом, сталкер!",
+      text: "Куранты пробили над Зоной: пусть весь год болты попадают точно в цель, в схроне не переводится хабар, а рядом всегда будут надёжные товарищи.",
+      cta: "В Зону!"
+    };
+  }
+
+  function shouldShowGreeting(storedSeasonId, prefMode, date) {
+    if (normalizePref(prefMode) === "off") return false;
+    return String(storedSeasonId || "") !== getSeasonId(date);
+  }
+
+  function drawSidorLine(lines, state, randFn) {
+    if (!Array.isArray(lines) || !lines.length) {
+      return { line: "", index: -1, state: { bag: [], last: -1 } };
+    }
+    var rng = typeof randFn === "function" ? randFn : Math.random;
+    var n = lines.length;
+    var s = state && typeof state === "object" ? state : {};
+    var last = typeof s.last === "number" && s.last >= 0 && s.last < n ? Math.floor(s.last) : -1;
+    var bag = Array.isArray(s.bag)
+      ? s.bag.filter(function (idx, pos, arr) {
+          return typeof idx === "number" && idx >= 0 && idx < n && Math.floor(idx) === idx && arr.indexOf(idx) === pos;
+        })
+      : [];
+
+    if (!bag.length) {
+      for (var k = 0; k < n; k++) bag.push(k);
+      for (var i = bag.length - 1; i > 0; i--) {
+        var j = Math.floor(rng() * (i + 1));
+        if (j < 0) j = 0;
+        if (j > i) j = i;
+        var tmp = bag[i];
+        bag[i] = bag[j];
+        bag[j] = tmp;
+      }
+      /* при новом круге не ставим последней (первой к выдаче) ту же реплику, что была только что */
+      if (n > 1 && bag[bag.length - 1] === last) {
+        var swapIdx = 0;
+        var held = bag[bag.length - 1];
+        bag[bag.length - 1] = bag[swapIdx];
+        bag[swapIdx] = held;
+      }
+    }
+
+    var nextIdx = bag.pop();
+    var nextState = { bag: bag, last: nextIdx };
+    return {
+      line: lines[nextIdx],
+      index: nextIdx,
+      state: nextState
+    };
+  }
+
   var api = {
     SEASON_NY: SEASON_NY,
     KEY: KEY,
+    GREET_KEY: GREET_KEY,
     EGG_PAGES: EGG_PAGES,
     EGG_NAMES: EGG_NAMES,
     inSeasonWindow: inSeasonWindow,
     normalizePref: normalizePref,
+    isHomePage: isHomePage,
+    rollSnowmanHit: rollSnowmanHit,
+    getSeasonId: getSeasonId,
+    pluralDaysRu: pluralDaysRu,
+    getGreetingContent: getGreetingContent,
+    shouldShowGreeting: shouldShowGreeting,
+    drawSidorLine: drawSidorLine,
     normalizeEggPage: normalizeEggPage,
     sanitizeFoundPages: sanitizeFoundPages,
     computeEggToast: computeEggToast
