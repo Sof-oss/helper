@@ -22,7 +22,18 @@ html.ny body {
   z-index: 28;
   pointer-events: none;
 }
-html:not(.ny) :is(.ny-layer, .ny-fx-layer, .ny-garland, .ny-sidor, .ny-walker, .ny-target, .ny-greet-overlay, .ny-egg, .ny-egg-slot) {
+html:not(.ny)
+  :is(
+    .ny-layer,
+    .ny-fx-layer,
+    .ny-garland,
+    .ny-sidor,
+    .ny-walker,
+    .ny-target,
+    .ny-greet-overlay,
+    .ny-egg,
+    .ny-egg-slot
+  ) {
   display: none;
 }
 
@@ -272,7 +283,11 @@ html.ny .home-hero::before {
     0 12px 28px rgba(0, 0, 0, 0.68),
     inset 0 1px 0 rgba(255, 224, 175, 0.16);
   color: #eef6ff;
-  font: 500 13px/1.4 "Rubik", "Segoe UI", Arial, sans-serif;
+  font:
+    500 13px/1.4 "Rubik",
+    "Segoe UI",
+    Arial,
+    sans-serif;
   text-align: left;
   opacity: 0;
   transform: translateY(8px) scale(0.96);
@@ -341,7 +356,9 @@ html.ny .home-hero::before {
   filter: drop-shadow(0 0 12px rgba(100, 200, 255, 0.48)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
   transform-origin: 50% 100%;
   animation: ny-sway-snowman 3s ease-in-out infinite alternate;
-  transition: filter 0.16s ease, transform 0.16s ease;
+  transition:
+    filter 0.16s ease,
+    transform 0.16s ease;
 }
 .ny-target:hover .ny-target-body img {
   filter: drop-shadow(0 0 16px rgba(130, 220, 255, 0.72)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
@@ -358,16 +375,32 @@ html.ny .home-hero::before {
   filter: brightness(1.45) drop-shadow(0 0 16px rgba(160, 232, 255, 0.85)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
 }
 @keyframes ny-recoil-r {
-  0% { transform: scale(1) rotate(0); }
-  22% { transform: translate(4px, -3px) rotate(11deg) scale(0.95, 1.04); }
-  58% { transform: translate(-2px, 0) rotate(-5deg) scale(1.02, 0.98); }
-  100% { transform: scale(1) rotate(0); }
+  0% {
+    transform: scale(1) rotate(0);
+  }
+  22% {
+    transform: translate(4px, -3px) rotate(11deg) scale(0.95, 1.04);
+  }
+  58% {
+    transform: translate(-2px, 0) rotate(-5deg) scale(1.02, 0.98);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
 }
 @keyframes ny-recoil-l {
-  0% { transform: scale(1) rotate(0); }
-  22% { transform: translate(-4px, -3px) rotate(-11deg) scale(0.95, 1.04); }
-  58% { transform: translate(2px, 0) rotate(5deg) scale(1.02, 0.98); }
-  100% { transform: scale(1) rotate(0); }
+  0% {
+    transform: scale(1) rotate(0);
+  }
+  22% {
+    transform: translate(-4px, -3px) rotate(-11deg) scale(0.95, 1.04);
+  }
+  58% {
+    transform: translate(2px, 0) rotate(5deg) scale(1.02, 0.98);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
 }
 .ny-target-holes {
   position: absolute;
@@ -393,8 +426,13 @@ html.ny .home-hero::before {
   box-shadow: 0 0 8px rgba(255, 185, 85, 0.85);
 }
 @keyframes ny-hole-fade {
-  0%, 75% { opacity: 0.95; }
-  100% { opacity: 0; }
+  0%,
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 .ny-hit-burst {
   position: absolute;
@@ -417,8 +455,14 @@ html.ny .home-hero::before {
   background: radial-gradient(circle, #ffffff 0%, rgba(255, 208, 108, 0.92) 40%, transparent 72%);
 }
 @keyframes ny-muzzle-pop {
-  0% { transform: scale(0.35); opacity: 1; }
-  100% { transform: scale(1.65); opacity: 0; }
+  0% {
+    transform: scale(0.35);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
 }
 .ny-hit-shard {
   position: absolute;
@@ -439,8 +483,14 @@ html.ny .home-hero::before {
   box-shadow: 0 0 6px rgba(255, 195, 90, 0.85);
 }
 @keyframes ny-shard-fly {
-  0% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
-  100% { transform: translate(var(--dx, 16px), var(--dy, -14px)) rotate(var(--rot, 90deg)) scale(0.2); opacity: 0; }
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx, 16px), var(--dy, -14px)) rotate(var(--rot, 90deg)) scale(0.2);
+    opacity: 0;
+  }
 }
 .ny-hit-dmg {
   position: absolute;
@@ -470,9 +520,18 @@ html.ny .home-hero::before {
   color: #ffab82;
 }
 @keyframes ny-dmg-rise {
-  0% { opacity: 1; transform: translate(-50%, 0) scale(0.84); }
-  22% { opacity: 1; transform: translate(-50%, -8px) scale(1.06); }
-  100% { opacity: 0; transform: translate(-50%, -22px) scale(0.95); }
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(0.84);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -22px) scale(0.95);
+  }
 }
 .ny-target-tag {
   position: absolute;
@@ -661,7 +720,12 @@ html.ny .home-hero::before {
   bottom: 8px;
   height: 22px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 50%, rgba(220, 244, 255, 0.34), rgba(160, 215, 255, 0.08) 62%, transparent 80%);
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(220, 244, 255, 0.34),
+    rgba(160, 215, 255, 0.08) 62%,
+    transparent 80%
+  );
   pointer-events: none;
 }
 .ny-greet-tree {
@@ -670,9 +734,7 @@ html.ny .home-hero::before {
   display: block;
   width: 204px;
   height: auto;
-  filter:
-    drop-shadow(0 0 18px rgba(120, 215, 255, 0.36))
-    drop-shadow(0 10px 18px rgba(0, 0, 0, 0.72));
+  filter: drop-shadow(0 0 18px rgba(120, 215, 255, 0.36)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.72));
 }
 .ny-greet-body {
   position: relative;

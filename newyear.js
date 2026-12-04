@@ -309,7 +309,9 @@
     sidor = el(
       "button",
       "ny-sidor",
-      '<img alt="" src="' + img("sidorovich-ded") + '"><span class="ny-sidor-bubble" role="status" aria-live="polite"></span>'
+      '<img alt="" src="' +
+        img("sidorovich-ded") +
+        '"><span class="ny-sidor-bubble" role="status" aria-live="polite"></span>'
     );
     sidor.type = "button";
     sidor.setAttribute("aria-label", "Сидорович в шапке Деда Мороза - поздравить с Новым годом");

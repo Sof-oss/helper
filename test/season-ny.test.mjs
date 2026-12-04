@@ -167,8 +167,14 @@ test("newyear.css / newyear.js: Сидорович только на главн�
   assert.match(css, /\.ny-hit-burst/);
   assert.match(css, /\.ny-greet-overlay/);
   assert.match(css, /\.ny-greet-tree/);
-  assert.doesNotMatch(css, /ny-tk|ny-tushkan|ny-sidor-r|ny-footer-tall|ny-footer-inline|ny-tree-slot|ny-tree-btn|ny-greet-note/);
-  assert.doesNotMatch(js, /nudgeSnow|tushkan-peek|ny-tk|FROST_CORNER_SVG|placeTree|ny-footer-inline|ny-tree-slot|ny-greet-note/);
+  assert.doesNotMatch(
+    css,
+    /ny-tk|ny-tushkan|ny-sidor-r|ny-footer-tall|ny-footer-inline|ny-tree-slot|ny-tree-btn|ny-greet-note/
+  );
+  assert.doesNotMatch(
+    js,
+    /nudgeSnow|tushkan-peek|ny-tk|FROST_CORNER_SVG|placeTree|ny-footer-inline|ny-tree-slot|ny-greet-note/
+  );
   assert.ok(js.includes("sidorovich-ded"));
   assert.ok(js.includes("drawSidorLine"));
   assert.ok(js.includes("frost-corner"));
@@ -193,4 +199,3 @@ test("newyear.css / newyear.js: Сидорович только на главн�
     assert.ok(fs.statSync(p).size > 4000, f + ": файл подозрительно маленький");
   }
 });
-
