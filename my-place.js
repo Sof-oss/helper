@@ -78,10 +78,38 @@
     vs: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M11.5 3.5 15 7l-3.5 3.5"/><path d="M20 17H9M12.5 13.5 9 17l3.5 3.5"/></svg>',
     edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
     x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-    card: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-3.6 3.4-5.6 7-5.6s6.4 2 7 5.6"/></svg>'
+    card: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-3.6 3.4-5.6 7-5.6s6.4 2 7 5.6"/></svg>',
+    postcard:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M9.8 5 12 7l2.2-2M9.8 19 12 17l2.2 2"/></svg>'
   };
   const compareHref = (a, b) =>
     "/compare?a=" + encodeURIComponent(a) + (b && b !== a ? "&b=" + encodeURIComponent(b) : "");
+  const nySeasonReady = () =>
+    document.documentElement.classList.contains("ny") || document.documentElement.classList.contains("ny-season");
+  function triggerPostcard(me, pl) {
+    if (!document.documentElement.classList.contains("ny")) return;
+    const ny = window.HOTZ_NY;
+    if (!ny || typeof ny.openPostcard !== "function") return;
+    const faction = pl && pl.g ? String(pl.g) : "";
+    const level = pl && pl.l ? Number(pl.l) : 1;
+    const color = ZP.factionColor(faction);
+    ny.openPostcard({
+      nick: (me && me.n) || (pl && pl.n) || "Сталкер",
+      faction,
+      level,
+      color
+    });
+  }
+  function openPostcardFor(me) {
+    if (!me || !document.documentElement.classList.contains("ny")) return;
+    ZP.load()
+      .then(d => {
+        const pid = me.id || (d && d.idByNick && d.idByNick[me.n]);
+        const pl = d && pid && d.players ? d.players[pid] : null;
+        triggerPostcard(me, pl);
+      })
+      .catch(() => triggerPostcard(me, null));
+  }
 
   /* Топ-100 */
   function initTop100() {
@@ -157,6 +185,11 @@
         '<span class="mp-bar-btns"><button type="button" class="mp-btn" data-mp="go">' +
         ICON.go +
         "К моему месту</button>" +
+        (nySeasonReady()
+          ? '<button type="button" class="mp-btn ny-pc-btn" data-mp="postcard" title="Открыть новогоднюю открытку ПДА">' +
+            ICON.postcard +
+            "Открытка</button>"
+          : "") +
         '<button type="button" class="mp-ic" data-mp="pick" title="Выбрать другого игрока" aria-label="Выбрать другого игрока">' +
         ICON.edit +
         '</button><button type="button" class="mp-ic" data-mp="forget" title="Снять отметку" aria-label="Снять отметку «это я»">' +
@@ -267,6 +300,8 @@
       } else if (act === "go") {
         viaKeyboard = e.detail === 0;
         goToMe();
+      } else if (act === "postcard") {
+        openPostcardFor(ZP.getMe());
       }
     });
     bar.addEventListener("keydown", e => {
@@ -383,7 +418,13 @@
           '">' +
           ICON.vs +
           (me && me.id && me.id !== id ? "Сравнить со мной" : "Сравнить") +
-          "</a></div>"
+          "</a>" +
+          (mine && nySeasonReady()
+            ? '<button type="button" class="mp-btn ny-pc-btn" data-mp-card="postcard">' +
+              ICON.postcard +
+              "Новогодняя открытка</button>"
+            : "") +
+          "</div>"
       );
     }
     let bodyObs = null;
@@ -394,6 +435,13 @@
       bodyObs.observe(body, { childList: true });
       decorate(body);
       body.addEventListener("click", e => {
+        const pc = e.target.closest('[data-mp-card="postcard"]');
+        if (pc) {
+          const id = curId(),
+            h2 = $("pcTitle");
+          openPostcardFor({ id, n: h2 ? h2.textContent : "" });
+          return;
+        }
         const b = e.target.closest('[data-mp-card="me"]');
         if (!b) return;
         const id = curId(),
@@ -543,12 +591,25 @@
         "</p>" +
         '<div class="mp-tiles">' +
         tiles +
-        "</div>";
+        "</div>" +
+        (nySeasonReady()
+          ? '<div class="mp-home-acts"><button type="button" class="mp-btn ny-pc-btn" data-mp-postcard>' +
+            ICON.postcard +
+            "Новогодняя открытка</button></div>"
+          : "");
       box.hidden = false;
+      box._nyMe = me;
+      box._nyPl = pl;
     }
 
     /* клик по рейтингу: Топ-100 откроется сразу на этой вкладке и прокрутит к строке */
     box.addEventListener("click", e => {
+      const pc = e.target.closest("[data-mp-postcard]");
+      if (pc) {
+        if (box._nyPl) triggerPostcard(box._nyMe, box._nyPl);
+        else openPostcardFor(box._nyMe || ZP.getMe());
+        return;
+      }
       const a = e.target.closest("[data-mp-tab]");
       if (!a) return;
       try {

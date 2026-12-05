@@ -257,6 +257,7 @@ test("newyear.css / newyear.js / news: модалки в инее, сосуль�
     "bunker-hero.webp",
     "bunker-hero-800.webp",
     "icicles.webp",
+    "santa-hat.webp",
     "sidorovich-ded.webp",
     "stalker-ded.webp",
     "zone-tree.webp",
@@ -268,4 +269,96 @@ test("newyear.css / newyear.js / news: модалки в инее, сосуль�
     assert.ok(fs.existsSync(p), "нет файла " + f);
     assert.ok(fs.statSync(p).size > 4000, f + ": файл подозрительно маленький");
   }
+});
+
+test("снеговик-босс: 10 000 HP, получение урона, победа и респаун", () => {
+  assert.equal(ny.SNOWMAN_MAX_HP, 10000);
+  const init = ny.normalizeSnowmanState(null);
+  assert.deepEqual(init, { hp: 10000, maxHp: 10000, kills: 0, bestShot: 0 });
+
+  const h1 = ny.applySnowmanHit(init, 1450);
+  assert.equal(h1.hp, 8550);
+  assert.equal(h1.kills, 0);
+  assert.equal(h1.bestShot, 1450);
+  assert.equal(h1.defeated, false);
+
+  const h2 = ny.applySnowmanHit(h1, 9000);
+  assert.equal(h2.hp, 0);
+  assert.equal(h2.kills, 1);
+  assert.equal(h2.bestShot, 9000);
+  assert.equal(h2.defeated, true);
+  assert.equal(h2.nextRespawnHp, 10000);
+
+  const restored = ny.normalizeSnowmanState({ hp: 0, kills: 2, bestShot: 3200 });
+  assert.deepEqual(restored, { hp: 10000, maxHp: 10000, kills: 2, bestShot: 3200 });
+});
+
+test("гирлянда: переключаемые режимы и SVG-лампочки", () => {
+  assert.deepEqual(ny.GARLAND_MODES, ["wave", "fire", "chase", "steady", "off"]);
+  assert.equal(ny.normalizeGarlandMode("invalid"), "wave");
+  assert.equal(ny.nextGarlandMode("wave"), "fire");
+  assert.equal(ny.nextGarlandMode("fire"), "chase");
+  assert.equal(ny.nextGarlandMode("chase"), "steady");
+  assert.equal(ny.nextGarlandMode("steady"), "off");
+  assert.equal(ny.nextGarlandMode("off"), "wave");
+
+  const css = read("newyear.css");
+  const js = read("newyear.js");
+  assert.match(css, /\.ny-bulb-svg/);
+  assert.match(css, /data-ny-garland/);
+  assert.match(css, /\.ny-garland-toast/);
+  assert.ok(js.includes("nextGarlandMode"));
+});
+
+test("Сидорович: редкие фразы при клике в ключевые даты (31 декабря, 1 января, Рождество, Старый НГ)", () => {
+  const base = ["B1", "B2"];
+  assert.deepEqual(ny.getSidorDateLines(new Date(2026, 11, 15, 12, 0)), []);
+  assert.equal(ny.getSidorDateLines(new Date(2026, 11, 31, 18, 0)).length, 2);
+  assert.equal(ny.getSidorDateLines(new Date(2027, 0, 1, 10, 0)).length, 2);
+  assert.equal(ny.getSidorDateLines(new Date(2027, 0, 7, 12, 0)).length, 2);
+  assert.equal(ny.getSidorDateLines(new Date(2027, 0, 13, 20, 0)).length, 2);
+  assert.equal(ny.getSidorDateLines(new Date(2027, 0, 14, 10, 0)).length, 2);
+
+  const combined = ny.buildSidorLines(base, new Date(2026, 11, 31, 18, 0));
+  assert.equal(combined.length, 4);
+  assert.match(combined[2] + " " + combined[3], /курант|31 декабря/i);
+});
+
+test("открытка ПДА: только шеврон, никнейм, уровень и без игровой статистики", () => {
+  const sanitized = ny.sanitizePostcardData({
+    n: "Меченый",
+    g: "Наёмники",
+    l: 92,
+    color: "#5f8ac9",
+    r: [1, 2, 3],
+    v: [99999, 100],
+    b: [10, 20],
+    reputation: 50000,
+    rank: 1
+  });
+  assert.deepEqual(Object.keys(sanitized).sort(), ["color", "faction", "level", "nick"]);
+  assert.equal(sanitized.nick, "Меченый");
+  assert.equal(sanitized.faction, "Наёмники");
+  assert.equal(sanitized.level, 92);
+
+  const mp = read("my-place.js");
+  const nyJs = read("newyear.js");
+  assert.ok(mp.includes("openPostcard"), "my-place.js должен открывать новогоднюю открытку");
+  assert.ok(nyJs.includes("openPostcard"), "newyear.js должен рисовать и скачивать новогоднюю открытку");
+});
+
+test("боссы в шапках, зимнее интро ПДА и зимняя 404", () => {
+  const nyCss = read("newyear.css");
+  const nyJs = read("newyear.js");
+  const introJs = read("intro.js");
+  const introCss = read("intro.css");
+
+  assert.match(nyCss, /\.ny-hp-bar/);
+  assert.match(nyCss, /\.ny-boss-hat/);
+  assert.match(nyCss, /html\.ny \.nf-panel/);
+  assert.ok(nyJs.includes("decorateBosses"));
+  assert.ok(nyJs.includes("santa-hat"));
+  assert.ok(nyJs.includes("nf-text"));
+  assert.ok(introJs.includes("pda-ny"));
+  assert.match(introCss, /\.pda-ny/);
 });

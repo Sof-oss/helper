@@ -373,6 +373,108 @@
     };
   }
 
+  var SNOWMAN_MAX_HP = 10000;
+  function normalizeSnowmanState(raw, maxHp) {
+    var cap = Math.max(1, Math.round(Number(maxHp) || SNOWMAN_MAX_HP));
+    var s = raw && typeof raw === "object" ? raw : {};
+    var hpNum = typeof s.hp === "number" && isFinite(s.hp) ? Math.round(s.hp) : cap;
+    var hp = hpNum <= 0 || hpNum > cap ? cap : hpNum;
+    var kills = Math.max(0, Math.round(Number(s.kills) || 0));
+    var bestShot = Math.max(0, Math.round(Number(s.bestShot) || 0));
+    return { hp: hp, maxHp: cap, kills: kills, bestShot: bestShot };
+  }
+
+  function applySnowmanHit(rawState, dmg, maxHp) {
+    var st = normalizeSnowmanState(rawState, maxHp);
+    var hitDmg = Math.max(0, Math.round(Number(dmg) || 0));
+    var rem = Math.max(0, st.hp - hitDmg);
+    var defeated = rem <= 0;
+    var kills = defeated ? st.kills + 1 : st.kills;
+    var bestShot = Math.max(st.bestShot, hitDmg);
+    return {
+      hp: rem,
+      maxHp: st.maxHp,
+      kills: kills,
+      bestShot: bestShot,
+      defeated: defeated,
+      nextRespawnHp: defeated ? st.maxHp : rem
+    };
+  }
+
+  var GARLAND_MODES = ["wave", "fire", "chase", "steady", "off"];
+  var GARLAND_MODE_LABELS = {
+    wave: "Плавная волна",
+    fire: "Тёплый костёр",
+    chase: "Бегущие огни",
+    steady: "Ровный свет",
+    off: "Выкл."
+  };
+  function normalizeGarlandMode(val) {
+    return GARLAND_MODES.indexOf(val) >= 0 ? val : GARLAND_MODES[0];
+  }
+  function nextGarlandMode(cur) {
+    var idx = GARLAND_MODES.indexOf(normalizeGarlandMode(cur));
+    return GARLAND_MODES[(idx + 1) % GARLAND_MODES.length];
+  }
+
+  function formatMd(date) {
+    var now = date instanceof Date ? date : new Date();
+    return pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
+  }
+
+  function getSidorDateLines(date) {
+    var md = formatMd(date);
+    if (md === "12-31") {
+      return [
+        "Последний день уходящего года, бродяга! Оливье уже в холодильнике, счётчик до курантов тикает - не опоздай к столу!",
+        "31 декабря торговля почти закрыта, так что бросай рюкзак, бери мандарин и встречай полночь вместе с бункером!"
+      ];
+    }
+    if (md === "01-01") {
+      return [
+        "Первое января, сталкер... Кто вчера до трёх ночи салют у Кордона запускал? На тебе рассол - и за новым хабаром!",
+        "С наступившим первым днём года! Пока Зона отсыпается после фейерверков, все тайники наши!"
+      ];
+    }
+    if (md === "01-07") {
+      return [
+        "Светлого Рождества, сталкер! Сегодня даже у костров тише, а над бункером горит рождественская звезда.",
+        "7 января в бункере особый день: пусть в душе будет мир, а дома тебя всегда ждут живым и здоровым!"
+      ];
+    }
+    if (md === "01-13" || md === "01-14") {
+      return [
+        "Со Старым Новым годом, бродяга! Кто сказал, что отмечать можно только раз? У нас в Зоне свои традиции!",
+        "Старый Новый год на пороге - наливай горячий чай в термос, провожаем зимние праздники красиво!"
+      ];
+    }
+    if (md === "01-15") {
+      return ["Последний день зимнего эфира в бункере, сталкер. Завтра ёлку уберём в схрон до следующего декабря!"];
+    }
+    return [];
+  }
+
+  function buildSidorLines(baseLines, date) {
+    var base = Array.isArray(baseLines) ? baseLines.slice() : [];
+    var rare = getSidorDateLines(date);
+    return rare.length ? base.concat(rare) : base;
+  }
+
+  function sanitizePostcardData(raw) {
+    var s = raw && typeof raw === "object" ? raw : {};
+    var nick = String(s.nick != null ? s.nick : s.n != null ? s.n : "Сталкер").trim() || "Сталкер";
+    var faction = String(s.faction != null ? s.faction : s.g != null ? s.g : "").trim();
+    var lvlRaw = s.level != null ? s.level : s.l;
+    var level = Math.max(1, Math.min(999, Math.round(Number(lvlRaw) || 1)));
+    var color = typeof s.color === "string" && s.color.trim() ? s.color.trim() : "#5f8ac9";
+    return {
+      nick: nick,
+      faction: faction,
+      level: level,
+      color: color
+    };
+  }
+
   var api = {
     SEASON_NY: SEASON_NY,
     KEY: KEY,
@@ -381,10 +483,21 @@
     EGG_NAMES: EGG_NAMES,
     WEAPON_ORDER: WEAPON_ORDER,
     DEFAULT_CALC: DEFAULT_CALC,
+    SNOWMAN_MAX_HP: SNOWMAN_MAX_HP,
+    GARLAND_MODES: GARLAND_MODES,
+    GARLAND_MODE_LABELS: GARLAND_MODE_LABELS,
     inSeasonWindow: inSeasonWindow,
     normalizePref: normalizePref,
     isHomePage: isHomePage,
     rollSnowmanShot: rollSnowmanShot,
+    normalizeSnowmanState: normalizeSnowmanState,
+    applySnowmanHit: applySnowmanHit,
+    normalizeGarlandMode: normalizeGarlandMode,
+    nextGarlandMode: nextGarlandMode,
+    formatMd: formatMd,
+    getSidorDateLines: getSidorDateLines,
+    buildSidorLines: buildSidorLines,
+    sanitizePostcardData: sanitizePostcardData,
     getSeasonId: getSeasonId,
     getSeasonPhase: getSeasonPhase,
     getCountdownToMidnight: getCountdownToMidnight,

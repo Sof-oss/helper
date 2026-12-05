@@ -27,10 +27,13 @@ html:not(.ny)
     .ny-layer,
     .ny-fx-layer,
     .ny-garland,
+    .ny-garland-toast,
     .ny-sidor,
     .ny-walker,
     .ny-target,
     .ny-greet-overlay,
+    .ny-pc-overlay,
+    .ny-boss-hat,
     .ny-egg,
     .ny-egg-slot
   ) {
@@ -80,14 +83,14 @@ html:not(.ny)
   pointer-events: none;
 }
 
-/* гирлянда: хрустальные сосульки под кромкой шапки, провод с провисом и тёплые лампочки */
+/* гирлянда: витой провод, сосульки под шапкой и объёмные стеклянные лампочки со сменой режимов */
 .ny-garland {
   position: absolute;
   left: 0;
   right: 0;
   bottom: -14px;
   z-index: 41;
-  height: 26px;
+  height: 30px;
   pointer-events: none;
 }
 .ny-icicles {
@@ -110,59 +113,235 @@ html:not(.ny)
   inset: 0;
   z-index: 2;
   width: 100%;
-  height: 26px;
+  height: 28px;
   overflow: visible;
+  pointer-events: none;
 }
-.ny-wire path {
+.ny-wire-shadow {
   fill: none;
-  stroke: rgba(74, 56, 36, 0.95);
-  stroke-width: 1.4;
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 2.8;
+  vector-effect: non-scaling-stroke;
+}
+.ny-wire-cord {
+  fill: none;
+  stroke: #1c1914;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.ny-wire-weave {
+  fill: none;
+  stroke: #564a39;
+  stroke-width: 1;
+  stroke-dasharray: 5 5;
   vector-effect: non-scaling-stroke;
 }
 .ny-bulb {
   position: absolute;
-  z-index: 2;
-  width: calc(9px * var(--s, 1));
-  height: calc(13px * var(--s, 1));
-  margin-left: calc(-4.5px * var(--s, 1));
-  border-radius: 45% 45% 50% 50%;
-  animation: ny-blink 4.2s ease-in-out infinite;
+  z-index: 3;
+  display: block;
+  width: calc(20px * var(--s, 1));
+  height: calc(30px * var(--s, 1));
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -2px);
+  transform-origin: 50% 2px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
-.ny-bulb::before {
+.ny-bulb::after {
   content: "";
   position: absolute;
+  inset: -4px -5px -6px;
+}
+.ny-bulb:focus-visible {
+  outline: 1.5px dashed rgba(255, 224, 150, 0.85);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.ny-bulb-halo {
+  position: absolute;
   left: 50%;
-  top: calc(-2px * var(--s, 1));
-  width: calc(5px * var(--s, 1));
-  height: calc(4px * var(--s, 1));
-  margin-left: calc(-2.5px * var(--s, 1));
-  border-radius: 1px;
-  background: #241b12;
+  top: 62%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--bc-glow, rgba(255, 195, 95, 0.65)) 0%, transparent 72%);
+  opacity: 0.72;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.ny-bulb-svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65));
+  transition:
+    transform 0.16s ease,
+    filter 0.25s ease,
+    opacity 0.25s ease;
+}
+.ny-bulb:hover .ny-bulb-svg {
+  transform: scale(1.14);
+}
+.ny-bulb .ny-bg-glass {
+  fill: var(--bc-mid, #ffbc59);
+  stroke: var(--bc-edge, #cf7a1f);
+  stroke-width: 0.9;
+}
+.ny-bulb .ny-bg-core {
+  fill: var(--bc-core, #fff7d8);
+}
+.ny-bulb .ny-bg-fil {
+  stroke: #ffffff;
 }
 .ny-bulb.b0 {
-  background: #ffd489;
-  box-shadow: 0 0 7px 2px rgba(255, 196, 110, 0.55);
+  --bc-core: #fff8dc;
+  --bc-mid: #ffca6b;
+  --bc-edge: #d87f1e;
+  --bc-glow: rgba(255, 198, 96, 0.72);
 }
 .ny-bulb.b1 {
-  background: #ffb066;
-  box-shadow: 0 0 7px 2px rgba(255, 150, 80, 0.5);
+  --bc-core: #ffecd2;
+  --bc-mid: #ff9445;
+  --bc-edge: #c74f16;
+  --bc-glow: rgba(255, 140, 68, 0.68);
 }
 .ny-bulb.b2 {
-  background: #ff8f5e;
-  box-shadow: 0 0 7px 2px rgba(255, 110, 60, 0.45);
+  --bc-core: #ffe2e4;
+  --bc-mid: #ff5b54;
+  --bc-edge: #ad1c1c;
+  --bc-glow: rgba(255, 88, 80, 0.64);
 }
 .ny-bulb.b3 {
-  background: #a9e6ff;
-  box-shadow: 0 0 7px 2px rgba(140, 215, 255, 0.45);
+  --bc-core: #ecfcff;
+  --bc-mid: #7ed9ff;
+  --bc-edge: #288bd6;
+  --bc-glow: rgba(115, 212, 255, 0.68);
 }
-@keyframes ny-blink {
+.ny-bulb.b4 {
+  --bc-core: #e9ffef;
+  --bc-mid: #6de896;
+  --bc-edge: #1f944d;
+  --bc-glow: rgba(96, 224, 140, 0.64);
+}
+
+/* режимы свечения гирлянды */
+html[data-ny-garland="wave"] .ny-bulb,
+html:not([data-ny-garland]) .ny-bulb {
+  animation: ny-bulb-wave 3.8s ease-in-out infinite;
+}
+html[data-ny-garland="fire"] .ny-bulb.b0,
+html[data-ny-garland="fire"] .ny-bulb.b1 {
+  --bc-glow: rgba(255, 166, 70, 0.8);
+}
+html[data-ny-garland="fire"] .ny-bulb.b2 {
+  --bc-mid: #ff7e47;
+  --bc-glow: rgba(255, 110, 48, 0.76);
+}
+html[data-ny-garland="fire"] .ny-bulb.b3,
+html[data-ny-garland="fire"] .ny-bulb.b4 {
+  --bc-core: #fff0d0;
+  --bc-mid: #ffb65c;
+  --bc-edge: #c96820;
+  --bc-glow: rgba(255, 174, 82, 0.7);
+}
+html[data-ny-garland="fire"] .ny-bulb {
+  animation: ny-bulb-fire 1.9s ease-in-out infinite alternate;
+}
+html[data-ny-garland="chase"] .ny-bulb {
+  animation: ny-bulb-chase 2.1s ease-in-out infinite;
+}
+html[data-ny-garland="steady"] .ny-bulb {
+  animation: none;
+  opacity: 0.96;
+}
+html[data-ny-garland="off"] .ny-bulb {
+  animation: none;
+}
+html[data-ny-garland="off"] .ny-bulb-halo,
+html[data-ny-garland="off"] .ny-bulb .ny-bg-fil,
+html[data-ny-garland="off"] .ny-bulb .ny-bg-core {
+  opacity: 0;
+}
+html[data-ny-garland="off"] .ny-bulb-svg {
+  filter: brightness(0.32) saturate(0.28) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+}
+
+@keyframes ny-bulb-wave {
   0%,
   100% {
     opacity: 1;
+    filter: brightness(1.06);
   }
   50% {
-    opacity: 0.55;
+    opacity: 0.56;
+    filter: brightness(0.84);
   }
+}
+@keyframes ny-bulb-fire {
+  0% {
+    opacity: 0.72;
+    filter: brightness(0.9);
+  }
+  38% {
+    opacity: 1;
+    filter: brightness(1.12);
+  }
+  67% {
+    opacity: 0.84;
+    filter: brightness(0.96);
+  }
+  100% {
+    opacity: 0.98;
+    filter: brightness(1.08);
+  }
+}
+@keyframes ny-bulb-chase {
+  0%,
+  26%,
+  100% {
+    opacity: 0.42;
+    filter: brightness(0.75);
+  }
+  42%,
+  60% {
+    opacity: 1;
+    filter: brightness(1.18);
+  }
+}
+.ny-garland-toast {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  z-index: 9400;
+  transform: translate(-50%, -6px);
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 200, 115, 0.58);
+  border-radius: 5px;
+  background: rgba(9, 15, 24, 0.94);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62);
+  color: #ffe3aa;
+  font: 700 11.5px/1.25 var(--mono, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.ny-garland-toast.open {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /* стол в бункере на главной: лёгкое затемнение только под текстом, чтобы сам стол хорошо просматривался */
@@ -462,7 +641,7 @@ html.ny :is(.talent-detail-modal, .fx-rank-dialog, .zn-lightbox figure, .tour-pa
   transform: translateY(0) scale(1);
 }
 
-/* интерактивная мишень в калькуляторе: аномальный снеговик (клик/тап = выстрел) */
+/* интерактивный снеговик-босс (10 000 HP со шкалой в стиле игры) + сталкер-Дед */
 .ny-host {
   position: relative;
 }
@@ -471,25 +650,30 @@ html.ny :is(.talent-detail-modal, .fx-rank-dialog, .zn-lightbox figure, .tour-pa
   right: 16px;
   bottom: calc(100% - 14px);
   z-index: 6;
-  width: 82px;
+  width: 84px;
   padding: 0;
   border: 0;
   background: none;
-  cursor: crosshair;
-  pointer-events: auto;
+  pointer-events: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 .ny-target:focus-visible {
-  outline: 1px dashed rgba(118, 205, 255, 0.8);
+  outline: none;
+}
+.ny-target:focus-visible .ny-target-body {
+  outline: 1.5px dashed rgba(118, 205, 255, 0.85);
   outline-offset: 4px;
+  border-radius: 6px;
 }
 .ny-target-body {
   position: relative;
   display: block;
   width: 100%;
   transform-origin: 50% 100%;
+  cursor: crosshair;
+  pointer-events: auto;
 }
 .ny-target-body img {
   display: block;
@@ -500,13 +684,13 @@ html.ny :is(.talent-detail-modal, .fx-rank-dialog, .zn-lightbox figure, .tour-pa
   animation: ny-sway-snowman 3s ease-in-out infinite alternate;
   transition:
     filter 0.16s ease,
-    transform 0.16s ease;
+    transform 0.16s ease,
+    opacity 0.24s ease;
 }
 .ny-target:hover .ny-target-body img {
   filter: drop-shadow(0 0 16px rgba(130, 220, 255, 0.72)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
   transform: scale(1.03);
 }
-.ny-target.hit .ny-target-body[data-dir="l"],
 .ny-target.hit[data-dir="l"] .ny-target-body {
   animation: ny-recoil-r 0.38s cubic-bezier(0.22, 1.4, 0.36, 1);
 }
@@ -515,6 +699,11 @@ html.ny :is(.talent-detail-modal, .fx-rank-dialog, .zn-lightbox figure, .tour-pa
 }
 .ny-target.hit .ny-target-body img {
   filter: brightness(1.45) drop-shadow(0 0 16px rgba(160, 232, 255, 0.85)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
+}
+.ny-target.defeated .ny-target-body img {
+  opacity: 0.25;
+  transform: scale(0.84) rotate(8deg);
+  filter: brightness(2) drop-shadow(0 0 24px rgba(180, 235, 255, 0.95));
 }
 @keyframes ny-recoil-r {
   0% {
@@ -675,20 +864,184 @@ html.ny :is(.talent-detail-modal, .fx-rank-dialog, .zn-lightbox figure, .tour-pa
     transform: translate(-50%, -22px) scale(0.95);
   }
 }
-.ny-target-tag {
+
+.ny-target-hud {
   position: absolute;
   right: calc(100% + 10px);
-  bottom: 18px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  pointer-events: none;
+}
+
+/* металлическая трубка 10 000 HP босса с заклёпками, оливковыми хомутами и направляющими */
+.ny-hp-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 224px;
+  height: 28px;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.82));
+}
+.ny-hp-cap {
+  flex: none;
+  width: 13px;
+  height: 22px;
+  background:
+    radial-gradient(circle at 45% 40%, rgba(160, 152, 138, 0.25), transparent 60%),
+    linear-gradient(180deg, #57544d 0%, #312f2b 38%, #1a1917 78%, #2e2c28 100%);
+  border: 1.5px solid #090907;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.2);
+}
+.ny-hp-cap.l {
+  border-right: 0;
+  border-radius: 5px 0 0 5px;
+}
+.ny-hp-cap.r {
+  border-left: 0;
+  border-radius: 0 5px 5px 0;
+}
+.ny-hp-collar {
+  position: relative;
+  flex: none;
+  width: 17px;
+  height: 26px;
+  background:
+    radial-gradient(circle at 60% 42%, rgba(138, 72, 34, 0.62), transparent 58%),
+    linear-gradient(90deg, #4b4736 0%, #7f795e 42%, #979072 62%, #484434 100%),
+    linear-gradient(180deg, #a29c7c 0%, #6d684f 45%, #3d3a2c 100%);
+  border: 1.5px solid #090907;
+  border-radius: 2px;
+  box-shadow:
+    inset 1px 0 0 rgba(255, 245, 208, 0.26),
+    inset -1px 0 2px rgba(0, 0, 0, 0.68);
+}
+.ny-hp-collar::before,
+.ny-hp-collar::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 12px;
+  height: 7px;
+  margin-left: -6px;
+  border: 1.4px solid #090907;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle 2.4px at 50% 50%, #7d796c 0%, #4d493f 55%, #161511 95%, transparent 100%),
+    linear-gradient(180deg, #989172, #5b5742);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.25);
+}
+.ny-hp-collar::before {
+  top: -5px;
+}
+.ny-hp-collar::after {
+  bottom: -5px;
+}
+.ny-hp-collar.l {
+  box-shadow:
+    inset 1px 0 0 rgba(255, 245, 208, 0.26),
+    inset -3px 0 4px rgba(0, 0, 0, 0.72),
+    2px 0 3px rgba(0, 0, 0, 0.55);
+}
+.ny-hp-collar.r {
+  box-shadow:
+    inset -1px 0 0 rgba(255, 245, 208, 0.24),
+    inset 3px 0 4px rgba(0, 0, 0, 0.72),
+    -2px 0 3px rgba(0, 0, 0, 0.55);
+}
+.ny-hp-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22px;
+  background: linear-gradient(180deg, #070907 0%, #171814 48%, #0a0b09 100%);
+  border-top: 1.5px solid #090907;
+  border-bottom: 1.5px solid #090907;
+  overflow: hidden;
+  box-shadow:
+    inset 4px 0 8px rgba(0, 0, 0, 0.85),
+    inset -4px 0 8px rgba(0, 0, 0, 0.85);
+}
+.ny-hp-rod {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  z-index: 4;
+  height: 3.5px;
+  background: linear-gradient(180deg, #b9b4a2 0%, #6d695b 52%, #292721 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.ny-hp-rod.t {
+  top: 0;
+}
+.ny-hp-rod.b {
+  bottom: 0;
+}
+.ny-hp-fill {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  z-index: 2;
+  width: 100%;
+  background: linear-gradient(180deg, #f37049 0%, #df3d22 24%, #b52414 74%, #6a130b 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 212, 175, 0.38),
+    inset 0 -2px 3px rgba(55, 6, 3, 0.72),
+    2px 0 8px rgba(235, 76, 40, 0.58);
+  transition: width 0.24s cubic-bezier(0.22, 0.85, 0.36, 1);
+}
+.ny-hp-fill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(90deg, rgba(255, 196, 130, 0.55), #130806);
+}
+.ny-hp-text {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 4px;
+  font:
+    700 13px/1 "Rubik",
+    "Segoe UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  white-space: nowrap;
+  text-shadow:
+    -1px -1px 0 #070806,
+    1px -1px 0 #070806,
+    -1px 1px 0 #070806,
+    1px 1px 0 #070806,
+    0 2px 3px rgba(0, 0, 0, 0.95);
+}
+.ny-target-tag {
+  position: relative;
   width: max-content;
-  padding: 4px 10px;
-  border: 1px solid rgba(118, 205, 255, 0.55);
+  max-width: 240px;
+  padding: 3px 9px;
+  border: 1px solid rgba(118, 205, 255, 0.52);
+  border-radius: 3px;
   background: rgba(8, 15, 24, 0.92);
   color: #bde6ff;
-  font: 600 11px/1.2 var(--mono, monospace);
+  font: 600 10.5px/1.2 var(--mono, monospace);
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-  pointer-events: none;
 }
 @keyframes ny-sway-snowman {
   from {
@@ -1166,6 +1519,224 @@ html.ny .zn-event {
   box-shadow: 0 0 22px rgba(105, 195, 255, 0.18);
 }
 
+/* шапки Деда Мороза для всех боссов в разделе «Боссы» */
+.ny-boss-hat {
+  position: absolute;
+  z-index: 2;
+  left: var(--hx, 50%);
+  top: var(--hy, 16%);
+  width: var(--hw, 17%);
+  height: auto;
+  transform: translate(-50%, -78%) rotate(var(--hr, 0deg)) scaleX(var(--hflip, 1));
+  transform-origin: 50% 84%;
+  filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.72));
+  pointer-events: none;
+  user-select: none;
+}
+[data-boss="rat"] .boss-art .ny-boss-hat {
+  --hx: 19%;
+  --hy: 40%;
+  --hw: 16%;
+  --hr: 8deg;
+  --hflip: -1;
+}
+[data-boss="alpha"] .boss-art .ny-boss-hat {
+  --hx: 30%;
+  --hy: 17.5%;
+  --hw: 15%;
+  --hr: 6deg;
+  --hflip: -1;
+}
+[data-boss="boar"] .boss-art .ny-boss-hat {
+  --hx: 30.5%;
+  --hy: 23%;
+  --hw: 18%;
+  --hr: 10deg;
+  --hflip: -1;
+}
+[data-boss="swamp"] .boss-art .ny-boss-hat {
+  --hx: 44%;
+  --hy: 15.5%;
+  --hw: 15.5%;
+  --hr: 6deg;
+  --hflip: -1;
+}
+[data-boss="ghoul"] .boss-art .ny-boss-hat {
+  --hx: 50%;
+  --hy: 16.5%;
+  --hw: 15.5%;
+  --hr: -6deg;
+  --hflip: 1;
+}
+[data-boss="izlom"] .boss-art .ny-boss-hat {
+  --hx: 36.5%;
+  --hy: 12.5%;
+  --hw: 13.5%;
+  --hr: -16deg;
+  --hflip: -1;
+}
+[data-boss="experiment"] .boss-event-art .ny-boss-hat {
+  --hx: 49%;
+  --hy: 13%;
+  --hw: 7.5%;
+  --hr: -4deg;
+  --hflip: 1;
+}
+.boss-event-sum-art-btn .ny-boss-hat {
+  --hx: 49%;
+  --hy: 22%;
+  --hw: 24%;
+  --hr: -4deg;
+  --hflip: 1;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.82));
+}
+
+/* зимняя страница 404 */
+html.ny .nf-page > .result-title {
+  border-color: rgba(128, 214, 255, 0.45);
+  background: linear-gradient(180deg, rgba(10, 22, 36, 0.9), rgba(6, 12, 20, 0.8));
+  box-shadow:
+    0 8px 26px rgba(0, 0, 0, 0.46),
+    inset 0 1px 0 rgba(220, 245, 255, 0.25);
+}
+html.ny .nf-panel {
+  position: relative;
+  border-color: rgba(128, 214, 255, 0.45);
+  background:
+    radial-gradient(ellipse 68% 42% at 50% 0%, rgba(168, 226, 255, 0.14), transparent 72%),
+    linear-gradient(180deg, rgba(9, 19, 31, 0.94), rgba(5, 11, 18, 0.94));
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(225, 247, 255, 0.34);
+}
+html.ny .nf-panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 12px;
+  border-radius: inherit;
+  background:
+    radial-gradient(28px 10px at 14% 0%, rgba(235, 248, 255, 0.72), transparent 85%),
+    radial-gradient(38px 11px at 42% 0%, rgba(228, 246, 255, 0.62), transparent 85%),
+    radial-gradient(34px 10px at 74% 0%, rgba(235, 248, 255, 0.7), transparent 85%),
+    linear-gradient(180deg, rgba(224, 245, 255, 0.28), transparent);
+  pointer-events: none;
+}
+html.ny .nf-code {
+  color: #dcf2ff;
+  text-shadow:
+    0 0 26px rgba(116, 208, 255, 0.62),
+    0 4px 14px rgba(0, 0, 0, 0.65);
+}
+
+/* кнопка и модальное окно новогодней открытки ПДА (только шеврон, ник, уровень и ёлка) */
+html:not(.ny) .ny-pc-btn {
+  display: none;
+}
+.mp-btn.ny-pc-btn {
+  border-color: rgba(128, 214, 255, 0.58);
+  background: linear-gradient(180deg, rgba(32, 92, 138, 0.36), rgba(14, 42, 68, 0.5));
+  color: #dff4ff;
+}
+.mp-btn.ny-pc-btn:hover {
+  border-color: #9de0ff;
+  background: linear-gradient(180deg, rgba(46, 118, 174, 0.48), rgba(20, 56, 90, 0.62));
+  color: #ffffff;
+}
+.ny-pc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9600;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(3, 7, 12, 0.8);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.ny-pc-overlay.open {
+  opacity: 1;
+}
+.ny-pc-dialog {
+  position: relative;
+  width: min(640px, 100%);
+  max-height: calc(100dvh - 30px);
+  overflow-y: auto;
+  padding: 20px 22px 22px;
+  border-radius: 10px;
+  border: 1px solid rgba(128, 214, 255, 0.48);
+  border-top: 2px solid rgba(255, 196, 112, 0.78);
+  background: linear-gradient(160deg, rgba(12, 22, 35, 0.99), rgba(6, 11, 18, 0.995));
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.84),
+    0 0 38px rgba(105, 198, 255, 0.18);
+  color: #e8f2f9;
+}
+.ny-pc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.ny-pc-head h2 {
+  margin: 0;
+  font-family: var(--f-display, "Oswald", sans-serif);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+.ny-pc-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(135, 206, 250, 0.3);
+  border-radius: 6px;
+  background: rgba(8, 15, 24, 0.72);
+  color: #b8d3e6;
+  font: 400 22px/1 sans-serif;
+  cursor: pointer;
+}
+.ny-pc-close:hover,
+.ny-pc-close:focus-visible {
+  color: #ffffff;
+  border-color: rgba(135, 206, 250, 0.75);
+  outline: none;
+}
+.ny-pc-canvas-wrap {
+  border-radius: 8px;
+  border: 1px solid rgba(125, 210, 255, 0.3);
+  overflow: hidden;
+  background: #060b12;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+.ny-pc-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ny-pc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+.ny-pc-status {
+  margin-right: auto;
+  font: 600 12px/1.3 var(--mono, monospace);
+  color: #9de0ff;
+}
+
 @media (max-width: 760px) {
   html.ny .home-hero {
     background-image:
@@ -1189,9 +1760,12 @@ html.ny .zn-event {
     background-size: auto 28px;
   }
   .ny-bulb {
-    width: calc(7px * var(--s, 1));
-    height: calc(10px * var(--s, 1));
-    margin-left: calc(-3.5px * var(--s, 1));
+    width: calc(15px * var(--s, 1));
+    height: calc(22px * var(--s, 1));
+  }
+  .ny-bulb-halo {
+    width: 22px;
+    height: 22px;
   }
   .ny-sidor {
     left: 8px;
@@ -1215,22 +1789,55 @@ html.ny .zn-event {
     display: none;
   }
   html.ny .content > .result-panel:first-child {
-    margin-top: 38px;
+    margin-top: 84px;
   }
   .ny-target {
-    right: 10px;
-    bottom: calc(100% - 8px);
-    width: 66px;
+    right: 8px;
+    bottom: calc(100% - 10px);
+    width: 64px;
+  }
+  .ny-target-hud {
+    right: calc(100% + 8px);
+    bottom: 10px;
+    gap: 4px;
+  }
+  .ny-hp-bar {
+    width: 158px;
+    height: 22px;
+  }
+  .ny-hp-cap {
+    width: 9px;
+    height: 17px;
+  }
+  .ny-hp-collar {
+    width: 12px;
+    height: 20px;
+  }
+  .ny-hp-collar::before,
+  .ny-hp-collar::after {
+    width: 9px;
+    height: 5px;
+    margin-left: -4.5px;
+  }
+  .ny-hp-collar::before {
+    top: -4px;
+  }
+  .ny-hp-collar::after {
+    bottom: -4px;
+  }
+  .ny-hp-track {
+    height: 17px;
+  }
+  .ny-hp-rod {
+    height: 2.5px;
+  }
+  .ny-hp-text {
+    font-size: 10.5px;
   }
   .ny-target-tag {
-    right: calc(100% + 8px);
-    bottom: 12px;
-    padding: 3px 7px;
+    max-width: 210px;
+    padding: 2px 7px;
     font-size: 9px;
-    max-width: calc(100vw - 110px);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .ny-frost-cap {
     height: 52px;
@@ -1273,6 +1880,9 @@ html.ny .zn-event {
   .ny-greet-actions {
     justify-content: center;
   }
+  .ny-pc-dialog {
+    padding: 16px 14px 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1289,7 +1899,9 @@ html.ny .zn-event {
   }
   .ny-sidor,
   .ny-greet-overlay,
-  .ny-greet-card {
+  .ny-greet-card,
+  .ny-pc-overlay,
+  .ny-hp-fill {
     transition: none;
   }
   .ny-egg.boo .ny-bubble {

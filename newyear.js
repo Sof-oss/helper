@@ -47,11 +47,16 @@
   }
 
   var running = false;
-  var bgLayer, fxLayer, garland, sidor, walker, target, greetOverlay, egg, chimesBar;
+  var bgLayer, fxLayer, garland, garlandToast, sidor, walker, target, greetOverlay, pcOverlay, egg, chimesBar;
   var fwCanvas,
     fwRaf = 0,
     fwNextBurst = 0;
   var chimesTimer = 0;
+  var garlandToastTimer = 0;
+  var GARLAND_KEY = "hotzNyGarland";
+  var garlandMode = CORE.normalizeGarlandMode ? CORE.normalizeGarlandMode("wave") : "wave";
+  var SNOWMAN_KEY = "hotzNySnowman";
+  var SNOWMAN_MAX_HP = CORE.SNOWMAN_MAX_HP || 10000;
   var modalObserver = null;
   var modalRaf = 0;
   var onCalcUpdate = null;
@@ -288,44 +293,136 @@
     }
   }
 
-  /* 2. Гирлянда: хрустальные сосульки под кромкой шапки, провод с провисом и тёплые лампочки */
+  /* 2. Гирлянда: хрустальные сосульки под кромкой шапки, витой провод, SVG-лампочки и переключение режимов */
+  var GARLAND_LABELS = CORE.GARLAND_MODE_LABELS || {
+    wave: "Плавная волна",
+    fire: "Тёплый костёр",
+    chase: "Бегущие огни",
+    steady: "Ровный свет",
+    off: "Выкл."
+  };
+
+  function readGarlandMode() {
+    var val = "wave";
+    try {
+      val = localStorage.getItem(GARLAND_KEY) || "wave";
+    } catch (e) {}
+    return CORE.normalizeGarlandMode ? CORE.normalizeGarlandMode(val) : "wave";
+  }
+
+  function showGarlandToast(mode) {
+    if (!running) return;
+    if (!garlandToast) {
+      garlandToast = el("div", "ny-garland-toast");
+      garlandToast.setAttribute("role", "status");
+      garlandToast.setAttribute("aria-live", "polite");
+      d.body.appendChild(garlandToast);
+    }
+    var label = GARLAND_LABELS[mode] || mode;
+    garlandToast.textContent = "Гирлянда: " + label;
+    garlandToast.classList.add("open");
+    clearTimeout(garlandToastTimer);
+    garlandToastTimer = later(function () {
+      if (garlandToast) garlandToast.classList.remove("open");
+    }, 1850);
+  }
+
+  function updateGarlandLabels() {
+    if (!garland) return;
+    var label = GARLAND_LABELS[garlandMode] || garlandMode;
+    garland.querySelectorAll(".ny-bulb").forEach(function (b) {
+      b.setAttribute("aria-label", "Гирлянда (" + label + ") - нажмите, чтобы сменить режим");
+      b.title = "Гирлянда: " + label + " (нажмите, чтобы сменить режим)";
+    });
+  }
+
+  function cycleGarlandMode() {
+    garlandMode = CORE.nextGarlandMode ? CORE.nextGarlandMode(garlandMode) : "wave";
+    try {
+      localStorage.setItem(GARLAND_KEY, garlandMode);
+    } catch (e) {}
+    root.setAttribute("data-ny-garland", garlandMode);
+    updateGarlandLabels();
+    showGarlandToast(garlandMode);
+  }
+
+  function makeBulbSvg(NS, idx) {
+    var svg = d.createElementNS(NS, "svg");
+    svg.setAttribute("class", "ny-bulb-svg");
+    svg.setAttribute("viewBox", "0 0 24 34");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML =
+      '<path d="M9.5 1.5h5v3.2h-5z" fill="#2c2419" stroke="#0d0a07" stroke-width="0.9"/>' +
+      '<rect x="7.8" y="4.2" width="8.4" height="5.2" rx="1.6" fill="#6f5a3c" stroke="#18120c" stroke-width="0.9"/>' +
+      '<path d="M8.4 6h7.2M8.4 7.8h7.2" stroke="#b89864" stroke-width="0.7" opacity="0.78"/>' +
+      '<path class="ny-bg-glass" d="M12 9.2c4.4 0 7.2 3.8 7.2 8.7 0 5.6-3.6 12.1-7.2 13.8C8.4 30 4.8 23.5 4.8 17.9c0-4.9 2.8-8.7 7.2-8.7z"/>' +
+      '<ellipse class="ny-bg-core" cx="12" cy="18.6" rx="3.4" ry="5.5" opacity="0.72"/>' +
+      '<path class="ny-bg-fil" d="M10.4 12.6v5.2l1.6-2.4 1.6 2.4v-5.2" fill="none" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M8.5 13.2c-1.1 1.6-1.4 4.2-.8 6.8" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" opacity="0.58"/>' +
+      '<circle cx="' +
+      (idx % 2 === 0 ? "14.6" : "9.4") +
+      '" cy="24.2" r="0.9" fill="#ffffff" opacity="0.45"/>';
+    return svg;
+  }
+
   function buildGarland() {
     var head = d.querySelector(".site-header");
     if (!head) return null;
+    garlandMode = readGarlandMode();
+    root.setAttribute("data-ny-garland", garlandMode);
+
     var g = el("div", "ny-garland");
-    g.setAttribute("aria-hidden", "true");
-    g.appendChild(el("div", "ny-icicles"));
+    var icicles = el("div", "ny-icicles");
+    icicles.setAttribute("aria-hidden", "true");
+    g.appendChild(icicles);
 
     var NS = "http://www.w3.org/2000/svg";
     var sag = 12;
     var arcs = Math.max(3, Math.round(head.clientWidth / 240));
     var svg = d.createElementNS(NS, "svg");
     svg.setAttribute("class", "ny-wire");
-    svg.setAttribute("viewBox", "0 0 1000 26");
+    svg.setAttribute("viewBox", "0 0 1000 28");
     svg.setAttribute("preserveAspectRatio", "none");
-    var path = d.createElementNS(NS, "path");
+    svg.setAttribute("aria-hidden", "true");
     var dpath = "M0 3";
     for (var a = 0; a < arcs; a++) {
       var step = 1000 / arcs;
       dpath += " Q " + (a * step + step / 2) + " " + (3 + sag * 2) + " " + (a + 1) * step + " 3";
     }
-    path.setAttribute("d", dpath);
-    svg.appendChild(path);
+    ["ny-wire-shadow", "ny-wire-cord", "ny-wire-weave"].forEach(function (cls) {
+      var p = d.createElementNS(NS, "path");
+      p.setAttribute("class", cls);
+      p.setAttribute("d", dpath);
+      svg.appendChild(p);
+    });
     g.appendChild(svg);
-    var kinds = ["b0", "b0", "b0", "b1", "b0", "b2", "b3"];
+
+    var kinds = ["b0", "b1", "b2", "b3", "b4", "b0", "b1", "b3", "b2", "b4"];
     var n = Math.max(8, Math.round(head.clientWidth / 62));
     var share = 1 / arcs;
     for (var i = 0; i < n; i++) {
       var f = (i + 0.5) / n;
       var t = (f % share) / share;
-      var b = el("i", "ny-bulb " + kinds[i % kinds.length]);
+      var b = el("button", "ny-bulb " + kinds[i % kinds.length]);
+      b.type = "button";
       b.style.left = (f * 100).toFixed(2) + "%";
       b.style.top = (3 + 4 * sag * t * (1 - t)).toFixed(1) + "px";
       b.style.setProperty("--s", (0.9 + ((i * 37) % 10) / 50).toFixed(2));
-      if (!rm.matches) b.style.animationDelay = (i * 0.27).toFixed(2) + "s";
+      if (!rm.matches) b.style.animationDelay = (i * 0.22).toFixed(2) + "s";
+      var halo = el("span", "ny-bulb-halo");
+      halo.setAttribute("aria-hidden", "true");
+      b.appendChild(halo);
+      b.appendChild(makeBulbSvg(NS, i));
       g.appendChild(b);
     }
+    g.addEventListener("click", function (ev) {
+      var bulb = ev.target && ev.target.closest ? ev.target.closest(".ny-bulb") : null;
+      if (!bulb) return;
+      ev.stopPropagation();
+      cycleGarlandMode();
+    });
     head.appendChild(g);
+    updateGarlandLabels();
     return g;
   }
 
@@ -410,16 +507,44 @@
     });
   }
 
+  function decorateBosses() {
+    if (!running) return;
+    var wrap = d.getElementById("bossesRoot");
+    if (!wrap) return;
+    var hatSrc = img("santa-hat");
+    wrap.querySelectorAll("[data-boss]").forEach(function (card) {
+      var host = card.querySelector(".boss-art, .boss-event-sum-art-btn");
+      if (!host || host.querySelector(".ny-boss-hat")) return;
+      var hat = el("img", "ny-boss-hat");
+      hat.alt = "";
+      hat.src = hatSrc;
+      hat.setAttribute("aria-hidden", "true");
+      host.appendChild(hat);
+    });
+  }
+
+  function decorate404() {
+    if (!running) return;
+    var txt = d.querySelector(".nf-page .nf-text");
+    if (!txt) return;
+    if (!txt.dataset.origText) txt.dataset.origText = txt.textContent;
+    txt.textContent =
+      "Сигнал замело пургой: такой тропы в Зоне нет. Возможно, ссылку сдуло метелью или в координатах опечатка.";
+  }
+
   function scheduleDecorateModals() {
     if (!running || modalRaf) return;
     modalRaf = requestAnimationFrame(function () {
       modalRaf = 0;
       decorateModals();
+      decorateBosses();
     });
   }
 
   function startModalWatcher() {
     decorateModals();
+    decorateBosses();
+    decorate404();
     if (!window.MutationObserver || modalObserver) return;
     modalObserver = new MutationObserver(function (list) {
       for (var i = 0; i < list.length; i++) {
@@ -428,7 +553,7 @@
         if (
           t &&
           t.closest &&
-          t.closest(".ny-layer, .ny-fx-layer, .ny-modal-frost, .ny-modal-frost-pin, .ny-greet-overlay")
+          t.closest(".ny-layer, .ny-fx-layer, .ny-modal-frost, .ny-modal-frost-pin, .ny-greet-overlay, .ny-pc-overlay")
         )
           continue;
         if (mut.type === "childList") {
@@ -436,7 +561,9 @@
           [].forEach.call(mut.addedNodes, function (n) {
             if (
               !n.classList ||
-              (!n.classList.contains("ny-modal-frost") && !n.classList.contains("ny-modal-frost-pin"))
+              (!n.classList.contains("ny-modal-frost") &&
+                !n.classList.contains("ny-modal-frost-pin") &&
+                !n.classList.contains("ny-boss-hat"))
             )
               onlyNy = false;
           });
@@ -472,7 +599,7 @@
     "С Новым годом, боец! Пусть в следующем году в схроне всегда лежит лишний артефакт!"
   ];
   var SIDOR_BAG_KEY = "hotzNySidorBag";
-  var sidorState = { bag: [], last: -1 };
+  var sidorState = { bag: [], last: -1, day: "" };
   try {
     var savedSidor = JSON.parse(sessionStorage.getItem(SIDOR_BAG_KEY) || "null");
     if (savedSidor && typeof savedSidor === "object") sidorState = savedSidor;
@@ -481,15 +608,21 @@
   var onDocKeyForSidor = null;
 
   function nextSidorGreeting() {
+    var now = new Date();
+    var md = CORE.formatMd ? CORE.formatMd(now) : "";
+    var activeLines = CORE.buildSidorLines ? CORE.buildSidorLines(SIDOR_LINES, now) : SIDOR_LINES;
+    if (sidorState.day !== md) {
+      sidorState = { bag: [], last: -1, day: md };
+    }
     if (CORE.drawSidorLine) {
-      var res = CORE.drawSidorLine(SIDOR_LINES, sidorState);
-      sidorState = res.state;
+      var res = CORE.drawSidorLine(activeLines, sidorState);
+      sidorState = { bag: res.state.bag, last: res.state.last, day: md };
       try {
         sessionStorage.setItem(SIDOR_BAG_KEY, JSON.stringify(sidorState));
       } catch (e) {}
       return res.line;
     }
-    var n = SIDOR_LINES.length;
+    var n = activeLines.length;
     if (!sidorState.bag || !sidorState.bag.length) {
       var b = [];
       for (var k = 0; k < n; k++) b.push(k);
@@ -508,10 +641,11 @@
     }
     var idx = sidorState.bag.pop();
     sidorState.last = idx;
+    sidorState.day = md;
     try {
       sessionStorage.setItem(SIDOR_BAG_KEY, JSON.stringify(sidorState));
     } catch (e) {}
-    return SIDOR_LINES[idx];
+    return activeLines[idx];
   }
 
   function showSidorGreeting() {
@@ -616,19 +750,55 @@
     };
   }
 
+  function readSnowmanState() {
+    var raw = null;
+    try {
+      raw = JSON.parse(localStorage.getItem(SNOWMAN_KEY) || "null");
+    } catch (e) {}
+    return CORE.normalizeSnowmanState
+      ? CORE.normalizeSnowmanState(raw, SNOWMAN_MAX_HP)
+      : { hp: SNOWMAN_MAX_HP, maxHp: SNOWMAN_MAX_HP, kills: 0, bestShot: 0 };
+  }
+
+  function writeSnowmanState(st) {
+    try {
+      localStorage.setItem(
+        SNOWMAN_KEY,
+        JSON.stringify({
+          hp: st.hp,
+          kills: st.kills || 0,
+          bestShot: st.bestShot || 0
+        })
+      );
+    } catch (e) {}
+  }
+
+  function syncSnowmanHpBar(hp, maxHp) {
+    if (!target) return;
+    var fill = target.querySelector(".ny-hp-fill");
+    var txt = target.querySelector(".ny-hp-text");
+    var cap = Math.max(1, maxHp || SNOWMAN_MAX_HP);
+    var cur = Math.max(0, Math.min(cap, Math.round(hp)));
+    var pct = Math.max(0, Math.min(100, (cur / cap) * 100));
+    if (fill) fill.style.width = pct.toFixed(2) + "%";
+    if (txt) txt.textContent = fmtNum(cur) + " / " + fmtNum(cap);
+  }
+
   function updateTargetIdleTag() {
-    if (!target || target.hits > 0) return;
+    if (!target || target.hits > 0 || target.respawning) return;
     var tag = target.querySelector(".ny-target-tag");
     if (!tag) return;
     var snap = readCalcSnapshot();
     var wk = pickedWeaponKey || "gauss";
     var w = snap && snap.weapons && snap.weapons[wk];
-    if (w) tag.textContent = (pickedWeaponKey ? "Цель · " : "Снеговик · ") + w.name + " " + fmtNum(w.damage);
-    else tag.textContent = "Мишень: аномальный снеговик";
+    var st = target.bossState || readSnowmanState();
+    var killsSuffix = st.kills > 0 ? " · Побед: " + st.kills : "";
+    if (w) tag.textContent = (pickedWeaponKey ? "Цель · " : "") + w.name + " " + fmtNum(w.damage) + killsSuffix;
+    else tag.textContent = "Аномальный снеговик" + killsSuffix;
   }
 
   function fireSnowmanHit(ev) {
-    if (!target) return;
+    if (!target || target.respawning) return;
     var body = target.querySelector(".ny-target-body");
     var holesWrap = target.querySelector(".ny-target-holes");
     var tag = target.querySelector(".ny-target-tag");
@@ -650,15 +820,51 @@
     target.totalDamage = (target.totalDamage || 0) + hit.damage;
     target.setAttribute("data-dir", rx < rect.width * 0.5 ? "l" : "r");
 
+    var curState = target.bossState || readSnowmanState();
+    var next = CORE.applySnowmanHit
+      ? CORE.applySnowmanHit(curState, hit.damage, SNOWMAN_MAX_HP)
+      : {
+          hp: Math.max(0, curState.hp - hit.damage),
+          maxHp: SNOWMAN_MAX_HP,
+          kills: curState.hp - hit.damage <= 0 ? (curState.kills || 0) + 1 : curState.kills || 0,
+          bestShot: Math.max(curState.bestShot || 0, hit.damage),
+          defeated: curState.hp - hit.damage <= 0,
+          nextRespawnHp: curState.hp - hit.damage <= 0 ? SNOWMAN_MAX_HP : curState.hp - hit.damage
+        };
+
+    target.bossState = {
+      hp: next.nextRespawnHp,
+      maxHp: next.maxHp,
+      kills: next.kills,
+      bestShot: next.bestShot
+    };
+    writeSnowmanState(target.bossState);
+    syncSnowmanHpBar(next.hp, next.maxHp);
+
     target.classList.remove("hit");
     void target.offsetWidth;
     target.classList.add("hit");
 
-    if (tag) {
-      tag.textContent = "Попаданий: " + target.hits + " · Урон: " + fmtNum(target.totalDamage);
+    if (next.defeated) {
+      target.respawning = true;
+      target.classList.add("defeated");
+      if (tag) tag.textContent = "Повержен! Побед: " + next.kills;
+      clearTimeout(target.tagTimer);
+      clearTimeout(target.respawnTimer);
+      target.respawnTimer = later(function () {
+        if (!target) return;
+        target.respawning = false;
+        target.hits = 0;
+        target.totalDamage = 0;
+        target.classList.remove("defeated");
+        syncSnowmanHpBar(SNOWMAN_MAX_HP, SNOWMAN_MAX_HP);
+        updateTargetIdleTag();
+      }, 1350);
+    } else if (tag) {
+      tag.textContent = "Урон: " + fmtNum(target.totalDamage) + " · Попаданий: " + target.hits;
       clearTimeout(target.tagTimer);
       target.tagTimer = later(function () {
-        if (target) {
+        if (target && !target.respawning) {
           target.hits = 0;
           target.totalDamage = 0;
           updateTargetIdleTag();
@@ -679,12 +885,13 @@
     }
 
     if (!rm.matches) {
-      var burst = el("span", "ny-hit-burst" + (hit.crit || hit.ambush ? " crit" : ""));
+      var shardCount = next.defeated ? 14 : 6;
+      var burst = el("span", "ny-hit-burst" + (hit.crit || hit.ambush || next.defeated ? " crit" : ""));
       burst.style.left = Math.round(rx) + "px";
       burst.style.top = Math.round(ry) + "px";
-      for (var i = 0; i < 6; i++) {
-        var ang = (Math.PI * 2 * i) / 6 + rnd(-0.32, 0.32);
-        var dist = rnd(14, 34);
+      for (var i = 0; i < shardCount; i++) {
+        var ang = (Math.PI * 2 * i) / shardCount + rnd(-0.32, 0.32);
+        var dist = rnd(next.defeated ? 22 : 14, next.defeated ? 54 : 34);
         var sh = el("i", "ny-hit-shard" + (i % 2 === 0 ? " spark" : ""));
         sh.style.setProperty("--dx", Math.round(Math.cos(ang) * dist) + "px");
         sh.style.setProperty("--dy", Math.round(Math.sin(ang) * dist - 4) + "px");
@@ -712,22 +919,41 @@
     if (/^\/calculator/.test(p)) {
       var host = d.querySelector(".result-panel");
       if (!host) return;
+      var st = readSnowmanState();
       target = el(
         "button",
         "ny-target",
-        '<span class="ny-target-body"><img alt="" src="' +
+        '<span class="ny-target-hud" aria-hidden="true">' +
+          '<span class="ny-hp-bar">' +
+          '<span class="ny-hp-cap l"></span>' +
+          '<span class="ny-hp-collar l"></span>' +
+          '<span class="ny-hp-track">' +
+          '<span class="ny-hp-rod t"></span>' +
+          '<span class="ny-hp-rod b"></span>' +
+          '<span class="ny-hp-fill"></span>' +
+          '<span class="ny-hp-text"></span>' +
+          "</span>" +
+          '<span class="ny-hp-collar r"></span>' +
+          '<span class="ny-hp-cap r"></span>' +
+          "</span>" +
+          '<span class="ny-target-tag">Аномальный снеговик</span>' +
+          "</span>" +
+          '<span class="ny-target-body"><img alt="" src="' +
           img("snowman-target") +
-          '"><span class="ny-target-holes" aria-hidden="true"></span></span><span class="ny-target-tag">Мишень: аномальный снеговик</span>'
+          '"><span class="ny-target-holes" aria-hidden="true"></span></span>'
       );
       target.type = "button";
       target.hits = 0;
       target.totalDamage = 0;
-      target.setAttribute("aria-label", "Аномальный снеговик-мишень - нажми, чтобы выстрелить текущим билдом");
+      target.respawning = false;
+      target.bossState = st;
+      target.setAttribute("aria-label", "Аномальный снеговик-босс 10 000 HP - нажми, чтобы выстрелить текущим билдом");
       target.title =
         "Нажми или тапни по снеговику, чтобы проверить урон билда (клик по карточке оружия выбирает ствол)";
       target.addEventListener("click", fireSnowmanHit);
       if (getComputedStyle(host).position === "static") host.classList.add("ny-host");
       host.appendChild(target);
+      syncSnowmanHpBar(st.hp, st.maxHp);
       updateTargetIdleTag();
 
       onCalcUpdate = function () {
@@ -1204,6 +1430,338 @@
     egg.classList.add(host.classList.contains("left") ? "bl" : "br");
   }
 
+  /* 8. Новогодняя открытка ПДА: ТОЛЬКО шеврон группировки, никнейм, уровень и ёлка Зоны (без статистики) */
+  var onDocKeyForPostcard = null;
+
+  function loadImgPromise(src) {
+    return new Promise(function (resolve) {
+      var im = new Image();
+      im.onload = function () {
+        resolve(im);
+      };
+      im.onerror = function () {
+        resolve(null);
+      };
+      im.src = src;
+    });
+  }
+
+  function buildPostcardEmblemDataUrl(faction, color) {
+    var rawSvg = window.__factionPatch ? window.__factionPatch(faction, color) : "";
+    if (!rawSvg) {
+      rawSvg =
+        '<svg viewBox="0 0 64 72"><path d="M7 3h50a3 3 0 0 1 3 3v34c0 14-12 24-28 30C16 64 4 54 4 40V6a3 3 0 0 1 3-3z" fill="#0b0f14" stroke="#6f8496" stroke-width="3.5" stroke-linejoin="round"/></svg>';
+    }
+    if (rawSvg.indexOf("xmlns=") < 0) {
+      rawSvg = rawSvg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
+    }
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(rawSvg);
+  }
+
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawPostcardCanvas(canvas, data, treeImg, embImg) {
+    var W = canvas.width;
+    var H = canvas.height;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    var accent = data.color || "#5f8ac9";
+    var now = new Date();
+    var copy = CORE.getGreetingContent ? CORE.getGreetingContent(now) : { title: "С Новым годом, сталкер!" };
+    var headline = /Рождеств/i.test(copy.title)
+      ? "С РОЖДЕСТВОМ!"
+      : /Старым/i.test(copy.title)
+        ? "СО СТАРЫМ НОВЫМ ГОДОМ!"
+        : copy.upcoming
+          ? "С НАСТУПАЮЩИМ " + (copy.targetYear || now.getFullYear()) + "!"
+          : "С НОВЫМ " + (copy.targetYear || now.getFullYear()) + " ГОДОМ!";
+
+    ctx.clearRect(0, 0, W, H);
+
+    var bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, "#07101c");
+    bg.addColorStop(0.55, "#0b1a2b");
+    bg.addColorStop(1, "#050b13");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    var treeGlow = ctx.createRadialGradient(W * 0.78, H * 0.56, 20, W * 0.78, H * 0.56, 260);
+    treeGlow.addColorStop(0, "rgba(255, 198, 108, 0.28)");
+    treeGlow.addColorStop(0.5, "rgba(105, 200, 255, 0.14)");
+    treeGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = treeGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    var embGlow = ctx.createRadialGradient(130, 210, 12, 130, 210, 220);
+    embGlow.addColorStop(0, "rgba(120, 205, 255, 0.16)");
+    embGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = embGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    /* зимний горизонт и снежинки */
+    ctx.fillStyle = "rgba(180, 228, 255, 0.08)";
+    ctx.beginPath();
+    ctx.moveTo(0, H - 72);
+    ctx.quadraticCurveTo(W * 0.3, H - 98, W * 0.62, H - 70);
+    ctx.quadraticCurveTo(W * 0.85, H - 52, W, H - 78);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+
+    for (var s = 0; s < 78; s++) {
+      var sx = ((s * 137 + 41) % (W - 24)) + 12;
+      var sy = ((s * 97 + 29) % (H - 24)) + 12;
+      var sr = 1 + (s % 4) * 0.7;
+      ctx.fillStyle = s % 5 === 0 ? "rgba(255, 224, 150, 0.55)" : "rgba(220, 244, 255, " + (0.2 + (s % 4) * 0.12) + ")";
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* внутренняя рамка ПДА с инеем */
+    drawRoundRect(ctx, 18, 18, W - 36, H - 36, 14);
+    ctx.strokeStyle = "rgba(135, 214, 255, 0.42)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    drawRoundRect(ctx, 26, 26, W - 52, H - 52, 10);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    /* верхняя шапка */
+    ctx.fillStyle = "#87cdf7";
+    ctx.font = '700 14px "ZoneMono", ui-monospace, monospace';
+    ctx.textBaseline = "middle";
+    ctx.fillText("ПДА-7 // НОВОГОДНЯЯ ОТКРЫТКА", 48, 54);
+
+    /* заголовок праздника */
+    ctx.fillStyle = "#ffe09c";
+    ctx.font = '700 32px "Oswald", "Rubik", sans-serif';
+    ctx.fillText(headline, 48, 102);
+
+    ctx.strokeStyle = "rgba(255, 206, 118, 0.38)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(48, 128);
+    ctx.lineTo(540, 128);
+    ctx.stroke();
+
+    /* блок профиля: только шеврон группировки, никнейм и уровень */
+    drawRoundRect(ctx, 48, 156, 496, 178, 12);
+    ctx.fillStyle = "rgba(8, 16, 28, 0.78)";
+    ctx.fill();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    if (embImg) {
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+      ctx.shadowBlur = 14;
+      ctx.drawImage(embImg, 74, 184, 104, 117);
+      ctx.restore();
+    }
+
+    var textX = 204;
+    var maxTextW = 318;
+    var nick = data.nick;
+    var nickSize = 36;
+    ctx.font = "700 " + nickSize + 'px "Oswald", "Rubik", sans-serif';
+    while (nickSize > 20 && ctx.measureText(nick).width > maxTextW) {
+      nickSize -= 2;
+      ctx.font = "700 " + nickSize + 'px "Oswald", "Rubik", sans-serif';
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(nick, textX, 208, maxTextW);
+
+    var factionText = data.faction || "Вольный сталкер";
+    ctx.fillStyle = accent;
+    ctx.font = '600 18px "Rubik", sans-serif';
+    ctx.fillText(factionText, textX, 248, maxTextW);
+
+    /* плашка уровня */
+    var lvlLabel = "УРОВЕНЬ " + data.level;
+    ctx.font = '700 16px "ZoneMono", ui-monospace, monospace';
+    var badgeW = Math.min(maxTextW, ctx.measureText(lvlLabel).width + 28);
+    drawRoundRect(ctx, textX, 274, badgeW, 34, 6);
+    ctx.fillStyle = "rgba(128, 214, 255, 0.14)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(128, 214, 255, 0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = "#dcf4ff";
+    ctx.fillText(lvlLabel, textX + 14, 291);
+
+    /* пожелание снизу слева */
+    ctx.fillStyle = "#c4daea";
+    ctx.font = '500 16px "Rubik", sans-serif';
+    ctx.fillText("Пусть хабар радует, аномалии обходят стороной,", 48, 378);
+    ctx.fillText("а в бункере всегда ждёт тёплый огонёк!", 48, 404);
+
+    ctx.fillStyle = "rgba(155, 202, 232, 0.72)";
+    ctx.font = '600 12px "ZoneMono", ui-monospace, monospace';
+    ctx.fillText("СЕРДЦЕ ЗОНЫ · HEART-OF-THE-ZONE.RU", 48, 440);
+
+    /* ёлка Зоны справа */
+    if (treeImg) {
+      var aspect = treeImg.naturalWidth && treeImg.naturalHeight ? treeImg.naturalWidth / treeImg.naturalHeight : 0.78;
+      var th = 358;
+      var tw = Math.round(th * aspect);
+      var tx = Math.round(W - 46 - tw);
+      var ty = Math.round(H - 46 - th);
+      ctx.save();
+      ctx.shadowColor = "rgba(255, 198, 108, 0.36)";
+      ctx.shadowBlur = 24;
+      ctx.drawImage(treeImg, tx, ty, tw, th);
+      ctx.restore();
+    }
+  }
+
+  function closePostcard(restoreFocus) {
+    if (onDocKeyForPostcard) {
+      d.removeEventListener("keydown", onDocKeyForPostcard);
+      onDocKeyForPostcard = null;
+    }
+    if (!pcOverlay) return;
+    var prevFocus = pcOverlay.prevFocus;
+    pcOverlay.classList.remove("open");
+    var elToRemove = pcOverlay;
+    pcOverlay = null;
+    later(function () {
+      if (elToRemove.parentNode) elToRemove.remove();
+    }, 220);
+    if (restoreFocus && prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected) {
+      try {
+        prevFocus.focus();
+      } catch (e) {}
+    }
+  }
+
+  function openPostcard(rawInfo) {
+    if (!root.classList.contains("ny")) return;
+    if (!running) start();
+    if (greetOverlay) closeGreeting(false);
+    if (pcOverlay) closePostcard(false);
+
+    var data = CORE.sanitizePostcardData
+      ? CORE.sanitizePostcardData(rawInfo)
+      : {
+          nick: String((rawInfo && (rawInfo.nick || rawInfo.n)) || "Сталкер"),
+          faction: String((rawInfo && (rawInfo.faction || rawInfo.g)) || ""),
+          level: Math.max(1, Math.round(Number((rawInfo && (rawInfo.level || rawInfo.l)) || 1) || 1)),
+          color: (rawInfo && rawInfo.color) || "#5f8ac9"
+        };
+
+    var overlay = el("div", "ny-pc-overlay");
+    var dialog = el("div", "ny-pc-dialog");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "nyPcTitle");
+    dialog.innerHTML =
+      '<div class="ny-pc-head">' +
+      '<h2 id="nyPcTitle">Новогодняя открытка ПДА</h2>' +
+      '<button type="button" class="ny-pc-close" aria-label="Закрыть открытку">&times;</button>' +
+      "</div>" +
+      '<div class="ny-pc-canvas-wrap">' +
+      '<canvas class="ny-pc-canvas" width="900" height="480" aria-label="Персональная новогодняя открытка сталкера"></canvas>' +
+      "</div>" +
+      '<div class="ny-pc-actions">' +
+      '<span class="ny-pc-status" aria-live="polite"></span>' +
+      '<button type="button" class="mp-btn ghost" data-pc-copy>Копировать</button>' +
+      '<button type="button" class="mp-btn" data-pc-dl>Скачать PNG</button>' +
+      "</div>";
+
+    overlay.prevFocus = d.activeElement;
+    overlay.appendChild(dialog);
+    d.body.appendChild(overlay);
+    pcOverlay = overlay;
+
+    var canvas = dialog.querySelector(".ny-pc-canvas");
+    var statusEl = dialog.querySelector(".ny-pc-status");
+    var closeBtn = dialog.querySelector(".ny-pc-close");
+    var dlBtn = dialog.querySelector("[data-pc-dl]");
+    var copyBtn = dialog.querySelector("[data-pc-copy]");
+
+    Promise.all([
+      loadImgPromise(img("zone-tree")),
+      loadImgPromise(buildPostcardEmblemDataUrl(data.faction, data.color))
+    ]).then(function (imgs) {
+      if (!pcOverlay || pcOverlay !== overlay) return;
+      drawPostcardCanvas(canvas, data, imgs[0], imgs[1]);
+    });
+
+    dlBtn.addEventListener("click", function () {
+      try {
+        var url = canvas.toDataURL("image/png");
+        var a = d.createElement("a");
+        var slug = data.nick.replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/^_+|_+$/g, "") || "stalker";
+        a.href = url;
+        a.download = "ny-card-" + slug + ".png";
+        d.body.appendChild(a);
+        a.click();
+        a.remove();
+        statusEl.textContent = "Открытка сохранена";
+      } catch (e) {
+        statusEl.textContent = "Не удалось сохранить PNG";
+      }
+    });
+
+    copyBtn.addEventListener("click", function () {
+      var CI = window.ClipboardItem;
+      if (!navigator.clipboard || !navigator.clipboard.write || !CI || !canvas.toBlob) {
+        statusEl.textContent = "Копирование недоступно - нажмите «Скачать PNG»";
+        return;
+      }
+      canvas.toBlob(function (blob) {
+        if (!blob) {
+          statusEl.textContent = "Не удалось подготовить PNG";
+          return;
+        }
+        navigator.clipboard
+          .write([new CI({ "image/png": blob })])
+          .then(function () {
+            statusEl.textContent = "Скопировано в буфер обмена";
+          })
+          .catch(function () {
+            statusEl.textContent = "Нет доступа к буферу - нажмите «Скачать PNG»";
+          });
+      }, "image/png");
+    });
+
+    closeBtn.addEventListener("click", function () {
+      closePostcard(true);
+    });
+    overlay.addEventListener("click", function (ev) {
+      if (ev.target === overlay) closePostcard(true);
+    });
+    onDocKeyForPostcard = function (ev) {
+      if (ev.key === "Escape" && pcOverlay) {
+        ev.preventDefault();
+        closePostcard(true);
+      }
+    };
+    d.addEventListener("keydown", onDocKeyForPostcard);
+
+    requestAnimationFrame(function () {
+      if (!pcOverlay) return;
+      pcOverlay.classList.add("open");
+      try {
+        dlBtn.focus({ preventScroll: true });
+      } catch (e) {}
+    });
+  }
+
   /* запуск / остановка */
   function relayout() {
     if (relayoutRaf) return;
@@ -1262,6 +1820,8 @@
     timers.splice(0).forEach(clearTimeout);
     if (chimesTimer) clearInterval(chimesTimer);
     chimesTimer = 0;
+    clearTimeout(garlandToastTimer);
+    garlandToastTimer = 0;
     stopFireworks();
     if (modalObserver) modalObserver.disconnect();
     modalObserver = null;
@@ -1269,27 +1829,49 @@
     modalRaf = 0;
     if (sidor && sidor.greetTimer) clearTimeout(sidor.greetTimer);
     if (target && target.tagTimer) clearTimeout(target.tagTimer);
+    if (target && target.respawnTimer) clearTimeout(target.respawnTimer);
     if (onDocClickForSidor) d.removeEventListener("click", onDocClickForSidor);
     if (onDocKeyForSidor) d.removeEventListener("keydown", onDocKeyForSidor);
     if (onDocKeyForGreet) d.removeEventListener("keydown", onDocKeyForGreet);
+    if (onDocKeyForPostcard) d.removeEventListener("keydown", onDocKeyForPostcard);
     if (onCalcUpdate) window.removeEventListener("hotz-calc-update", onCalcUpdate);
     if (onCardPick) d.removeEventListener("click", onCardPick);
-    onDocClickForSidor = onDocKeyForSidor = onDocKeyForGreet = onCalcUpdate = onCardPick = null;
+    onDocClickForSidor = onDocKeyForSidor = onDocKeyForGreet = onDocKeyForPostcard = onCalcUpdate = onCardPick = null;
     pickedWeaponKey = null;
+    root.removeAttribute("data-ny-garland");
     d.querySelectorAll(".damage-card.ny-picked").forEach(function (n) {
       n.classList.remove("ny-picked");
     });
-    d.querySelectorAll(".ny-modal-frost-pin, .ny-modal-frost").forEach(function (n) {
+    d.querySelectorAll(".ny-modal-frost-pin, .ny-modal-frost, .ny-boss-hat").forEach(function (n) {
       n.remove();
     });
-    [bgLayer, fxLayer, garland, sidor, walker, target, greetOverlay, egg, chimesBar].forEach(function (n) {
-      if (n) n.remove();
-    });
+    var nfTxt = d.querySelector(".nf-page .nf-text[data-orig-text]");
+    if (nfTxt) {
+      nfTxt.textContent = nfTxt.dataset.origText;
+      delete nfTxt.dataset.origText;
+    }
+    [bgLayer, fxLayer, garland, garlandToast, sidor, walker, target, greetOverlay, pcOverlay, egg, chimesBar].forEach(
+      function (n) {
+        if (n) n.remove();
+      }
+    );
     d.querySelectorAll(".ny-egg-slot").forEach(function (n) {
       n.remove();
     });
     frostCaps = [];
-    bgLayer = fxLayer = garland = sidor = walker = target = greetOverlay = egg = eggSpot = chimesBar = null;
+    bgLayer =
+      fxLayer =
+      garland =
+      garlandToast =
+      sidor =
+      walker =
+      target =
+      greetOverlay =
+      pcOverlay =
+      egg =
+      eggSpot =
+      chimesBar =
+        null;
     window.removeEventListener("resize", relayout);
     window.removeEventListener("scroll", relayout);
     if (relayoutRaf) cancelAnimationFrame(relayoutRaf);
@@ -1310,7 +1892,7 @@
     if (running) restart();
   });
 
-  window.HOTZ_NY = { start: restart, stop: stop };
+  window.HOTZ_NY = { start: restart, stop: stop, openPostcard: openPostcard };
 
   if (root.classList.contains("intro"))
     window.addEventListener(

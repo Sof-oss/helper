@@ -27,6 +27,22 @@
     ["Попытка авторизации", 790, "err"],
     ["Повторная попытка авторизации", 940, "ok"]
   ];
+  var isWinterNy = (function () {
+    if (root.classList.contains("ny")) return true;
+    var core = window.HOTZ_NY_CORE;
+    if (!core || !core.inSeasonWindow || !core.inSeasonWindow(core.SEASON_NY, new Date())) return false;
+    try {
+      return localStorage.getItem(core.KEY || "hotzNewYear") !== "off";
+    } catch (e) {
+      return true;
+    }
+  })();
+  if (isWinterNy) {
+    STEPS = STEPS.concat([
+      ["Калибровка зимнего шифрования бункера", 560, "ok"],
+      ["Загрузка новогоднего протокола «Кордон»", 520, "ok"]
+    ]);
+  }
   /* скорость «печати» строки, мс на символ */
   var TYPE = 18;
 
@@ -44,7 +60,7 @@
   }
 
   /* разметка */
-  var wrap = el("div", "pda-intro");
+  var wrap = el("div", "pda-intro" + (isWinterNy ? " pda-ny" : ""));
   wrap.setAttribute("role", "dialog");
   wrap.setAttribute("aria-modal", "true");
   wrap.setAttribute("aria-label", "ПДА сталкера: вход на сайт");
@@ -64,7 +80,7 @@
   led2.appendChild(el("i", "pda-led pda-led--net"));
   led2.appendChild(el("span", "", "NET"));
   head.appendChild(led1);
-  head.appendChild(el("span", "pda-brand", "ПДА-7 · Сердце Зоны"));
+  head.appendChild(el("span", "pda-brand", isWinterNy ? "ПДА-7 · Зимний эфир" : "ПДА-7 · Сердце Зоны"));
   head.appendChild(led2);
   pda.appendChild(head);
 
@@ -82,6 +98,7 @@
   bat.setAttribute("aria-hidden", "true");
   bat.appendChild(el("i"));
   bar.appendChild(clock);
+  if (isWinterNy) bar.appendChild(el("span", "pda-ny-chip", "ЗИМА"));
   bar.appendChild(net);
   bar.appendChild(sig);
   bar.appendChild(bat);
@@ -99,7 +116,7 @@
     mark.appendChild(img);
   }
   idle.appendChild(mark);
-  idle.appendChild(el("div", "pda-title", "ПДА сталкера"));
+  idle.appendChild(el("div", "pda-title", isWinterNy ? "Зимний ПДА сталкера" : "ПДА сталкера"));
   var open = el("button", "pda-open", "Открыть");
   open.type = "button";
   idle.appendChild(open);
@@ -110,6 +127,24 @@
   log.setAttribute("role", "log");
   log.hidden = true;
   screen.appendChild(log);
+  if (isWinterNy) {
+    var snow = el("div", "pda-ny-snow");
+    snow.setAttribute("aria-hidden", "true");
+    for (var sf = 0; sf < 22; sf++) {
+      var dot = el("i");
+      dot.style.left = ((sf * 43 + 7) % 96) + 2 + "%";
+      dot.style.width = dot.style.height = 1.6 + (sf % 3) * 0.9 + "px";
+      dot.style.opacity = (0.35 + (sf % 4) * 0.14).toFixed(2);
+      if (!reduce) {
+        dot.style.animationDuration = (5.5 + (sf % 5) * 1.4).toFixed(1) + "s";
+        dot.style.animationDelay = "-" + ((sf * 0.7) % 6).toFixed(1) + "s";
+      } else {
+        dot.style.top = ((sf * 29 + 11) % 88) + 6 + "%";
+      }
+      snow.appendChild(dot);
+    }
+    screen.appendChild(snow);
+  }
   screen.appendChild(el("div", "pda-scan"));
   screen.appendChild(el("div", "pda-glass"));
   bezel.appendChild(screen);
@@ -226,14 +261,28 @@
     });
   }
 
-  /* финал: две зелёные строки и кнопка «Войти» - сайт открывается только по ней (или по «Пропустить») */
+  /* финал: две строки и кнопка «Войти» - сайт открывается только по ней (или по «Пропустить») */
+  function winterGreetingLine() {
+    var dNow = new Date();
+    var core = window.HOTZ_NY_CORE;
+    if (core && core.getGreetingContent) {
+      var gc = core.getGreetingContent(dNow);
+      if (gc.christmas) return "С Рождеством, Сталкер!";
+      if (gc.oldNewYear) return "Со Старым Новым годом, Сталкер!";
+      return gc.upcoming ? "С наступающим, Сталкер!" : "С Новым годом, Сталкер!";
+    }
+    return dNow.getMonth() === 11 ? "С наступающим, Сталкер!" : "С Новым годом, Сталкер!";
+  }
+
   function finish() {
     later(function () {
       /* лог гаснет, итог - две строки и «Войти» разом, отдельным блоком по центру экрана */
       log.classList.add("pda-log--done");
       var fin = el("div", "pda-final");
       fin.appendChild(el("div", "pda-win", "Авторизация прошла успешно!"));
-      fin.appendChild(el("div", "pda-win pda-win--big", "Добро пожаловать, Сталкер!"));
+      fin.appendChild(
+        el("div", "pda-win pda-win--big", isWinterNy ? winterGreetingLine() : "Добро пожаловать, Сталкер!")
+      );
       enter = el("button", "pda-open pda-enter", "Войти");
       enter.type = "button";
       enter.addEventListener("click", close);

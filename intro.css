@@ -740,6 +740,109 @@ html.intro body > :not(.pda-intro) {
   opacity: 0;
 }
 
+/* зимняя версия ПДА-интро в новогодний сезон */
+.pda-ny {
+  --pda-g: #a6ecff;
+  --pda-g2: #58c8ff;
+  --pda-dim: rgba(166, 236, 255, 0.58);
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(8, 22, 36, 0.34), rgba(2, 6, 12, 0.84) 75%), rgba(4, 10, 18, 0.36);
+}
+.pda-ny .pda {
+  box-shadow:
+    inset 0 2px 1px rgba(215, 245, 255, 0.2),
+    inset 0 -4px 2px rgba(0, 0, 0, 0.55),
+    inset 3px 0 2px rgba(215, 245, 255, 0.08),
+    inset -3px 0 2px rgba(0, 0, 0, 0.35),
+    0 0 0 2px #0b1116,
+    0 2px 0 3px #283640,
+    0 30px 70px rgba(0, 0, 0, 0.82),
+    0 0 120px rgba(88, 200, 255, 0.14);
+}
+.pda-ny .pda::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120px 64px at 4% 2%, rgba(215, 244, 255, 0.18), transparent 72%),
+    radial-gradient(120px 64px at 96% 2%, rgba(215, 244, 255, 0.18), transparent 72%),
+    radial-gradient(100px 44px at 50% 0%, rgba(190, 236, 255, 0.12), transparent 76%);
+}
+.pda-ny .pda-screen {
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(88, 200, 255, 0.16), transparent 70%),
+    linear-gradient(180deg, #061523, #030911);
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 1px rgba(166, 236, 255, 0.16);
+  text-shadow: 0 0 6px rgba(166, 236, 255, 0.45);
+}
+.pda-ny .pda-bar {
+  border-bottom-color: rgba(166, 236, 255, 0.22);
+}
+.pda-ny .pda-sig i {
+  background: rgba(166, 236, 255, 0.22);
+}
+.pda-ny .pda-net-on .pda-led--net {
+  background: radial-gradient(circle at 40% 35%, #e5fbff, #58c8ff 55%);
+  box-shadow:
+    0 0 10px #58c8ff,
+    0 0 0 2px rgba(0, 0, 0, 0.3);
+}
+.pda-ny .pda-open {
+  background: rgba(130, 218, 255, 0.12);
+  box-shadow:
+    0 0 18px rgba(130, 218, 255, 0.24),
+    inset 0 0 14px rgba(130, 218, 255, 0.14);
+}
+.pda-ny .pda-open:hover,
+.pda-ny .pda-open:focus-visible {
+  background: rgba(130, 218, 255, 0.22);
+  box-shadow:
+    0 0 26px rgba(130, 218, 255, 0.42),
+    inset 0 0 18px rgba(130, 218, 255, 0.22);
+}
+.pda-ny .pda-win {
+  color: #bceeff;
+  text-shadow: 0 0 10px rgba(110, 215, 255, 0.72);
+}
+.pda-ny .pda-win--big {
+  color: #ffe3a8;
+  text-shadow: 0 0 14px rgba(255, 200, 110, 0.55);
+}
+.pda-ny-chip {
+  padding: 2px 7px;
+  border: 1px solid rgba(166, 236, 255, 0.4);
+  border-radius: 3px;
+  background: rgba(88, 200, 255, 0.12);
+  color: #cff5ff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.pda-ny-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+.pda-ny-snow i {
+  position: absolute;
+  top: -8px;
+  border-radius: 50%;
+  background: #dff6ff;
+  box-shadow: 0 0 5px rgba(166, 236, 255, 0.65);
+  animation: pda-ny-fall linear infinite;
+}
+@keyframes pda-ny-fall {
+  to {
+    transform: translateY(calc(min(520px, 62vh) + 16px));
+  }
+}
+
 /* телефоны и узкие окна: ПДА вертикальный, кнопки под экраном */
 @media (max-width: 760px) {
   .pda-intro {
