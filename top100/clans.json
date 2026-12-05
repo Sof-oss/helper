@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04T02:58:29+03:00",
+  "updated": "2026-12-05T02:59:16+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "Свобода",
       "level": 2,
-      "members": 24,
+      "members": 25,
       "leader": {
         "id": 388,
         "name": "«Cвобода» Чехов"
@@ -59,7 +59,7 @@
     {
       "name": "Night Shift",
       "level": 1,
-      "members": 2,
+      "members": 3,
       "leader": {
         "id": 8299,
         "name": "NS CITIZEN X"
@@ -113,7 +113,7 @@
     {
       "name": "Военные Сталкеры",
       "level": 1,
-      "members": 11,
+      "members": 12,
       "leader": {
         "id": 3037,
         "name": "[Военстал] Крот"
@@ -140,7 +140,7 @@
     {
       "name": "Last Way 2",
       "level": 1,
-      "members": 20,
+      "members": 19,
       "leader": {
         "id": 5118,
         "name": "|LW| Артём"
