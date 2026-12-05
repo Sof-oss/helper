@@ -232,8 +232,14 @@ test("newyear.css / newyear.js / news: модалки в инее, сосуль�
   assert.match(css, /\.ny-sidor[\s\S]*--tabbar-h/);
   assert.match(css, /\.ny-egg[\s\S]*opacity:\s*0\.88/);
   assert.match(css, /\.ny-walker\.walk[\s\S]*ny-shamble\s+8s/);
-  assert.doesNotMatch(css, /ny-tk|ny-tushkan|ny-sidor-r|ny-footer-tall|ny-footer-inline|ny-tree-slot|ny-tree-btn|ny-greet-note/);
-  assert.doesNotMatch(js, /nudgeSnow|tushkan-peek|ny-tk|FROST_CORNER_SVG|placeTree|ny-footer-inline|ny-tree-slot|ny-greet-note/);
+  assert.doesNotMatch(
+    css,
+    /ny-tk|ny-tushkan|ny-sidor-r|ny-footer-tall|ny-footer-inline|ny-tree-slot|ny-tree-btn|ny-greet-note/
+  );
+  assert.doesNotMatch(
+    js,
+    /nudgeSnow|tushkan-peek|ny-tk|FROST_CORNER_SVG|placeTree|ny-footer-inline|ny-tree-slot|ny-greet-note/
+  );
   assert.ok(js.includes("ny-icicles"));
   assert.ok(js.includes("decorateModals"));
   assert.ok(js.includes("rollSnowmanShot"));
@@ -263,4 +269,3 @@ test("newyear.css / newyear.js / news: модалки в инее, сосуль�
     assert.ok(fs.statSync(p).size > 4000, f + ": файл подозрительно маленький");
   }
 });
-

@@ -117,10 +117,7 @@
     });
     if (!order.length) order = WEAPON_ORDER;
     var idx = typeof shotIndex === "number" && shotIndex > 0 ? Math.floor(shotIndex) : 1;
-    var key =
-      weaponKey && weapons[weaponKey]
-        ? weaponKey
-        : order[(idx - 1) % order.length];
+    var key = weaponKey && weapons[weaponKey] ? weaponKey : order[(idx - 1) % order.length];
     var w = weapons[key] || DEFAULT_CALC.weapons.gauss;
     var base = Math.max(0, Math.round(Number(w.damage) || 0));
     var r = typeof randVal === "number" ? randVal : Math.random();

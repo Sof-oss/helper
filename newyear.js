@@ -48,7 +48,9 @@
 
   var running = false;
   var bgLayer, fxLayer, garland, sidor, walker, target, greetOverlay, egg, chimesBar;
-  var fwCanvas, fwRaf = 0, fwNextBurst = 0;
+  var fwCanvas,
+    fwRaf = 0,
+    fwNextBurst = 0;
   var chimesTimer = 0;
   var modalObserver = null;
   var modalRaf = 0;
@@ -423,12 +425,19 @@
       for (var i = 0; i < list.length; i++) {
         var mut = list[i];
         var t = mut.target;
-        if (t && t.closest && t.closest(".ny-layer, .ny-fx-layer, .ny-modal-frost, .ny-modal-frost-pin, .ny-greet-overlay"))
+        if (
+          t &&
+          t.closest &&
+          t.closest(".ny-layer, .ny-fx-layer, .ny-modal-frost, .ny-modal-frost-pin, .ny-greet-overlay")
+        )
           continue;
         if (mut.type === "childList") {
           var onlyNy = true;
           [].forEach.call(mut.addedNodes, function (n) {
-            if (!n.classList || (!n.classList.contains("ny-modal-frost") && !n.classList.contains("ny-modal-frost-pin")))
+            if (
+              !n.classList ||
+              (!n.classList.contains("ny-modal-frost") && !n.classList.contains("ny-modal-frost-pin"))
+            )
               onlyNy = false;
           });
           if (onlyNy && mut.addedNodes.length) continue;
@@ -532,7 +541,9 @@
     sidor = el(
       "button",
       "ny-sidor",
-      '<img alt="" src="' + img("sidorovich-ded") + '"><span class="ny-sidor-bubble" role="status" aria-live="polite"></span>'
+      '<img alt="" src="' +
+        img("sidorovich-ded") +
+        '"><span class="ny-sidor-bubble" role="status" aria-live="polite"></span>'
     );
     sidor.type = "button";
     sidor.setAttribute("aria-label", "Сидорович в шапке Деда Мороза - поздравить с Новым годом");
@@ -712,7 +723,8 @@
       target.hits = 0;
       target.totalDamage = 0;
       target.setAttribute("aria-label", "Аномальный снеговик-мишень - нажми, чтобы выстрелить текущим билдом");
-      target.title = "Нажми или тапни по снеговику, чтобы проверить урон билда (клик по карточке оружия выбирает ствол)";
+      target.title =
+        "Нажми или тапни по снеговику, чтобы проверить урон билда (клик по карточке оружия выбирает ствол)";
       target.addEventListener("click", fireSnowmanHit);
       if (getComputedStyle(host).position === "static") host.classList.add("ny-host");
       host.appendChild(target);
@@ -861,7 +873,9 @@
     try {
       prefMode = localStorage.getItem(CORE.KEY || "hotzNewYear") || "on";
     } catch (e) {}
-    var allowed = CORE.shouldShowGreeting ? CORE.shouldShowGreeting(stored, prefMode, now) : prefMode !== "off" && !stored;
+    var allowed = CORE.shouldShowGreeting
+      ? CORE.shouldShowGreeting(stored, prefMode, now)
+      : prefMode !== "off" && !stored;
     if (!allowed) return;
 
     markGreeted(now);
