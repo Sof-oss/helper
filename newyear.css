@@ -22,18 +22,7 @@ html.ny body {
   z-index: 28;
   pointer-events: none;
 }
-html:not(.ny)
-  :is(
-    .ny-layer,
-    .ny-fx-layer,
-    .ny-garland,
-    .ny-sidor,
-    .ny-walker,
-    .ny-target,
-    .ny-greet-overlay,
-    .ny-egg,
-    .ny-egg-slot
-  ) {
+html:not(.ny) :is(.ny-layer, .ny-fx-layer, .ny-garland, .ny-sidor, .ny-walker, .ny-target, .ny-greet-overlay, .ny-egg, .ny-egg-slot) {
   display: none;
 }
 
@@ -72,8 +61,15 @@ html:not(.ny)
   background: radial-gradient(ellipse at 50% 100%, rgba(255, 150, 70, 0.16), rgba(0, 0, 0, 0) 60%);
   mix-blend-mode: screen;
 }
+.ny-fireworks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 
-/* гирлянда: провод с провисом по нижней кромке шапки */
+/* гирлянда: хрустальные сосульки под кромкой шапки, провод с провисом и тёплые лампочки */
 .ny-garland {
   position: absolute;
   left: 0;
@@ -83,9 +79,25 @@ html:not(.ny)
   height: 26px;
   pointer-events: none;
 }
+.ny-icicles {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 11px;
+  z-index: 1;
+  height: 44px;
+  background-image: var(--ny-icicles, none);
+  background-repeat: repeat-x;
+  background-position: 0 0;
+  background-size: auto 44px;
+  opacity: 0.92;
+  filter: drop-shadow(0 2px 7px rgba(105, 200, 255, 0.28));
+  pointer-events: none;
+}
 .ny-wire {
   position: absolute;
   inset: 0;
+  z-index: 2;
   width: 100%;
   height: 26px;
   overflow: visible;
@@ -98,6 +110,7 @@ html:not(.ny)
 }
 .ny-bulb {
   position: absolute;
+  z-index: 2;
   width: calc(9px * var(--s, 1));
   height: calc(13px * var(--s, 1));
   margin-left: calc(-4.5px * var(--s, 1));
@@ -174,6 +187,46 @@ html.ny .home-hero p {
 html.ny .home-hero::before {
   opacity: 0.04;
 }
+.ny-chimes-bar {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 6px 13px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 192, 108, 0.65);
+  background: rgba(8, 13, 20, 0.84);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 226, 175, 0.22);
+  color: #ffd992;
+  font: 700 12.5px/1.3 var(--mono, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.ny-chimes-bar i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: #ffb85c;
+  box-shadow: 0 0 8px rgba(255, 184, 92, 0.92);
+  animation: ny-chimes-pulse 1s ease-in-out infinite;
+}
+@keyframes ny-chimes-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
 
 /* натуральный кристаллический иней на верхних углах и кромках блоков сайта */
 .ny-frost-cap {
@@ -217,6 +270,74 @@ html.ny .home-hero::before {
   display: block;
   mix-blend-mode: screen;
   opacity: 0.88;
+}
+
+/* кристаллический иней и зимнее обрамление модальных окон */
+.ny-modal-frost-pin {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  width: 100%;
+  height: 0;
+  flex: none;
+  overflow: visible;
+  pointer-events: none;
+}
+.ny-modal-frost {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 6;
+  height: 74px;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(28% 36% at 8% 0, rgba(215, 244, 255, 0.14), transparent 82%),
+    radial-gradient(28% 36% at 92% 0, rgba(215, 244, 255, 0.14), transparent 82%),
+    linear-gradient(180deg, rgba(212, 243, 255, 0.12) 0%, rgba(168, 224, 255, 0.03) 18%, transparent 42%);
+  box-shadow: inset 0 1px 0 rgba(235, 249, 255, 0.36);
+}
+.ny-modal-frost-pin > .ny-modal-frost {
+  border-radius: 26px 26px 0 0;
+}
+.ny-mf-l,
+.ny-mf-r {
+  position: absolute;
+  top: 0;
+  width: min(215px, 44%);
+  height: auto;
+  display: block;
+  mix-blend-mode: screen;
+  opacity: 0.9;
+}
+.ny-mf-l {
+  left: 0;
+}
+.ny-mf-r {
+  right: 0;
+  transform: scaleX(-1);
+}
+.ny-mf-m {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: min(290px, 46%);
+  height: auto;
+  transform: translateX(-50%);
+  display: block;
+  mix-blend-mode: screen;
+  opacity: 0.82;
+}
+html.ny :is(.talent-game-window, .talent-detail-modal, .pc-dialog, .fc-dialog, .fx-rank-dialog, .zn-lightbox figure, .tour-panel, #guideForm) {
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.78),
+    0 0 28px rgba(105, 198, 255, 0.16),
+    inset 0 1px 0 rgba(225, 246, 255, 0.28);
+}
+html.ny :is(.talent-detail-modal, .fx-rank-dialog, .zn-lightbox figure, .tour-panel, #guideForm) {
+  border-color: rgba(128, 212, 255, 0.45);
 }
 
 /* Сидорович в шапке Деда Мороза (только на главной странице; по клику поздравляет и остаётся) */
@@ -283,11 +404,7 @@ html.ny .home-hero::before {
     0 12px 28px rgba(0, 0, 0, 0.68),
     inset 0 1px 0 rgba(255, 224, 175, 0.16);
   color: #eef6ff;
-  font:
-    500 13px/1.4 "Rubik",
-    "Segoe UI",
-    Arial,
-    sans-serif;
+  font: 500 13px/1.4 "Rubik", "Segoe UI", Arial, sans-serif;
   text-align: left;
   opacity: 0;
   transform: translateY(8px) scale(0.96);
@@ -356,9 +473,7 @@ html.ny .home-hero::before {
   filter: drop-shadow(0 0 12px rgba(100, 200, 255, 0.48)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
   transform-origin: 50% 100%;
   animation: ny-sway-snowman 3s ease-in-out infinite alternate;
-  transition:
-    filter 0.16s ease,
-    transform 0.16s ease;
+  transition: filter 0.16s ease, transform 0.16s ease;
 }
 .ny-target:hover .ny-target-body img {
   filter: drop-shadow(0 0 16px rgba(130, 220, 255, 0.72)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
@@ -375,32 +490,16 @@ html.ny .home-hero::before {
   filter: brightness(1.45) drop-shadow(0 0 16px rgba(160, 232, 255, 0.85)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
 }
 @keyframes ny-recoil-r {
-  0% {
-    transform: scale(1) rotate(0);
-  }
-  22% {
-    transform: translate(4px, -3px) rotate(11deg) scale(0.95, 1.04);
-  }
-  58% {
-    transform: translate(-2px, 0) rotate(-5deg) scale(1.02, 0.98);
-  }
-  100% {
-    transform: scale(1) rotate(0);
-  }
+  0% { transform: scale(1) rotate(0); }
+  22% { transform: translate(4px, -3px) rotate(11deg) scale(0.95, 1.04); }
+  58% { transform: translate(-2px, 0) rotate(-5deg) scale(1.02, 0.98); }
+  100% { transform: scale(1) rotate(0); }
 }
 @keyframes ny-recoil-l {
-  0% {
-    transform: scale(1) rotate(0);
-  }
-  22% {
-    transform: translate(-4px, -3px) rotate(-11deg) scale(0.95, 1.04);
-  }
-  58% {
-    transform: translate(2px, 0) rotate(5deg) scale(1.02, 0.98);
-  }
-  100% {
-    transform: scale(1) rotate(0);
-  }
+  0% { transform: scale(1) rotate(0); }
+  22% { transform: translate(-4px, -3px) rotate(-11deg) scale(0.95, 1.04); }
+  58% { transform: translate(2px, 0) rotate(5deg) scale(1.02, 0.98); }
+  100% { transform: scale(1) rotate(0); }
 }
 .ny-target-holes {
   position: absolute;
@@ -426,13 +525,8 @@ html.ny .home-hero::before {
   box-shadow: 0 0 8px rgba(255, 185, 85, 0.85);
 }
 @keyframes ny-hole-fade {
-  0%,
-  75% {
-    opacity: 0.95;
-  }
-  100% {
-    opacity: 0;
-  }
+  0%, 75% { opacity: 0.95; }
+  100% { opacity: 0; }
 }
 .ny-hit-burst {
   position: absolute;
@@ -455,14 +549,8 @@ html.ny .home-hero::before {
   background: radial-gradient(circle, #ffffff 0%, rgba(255, 208, 108, 0.92) 40%, transparent 72%);
 }
 @keyframes ny-muzzle-pop {
-  0% {
-    transform: scale(0.35);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1.65);
-    opacity: 0;
-  }
+  0% { transform: scale(0.35); opacity: 1; }
+  100% { transform: scale(1.65); opacity: 0; }
 }
 .ny-hit-shard {
   position: absolute;
@@ -483,14 +571,8 @@ html.ny .home-hero::before {
   box-shadow: 0 0 6px rgba(255, 195, 90, 0.85);
 }
 @keyframes ny-shard-fly {
-  0% {
-    transform: translate(0, 0) rotate(0) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--dx, 16px), var(--dy, -14px)) rotate(var(--rot, 90deg)) scale(0.2);
-    opacity: 0;
-  }
+  0% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx, 16px), var(--dy, -14px)) rotate(var(--rot, 90deg)) scale(0.2); opacity: 0; }
 }
 .ny-hit-dmg {
   position: absolute;
@@ -520,18 +602,9 @@ html.ny .home-hero::before {
   color: #ffab82;
 }
 @keyframes ny-dmg-rise {
-  0% {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(0.84);
-  }
-  22% {
-    opacity: 1;
-    transform: translate(-50%, -8px) scale(1.06);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -22px) scale(0.95);
-  }
+  0% { opacity: 1; transform: translate(-50%, 0) scale(0.84); }
+  22% { opacity: 1; transform: translate(-50%, -8px) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, -22px) scale(0.95); }
 }
 .ny-target-tag {
   position: absolute;
@@ -556,14 +629,24 @@ html.ny .home-hero::before {
     transform: rotate(2deg) translateY(-3px);
   }
 }
+html.ny .damage-card {
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+html.ny .damage-card.ny-picked {
+  border-color: rgba(122, 214, 255, 0.78);
+  box-shadow:
+    0 0 0 1px rgba(122, 214, 255, 0.4),
+    0 0 22px rgba(96, 195, 255, 0.22);
+}
 
 /* сталкер-Дед на /top100 и /compare */
 .ny-walker {
   position: fixed;
   right: 0;
-  bottom: -6px;
+  bottom: -4px;
   z-index: 44;
-  width: 72px;
+  width: 96px;
   transform: translateX(120%);
   pointer-events: none;
 }
@@ -571,24 +654,26 @@ html.ny .home-hero::before {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.7)) brightness(0.95);
+  filter:
+    drop-shadow(-3px -2px 10px rgba(255, 196, 108, 0.36))
+    drop-shadow(0 4px 12px rgba(0, 0, 0, 0.78));
 }
 .ny-walker.walk {
-  animation: ny-shamble 16s linear forwards;
+  animation: ny-shamble 8s ease-in-out forwards;
 }
 .ny-walker.walk img {
   transform-origin: 50% 100%;
-  animation: ny-sway-snowman 1.15s ease-in-out infinite alternate;
+  animation: ny-sway-snowman 0.58s ease-in-out infinite alternate;
 }
 @keyframes ny-shamble {
   0% {
     transform: translateX(120%);
   }
-  40% {
-    transform: translateX(-185px);
+  34% {
+    transform: translateX(-215px);
   }
-  60% {
-    transform: translateX(-185px);
+  56% {
+    transform: translateX(-215px);
   }
   100% {
     transform: translateX(120%);
@@ -639,6 +724,44 @@ html.ny .home-hero::before {
 }
 .ny-greet-overlay.open .ny-greet-card {
   transform: translateY(0) scale(1);
+}
+.ny-greet-card.is-eve {
+  border-top-color: #ffc368;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.84),
+    0 0 40px rgba(255, 178, 86, 0.2),
+    inset 0 1px 0 rgba(255, 232, 195, 0.34);
+}
+.ny-greet-card.is-fireworks {
+  border-color: rgba(132, 222, 255, 0.56);
+  border-top-color: #ffd57a;
+  box-shadow:
+    0 24px 68px rgba(0, 0, 0, 0.84),
+    0 0 46px rgba(125, 215, 255, 0.24),
+    inset 0 1px 0 rgba(235, 249, 255, 0.38);
+}
+.ny-greet-card.is-christmas {
+  border-color: rgba(255, 224, 146, 0.55);
+  border-top-color: #ffe39b;
+  background:
+    radial-gradient(62% 86% at 18% 54%, rgba(255, 216, 128, 0.18), transparent 72%),
+    radial-gradient(68% 78% at 88% 14%, rgba(120, 196, 255, 0.16), transparent 68%),
+    linear-gradient(155deg, rgba(13, 24, 42, 0.99), rgba(7, 13, 24, 0.995) 74%);
+  box-shadow:
+    0 24px 68px rgba(0, 0, 0, 0.84),
+    0 0 44px rgba(255, 215, 130, 0.22),
+    inset 0 1px 0 rgba(255, 244, 210, 0.36);
+}
+.ny-greet-card.is-christmas .ny-greet-aura {
+  background: radial-gradient(circle, rgba(255, 225, 138, 0.38) 0%, rgba(128, 206, 255, 0.16) 50%, transparent 75%);
+}
+.ny-greet-card.is-oldny {
+  border-color: rgba(145, 224, 178, 0.48);
+  border-top-color: #ffb866;
+  background:
+    radial-gradient(62% 86% at 18% 58%, rgba(255, 176, 86, 0.18), transparent 72%),
+    radial-gradient(68% 78% at 88% 14%, rgba(112, 214, 165, 0.14), transparent 68%),
+    linear-gradient(155deg, rgba(12, 23, 28, 0.99), rgba(6, 12, 16, 0.995) 74%);
 }
 .ny-greet-frost {
   position: absolute;
@@ -720,12 +843,7 @@ html.ny .home-hero::before {
   bottom: 8px;
   height: 22px;
   border-radius: 50%;
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    rgba(220, 244, 255, 0.34),
-    rgba(160, 215, 255, 0.08) 62%,
-    transparent 80%
-  );
+  background: radial-gradient(ellipse at 50% 50%, rgba(220, 244, 255, 0.34), rgba(160, 215, 255, 0.08) 62%, transparent 80%);
   pointer-events: none;
 }
 .ny-greet-tree {
@@ -734,7 +852,9 @@ html.ny .home-hero::before {
   display: block;
   width: 204px;
   height: auto;
-  filter: drop-shadow(0 0 18px rgba(120, 215, 255, 0.36)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.72));
+  filter:
+    drop-shadow(0 0 18px rgba(120, 215, 255, 0.36))
+    drop-shadow(0 10px 18px rgba(0, 0, 0, 0.72));
 }
 .ny-greet-body {
   position: relative;
@@ -835,7 +955,7 @@ html.ny .home-hero::before {
   border: 0;
   background: none;
   cursor: pointer;
-  opacity: 0.42;
+  opacity: 0.88;
   transition:
     opacity 0.2s,
     transform 0.2s;
@@ -844,7 +964,7 @@ html.ny .home-hero::before {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 0 5px rgba(120, 215, 255, 0.45));
+  filter: drop-shadow(0 0 6px rgba(130, 220, 255, 0.6)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75));
 }
 .ny-egg.bl {
   left: 8px;
@@ -991,12 +1111,34 @@ html.ny .zn-event {
   .ny-garland {
     bottom: -12px;
   }
+  .ny-icicles {
+    top: 9px;
+    height: 28px;
+    background-size: auto 28px;
+  }
   .ny-bulb {
     width: calc(7px * var(--s, 1));
     height: calc(10px * var(--s, 1));
     margin-left: calc(-3.5px * var(--s, 1));
   }
-  .ny-sidor,
+  .ny-sidor {
+    left: 8px;
+    bottom: calc(var(--tabbar-h, 58px) + env(safe-area-inset-bottom, 0px) - 2px);
+    width: 76px;
+  }
+  .ny-sidor.up {
+    transform: translateY(2px);
+  }
+  .ny-sidor-bubble {
+    left: 0;
+    min-width: 196px;
+    max-width: calc(100vw - 24px);
+    padding: 8px 11px;
+    font-size: 12.5px;
+  }
+  .ny-sidor-bubble::after {
+    left: 26px;
+  }
   .ny-walker {
     display: none;
   }
@@ -1022,11 +1164,21 @@ html.ny .zn-event {
     height: 52px;
   }
   .ny-frost-l,
-  .ny-frost-r {
+  .ny-frost-r,
+  .ny-mf-l,
+  .ny-mf-r {
     width: min(170px, 46%);
   }
-  .ny-frost-m {
+  .ny-frost-m,
+  .ny-mf-m {
     display: none;
+  }
+  .ny-modal-frost {
+    height: 52px;
+  }
+  .ny-chimes-bar {
+    font-size: 11px;
+    padding: 5px 10px;
   }
   .ny-greet-overlay {
     padding: 12px;
@@ -1057,6 +1209,9 @@ html.ny .zn-event {
   .ny-sidor.greet img,
   .ny-target img,
   .ny-target.hit .ny-target-body,
+  .ny-walker.walk,
+  .ny-walker.walk img,
+  .ny-chimes-bar i,
   .ny-egg.boo {
     animation: none;
   }

@@ -93,21 +93,66 @@
     return p === "/";
   }
 
-  function rollSnowmanHit(hitRatioY, combo, randVal) {
+  var WEAPON_ORDER = ["gauss", "gl", "grenade", "auto", "pistol", "knife"];
+  var DEFAULT_CALC = {
+    weapons: {
+      gauss: { name: "Гаусс", damage: 367, critChance: 0, critBonus: 100, kind: "paid" },
+      gl: { name: "Гранатомёт", damage: 115, critChance: 0, critBonus: 40, kind: "paid" },
+      grenade: { name: "Граната", damage: 56, critChance: 0, critBonus: 20, kind: "paid" },
+      auto: { name: "Автомат", damage: 55, firstBonus: 0, kind: "free" },
+      pistol: { name: "Пистолет", damage: 49, firstBonus: 0, kind: "free" },
+      knife: { name: "Нож", damage: 47, firstBonus: 0, kind: "free" }
+    }
+  };
+
+  function fmtNumRu(n) {
+    var s = String(Math.max(0, Math.round(Number(n) || 0)));
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  }
+
+  function rollSnowmanShot(calcSnapshot, weaponKey, shotIndex, randVal) {
+    var weapons = (calcSnapshot && calcSnapshot.weapons) || DEFAULT_CALC.weapons;
+    var order = WEAPON_ORDER.filter(function (k) {
+      return weapons[k] && typeof weapons[k].damage === "number";
+    });
+    if (!order.length) order = WEAPON_ORDER;
+    var idx = typeof shotIndex === "number" && shotIndex > 0 ? Math.floor(shotIndex) : 1;
+    var key =
+      weaponKey && weapons[weaponKey]
+        ? weaponKey
+        : order[(idx - 1) % order.length];
+    var w = weapons[key] || DEFAULT_CALC.weapons.gauss;
+    var base = Math.max(0, Math.round(Number(w.damage) || 0));
     var r = typeof randVal === "number" ? randVal : Math.random();
-    var y = typeof hitRatioY === "number" ? Math.max(0, Math.min(1, hitRatioY)) : 0.5;
-    var streak = typeof combo === "number" && combo > 0 ? Math.floor(combo) : 1;
-    var headshot = y <= 0.38;
-    var crit = headshot ? r < 0.72 : r < 0.22 || streak % 5 === 0;
-    var base = Math.round(115 + r * 52);
-    var mult = headshot ? 1.55 : crit ? 1.45 : 1;
-    var damage = Math.round(base * mult);
-    var label = headshot ? "ГОЛОВА! -" + damage : crit ? "КРИТ! -" + damage : "-" + damage;
+    var crit = false;
+    var ambush = false;
+    var damage = base;
+    var label;
+
+    if (w.kind === "paid") {
+      var chance = Math.max(0, Math.min(1, Number(w.critChance) || 0));
+      var critBonus = Math.max(0, Math.round(Number(w.critBonus) || 0));
+      if (chance > 0 && r < chance) {
+        crit = true;
+        damage = base + critBonus;
+      }
+      label = (crit ? "КРИТ! " : "") + w.name + " -" + fmtNumRu(damage);
+    } else {
+      var firstBonus = Math.max(0, Number(w.firstBonus) || 0);
+      if (idx === 1 && firstBonus > 0) {
+        ambush = true;
+        damage = Math.round(base * (1 + firstBonus));
+      }
+      label = (ambush ? "ЗАСАДА! " : "") + w.name + " -" + fmtNumRu(damage);
+    }
+
     return {
+      weaponKey: key,
+      weaponName: w.name,
       damage: damage,
       crit: crit,
-      headshot: headshot,
-      streak: streak,
+      ambush: ambush,
+      streak: idx,
       label: label
     };
   }
@@ -117,6 +162,48 @@
     var y = now.getFullYear();
     var m = now.getMonth();
     return m >= 6 ? y + "-" + (y + 1) : y - 1 + "-" + y;
+  }
+
+  function pad2(n) {
+    return (n < 10 ? "0" : "") + n;
+  }
+
+  function getSeasonPhase(date) {
+    var now = date instanceof Date ? date : new Date();
+    var m = now.getMonth() + 1;
+    var d = now.getDate();
+    if (m === 12) return d === 31 ? "eve" : "pre-ny";
+    if (m === 1) {
+      if (d >= 1 && d <= 6) return "ny-week";
+      if (d === 7) return "christmas";
+      if (d === 13 || d === 14) return "old-ny";
+      if (d >= 8 && d <= 12) return "mid-jan";
+      if (d === 15) return "finale";
+    }
+    return "pre-ny";
+  }
+
+  function getCountdownToMidnight(date) {
+    var now = date instanceof Date ? date : new Date();
+    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+    var totalSeconds = Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000));
+    var hours = Math.floor(totalSeconds / 3600);
+    var minutes = Math.floor((totalSeconds % 3600) / 60);
+    var seconds = totalSeconds % 60;
+    var hhmmss = pad2(hours) + ":" + pad2(minutes) + ":" + pad2(seconds);
+    return {
+      hours: hours,
+      minutes: minutes,
+      seconds: seconds,
+      totalSeconds: totalSeconds,
+      hhmmss: hhmmss,
+      text: "До курантов: " + hhmmss
+    };
+  }
+
+  function hasFireworks(date) {
+    var phase = getSeasonPhase(date);
+    return phase === "ny-week" || phase === "christmas" || phase === "old-ny";
   }
 
   function pluralDaysRu(n) {
@@ -130,13 +217,81 @@
 
   function getGreetingContent(date) {
     var now = date instanceof Date ? date : new Date();
-    var m = now.getMonth();
+    var phase = getSeasonPhase(now);
     var day = now.getDate();
-    if (m === 11) {
-      var nextYear = now.getFullYear() + 1;
+    var curYear = now.getFullYear();
+    var nextYear = now.getMonth() === 11 ? curYear + 1 : curYear;
+
+    if (phase === "eve") {
+      var cd = getCountdownToMidnight(now);
+      return {
+        phase: "eve",
+        upcoming: true,
+        liveCountdown: true,
+        fireworks: false,
+        targetYear: nextYear,
+        badge: "ПДА // КАНУН НОВОГО ГОДА",
+        countdown: cd.text,
+        title: "Последние часы до Нового " + nextYear + " года!",
+        text: "Над бункером уже сгустилась новогодняя ночь, до курантов остались считанные часы. Запасай мандарины, заряжай фонарь и встречай Новый год без аномалий на пути!",
+        cta: "Ждём курантов!"
+      };
+    }
+
+    if (phase === "ny-week") {
+      return {
+        phase: "ny-week",
+        upcoming: false,
+        liveCountdown: false,
+        fireworks: true,
+        targetYear: curYear,
+        badge: "ПДА // ЭФИР БУНКЕРА · " + curYear,
+        countdown: "1-7 января · Новогодний салют",
+        title: "С Новым " + curYear + " годом, сталкер!",
+        text: "Куранты пробили, над Зоной гремит праздничный салют! Пусть весь год болты ложатся точно в цель, в схроне всегда лежит редкий артефакт, а рядом будут надёжные товарищи.",
+        cta: "С Новым годом!"
+      };
+    }
+
+    if (phase === "christmas") {
+      return {
+        phase: "christmas",
+        upcoming: false,
+        liveCountdown: false,
+        fireworks: true,
+        christmas: true,
+        targetYear: curYear,
+        badge: "ПДА // РОЖДЕСТВО В ЗОНЕ",
+        countdown: "7 января · Светлого Рождества",
+        title: "С Рождеством, сталкер!",
+        text: "Даже над суровой Зоной сегодня горит рождественская звезда. Пусть в бункере всегда будет тепло, близкие будут здоровы, а каждый рейд приносит только добрые вести.",
+        cta: "С Рождеством!"
+      };
+    }
+
+    if (phase === "old-ny") {
+      return {
+        phase: "old-ny",
+        upcoming: false,
+        liveCountdown: false,
+        fireworks: true,
+        oldNewYear: true,
+        targetYear: curYear,
+        badge: "ПДА // СТАРЫЙ НОВЫЙ ГОД",
+        countdown: "13-14 января · Старый Новый год",
+        title: "Со Старым Новым годом, сталкер!",
+        text: "Время поднять кружку горячего чая у костра и красиво проводить зимние праздники в Зоне. Пусть твёрдая рука, верный хабар и удача не покидают тебя весь год!",
+        cta: "За удачу!"
+      };
+    }
+
+    if (phase === "pre-ny") {
       var daysLeft = Math.max(1, 32 - day);
       return {
+        phase: "pre-ny",
         upcoming: true,
+        liveCountdown: false,
+        fireworks: false,
         targetYear: nextYear,
         badge: "ПДА // С НАСТУПАЮЩИМ " + nextYear,
         countdown: "До Нового года: " + pluralDaysRu(daysLeft),
@@ -145,21 +300,38 @@
         cta: "С наступающим!"
       };
     }
-    var curYear = now.getFullYear();
+
     return {
+      phase: phase,
       upcoming: false,
+      liveCountdown: false,
+      fireworks: false,
       targetYear: curYear,
-      badge: "ПДА // ЭФИР БУНКЕРА · " + curYear,
+      badge: "ПДА // ЗИМА В ЗОНЕ · " + curYear,
       countdown: "С Новым " + curYear + " годом!",
       title: "С Новым годом, сталкер!",
-      text: "Куранты пробили над Зоной: пусть весь год болты попадают точно в цель, в схроне не переводится хабар, а рядом всегда будут надёжные товарищи.",
+      text: "Зимние рейды в самом разгаре: пусть выброс обходит стороной, в термосе не остывает горячий чай, а каждый выстрел находит свою цель.",
       cta: "В Зону!"
     };
   }
 
-  function shouldShowGreeting(storedSeasonId, prefMode, date) {
+  function greetingToken(date) {
+    var seasonId = getSeasonId(date);
+    var phase = getSeasonPhase(date);
+    if (phase === "mid-jan" || phase === "finale") return seasonId + ":winter";
+    return seasonId + ":" + phase;
+  }
+
+  function shouldShowGreeting(storedToken, prefMode, date) {
     if (normalizePref(prefMode) === "off") return false;
-    return String(storedSeasonId || "") !== getSeasonId(date);
+    var s = String(storedToken || "");
+    var seasonId = getSeasonId(date);
+    var phase = getSeasonPhase(date);
+    var token = greetingToken(date);
+    if (s === token) return false;
+    if (phase === "pre-ny" && s === seasonId) return false;
+    if ((phase === "mid-jan" || phase === "finale") && s.indexOf(seasonId) === 0) return false;
+    return true;
   }
 
   function drawSidorLine(lines, state, randFn) {
@@ -210,13 +382,19 @@
     GREET_KEY: GREET_KEY,
     EGG_PAGES: EGG_PAGES,
     EGG_NAMES: EGG_NAMES,
+    WEAPON_ORDER: WEAPON_ORDER,
+    DEFAULT_CALC: DEFAULT_CALC,
     inSeasonWindow: inSeasonWindow,
     normalizePref: normalizePref,
     isHomePage: isHomePage,
-    rollSnowmanHit: rollSnowmanHit,
+    rollSnowmanShot: rollSnowmanShot,
     getSeasonId: getSeasonId,
+    getSeasonPhase: getSeasonPhase,
+    getCountdownToMidnight: getCountdownToMidnight,
+    hasFireworks: hasFireworks,
     pluralDaysRu: pluralDaysRu,
     getGreetingContent: getGreetingContent,
+    greetingToken: greetingToken,
     shouldShowGreeting: shouldShowGreeting,
     drawSidorLine: drawSidorLine,
     normalizeEggPage: normalizeEggPage,
@@ -253,9 +431,10 @@
   function load() {
     if (loaded) return;
     loaded = true;
-    /* фото стола в бункере для .home-hero с хэшем версии */
+    /* фото стола в бункере для .home-hero и сосульки для гирлянды с хэшем версии */
     docEl.style.setProperty("--ny-hero", 'url("' + asset("bunker-hero") + '")');
     docEl.style.setProperty("--ny-hero-800", 'url("' + asset("bunker-hero-800") + '")');
+    docEl.style.setProperty("--ny-icicles", 'url("' + asset("icicles") + '")');
     var l = d.createElement("link");
     l.rel = "stylesheet";
     l.href = q("/newyear.css");

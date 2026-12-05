@@ -71,29 +71,51 @@ test("computeEggToast: подсчёт тайников, подсказки и о
   assert.match(sixMe.hintText, /Снежный сталкер/);
 });
 
-test("isHomePage и rollSnowmanHit: Сидорович на главной и урон по снеговику", () => {
+test("isHomePage и rollSnowmanShot: Сидорович на главной и реальный урон билда по снеговику", () => {
   assert.equal(ny.isHomePage("/"), true);
   assert.equal(ny.isHomePage("/index.html"), true);
   assert.equal(ny.isHomePage("/index"), true);
   assert.equal(ny.isHomePage("/calculator"), false);
   assert.equal(ny.isHomePage("/top100"), false);
 
-  const head = ny.rollSnowmanHit(0.2, 1, 0.5);
-  assert.equal(head.headshot, true);
-  assert.equal(head.crit, true);
-  assert.match(head.label, /^ГОЛОВА! -\d+$/);
+  const snap = {
+    weapons: {
+      gauss: { name: "Гаусс", damage: 1250, critChance: 0.25, critBonus: 320, kind: "paid" },
+      gl: { name: "Гранатомёт", damage: 410, critChance: 0.1, critBonus: 90, kind: "paid" },
+      grenade: { name: "Граната", damage: 180, critChance: 0, critBonus: 20, kind: "paid" },
+      auto: { name: "Автомат", damage: 200, firstBonus: 0.5, kind: "free" },
+      pistol: { name: "Пистолет", damage: 150, firstBonus: 0.5, kind: "free" },
+      knife: { name: "Нож", damage: 140, firstBonus: 0.5, kind: "free" }
+    }
+  };
 
-  const body = ny.rollSnowmanHit(0.7, 2, 0.8);
-  assert.equal(body.headshot, false);
-  assert.equal(body.crit, false);
-  assert.match(body.label, /^-\d+$/);
+  const gaussBase = ny.rollSnowmanShot(snap, "gauss", 1, 0.8);
+  assert.equal(gaussBase.weaponKey, "gauss");
+  assert.equal(gaussBase.damage, 1250);
+  assert.equal(gaussBase.crit, false);
+  assert.equal(gaussBase.label, "Гаусс -1 250");
 
-  const comboCrit = ny.rollSnowmanHit(0.7, 5, 0.9);
-  assert.equal(comboCrit.crit, true);
-  assert.match(comboCrit.label, /^КРИТ! -\d+$/);
+  const gaussCrit = ny.rollSnowmanShot(snap, "gauss", 2, 0.1);
+  assert.equal(gaussCrit.crit, true);
+  assert.equal(gaussCrit.damage, 1570);
+  assert.equal(gaussCrit.label, "КРИТ! Гаусс -1 570");
+
+  const ambush = ny.rollSnowmanShot(snap, "auto", 1, 0.5);
+  assert.equal(ambush.ambush, true);
+  assert.equal(ambush.damage, 300);
+  assert.equal(ambush.label, "ЗАСАДА! Автомат -300");
+
+  const autoRegular = ny.rollSnowmanShot(snap, "auto", 2, 0.5);
+  assert.equal(autoRegular.ambush, false);
+  assert.equal(autoRegular.damage, 200);
+  assert.equal(autoRegular.label, "Автомат -200");
+
+  const cycled2 = ny.rollSnowmanShot(snap, null, 2, 0.9);
+  assert.equal(cycled2.weaponKey, "gl");
+  assert.equal(cycled2.damage, 410);
 });
 
-test("getSeasonId, pluralDaysRu, getGreetingContent, shouldShowGreeting: поздравление с ёлкой при первом заходе", () => {
+test("сюжет сезона: отсчёт до 31 декабря, куранты, салют 1-7 января, Рождество, Старый Новый год", () => {
   assert.equal(ny.getSeasonId(new Date("2026-12-04T12:00:00")), "2026-2027");
   assert.equal(ny.getSeasonId(new Date("2027-01-10T12:00:00")), "2026-2027");
   assert.equal(ny.getSeasonId(new Date("2027-12-01T12:00:00")), "2027-2028");
@@ -104,24 +126,61 @@ test("getSeasonId, pluralDaysRu, getGreetingContent, shouldShowGreeting: поз�
   assert.equal(ny.pluralDaysRu(21), "21 день");
   assert.equal(ny.pluralDaysRu(28), "28 дней");
 
+  assert.equal(ny.getSeasonPhase(new Date("2026-12-15T12:00:00")), "pre-ny");
+  assert.equal(ny.getSeasonPhase(new Date("2026-12-31T23:55:10")), "eve");
+  assert.equal(ny.getSeasonPhase(new Date("2027-01-01T00:00:05")), "ny-week");
+  assert.equal(ny.getSeasonPhase(new Date("2027-01-06T23:59:00")), "ny-week");
+  assert.equal(ny.getSeasonPhase(new Date("2027-01-07T12:00:00")), "christmas");
+  assert.equal(ny.getSeasonPhase(new Date("2027-01-10T12:00:00")), "mid-jan");
+  assert.equal(ny.getSeasonPhase(new Date("2027-01-13T18:00:00")), "old-ny");
+  assert.equal(ny.getSeasonPhase(new Date("2027-01-14T22:00:00")), "old-ny");
+  assert.equal(ny.getSeasonPhase(new Date("2027-01-15T12:00:00")), "finale");
+
+  const cd = ny.getCountdownToMidnight(new Date("2026-12-31T23:55:10"));
+  assert.equal(cd.hhmmss, "00:04:50");
+  assert.equal(cd.text, "До курантов: 00:04:50");
+
+  assert.equal(ny.hasFireworks(new Date("2026-12-31T23:59:59")), false);
+  assert.equal(ny.hasFireworks(new Date("2027-01-01T00:00:00")), true);
+  assert.equal(ny.hasFireworks(new Date("2027-01-07T12:00:00")), true);
+  assert.equal(ny.hasFireworks(new Date("2027-01-09T12:00:00")), false);
+  assert.equal(ny.hasFireworks(new Date("2027-01-13T12:00:00")), true);
+  assert.equal(ny.hasFireworks(new Date("2027-01-14T23:59:59")), true);
+
   const dec = ny.getGreetingContent(new Date("2026-12-04T12:00:00"));
   assert.equal(dec.upcoming, true);
   assert.match(dec.title, /С наступающим Новым годом/);
   assert.equal(dec.countdown, "До Нового года: 28 дней");
 
-  const nyEve = ny.getGreetingContent(new Date("2026-12-31T12:00:00"));
-  assert.equal(nyEve.countdown, "До Нового года: 1 день");
+  const nyEve = ny.getGreetingContent(new Date("2026-12-31T23:55:10"));
+  assert.equal(nyEve.phase, "eve");
+  assert.equal(nyEve.liveCountdown, true);
+  assert.equal(nyEve.countdown, "До курантов: 00:04:50");
 
   const jan = ny.getGreetingContent(new Date("2027-01-05T12:00:00"));
+  assert.equal(jan.phase, "ny-week");
   assert.equal(jan.upcoming, false);
-  assert.match(jan.title, /С Новым годом/);
-  assert.equal("note" in dec, false);
-  assert.equal("note" in jan, false);
+  assert.equal(jan.fireworks, true);
+  assert.match(jan.title, /С Новым 2027 годом/);
+
+  const xmas = ny.getGreetingContent(new Date("2027-01-07T12:00:00"));
+  assert.equal(xmas.christmas, true);
+  assert.equal(xmas.fireworks, true);
+  assert.match(xmas.title, /С Рождеством/);
+
+  const oldNy = ny.getGreetingContent(new Date("2027-01-13T12:00:00"));
+  assert.equal(oldNy.oldNewYear, true);
+  assert.equal(oldNy.fireworks, true);
+  assert.match(oldNy.title, /Со Старым Новым годом/);
 
   assert.equal(ny.shouldShowGreeting("", "on", new Date("2026-12-04T12:00:00")), true);
-  assert.equal(ny.shouldShowGreeting("2025-2026", "on", new Date("2026-12-04T12:00:00")), true);
-  assert.equal(ny.shouldShowGreeting("2026-2027", "on", new Date("2026-12-04T12:00:00")), false);
-  assert.equal(ny.shouldShowGreeting("2026-2027", "on", new Date("2027-01-10T12:00:00")), false);
+  assert.equal(ny.shouldShowGreeting("2026-2027:pre-ny", "on", new Date("2026-12-20T12:00:00")), false);
+  assert.equal(ny.shouldShowGreeting("2026-2027", "on", new Date("2026-12-20T12:00:00")), false);
+  assert.equal(ny.shouldShowGreeting("2026-2027:pre-ny", "on", new Date("2026-12-31T18:00:00")), true);
+  assert.equal(ny.shouldShowGreeting("2026-2027:eve", "on", new Date("2027-01-01T00:01:00")), true);
+  assert.equal(ny.shouldShowGreeting("2026-2027:ny-week", "on", new Date("2027-01-07T10:00:00")), true);
+  assert.equal(ny.shouldShowGreeting("2026-2027:christmas", "on", new Date("2027-01-13T10:00:00")), true);
+  assert.equal(ny.shouldShowGreeting("2026-2027:old-ny", "on", new Date("2027-01-14T18:00:00")), false);
   assert.equal(ny.shouldShowGreeting("", "off", new Date("2026-12-04T12:00:00")), false);
 });
 
@@ -156,39 +215,44 @@ test("drawSidorLine: случайный порядок без повторов �
   assert.equal(new Set(cycle2).size, lines.length, "во втором круге тоже показаны все реплики без повторов");
 });
 
-test("newyear.css / newyear.js: Сидорович только на главной, живой иней, интерактивный снеговик, ёлка только в поздравлении", () => {
+test("newyear.css / newyear.js / news: модалки в инее, сосульки, Сидорович на мобильных, быстрый Дед, салют, тайники", () => {
   const css = read("newyear.css");
   const js = read("newyear.js");
+  const coreSrc = read("season-ny.js");
+  const news = JSON.parse(read("site-news.json"));
 
+  assert.ok(coreSrc.includes("--ny-icicles"));
   assert.match(css, /html\.ny \.home-hero/);
-  assert.match(css, /var\(--ny-hero, none\)/);
-  assert.match(css, /var\(--ny-hero-800, none\)/);
-  assert.match(css, /\.ny-sidor/);
-  assert.match(css, /\.ny-hit-burst/);
-  assert.match(css, /\.ny-greet-overlay/);
-  assert.match(css, /\.ny-greet-tree/);
-  assert.doesNotMatch(
-    css,
-    /ny-tk|ny-tushkan|ny-sidor-r|ny-footer-tall|ny-footer-inline|ny-tree-slot|ny-tree-btn|ny-greet-note/
-  );
-  assert.doesNotMatch(
-    js,
-    /nudgeSnow|tushkan-peek|ny-tk|FROST_CORNER_SVG|placeTree|ny-footer-inline|ny-tree-slot|ny-greet-note/
-  );
-  assert.ok(js.includes("sidorovich-ded"));
-  assert.ok(js.includes("drawSidorLine"));
-  assert.ok(js.includes("frost-corner"));
-  assert.ok(js.includes("frost-edge"));
-  assert.ok(js.includes("fireSnowmanHit"));
-  assert.ok(js.includes("maybeShowGreeting"));
-  assert.ok(js.includes("zone-tree"));
-  assert.doesNotMatch(css, /—/);
-  assert.doesNotMatch(js, /—/);
+  assert.match(css, /\.ny-icicles/);
+  assert.match(css, /var\(--ny-icicles, none\)/);
+  assert.match(css, /\.ny-modal-frost/);
+  assert.match(css, /\.ny-modal-frost-pin/);
+  assert.match(css, /\.ny-fireworks/);
+  assert.match(css, /\.ny-chimes-bar/);
+  assert.match(css, /\.ny-sidor[\s\S]*--tabbar-h/);
+  assert.match(css, /\.ny-egg[\s\S]*opacity:\s*0\.88/);
+  assert.match(css, /\.ny-walker\.walk[\s\S]*ny-shamble\s+8s/);
+  assert.doesNotMatch(css, /ny-tk|ny-tushkan|ny-sidor-r|ny-footer-tall|ny-footer-inline|ny-tree-slot|ny-tree-btn|ny-greet-note/);
+  assert.doesNotMatch(js, /nudgeSnow|tushkan-peek|ny-tk|FROST_CORNER_SVG|placeTree|ny-footer-inline|ny-tree-slot|ny-greet-note/);
+  assert.ok(js.includes("ny-icicles"));
+  assert.ok(js.includes("decorateModals"));
+  assert.ok(js.includes("rollSnowmanShot"));
+  assert.ok(js.includes("startFireworks"));
+  assert.ok(js.includes("syncChimesHud"));
+  assert.doesNotMatch(css, /\u2014/);
+  assert.doesNotMatch(js, /\u2014/);
+  assert.doesNotMatch(coreSrc, /\u2014/);
+
+  assert.ok(Array.isArray(news.entries) && news.entries.length > 0);
+  assert.match(news.entries[0].title, /Новогоднее оформление/);
+  assert.doesNotMatch(JSON.stringify(news.entries[0]), /тайник|снеговик|Сидорович/i, "новость без спойлеров деталей");
 
   for (const f of [
     "bunker-hero.webp",
     "bunker-hero-800.webp",
+    "icicles.webp",
     "sidorovich-ded.webp",
+    "stalker-ded.webp",
     "zone-tree.webp",
     "snowman-target.webp",
     "frost-corner.webp",
@@ -199,3 +263,4 @@ test("newyear.css / newyear.js: Сидорович только на главн�
     assert.ok(fs.statSync(p).size > 4000, f + ": файл подозрительно маленький");
   }
 });
+

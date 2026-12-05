@@ -1,4 +1,4 @@
-/* «Новый год в бункере» - снег, гирлянда, иней, ёлка, Сидорович, снеговик, сталкер-Дед и тайники. */
+/* «Новый год в бункере» - снег, гирлянда с сосульками, иней на блоках и окнах, ёлка в поздравлении, Сидорович, снеговик по реальному билду, сталкер-Дед, сюжет сезона и тайники. */
 (function () {
   "use strict";
   var d = document;
@@ -12,6 +12,8 @@
   var CORE = window.HOTZ_NY_CORE || {};
 
   var PERCH = ".home-card, .home-news, .home-me, .hc-live, .result-panel, .info-lead, .guide-card, .t100-tools";
+  var MODAL_SEL =
+    ".talent-game-window, .talent-detail-modal, .pc-dialog, .fc-dialog, .fx-rank-dialog, .zn-lightbox figure, .tour-panel, #guideForm";
   var CLICKABLE =
     "a, button, summary, label, select, input, textarea, [role=button], [role=link], [onclick], [tabindex]";
   function clickable(e) {
@@ -29,6 +31,9 @@
     if (html) e.innerHTML = html;
     return e;
   }
+  function fmtNum(n) {
+    return Math.max(0, Math.round(Number(n) || 0)).toLocaleString("ru-RU");
+  }
 
   var timers = [];
   function later(fn, ms) {
@@ -42,13 +47,20 @@
   }
 
   var running = false;
-  var bgLayer, fxLayer, garland, sidor, walker, target, greetOverlay, egg;
+  var bgLayer, fxLayer, garland, sidor, walker, target, greetOverlay, egg, chimesBar;
+  var fwCanvas, fwRaf = 0, fwNextBurst = 0;
+  var chimesTimer = 0;
+  var modalObserver = null;
+  var modalRaf = 0;
+  var onCalcUpdate = null;
+  var onCardPick = null;
+  var pickedWeaponKey = null;
   var frostCaps = [];
   var ro,
     relayoutRaf = 0;
   var GREET_KEY = CORE.GREET_KEY || "hotzNyGreeted";
 
-  /* проверка видимых блоков для инея, пасхалки и ёлки */
+  /* проверка видимых блоков для инея и пасхалки */
   function solid(e) {
     if (!e || !e.isConnected || e.closest("[hidden], dialog, .modal")) return false;
     var r = e.getBoundingClientRect();
@@ -118,7 +130,7 @@
       );
   }
 
-  /* 1. Снег в три плана и тёплый отсвет бункера */
+  /* 1. Снег в три плана, тёплый отсвет бункера и салют (1-7 и 13-14 января) */
   function buildSnow(box) {
     var n = narrow.matches ? 45 : 120;
     if (rm.matches) n = Math.round(n * 0.45);
@@ -139,12 +151,149 @@
     }
   }
 
-  /* 2. Гирлянда: провод с провисом дугами и тёплые лампочки с патронами */
+  function startFireworks(immediateSalvo) {
+    if (!bgLayer || fwCanvas || rm.matches) return;
+    fwCanvas = el("canvas", "ny-fireworks");
+    fwCanvas.setAttribute("aria-hidden", "true");
+    bgLayer.appendChild(fwCanvas);
+    var ctx = fwCanvas.getContext("2d");
+    if (!ctx) return;
+
+    var w = 0,
+      h = 0,
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+    function resizeFw() {
+      if (!fwCanvas) return;
+      w = window.innerWidth;
+      h = window.innerHeight;
+      fwCanvas.width = Math.max(1, Math.round(w * dpr));
+      fwCanvas.height = Math.max(1, Math.round(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeFw();
+
+    var PALETTE = ["#ffd57a", "#ff8e5e", "#7de2ff", "#ff687c", "#95f5b8", "#fff0c2"];
+    var rockets = [];
+    var sparks = [];
+
+    function burstAt(bx, by) {
+      var col = pick(PALETTE);
+      var col2 = pick(PALETTE);
+      var count = narrow.matches ? 22 : 34;
+      for (var i = 0; i < count; i++) {
+        var ang = (Math.PI * 2 * i) / count + rnd(-0.12, 0.12);
+        var spd = rnd(1.1, narrow.matches ? 3.1 : 4.2);
+        sparks.push({
+          x: bx,
+          y: by,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 0.35,
+          life: 1,
+          decay: rnd(0.013, 0.024),
+          size: rnd(1.4, 2.7),
+          color: i % 3 === 0 ? col2 : col
+        });
+      }
+    }
+
+    function launchRocket(forceSide) {
+      var margin = Math.max(40, w * 0.08);
+      var x =
+        forceSide === "l"
+          ? rnd(margin, w * 0.34)
+          : forceSide === "r"
+            ? rnd(w * 0.66, w - margin)
+            : rnd(margin, w - margin);
+      rockets.push({
+        x: x,
+        y: h * 0.72,
+        vx: rnd(-0.6, 0.6),
+        vy: -rnd(5.2, 7.6),
+        targetY: rnd(h * 0.14, h * 0.42),
+        color: pick(PALETTE)
+      });
+    }
+
+    if (immediateSalvo) {
+      burstAt(w * 0.22, h * 0.24);
+      burstAt(w * 0.78, h * 0.21);
+    } else {
+      launchRocket("l");
+    }
+    fwNextBurst = performance.now() + 900;
+
+    function tick(now) {
+      if (!running || !fwCanvas) return;
+      fwRaf = requestAnimationFrame(tick);
+      if (document.hidden) return;
+      if (fwCanvas.width !== Math.max(1, Math.round(window.innerWidth * dpr))) resizeFw();
+
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "lighter";
+
+      if (now >= fwNextBurst) {
+        launchRocket();
+        if (Math.random() < 0.35) launchRocket();
+        fwNextBurst = now + rnd(1300, 2600);
+      }
+
+      for (var i = rockets.length - 1; i >= 0; i--) {
+        var rk = rockets[i];
+        rk.x += rk.vx;
+        rk.y += rk.vy;
+        rk.vy += 0.045;
+        ctx.fillStyle = rk.color;
+        ctx.beginPath();
+        ctx.arc(rk.x, rk.y, 2, 0, Math.PI * 2);
+        ctx.fill();
+        if (rk.y <= rk.targetY || rk.vy >= -0.6) {
+          burstAt(rk.x, rk.y);
+          rockets.splice(i, 1);
+        }
+      }
+
+      for (var j = sparks.length - 1; j >= 0; j--) {
+        var sp = sparks[j];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vx *= 0.982;
+        sp.vy = sp.vy * 0.982 + 0.055;
+        sp.life -= sp.decay;
+        if (sp.life <= 0) {
+          sparks.splice(j, 1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, sp.life);
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.size * (0.4 + sp.life * 0.6), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    fwRaf = requestAnimationFrame(tick);
+  }
+
+  function stopFireworks() {
+    if (fwRaf) cancelAnimationFrame(fwRaf);
+    fwRaf = 0;
+    if (fwCanvas) {
+      fwCanvas.remove();
+      fwCanvas = null;
+    }
+  }
+
+  /* 2. Гирлянда: хрустальные сосульки под кромкой шапки, провод с провисом и тёплые лампочки */
   function buildGarland() {
     var head = d.querySelector(".site-header");
     if (!head) return null;
     var g = el("div", "ny-garland");
     g.setAttribute("aria-hidden", "true");
+    g.appendChild(el("div", "ny-icicles"));
+
     var NS = "http://www.w3.org/2000/svg";
     var sag = 12;
     var arcs = Math.max(3, Math.round(head.clientWidth / 240));
@@ -178,7 +327,7 @@
     return g;
   }
 
-  /* 3. Натуральный кристаллический иней на верхних кромках блоков сайта */
+  /* 3. Натуральный кристаллический иней на верхних кромках блоков и модальных окон */
   function placeFrost() {
     if (!fxLayer) return;
     frostCaps.forEach(function (n) {
@@ -222,7 +371,81 @@
     });
   }
 
-  /* 4. Сидорович в шапке Деда Мороза (только на главной странице, по клику поздравляет и остаётся) */
+  function makeModalFrost(wide) {
+    var cornerSrc = img("frost-corner");
+    var edgeSrc = img("frost-edge");
+    return el(
+      "div",
+      "ny-modal-frost",
+      '<img class="ny-mf-l" alt="" src="' +
+        cornerSrc +
+        '">' +
+        (wide ? '<img class="ny-mf-m" alt="" src="' + edgeSrc + '">' : "") +
+        '<img class="ny-mf-r" alt="" src="' +
+        cornerSrc +
+        '">'
+    );
+  }
+
+  function decorateModals() {
+    if (!running) return;
+    var cornerWrap = d.querySelectorAll(MODAL_SEL);
+    cornerWrap.forEach(function (m) {
+      if (!m || !m.isConnected) return;
+      var isScrollDialog = m.classList.contains("pc-dialog") || m.classList.contains("fc-dialog");
+      var existing = m.querySelector(":scope > .ny-modal-frost, :scope > .ny-modal-frost-pin");
+      if (existing) return;
+      var frost = makeModalFrost(m.clientWidth >= 460 || m.classList.contains("talent-game-window") || isScrollDialog);
+      if (isScrollDialog) {
+        var pin = el("div", "ny-modal-frost-pin");
+        pin.setAttribute("aria-hidden", "true");
+        pin.appendChild(frost);
+        m.insertBefore(pin, m.firstChild);
+      } else {
+        frost.setAttribute("aria-hidden", "true");
+        m.appendChild(frost);
+      }
+    });
+  }
+
+  function scheduleDecorateModals() {
+    if (!running || modalRaf) return;
+    modalRaf = requestAnimationFrame(function () {
+      modalRaf = 0;
+      decorateModals();
+    });
+  }
+
+  function startModalWatcher() {
+    decorateModals();
+    if (!window.MutationObserver || modalObserver) return;
+    modalObserver = new MutationObserver(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var mut = list[i];
+        var t = mut.target;
+        if (t && t.closest && t.closest(".ny-layer, .ny-fx-layer, .ny-modal-frost, .ny-modal-frost-pin, .ny-greet-overlay"))
+          continue;
+        if (mut.type === "childList") {
+          var onlyNy = true;
+          [].forEach.call(mut.addedNodes, function (n) {
+            if (!n.classList || (!n.classList.contains("ny-modal-frost") && !n.classList.contains("ny-modal-frost-pin")))
+              onlyNy = false;
+          });
+          if (onlyNy && mut.addedNodes.length) continue;
+        }
+        scheduleDecorateModals();
+        break;
+      }
+    });
+    modalObserver.observe(d.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "hidden", "open", "aria-hidden"]
+    });
+  }
+
+  /* 4. Сидорович в шапке Деда Мороза (на главной на ПК и мобильных; по клику поздравляет без повторов) */
   function isHome() {
     if (CORE.isHomePage) return CORE.isHomePage(location.pathname);
     var p = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
@@ -305,13 +528,11 @@
   }
 
   function spawnSidorovich() {
-    if (narrow.matches || !isHome()) return;
+    if (!isHome()) return;
     sidor = el(
       "button",
       "ny-sidor",
-      '<img alt="" src="' +
-        img("sidorovich-ded") +
-        '"><span class="ny-sidor-bubble" role="status" aria-live="polite"></span>'
+      '<img alt="" src="' + img("sidorovich-ded") + '"><span class="ny-sidor-bubble" role="status" aria-live="polite"></span>'
     );
     sidor.type = "button";
     sidor.setAttribute("aria-label", "Сидорович в шапке Деда Мороза - поздравить с Новым годом");
@@ -338,7 +559,63 @@
       }, 450);
   }
 
-  /* 5. Интерактивный снеговик-мишень (калькулятор: реакция на клики/тапы как от выстрелов) и сталкер-Дед */
+  /* 5. Интерактивный снеговик-мишень (реальный урон текущего билда калькулятора) и быстрый сталкер-Дед */
+  function readNumFromId(id) {
+    var node = d.getElementById(id);
+    if (!node) return null;
+    var raw = String(node.textContent || "").replace(/[^\d.-]/g, "");
+    var val = parseInt(raw, 10);
+    return isFinite(val) ? val : null;
+  }
+
+  function readCalcSnapshot() {
+    if (window.HOTZ_CALC && window.HOTZ_CALC.weapons) return window.HOTZ_CALC;
+    var pct = function (id) {
+      var n = readNumFromId(id);
+      return n !== null ? n / 100 : 0;
+    };
+    var firstBonus = pct("firstFreeHit");
+    return {
+      weapons: {
+        gauss: {
+          name: "Гаусс",
+          damage: readNumFromId("resultGauss") ?? 367,
+          critChance: pct("critGauss"),
+          critBonus: readNumFromId("critDmgGauss") ?? 100,
+          kind: "paid"
+        },
+        gl: {
+          name: "Гранатомёт",
+          damage: readNumFromId("resultGl") ?? 115,
+          critChance: pct("critGl"),
+          critBonus: readNumFromId("critDmgGl") ?? 40,
+          kind: "paid"
+        },
+        grenade: {
+          name: "Граната",
+          damage: readNumFromId("resultGrenade") ?? 56,
+          critChance: pct("critGrenade"),
+          critBonus: readNumFromId("critDmgGrenade") ?? 20,
+          kind: "paid"
+        },
+        auto: { name: "Автомат", damage: readNumFromId("resultAuto") ?? 55, firstBonus: firstBonus, kind: "free" },
+        pistol: { name: "Пистолет", damage: readNumFromId("resultPistol") ?? 49, firstBonus: firstBonus, kind: "free" },
+        knife: { name: "Нож", damage: readNumFromId("resultKnife") ?? 47, firstBonus: firstBonus, kind: "free" }
+      }
+    };
+  }
+
+  function updateTargetIdleTag() {
+    if (!target || target.hits > 0) return;
+    var tag = target.querySelector(".ny-target-tag");
+    if (!tag) return;
+    var snap = readCalcSnapshot();
+    var wk = pickedWeaponKey || "gauss";
+    var w = snap && snap.weapons && snap.weapons[wk];
+    if (w) tag.textContent = (pickedWeaponKey ? "Цель · " : "Снеговик · ") + w.name + " " + fmtNum(w.damage);
+    else tag.textContent = "Мишень: аномальный снеговик";
+  }
+
   function fireSnowmanHit(ev) {
     if (!target) return;
     var body = target.querySelector(".ny-target-body");
@@ -353,11 +630,12 @@
     var ry = hasPt
       ? Math.max(8, Math.min(rect.height - 8, ev.clientY - rect.top))
       : rect.height * (0.28 + Math.random() * 0.28);
-    var ratioY = rect.height > 0 ? ry / rect.height : 0.5;
+
     target.hits = (target.hits || 0) + 1;
-    var hit = CORE.rollSnowmanHit
-      ? CORE.rollSnowmanHit(ratioY, target.hits)
-      : { damage: 140, crit: ratioY <= 0.38, headshot: ratioY <= 0.38, streak: target.hits, label: "-140" };
+    var snap = readCalcSnapshot();
+    var hit = CORE.rollSnowmanShot
+      ? CORE.rollSnowmanShot(snap, pickedWeaponKey, target.hits, Math.random())
+      : { weaponName: "Гаусс", damage: 367, crit: false, ambush: false, streak: target.hits, label: "Гаусс -367" };
     target.totalDamage = (target.totalDamage || 0) + hit.damage;
     target.setAttribute("data-dir", rx < rect.width * 0.5 ? "l" : "r");
 
@@ -366,20 +644,20 @@
     target.classList.add("hit");
 
     if (tag) {
-      tag.textContent = "Попаданий: " + target.hits + " · Урон " + target.totalDamage;
+      tag.textContent = "Попаданий: " + target.hits + " · Урон: " + fmtNum(target.totalDamage);
       clearTimeout(target.tagTimer);
       target.tagTimer = later(function () {
-        if (tag && target) {
+        if (target) {
           target.hits = 0;
           target.totalDamage = 0;
-          tag.textContent = "Мишень: аномальный снеговик";
+          updateTargetIdleTag();
         }
       }, 4500);
     }
 
     if (holesWrap) {
       while (holesWrap.children.length >= 6) holesWrap.firstElementChild.remove();
-      var hole = el("span", "ny-hit-hole" + (hit.crit ? " crit" : ""));
+      var hole = el("span", "ny-hit-hole" + (hit.crit || hit.ambush ? " crit" : ""));
       hole.style.left = Math.round(rx) + "px";
       hole.style.top = Math.round(ry) + "px";
       hole.style.setProperty("--rot", Math.round(rnd(0, 360)) + "deg");
@@ -390,7 +668,7 @@
     }
 
     if (!rm.matches) {
-      var burst = el("span", "ny-hit-burst" + (hit.crit ? " crit" : ""));
+      var burst = el("span", "ny-hit-burst" + (hit.crit || hit.ambush ? " crit" : ""));
       burst.style.left = Math.round(rx) + "px";
       burst.style.top = Math.round(ry) + "px";
       for (var i = 0; i < 6; i++) {
@@ -408,7 +686,7 @@
       }, 520);
     }
 
-    var pop = el("span", "ny-hit-dmg" + (hit.headshot ? " head" : hit.crit ? " crit" : ""));
+    var pop = el("span", "ny-hit-dmg" + (hit.ambush ? " head" : hit.crit ? " crit" : ""));
     pop.textContent = hit.label;
     pop.style.left = Math.round(Math.max(18, Math.min(rect.width - 18, rx))) + "px";
     pop.style.top = Math.round(Math.max(12, ry - 4)) + "px";
@@ -433,40 +711,114 @@
       target.type = "button";
       target.hits = 0;
       target.totalDamage = 0;
-      target.setAttribute("aria-label", "Аномальный снеговик-мишень - нажми, чтобы выстрелить");
-      target.title = "Нажми или тапни по снеговику, чтобы выстрелить";
+      target.setAttribute("aria-label", "Аномальный снеговик-мишень - нажми, чтобы выстрелить текущим билдом");
+      target.title = "Нажми или тапни по снеговику, чтобы проверить урон билда (клик по карточке оружия выбирает ствол)";
       target.addEventListener("click", fireSnowmanHit);
       if (getComputedStyle(host).position === "static") host.classList.add("ny-host");
       host.appendChild(target);
+      updateTargetIdleTag();
+
+      onCalcUpdate = function () {
+        updateTargetIdleTag();
+      };
+      window.addEventListener("hotz-calc-update", onCalcUpdate);
+
+      onCardPick = function (ev) {
+        var card = ev.target && ev.target.closest ? ev.target.closest(".damage-card") : null;
+        if (!card || ev.target.closest("button, a, .crit-chip, .sec-help-wrap")) return;
+        var resEl = card.querySelector("[id^='result']");
+        if (!resEl) return;
+        var rawK = resEl.id.replace(/^result/, "");
+        var wk = rawK.charAt(0).toLowerCase() + rawK.slice(1);
+        d.querySelectorAll(".damage-card.ny-picked").forEach(function (n) {
+          n.classList.remove("ny-picked");
+        });
+        if (pickedWeaponKey === wk) {
+          pickedWeaponKey = null;
+        } else {
+          pickedWeaponKey = wk;
+          card.classList.add("ny-picked");
+        }
+        if (target && target.hits === 0) updateTargetIdleTag();
+      };
+      d.addEventListener("click", onCardPick);
       return;
     }
     if (!/^\/(top100|compare)/.test(p) || narrow.matches || rm.matches) return;
     walker = el("div", "ny-walker", '<img alt="" src="' + img("stalker-ded") + '">');
     walker.setAttribute("aria-hidden", "true");
     d.body.appendChild(walker);
-    later(walkDed, rnd(6000, 12000));
+    later(walkDed, rnd(1000, 2000));
   }
   function walkDed() {
     if (!walker) return;
     walker.classList.remove("walk");
     void walker.offsetWidth;
     walker.classList.add("walk");
-    later(walkDed, rnd(34000, 52000));
+    later(walkDed, rnd(12000, 19000));
   }
 
-  /* 6. Всплывающее поздравление с ёлкой Зоны при первом посещении (появляется один раз за сезон) */
+  /* 6. Сюжет сезона: счётчик до курантов 31 декабря, салют, 2-е поздравление, Рождество, Старый НГ */
   var onDocKeyForGreet = null;
 
-  function currentSeasonId() {
-    if (CORE.getSeasonId) return CORE.getSeasonId(new Date());
+  function syncChimesHud() {
     var now = new Date();
-    var y = now.getFullYear();
-    return now.getMonth() >= 6 ? y + "-" + (y + 1) : y - 1 + "-" + y;
+    var phase = CORE.getSeasonPhase ? CORE.getSeasonPhase(now) : "pre-ny";
+
+    if (phase === "eve") {
+      var cd = CORE.getCountdownToMidnight ? CORE.getCountdownToMidnight(now) : { text: "До курантов: 00:00:00" };
+      if (!chimesBar && isHome()) {
+        var hero = d.querySelector(".home-hero");
+        var leadP = hero && hero.querySelector("p");
+        if (hero) {
+          chimesBar = el("div", "ny-chimes-bar", '<i aria-hidden="true"></i><span class="ny-chimes-val"></span>');
+          chimesBar.setAttribute("role", "status");
+          chimesBar.setAttribute("aria-live", "off");
+          if (leadP && leadP.nextSibling) hero.insertBefore(chimesBar, leadP.nextSibling);
+          else hero.appendChild(chimesBar);
+        }
+      }
+      if (chimesBar) {
+        var val = chimesBar.querySelector(".ny-chimes-val");
+        if (val) val.textContent = "31 декабря · " + cd.text;
+      }
+      if (greetOverlay && greetOverlay.dataset.phase === "eve") {
+        var gCount = greetOverlay.querySelector(".ny-greet-count");
+        if (gCount) gCount.textContent = cd.text;
+      }
+      return;
+    }
+
+    if (chimesBar) {
+      chimesBar.remove();
+      chimesBar = null;
+    }
+    if (CORE.hasFireworks && CORE.hasFireworks(now)) {
+      if (!fwCanvas) startFireworks(true);
+      if (!greetOverlay) maybeShowGreeting();
+    }
   }
 
-  function markGreeted() {
+  function startStoryTimeline() {
+    var now = new Date();
+    var phase = CORE.getSeasonPhase ? CORE.getSeasonPhase(now) : "pre-ny";
+    if (CORE.hasFireworks && CORE.hasFireworks(now)) {
+      startFireworks(false);
+    }
+    if (phase === "eve") {
+      syncChimesHud();
+      if (!chimesTimer) {
+        chimesTimer = setInterval(function () {
+          if (running) syncChimesHud();
+        }, 1000);
+      }
+    }
+  }
+
+  function markGreeted(now) {
     try {
-      localStorage.setItem(GREET_KEY, currentSeasonId());
+      var tok = CORE.greetingToken ? CORE.greetingToken(now) : "";
+      if (tok) localStorage.setItem(GREET_KEY, tok);
     } catch (e) {}
   }
 
@@ -480,8 +832,12 @@
     greetOverlay.classList.remove("open");
     var elToRemove = greetOverlay;
     greetOverlay = null;
+    var closedPhase = elToRemove.dataset.phase;
     later(function () {
       if (elToRemove.parentNode) elToRemove.remove();
+      if (running && closedPhase === "eve" && CORE.getSeasonPhase && CORE.getSeasonPhase(new Date()) !== "eve") {
+        maybeShowGreeting();
+      }
     }, 220);
     if (restoreFocus && prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected) {
       try {
@@ -496,6 +852,7 @@
       later(maybeShowGreeting, 1800);
       return;
     }
+    var now = new Date();
     var stored = "";
     try {
       stored = localStorage.getItem(GREET_KEY) || "";
@@ -504,16 +861,15 @@
     try {
       prefMode = localStorage.getItem(CORE.KEY || "hotzNewYear") || "on";
     } catch (e) {}
-    var allowed = CORE.shouldShowGreeting
-      ? CORE.shouldShowGreeting(stored, prefMode, new Date())
-      : prefMode !== "off" && stored !== currentSeasonId();
+    var allowed = CORE.shouldShowGreeting ? CORE.shouldShowGreeting(stored, prefMode, now) : prefMode !== "off" && !stored;
     if (!allowed) return;
 
-    markGreeted();
+    markGreeted(now);
 
     var copy = CORE.getGreetingContent
-      ? CORE.getGreetingContent(new Date())
+      ? CORE.getGreetingContent(now)
       : {
+          phase: "pre-ny",
           badge: "ПДА // С НАСТУПАЮЩИМ",
           countdown: "Скоро Новый год",
           title: "С наступающим Новым годом, сталкер!",
@@ -522,7 +878,14 @@
         };
 
     var overlay = el("div", "ny-greet-overlay");
-    var card = el("div", "ny-greet-card");
+    overlay.dataset.phase = copy.phase || "pre-ny";
+    var cardCls = "ny-greet-card";
+    if (copy.christmas) cardCls += " is-christmas";
+    else if (copy.oldNewYear) cardCls += " is-oldny";
+    else if (copy.fireworks) cardCls += " is-fireworks";
+    else if (copy.liveCountdown) cardCls += " is-eve";
+
+    var card = el("div", cardCls);
     card.setAttribute("role", "dialog");
     card.setAttribute("aria-modal", "true");
     card.setAttribute("aria-labelledby", "nyGreetTitle");
@@ -858,9 +1221,11 @@
 
     refreshObstacles();
     placeFrost();
+    startModalWatcher();
     spawnEgg();
     spawnSidorovich();
     spawnCharacters();
+    startStoryTimeline();
     later(maybeShowGreeting, 420);
 
     window.addEventListener("resize", relayout);
@@ -881,20 +1246,36 @@
     if (!running) return;
     running = false;
     timers.splice(0).forEach(clearTimeout);
+    if (chimesTimer) clearInterval(chimesTimer);
+    chimesTimer = 0;
+    stopFireworks();
+    if (modalObserver) modalObserver.disconnect();
+    modalObserver = null;
+    if (modalRaf) cancelAnimationFrame(modalRaf);
+    modalRaf = 0;
     if (sidor && sidor.greetTimer) clearTimeout(sidor.greetTimer);
     if (target && target.tagTimer) clearTimeout(target.tagTimer);
     if (onDocClickForSidor) d.removeEventListener("click", onDocClickForSidor);
     if (onDocKeyForSidor) d.removeEventListener("keydown", onDocKeyForSidor);
     if (onDocKeyForGreet) d.removeEventListener("keydown", onDocKeyForGreet);
-    onDocClickForSidor = onDocKeyForSidor = onDocKeyForGreet = null;
-    [bgLayer, fxLayer, garland, sidor, walker, target, greetOverlay, egg].forEach(function (n) {
+    if (onCalcUpdate) window.removeEventListener("hotz-calc-update", onCalcUpdate);
+    if (onCardPick) d.removeEventListener("click", onCardPick);
+    onDocClickForSidor = onDocKeyForSidor = onDocKeyForGreet = onCalcUpdate = onCardPick = null;
+    pickedWeaponKey = null;
+    d.querySelectorAll(".damage-card.ny-picked").forEach(function (n) {
+      n.classList.remove("ny-picked");
+    });
+    d.querySelectorAll(".ny-modal-frost-pin, .ny-modal-frost").forEach(function (n) {
+      n.remove();
+    });
+    [bgLayer, fxLayer, garland, sidor, walker, target, greetOverlay, egg, chimesBar].forEach(function (n) {
       if (n) n.remove();
     });
     d.querySelectorAll(".ny-egg-slot").forEach(function (n) {
       n.remove();
     });
     frostCaps = [];
-    bgLayer = fxLayer = garland = sidor = walker = target = greetOverlay = egg = eggSpot = null;
+    bgLayer = fxLayer = garland = sidor = walker = target = greetOverlay = egg = eggSpot = chimesBar = null;
     window.removeEventListener("resize", relayout);
     window.removeEventListener("scroll", relayout);
     if (relayoutRaf) cancelAnimationFrame(relayoutRaf);

@@ -552,6 +552,19 @@ function calc() {
   }
   announceResults(r);
   prevResults = r;
+  window.HOTZ_CALC = {
+    weapons: {
+      gauss: { name: "Гаусс", damage: Math.round(r.gauss), critChance: r.critGauss, critBonus: Math.round(r.critDmgGauss), kind: "paid" },
+      gl: { name: "Гранатомёт", damage: Math.round(r.gl), critChance: r.critGl, critBonus: Math.round(r.critDmgGl), kind: "paid" },
+      grenade: { name: "Граната", damage: Math.round(r.grenade), critChance: r.critGrenade, critBonus: Math.round(r.critDmgGrenade), kind: "paid" },
+      auto: { name: "Автомат", damage: Math.round(r.auto), firstBonus: r.firstFreeHit, kind: "free" },
+      pistol: { name: "Пистолет", damage: Math.round(r.pistol), firstBonus: r.firstFreeHit, kind: "free" },
+      knife: { name: "Нож", damage: Math.round(r.knife), firstBonus: r.firstFreeHit, kind: "free" }
+    }
+  };
+  try {
+    window.dispatchEvent(new CustomEvent("hotz-calc-update", { detail: window.HOTZ_CALC }));
+  } catch {}
 }
 /* уровень вне 1–100 исправляется, но не молча: подсказка под полем и короткая подсветка */
 function levelHint(raw) {
