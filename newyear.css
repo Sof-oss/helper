@@ -33,7 +33,6 @@ html:not(.ny)
     .ny-target,
     .ny-greet-overlay,
     .ny-pc-overlay,
-    .ny-boss-hat,
     .ny-egg,
     .ny-egg-slot
   ) {
@@ -1518,78 +1517,6 @@ html.ny .damage-card.ny-picked {
 /* баннер события в «Новостях Зоны» зимой светится холодным сиянием */
 html.ny .zn-event {
   box-shadow: 0 0 22px rgba(105, 195, 255, 0.18);
-}
-
-/* шапки Деда Мороза для всех боссов в разделе «Боссы» */
-.ny-boss-hat {
-  position: absolute;
-  z-index: 2;
-  left: var(--hx, 50%);
-  top: var(--hy, 16%);
-  width: var(--hw, 17%);
-  height: auto;
-  transform: translate(-50%, -78%) rotate(var(--hr, 0deg)) scaleX(var(--hflip, 1));
-  transform-origin: 50% 84%;
-  filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.72));
-  pointer-events: none;
-  user-select: none;
-}
-[data-boss="rat"] .boss-art .ny-boss-hat {
-  --hx: 19%;
-  --hy: 40%;
-  --hw: 16%;
-  --hr: 8deg;
-  --hflip: -1;
-}
-[data-boss="alpha"] .boss-art .ny-boss-hat {
-  --hx: 30%;
-  --hy: 17.5%;
-  --hw: 15%;
-  --hr: 6deg;
-  --hflip: -1;
-}
-[data-boss="boar"] .boss-art .ny-boss-hat {
-  --hx: 30.5%;
-  --hy: 23%;
-  --hw: 18%;
-  --hr: 10deg;
-  --hflip: -1;
-}
-[data-boss="swamp"] .boss-art .ny-boss-hat {
-  --hx: 44%;
-  --hy: 15.5%;
-  --hw: 15.5%;
-  --hr: 6deg;
-  --hflip: -1;
-}
-[data-boss="ghoul"] .boss-art .ny-boss-hat {
-  --hx: 50%;
-  --hy: 16.5%;
-  --hw: 15.5%;
-  --hr: -6deg;
-  --hflip: 1;
-}
-[data-boss="izlom"] .boss-art .ny-boss-hat {
-  --hx: 36.5%;
-  --hy: 12.5%;
-  --hw: 13.5%;
-  --hr: -16deg;
-  --hflip: -1;
-}
-[data-boss="experiment"] .boss-event-art .ny-boss-hat {
-  --hx: 49%;
-  --hy: 13%;
-  --hw: 7.5%;
-  --hr: -4deg;
-  --hflip: 1;
-}
-.boss-event-sum-art-btn .ny-boss-hat {
-  --hx: 49%;
-  --hy: 22%;
-  --hw: 24%;
-  --hr: -4deg;
-  --hflip: 1;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.82));
 }
 
 /* зимняя страница 404 */

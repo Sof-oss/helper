@@ -257,7 +257,6 @@ test("newyear.css / newyear.js / news: модалки в инее, сосуль�
     "bunker-hero.webp",
     "bunker-hero-800.webp",
     "icicles.webp",
-    "santa-hat.webp",
     "sidorovich-ded.webp",
     "stalker-ded.webp",
     "zone-tree.webp",
@@ -347,17 +346,18 @@ test("открытка ПДА: только шеврон, никнейм, уро
   assert.ok(nyJs.includes("openPostcard"), "newyear.js должен рисовать и скачивать новогоднюю открытку");
 });
 
-test("боссы в шапках, зимнее интро ПДА и зимняя 404", () => {
+test("боссы без шапок Деда Мороза, зимнее интро ПДА и зимняя 404", () => {
   const nyCss = read("newyear.css");
   const nyJs = read("newyear.js");
   const introJs = read("intro.js");
   const introCss = read("intro.css");
 
   assert.match(nyCss, /\.ny-hp-bar/);
-  assert.match(nyCss, /\.ny-boss-hat/);
+  /* шапки Деда Мороза на боссов больше не надеваются (просьба владельца 06.12.2026) */
+  assert.doesNotMatch(nyCss, /ny-boss-hat/);
+  assert.ok(!nyJs.includes("decorateBosses"));
+  assert.ok(!nyJs.includes("santa-hat"));
   assert.match(nyCss, /html\.ny \.nf-panel/);
-  assert.ok(nyJs.includes("decorateBosses"));
-  assert.ok(nyJs.includes("santa-hat"));
   assert.ok(nyJs.includes("nf-text"));
   assert.ok(introJs.includes("pda-ny"));
   assert.match(introCss, /\.pda-ny/);

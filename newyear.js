@@ -509,22 +509,6 @@
     });
   }
 
-  function decorateBosses() {
-    if (!running) return;
-    var wrap = d.getElementById("bossesRoot");
-    if (!wrap) return;
-    var hatSrc = img("santa-hat");
-    wrap.querySelectorAll("[data-boss]").forEach(function (card) {
-      var host = card.querySelector(".boss-art, .boss-event-sum-art-btn");
-      if (!host || host.querySelector(".ny-boss-hat")) return;
-      var hat = el("img", "ny-boss-hat");
-      hat.alt = "";
-      hat.src = hatSrc;
-      hat.setAttribute("aria-hidden", "true");
-      host.appendChild(hat);
-    });
-  }
-
   function decorate404() {
     if (!running) return;
     var txt = d.querySelector(".nf-page .nf-text");
@@ -539,13 +523,11 @@
     modalRaf = requestAnimationFrame(function () {
       modalRaf = 0;
       decorateModals();
-      decorateBosses();
     });
   }
 
   function startModalWatcher() {
     decorateModals();
-    decorateBosses();
     decorate404();
     if (!window.MutationObserver || modalObserver) return;
     modalObserver = new MutationObserver(function (list) {
@@ -563,9 +545,7 @@
           [].forEach.call(mut.addedNodes, function (n) {
             if (
               !n.classList ||
-              (!n.classList.contains("ny-modal-frost") &&
-                !n.classList.contains("ny-modal-frost-pin") &&
-                !n.classList.contains("ny-boss-hat"))
+              (!n.classList.contains("ny-modal-frost") && !n.classList.contains("ny-modal-frost-pin"))
             )
               onlyNy = false;
           });
@@ -1844,7 +1824,7 @@
     d.querySelectorAll(".damage-card.ny-picked").forEach(function (n) {
       n.classList.remove("ny-picked");
     });
-    d.querySelectorAll(".ny-modal-frost-pin, .ny-modal-frost, .ny-boss-hat").forEach(function (n) {
+    d.querySelectorAll(".ny-modal-frost-pin, .ny-modal-frost").forEach(function (n) {
       n.remove();
     });
     var nfTxt = d.querySelector(".nf-page .nf-text[data-orig-text]");
