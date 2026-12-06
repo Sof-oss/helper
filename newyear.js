@@ -12,8 +12,10 @@
   var CORE = window.HOTZ_NY_CORE || {};
 
   var PERCH = ".home-card, .home-news, .home-me, .hc-live, .result-panel, .info-lead, .guide-card, .t100-tools";
+  /* Окно просмотра картинок (.zn-lightbox figure) сюда не входит: иней лёг бы поверх самих картинок -
+     скриншотов и баннеров новостей, изображений гайдов */
   var MODAL_SEL =
-    ".talent-game-window, .talent-detail-modal, .pc-dialog, .fc-dialog, .fx-rank-dialog, .zn-lightbox figure, .tour-panel, #guideForm";
+    ".talent-game-window, .talent-detail-modal, .pc-dialog, .fc-dialog, .fx-rank-dialog, .tour-panel, #guideForm";
   var CLICKABLE =
     "a, button, summary, label, select, input, textarea, [role=button], [role=link], [onclick], [tabindex]";
   function clickable(e) {
