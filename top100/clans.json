@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-07T02:58:51+03:00",
+  "updated": "2026-12-08T02:58:36+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -48,9 +48,18 @@
       }
     },
     {
+      "name": "Mercs",
+      "level": 1,
+      "members": 1,
+      "leader": {
+        "id": 224,
+        "name": "Коба"
+      }
+    },
+    {
       "name": "Учёные 2",
       "level": 1,
-      "members": 2,
+      "members": 7,
       "leader": {
         "id": 8427,
         "name": "\"Учёные\"Скучный"
@@ -104,7 +113,7 @@
     {
       "name": "Last Way 3",
       "level": 1,
-      "members": 7,
+      "members": 1,
       "leader": {
         "id": 5119,
         "name": "|LW| Орлов"
@@ -113,7 +122,7 @@
     {
       "name": "Военные Сталкеры",
       "level": 1,
-      "members": 13,
+      "members": 15,
       "leader": {
         "id": 3037,
         "name": "[Военстал] Крот"
@@ -122,7 +131,7 @@
     {
       "name": "МОНОЛИТ",
       "level": 1,
-      "members": 17,
+      "members": 19,
       "leader": {
         "id": 4817,
         "name": "❤️МОНОЛИТ❤️ХАРОН"
@@ -131,7 +140,7 @@
     {
       "name": "ИИГ",
       "level": 1,
-      "members": 10,
+      "members": 11,
       "leader": {
         "id": 4857,
         "name": "Квад"
@@ -140,7 +149,7 @@
     {
       "name": "Last Way 2",
       "level": 1,
-      "members": 20,
+      "members": 19,
       "leader": {
         "id": 5118,
         "name": "|LW| Артём"
@@ -158,7 +167,7 @@
     {
       "name": "Бродяги",
       "level": 1,
-      "members": 7,
+      "members": 6,
       "leader": {
         "id": 997,
         "name": "Лёха Патлатый"
@@ -185,7 +194,7 @@
     {
       "name": "Бандиты",
       "level": 1,
-      "members": 12,
+      "members": 10,
       "leader": {
         "id": 3178,
         "name": "«Братва» Изверг"
