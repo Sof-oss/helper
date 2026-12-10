@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-10T02:59:07+03:00",
+  "updated": "2026-12-11T02:58:59+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -50,7 +50,7 @@
     {
       "name": "АВТОРИТЕТЫ",
       "level": 1,
-      "members": 14,
+      "members": 16,
       "leader": {
         "id": 3942,
         "name": "༒РуSSкий༒"
@@ -59,7 +59,7 @@
     {
       "name": "Mercs",
       "level": 1,
-      "members": 8,
+      "members": 9,
       "leader": {
         "id": 224,
         "name": "[Mercs] Коба"
@@ -147,21 +147,12 @@
       }
     },
     {
-      "name": "Last Way 2",
-      "level": 1,
-      "members": 1,
-      "leader": {
-        "id": 5118,
-        "name": "|LW| Артём"
-      }
-    },
-    {
       "name": "Last Way",
       "level": 1,
-      "members": 16,
+      "members": 15,
       "leader": {
-        "id": 3954,
-        "name": "|LW| РуSSкая"
+        "id": 6225,
+        "name": "Анатолий Бунаков"
       }
     },
     {
@@ -197,7 +188,7 @@
       "members": 10,
       "leader": {
         "id": 3178,
-        "name": "«Братва» Изверг"
+        "name": "OBREZZ"
       }
     },
     {
