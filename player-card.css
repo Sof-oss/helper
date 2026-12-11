@@ -667,10 +667,106 @@ a.pc-faction:focus-visible {
 
 /* капсула «Активность» в досье: недельная активность из factions-cards.json (та же, что в штабе
    группировки, faction-card.css .fc-act); число - в цвете группировки игрока (--f от skin()),
-   при наведении - подсказка с личным раскладом по показателям */
+   при наведении - подсказка с личным раскладом, на телефоне по тапу - плавающая карточка */
 .pc-dossier dd .pc-act-num {
   color: var(--f, #8196a9);
   cursor: help;
+}
+@media (pointer: coarse) {
+  /* балл на телефоне нажимается: зона нажатия больше, число подчёркнуто пунктиром */
+  .pc-dossier dd .pc-act-num {
+    padding: 8px 6px;
+    margin: -6px -4px;
+    border-radius: 6px;
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    user-select: none;
+    border-bottom: 1px dotted color-mix(in srgb, var(--f, #8196a9) 65%, transparent);
+  }
+}
+
+/* плавающая карточка расклада активности на телефоне (по тапу на балл в досье) */
+.pc-act-pop {
+  --act-pop-bg: #0a1018;
+  position: fixed;
+  z-index: 9900;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border: 1px solid rgba(140, 190, 230, 0.45);
+  border-radius: 12px;
+  background: var(--act-pop-bg);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62);
+  color: #dbe7f2;
+  animation: pc-act-pop-in 0.16s ease-out;
+}
+.pc-act-pop::after {
+  content: "";
+  position: absolute;
+  left: var(--ax, 50%);
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: var(--act-pop-bg);
+  border-right: 1px solid rgba(140, 190, 230, 0.45);
+  border-bottom: 1px solid rgba(140, 190, 230, 0.45);
+  transform: translateX(-50%) rotate(45deg);
+}
+.pc-act-pop.below::after {
+  top: -6px;
+  bottom: auto;
+  border: 0;
+  border-left: 1px solid rgba(140, 190, 230, 0.45);
+  border-top: 1px solid rgba(140, 190, 230, 0.45);
+}
+@keyframes pc-act-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+.pc-act-pop-h {
+  display: block;
+  margin-bottom: 8px;
+  font:
+    600 13px/1.3 "Oswald",
+    sans-serif;
+  letter-spacing: 0.04em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.pc-act-pop-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pc-act-pop-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  color: #c4d4e2;
+}
+.pc-act-pop-list li b {
+  white-space: nowrap;
+  font-family: "ZoneMono", monospace;
+  font-size: 12.5px;
+  color: #e8f3fb;
+}
+.pc-act-pop-empty {
+  margin: 0;
+  font-size: 13px;
+  color: #8ea6ba;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-act-pop {
+    animation: none;
+  }
 }
 
 /* плитки показателей: блоки ПДА со скошенным углом */

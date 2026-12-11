@@ -148,6 +148,74 @@
     return actLoading;
   }
 
+  /* расклад активности на телефоне: плавающая карточка по тапу на балл в досье.
+     Только для сенсорных устройств - на компьютере остаётся подсказка title при наведении */
+  const isCoarse = () => matchMedia("(pointer: coarse)").matches;
+  let actPop = null,
+    actPopAnchor = null;
+  function closeActPop() {
+    if (actPop) actPop.remove();
+    actPop = null;
+    actPopAnchor = null;
+  }
+  function openActPop(span, titleText, parts) {
+    closeActPop();
+    const pop = document.createElement("div");
+    pop.className = "pc-act-pop";
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", "Активность за неделю: расклад по показателям");
+    const head = document.createElement("b");
+    head.className = "pc-act-pop-h";
+    head.textContent = titleText;
+    pop.appendChild(head);
+    if (parts.length) {
+      const ul = document.createElement("ul");
+      ul.className = "pc-act-pop-list";
+      parts.forEach(x => {
+        const li = document.createElement("li");
+        const nm = document.createElement("span");
+        nm.textContent = x[0];
+        const val = document.createElement("b");
+        val.textContent = "+" + fmt(x[1]) + " (" + x[2] + ")";
+        li.append(nm, val);
+        ul.appendChild(li);
+      });
+      pop.appendChild(ul);
+    } else {
+      const p = document.createElement("p");
+      p.className = "pc-act-pop-empty";
+      p.textContent = "За последние 7 дней прироста по показателям не было.";
+      pop.appendChild(p);
+    }
+    document.body.appendChild(pop);
+    const r = span.getBoundingClientRect(),
+      w = pop.offsetWidth,
+      h = pop.offsetHeight;
+    const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), Math.max(8, window.innerWidth - w - 8));
+    let top = r.top - h - 8;
+    if (top < 8) {
+      top = r.bottom + 8;
+      pop.classList.add("below");
+    }
+    top = Math.min(top, Math.max(8, window.innerHeight - h - 8));
+    pop.style.left = Math.round(left) + "px";
+    pop.style.top = Math.round(top) + "px";
+    pop.style.setProperty("--ax", Math.round(r.left + r.width / 2 - left) + "px");
+    actPop = pop;
+    actPopAnchor = span;
+  }
+  function toggleActPop(span, titleText) {
+    if (actPop && actPopAnchor === span) {
+      closeActPop();
+      return;
+    }
+    let parts = [];
+    try {
+      parts = JSON.parse(span.dataset.act || "[]");
+    } catch (e) {}
+    openActPop(span, titleText, Array.isArray(parts) ? parts : []);
+  }
+
   /* глобальная статистика достижений (% и число игроков по каждой награде, места в Топ-100 по очкам) */
   let achGlobalData = null,
     achGlobalLoading = null;
@@ -254,6 +322,16 @@
     );
     root = document.getElementById("pcOverlay");
     root.addEventListener("click", e => {
+      const actEl = e.target.closest(".pc-act-num[data-act]");
+      if (actPop && !actEl) {
+        closeActPop();
+        if (e.target === root) return; // первый тап по фону только закрывает карточку расклада
+      }
+      if (actEl && isCoarse()) {
+        const titleEl = document.getElementById("pcTitle");
+        toggleActPop(actEl, titleEl ? titleEl.textContent.replace(/\s+/g, " ").trim() : "Активность за неделю");
+        return;
+      }
       if (e.target === root) {
         close();
         return;
@@ -316,6 +394,12 @@
         return;
       }
     });
+    /* карточка расклада живёт в body: тапы вне карточки и прокрутка её закрывают */
+    document.addEventListener("click", e => {
+      if (actPop && !e.target.closest(".pc-act-pop") && !e.target.closest(".pc-act-num[data-act]")) closeActPop();
+    });
+    document.addEventListener("scroll", closeActPop, true);
+    window.addEventListener("resize", closeActPop);
     const inp = document.getElementById("pcSearch");
     inp.addEventListener("input", () => suggest(inp.value));
     inp.addEventListener("keydown", e => {
@@ -393,6 +477,7 @@
   let baseSearch = /^\/p\//.test(location.pathname) ? "" : location.search;
   function close() {
     if (!root || root.hidden) return;
+    closeActPop();
     root.hidden = true;
     document.documentElement.classList.remove("pc-lock");
     cur = null;
@@ -931,6 +1016,7 @@
   }
 
   function renderCard() {
+    closeActPop();
     const p = data.players[cur];
     if (!p) return;
     const M = data.metrics,
@@ -1207,24 +1293,27 @@
     let actChip = "";
     if (actRow) {
       let tip = "Активность за неделю";
+      const parts = [];
       if (actRow.length > 1 && Array.isArray(actData.actAnchors)) {
-        const parts = [];
         actData.actAnchors.forEach((anchor, mi) => {
           const g = actRow[1 + mi];
           if (!(g > 0 && anchor > 0)) return;
           const t = TAB[actData.actMetrics[mi]];
-          parts.push(
-            (t ? t.label : actData.actMetrics[mi]) +
-              " +" +
-              fmt(g) +
-              " (" +
-              Math.min(100, Math.round((g / anchor) * 100)) +
-              ")"
-          );
+          parts.push([t ? t.label : actData.actMetrics[mi], g, Math.min(100, Math.round((g / anchor) * 100))]);
         });
-        if (parts.length) tip += ": " + parts.join(" · ");
+        if (parts.length) tip += ": " + parts.map(x => x[0] + " +" + fmt(x[1]) + " (" + x[2] + ")").join(" · ");
       }
-      actChip = row("Активность", '<b class="pc-act-num" title="' + escAttr(tip) + '">' + actRow[0] + "</b>");
+      /* data-act - те же данные, что в подсказке: из них на телефоне рисуется плавающая карточка */
+      actChip = row(
+        "Активность",
+        '<b class="pc-act-num" data-act="' +
+          escAttr(JSON.stringify(parts)) +
+          '" title="' +
+          escAttr(tip) +
+          '">' +
+          actRow[0] +
+          "</b>"
+      );
     }
 
     const ZA = window.ZoneAchievements;
@@ -1367,8 +1456,13 @@
   });
   document.addEventListener("keydown", e => {
     if (!root || root.hidden) return;
-    if (e.key === "Escape") close();
-    else if (window.__trapTab) window.__trapTab(root, e);
+    if (e.key === "Escape") {
+      if (actPop) {
+        closeActPop();
+        return;
+      }
+      close();
+    } else if (window.__trapTab) window.__trapTab(root, e);
   });
   /* ссылка /top100#p=ID */
   function fromHash() {

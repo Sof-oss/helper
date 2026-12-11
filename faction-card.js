@@ -30,6 +30,75 @@
     const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || "");
     return m ? m[3] + "." + m[2] : "";
   };
+
+  /* расклад активности на телефоне: плавающая карточка по тапу на баллы.
+     Только для сенсорных устройств - на компьютере остаётся подсказка title при наведении.
+     Карточка одна на весь экран, висит в body (fixed-позиция от баллов, вне прокручиваемых модалок) */
+  const isCoarse = () => matchMedia("(pointer: coarse)").matches;
+  let actPop = null,
+    actPopAnchor = null;
+  function closeActPop() {
+    if (actPop) actPop.remove();
+    actPop = null;
+    actPopAnchor = null;
+  }
+  function openActPop(span, titleText, parts) {
+    closeActPop();
+    const pop = document.createElement("div");
+    pop.className = "fc-act-pop";
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", "Активность за неделю: расклад по показателям");
+    const head = document.createElement("b");
+    head.className = "fc-act-pop-h";
+    head.textContent = titleText;
+    pop.appendChild(head);
+    if (parts.length) {
+      const ul = document.createElement("ul");
+      ul.className = "fc-act-pop-list";
+      parts.forEach(x => {
+        const li = document.createElement("li");
+        const nm = document.createElement("span");
+        nm.textContent = x[0];
+        const val = document.createElement("b");
+        val.textContent = "+" + num(x[1]) + " (" + x[2] + ")";
+        li.append(nm, val);
+        ul.appendChild(li);
+      });
+      pop.appendChild(ul);
+    } else {
+      const p = document.createElement("p");
+      p.className = "fc-act-pop-empty";
+      p.textContent = "За последние 7 дней прироста по показателям не было.";
+      pop.appendChild(p);
+    }
+    document.body.appendChild(pop);
+    const r = span.getBoundingClientRect(),
+      w = pop.offsetWidth,
+      h = pop.offsetHeight;
+    const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), Math.max(8, window.innerWidth - w - 8));
+    let top = r.top - h - 8;
+    if (top < 8) {
+      top = r.bottom + 8;
+      pop.classList.add("below");
+    }
+    top = Math.min(top, Math.max(8, window.innerHeight - h - 8));
+    pop.style.left = Math.round(left) + "px";
+    pop.style.top = Math.round(top) + "px";
+    pop.style.setProperty("--ax", Math.round(r.left + r.width / 2 - left) + "px");
+    actPop = pop;
+    actPopAnchor = span;
+  }
+  function toggleActPop(span, titleText) {
+    if (actPop && actPopAnchor === span) {
+      closeActPop();
+      return;
+    }
+    let parts = [];
+    try {
+      parts = JSON.parse(span.dataset.act || "[]");
+    } catch (e) {}
+    openActPop(span, titleText, Array.isArray(parts) ? parts : []);
+  }
   const CROWN =
     '<svg class="fc-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 11H5z" fill="currentColor"/></svg>';
   const ICON = {
@@ -82,15 +151,33 @@
     );
     root = document.getElementById("fcOverlay");
     root.addEventListener("click", e => {
+      const actSpan = e.target.closest(".fc-act[data-act]");
+      if (actPop && !actSpan) {
+        closeActPop();
+        if (e.target === root) return; // первый тап по фону только закрывает карточку расклада
+      }
+      if (actSpan && isCoarse()) {
+        const tr = actSpan.closest("tr");
+        const nameEl = tr && tr.querySelector("td:nth-child(2)");
+        toggleActPop(actSpan, nameEl ? nameEl.textContent.replace(/\s+/g, " ").trim() : "Активность за неделю");
+        return;
+      }
       if (e.target === root || e.target.closest("[data-fc-close]")) return close();
       if (e.target.closest("[data-fc-share]")) return share(e.target.closest("[data-fc-share]"));
       const more = e.target.closest("[data-fc-more]");
       if (more) {
+        closeActPop();
         const box = root.querySelector(more.dataset.fcMore);
         if (box) box.classList.add("fc-all");
         more.remove();
       }
     });
+    /* карточка расклада живёт в body: тапы вне штаба и прокрутка её закрывают */
+    document.addEventListener("click", e => {
+      if (actPop && !e.target.closest(".fc-act-pop") && !e.target.closest(".fc-act[data-act]")) closeActPop();
+    });
+    document.addEventListener("scroll", closeActPop, true);
+    window.addEventListener("resize", closeActPop);
     return root;
   }
   function show() {
@@ -103,6 +190,7 @@
   }
   function close() {
     if (!root || root.hidden) return;
+    closeActPop();
     root.hidden = true;
     document.documentElement.classList.remove("fc-lock");
     cur = null;
@@ -187,6 +275,7 @@
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
 
   function render(f) {
+    closeActPop();
     const theme = f.k
       ? ";--fc-bg:url(/assets/bg-" + f.k + "-1280.webp);--fc-bg-m:url(/assets/bg-" + f.k + "-m.webp)"
       : "";
@@ -263,17 +352,26 @@
           reputation: "Репутация",
           bosses: "Боссы"
         };
+      const parts = [];
       if (Array.isArray(g) && Array.isArray(data.actAnchors)) {
-        const parts = [];
         data.actAnchors.forEach((a, mi) => {
           if (!(g[mi] > 0 && a > 0)) return;
           const pts = Math.min(100, Math.round((g[mi] / a) * 100));
-          parts.push(names[data.actMetrics[mi]] + " +" + num(g[mi]) + " (" + pts + ")");
+          parts.push([names[data.actMetrics[mi]], g[mi], pts]);
         });
-        if (parts.length) tip += ": " + parts.join(" · ");
+        if (parts.length) tip += ": " + parts.map(x => x[0] + " +" + num(x[1]) + " (" + x[2] + ")").join(" · ");
       }
+      /* data-act - те же данные, что в подсказке: из них на телефоне рисуется плавающая карточка */
       return (
-        '<span class="fc-act" title="' + esc(tip) + '"><i><b style="width:' + v + '%"></b></i><b>' + v + "</b></span>"
+        '<span class="fc-act" data-act="' +
+        esc(JSON.stringify(parts)) +
+        '" title="' +
+        esc(tip) +
+        '"><i><b style="width:' +
+        v +
+        '%"></b></i><b>' +
+        v +
+        "</b></span>"
       );
     };
     const rowHtml = (p, i) =>
@@ -306,13 +404,13 @@
       "<p>Таланты меряются усилием - суммой цен шагов из «Информации» → «Прогресс по уровням»: шаг №96 стоит 149 500, поэтому 3 таланта на топ-уровне весят как 10 дешёвых на середине. В подсказке таланты показаны этой стоимостью.</p>" +
       "<p>Общий балл - сумма очков всех семи показателей, делённая на 7. Везде по 100: 700/7 = 100. Везде по 25: 175/7 = 25. Один максимум и нули в остальных: 100/7 ≈ 14 - поэтому бар поощряет движение по нескольким фронтам сразу.</p>" +
       "<p>Особые случаи: показатель, который за неделю не тронул никто в Зоне, исключается из среднего; прирост выше порога всё равно даёт 100; у новичка окно считается от его первой выгрузки.</p>" +
-      "<p>Личный расклад бойца - в подсказке при наведении на его полоску: «Репутация +812 (45) · Боссы +3 (75)…».</p></div>";
+      "<p>Личный расклад бойца - в подсказке при наведении на его баллы, а на телефоне - по нажатию на них: «Репутация +812 (45) · Боссы +3 (75)…».</p></div>";
     const roster = f.r.length
       ? '<div class="fc-table" id="fcRoster"><table><thead><tr><th>#</th><th>Боец</th><th>Ур.</th><th>Репутация</th><th class="fc-col-b">Боссы</th><th class="fc-col-a"><span class="fc-th-wrap"><button type="button" class="fc-sort" data-fc-sort aria-pressed="false">Активность</button><button type="button" class="fc-q" id="fcActHelpBtn" data-fc-act-help aria-expanded="false" aria-label="Как считается активность" title="Как считается активность">?</button></span></th></tr></thead><tbody>' +
         rows +
         "</tbody></table></div>" +
         actHelp +
-        '<p class="fc-note">Активность - недельный прирост по всем показателям; наведите на полоску - личный расклад бойца.</p>' +
+        '<p class="fc-note">Активность - недельный прирост по всем показателям; на телефоне нажмите на баллы - откроется личный расклад бойца, на компьютере он виден при наведении.</p>' +
         (f.r.length > SHOW_ROSTER
           ? '<button type="button" class="fc-more" data-fc-more="#fcRoster">Показать всех ' + f.r.length + "</button>"
           : "") +
@@ -377,6 +475,7 @@
         sortTh = sortBtn.closest("th");
       let byAct = false;
       sortBtn.addEventListener("click", () => {
+        closeActPop();
         byAct = !byAct;
         sortBtn.setAttribute("aria-pressed", String(byAct));
         sortTh.classList.toggle("fc-sorted", byAct);
@@ -387,6 +486,7 @@
     const helpBtn = document.getElementById("fcActHelpBtn");
     if (helpBtn) {
       helpBtn.addEventListener("click", () => {
+        closeActPop();
         const help = document.getElementById("fcActHelp");
         const open = help.hidden;
         help.hidden = !open;
@@ -444,6 +544,10 @@
       const pc = document.getElementById("pcOverlay");
       if (pc && !pc.hidden) return;
       if (e.key === "Escape") {
+        if (actPop) {
+          closeActPop();
+          return;
+        }
         close();
         return;
       }
