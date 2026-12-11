@@ -159,7 +159,7 @@ function factionsMarkup(ROOT) {
     stat(total, plural(total, "боец", "бойца", "бойцов").replace(/^\S+ /, "")) +
     stat(hiringCount, hiringCount === 1 ? "ведёт набор" : "ведут набор");
 
-  /* рейтинг активности: суммарные показатели всех бойцов группировки. */
+  /* рейтинг активности: суммарные показатели всех бойцов группировки (таланты - усилием, суммой цен шагов). */
   const METRICS = [
     { key: "reputation", label: "Репутация", color: "#f48fb1" },
     { key: "bosses", label: "Боссы", color: "#ff8a65" },
@@ -171,10 +171,28 @@ function factionsMarkup(ROOT) {
   ];
   const metricIdx = Object.fromEntries(METRICS.map(m => [m.key, data.metrics.indexOf(m.key)]));
   const activeMetrics = METRICS.filter(m => metricIdx[m.key] >= 0);
+  /* усилие талантов: меряем не штуками, а суммой цен шагов - таблица та же, что в «Информации»
+     (info-data.js, window.TALENT_LEVELS = [n, цена шага, итого]) и в активности бойца ниже:
+     шаг №96 стоит 149 500, поэтому 3 таланта на топ-уровне весят как 10 дешёвых на середине */
+  let talRows = null;
+  try {
+    const talFile = fs.readFileSync(path.join(ROOT, "info-data.js"), "utf8");
+    const tal = /window\.TALENT_LEVELS=(\[\[.*?\]\]);/.exec(talFile);
+    if (tal) talRows = JSON.parse(tal[1]);
+  } catch (e) {}
+  const talCost = n => {
+    n = Number(n) || 0;
+    if (!(n > 0)) return 0;
+    return talRows ? talRows[Math.min(n, talRows.length) - 1][2] : n;
+  };
   list.forEach(f => {
     f.totals = {};
     activeMetrics.forEach(m => {
-      f.totals[m.key] = f.people.reduce((s, p) => s + ((p.v || [])[metricIdx[m.key]] || 0), 0);
+      const mi = metricIdx[m.key];
+      f.totals[m.key] = f.people.reduce((s, p) => {
+        const v = (p.v || [])[mi] || 0;
+        return s + (m.key === "talents" ? talCost(v) : v);
+      }, 0);
     });
   });
   const maxBy = {};
@@ -200,7 +218,10 @@ function factionsMarkup(ROOT) {
       key: m.key,
       label: m.label,
       color: m.color,
-      hint: m.label + ": суммарно по всем бойцам группировки с прогрессом"
+      hint:
+        m.key === "talents"
+          ? "Таланты меряются усилием - суммой цен шагов прокачки, суммарно по бойцам группировки"
+          : m.label + ": суммарно по всем бойцам группировки с прогрессом"
     }))
   ];
   const visuals = new Map(
@@ -298,7 +319,7 @@ function factionsMarkup(ROOT) {
           const mi = metricIdx[m.key],
             cur = valueAt(p, mi, di),
             prev = valueAt(p, mi, di - 1);
-          if (cur > prev) target[m.key][di] += cur - prev;
+          if (cur > prev) target[m.key][di] += m.key === "talents" ? talCost(cur) - talCost(prev) : cur - prev;
         });
       }
     }
@@ -508,16 +529,7 @@ function factionsMarkup(ROOT) {
       }
     }
     const actBaseOf = p => Math.max(actWinIdx, p.s[0][0]); /* у новичка окно - от первой точки серии */
-    /* усилие талантов: меряем не штуками, а суммой цен шагов - таблица та же, что в «Информации»
-       (info-data.js, window.TALENT_LEVELS = [n, цена шага, итого]): шаг №96 стоит 149 500,
-       поэтому 3 таланта на топ-уровне весят как 10 дешёвых на середине */
-    let actTalRows = null;
-    try {
-      const talFile = fs.readFileSync(path.join(ROOT, "info-data.js"), "utf8");
-      const tal = /window\.TALENT_LEVELS=(\[\[.*?\]\]);/.exec(talFile);
-      if (tal) actTalRows = JSON.parse(tal[1]);
-    } catch (e) {}
-    const actTalCum = n => (actTalRows && n > 0 ? actTalRows[Math.min(n, actTalRows.length) - 1][2] : 0);
+    /* усилие талантов - talCost выше (та же таблица цен шагов, что у рейтинга группировок) */
     const actTalMi = data.metrics.indexOf("talents");
     const actGains = Array.from({ length: actMetricsN }, () => []);
     for (const [id, p] of Object.entries(data.players)) {
@@ -534,7 +546,7 @@ function factionsMarkup(ROOT) {
           if (pt[0] > actLastIdx) break;
           const x = pt[2 + mi];
           if (x === null || x === undefined) continue;
-          if (x > prev) g += mi === actTalMi && actTalRows ? actTalCum(x) - actTalCum(prev) : x - prev;
+          if (x > prev) g += mi === actTalMi ? talCost(x) - talCost(prev) : x - prev;
           prev = x;
         }
         row.push(g);
