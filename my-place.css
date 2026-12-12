@@ -749,3 +749,8 @@
     transform: rotate(360deg);
   }
 }
+
+/* Когда сезон выключен, newyear.css не загружается. */
+html:not(.ny) .ny-pc-btn {
+  display: none;
+}

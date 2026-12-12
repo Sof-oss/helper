@@ -4,7 +4,8 @@
   var SEASON_NY = { mode: "auto", from: "12-01", to: "01-15" };
 
   var KEY = "hotzNewYear";
-  var GREET_KEY = "hotzNyGreeted";
+  /* У зимней почты своя отметка просмотра. Не сбрасываем выбор оформления и профиль. */
+  var GREET_KEY = "hotzNyGreeted:postcards-v2";
   var EGG_PAGES = ["/", "/info", "/top100", "/compare", "/calculator", "/guides"];
   var EGG_NAMES = {
     "/": "Главная",
@@ -183,7 +184,7 @@
   function getCountdownToMidnight(date) {
     var now = date instanceof Date ? date : new Date();
     var end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
-    var totalSeconds = Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000));
+    var totalSeconds = Math.max(0, Math.ceil((end.getTime() - now.getTime()) / 1000));
     var hours = Math.floor(totalSeconds / 3600);
     var minutes = Math.floor((totalSeconds % 3600) / 60);
     var seconds = totalSeconds % 60;
@@ -212,6 +213,29 @@
     return n + " дней";
   }
 
+  /* Точный интервал до местной полуночи. Округляем один раз, до разбиения на части. */
+  function getNewYearCountdown(now) {
+    var end = new Date(now.getFullYear() + 1, 0, 1);
+    var eve = getSeasonPhase(now) === "eve";
+    var step = eve ? 1000 : 60000;
+    var remaining = Math.max(0, end.getTime() - now.getTime());
+    var seconds = Math.ceil(remaining / step) * (step / 1000);
+    var days = Math.floor(seconds / 86400);
+    var hours = Math.floor((seconds % 86400) / 3600);
+    var minutes = Math.floor((seconds % 3600) / 60);
+    return {
+      label:
+        pluralDaysRu(days) +
+        " " +
+        pad2(hours) +
+        " ч " +
+        pad2(minutes) +
+        " мин" +
+        (eve ? " " + pad2(seconds % 60) + " с" : ""),
+      delay: remaining % step || step
+    };
+  }
+
   function getGreetingContent(date) {
     var now = date instanceof Date ? date : new Date();
     var phase = getSeasonPhase(now);
@@ -229,8 +253,8 @@
         targetYear: nextYear,
         badge: "ПДА // КАНУН НОВОГО ГОДА",
         countdown: cd.text,
-        title: "Последние часы до Нового " + nextYear + " года!",
-        text: "Над бункером уже сгустилась новогодняя ночь, до курантов остались считанные часы. Запасай мандарины, заряжай фонарь и встречай Новый год без аномалий на пути!",
+        title: "Встречаем " + nextYear + " год, сталкер!",
+        text: "Чай уже разлит, гитара настроена. Встретим полночь вместе. Пусть в новом году каждый из нас найдёт дорогу домой.",
         cta: "Ждём курантов!"
       };
     }
@@ -245,7 +269,7 @@
         badge: "ПДА // ЭФИР БУНКЕРА · " + curYear,
         countdown: "1-7 января · Новогодний салют",
         title: "С Новым " + curYear + " годом, сталкер!",
-        text: "Куранты пробили, над Зоной гремит праздничный салют! Пусть весь год болты ложатся точно в цель, в схроне всегда лежит редкий артефакт, а рядом будут надёжные товарищи.",
+        text: "Над Припятью гремит салют. Пусть в новом году в эфире звучат знакомые голоса, а у костра всегда ждут свои.",
         cta: "С Новым годом!"
       };
     }
@@ -261,7 +285,7 @@
         badge: "ПДА // РОЖДЕСТВО В ЗОНЕ",
         countdown: "7 января · Светлого Рождества",
         title: "С Рождеством, сталкер!",
-        text: "Даже над суровой Зоной сегодня горит рождественская звезда. Пусть в бункере всегда будет тепло, близкие будут здоровы, а каждый рейд приносит только добрые вести.",
+        text: "Пусть в окне горит тёплый свет, в рюкзаке найдётся подарок для друга, а с дальней вылазки все вернутся домой.",
         cta: "С Рождеством!"
       };
     }
@@ -277,7 +301,7 @@
         badge: "ПДА // СТАРЫЙ НОВЫЙ ГОД",
         countdown: "13-14 января · Старый Новый год",
         title: "Со Старым Новым годом, сталкер!",
-        text: "Время поднять кружку горячего чая у костра и красиво проводить зимние праздники в Зоне. Пусть твёрдая рука, верный хабар и удача не покидают тебя весь год!",
+        text: "Есть повод ещё раз собраться у огня. За тех, кто делился последним глотком чая и не бросал в тумане!",
         cta: "За удачу!"
       };
     }
@@ -293,7 +317,7 @@
         badge: "ПДА // С НАСТУПАЮЩИМ " + nextYear,
         countdown: "До Нового года: " + pluralDaysRu(daysLeft),
         title: "С наступающим Новым годом, сталкер!",
-        text: "Пока над Кордоном кружит снег, загляни на огонёк в бункер: пусть в новом году аномалии обходят стороной, ПДА ловит только добрые вести, а каждый рейд приносит достойный хабар.",
+        text: "На Кордоне зажгли гирлянды. Чай на огне, гитара пошла по кругу. Присаживайся, сталкер, мы оставили тебе место.",
         cta: "С наступающим!"
       };
     }
@@ -307,7 +331,7 @@
       badge: "ПДА // ЗИМА В ЗОНЕ · " + curYear,
       countdown: "С Новым " + curYear + " годом!",
       title: "С Новым годом, сталкер!",
-      text: "Зимние рейды в самом разгаре: пусть выброс обходит стороной, в термосе не остывает горячий чай, а каждый выстрел находит свою цель.",
+      text: "Пусть в термосе не остывает чай, в пути встречаются друзья, а по рации приходят только добрые вести.",
       cta: "В Зону!"
     };
   }
@@ -501,6 +525,7 @@
     getSeasonId: getSeasonId,
     getSeasonPhase: getSeasonPhase,
     getCountdownToMidnight: getCountdownToMidnight,
+    getNewYearCountdown: getNewYearCountdown,
     hasFireworks: hasFireworks,
     pluralDaysRu: pluralDaysRu,
     getGreetingContent: getGreetingContent,
@@ -521,7 +546,9 @@
   var docEl = d.documentElement;
   root.HOTZ_NY_V = V.indexOf("__") === 0 ? "" : V;
 
-  if (!inSeasonWindow(SEASON_NY, new Date())) return;
+  if (SEASON_NY.mode !== "on" && SEASON_NY.mode !== "auto") return;
+  var midnightTimer;
+  var currentMode = null;
 
   function pref() {
     var v = "on";
@@ -556,6 +583,7 @@
   }
 
   function apply(mode) {
+    currentMode = mode;
     var on = mode !== "off";
     docEl.classList.toggle("ny", on);
     if (on) load();
@@ -592,7 +620,7 @@
     }
     b.dataset.ready = "1";
     b.addEventListener("click", function () {
-      var next = pref() === "on" ? "off" : "on";
+      var next = currentMode === "on" ? "off" : "on";
       try {
         localStorage.setItem(KEY, next);
       } catch (e) {}
@@ -605,13 +633,34 @@
     else header.appendChild(box);
   }
 
-  function init() {
-    button();
-    apply(pref());
+  /* В долгоживущей вкладке меняем сезон по местной полуночи, а не только при загрузке. */
+  function syncDate() {
+    var now = new Date();
+    var active = inSeasonWindow(SEASON_NY, now);
+    docEl.classList.toggle("ny-season", active);
+    if (active) {
+      button();
+      if (currentMode === null) apply(pref());
+      else if (currentMode === "on" && root.HOTZ_NY) root.HOTZ_NY.syncDay();
+    } else if (currentMode !== null) {
+      apply("off");
+      currentMode = null;
+    }
+    clearTimeout(midnightTimer);
+    var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    midnightTimer = setTimeout(syncDate, next.getTime() - now.getTime());
   }
-  if (pref() !== "off") {
-    docEl.classList.add("ny");
-    load();
+  function init() {
+    syncDate();
+    root.addEventListener("pageshow", function (ev) {
+      if (ev.persisted) syncDate();
+    });
+    d.addEventListener("visibilitychange", function () {
+      if (!d.hidden) syncDate();
+    });
+    root.addEventListener("storage", function (ev) {
+      if (currentMode !== null && (ev.key === KEY || ev.key === null) && pref() !== currentMode) apply(pref());
+    });
   }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", init);
   else init();

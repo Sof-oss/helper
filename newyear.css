@@ -376,13 +376,33 @@ html.ny .home-hero p {
 html.ny .home-hero::before {
   opacity: 0.04;
 }
+.ny-news-cards:not([hidden]) {
+  display: inline;
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: #ffd18e;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ny-news-cards:hover,
+.ny-news-cards:focus-visible {
+  color: #fff5dc;
+}
 .ny-chimes-bar {
   position: relative;
   z-index: 2;
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 9px;
-  margin-top: 10px;
+  max-width: 100%;
+  min-height: 36px;
+  margin: 14px auto 0;
+  cursor: pointer;
   padding: 6px 13px;
   border-radius: 5px;
   border: 1px solid rgba(255, 192, 108, 0.65);
@@ -396,6 +416,49 @@ html.ny .home-hero::before {
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
+.ny-chimes-bar:hover,
+.ny-chimes-bar:focus-visible {
+  background: #302318;
+  border-color: #ffe2a3;
+}
+.ny-chimes-bar:focus-visible,
+.ny-egg:focus-visible,
+:is(.ny-greet-card, .ny-pc-dialog) button:focus-visible {
+  outline: 2px solid #9fe3ff;
+  outline-offset: 3px;
+}
+.ny-time-left {
+  display: inline-block;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.ny-greet-count .ny-time-left {
+  display: block;
+  margin-top: 3px;
+  color: var(--g-accent);
+  font-size: clamp(14px, 1.3vw, 17px);
+}
+.ny-greet-stage:has(.ny-time-left)::after {
+  background: linear-gradient(0deg, #03101df5, #03101d99 50px, transparent 105px);
+}
+@media (max-width: 760px) {
+  .ny-chimes-val .ny-time-left {
+    display: block;
+    margin-top: 2px;
+  }
+  .ny-greet-count .ny-time-left {
+    font-size: clamp(12px, 3.9vw, 14px);
+  }
+}
+@media (max-height: 540px) and (max-width: 690px) {
+  .ny-greet-count .ny-time-left {
+    font-size: 11px;
+  }
+}
+.ny-chimes-bar > span:last-child {
+  font: 20px/1 sans-serif;
+}
 .ny-chimes-bar i {
   width: 8px;
   height: 8px;
@@ -403,6 +466,8 @@ html.ny .home-hero::before {
   flex: none;
   background: #ffb85c;
   box-shadow: 0 0 8px rgba(255, 184, 92, 0.92);
+}
+.ny-chimes-bar.is-eve i {
   animation: ny-chimes-pulse 1s ease-in-out infinite;
 }
 @keyframes ny-chimes-pulse {
@@ -1102,13 +1167,26 @@ html.ny .damage-card.ny-picked {
   }
 }
 
-/* всплывающее новогоднее поздравление с ёлкой Зоны при первом заходе */
+/* всплывающее новогоднее поздравление с приглашением в зимнюю почту */
+html:has(.ny-greet-overlay.open, .ny-pc-overlay.open) {
+  overflow: hidden;
+}
+.ny-greet-card,
+.ny-pc-dialog {
+  min-width: 0;
+  overscroll-behavior: contain;
+}
+.ny-pc-actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
 .ny-greet-overlay {
   position: fixed;
   inset: 0;
   z-index: 9500;
   display: grid;
   place-items: center;
+  grid-template-columns: minmax(0, 1fr);
   padding: 18px;
   background: rgba(3, 7, 12, 0.78);
   -webkit-backdrop-filter: blur(6px);
@@ -1120,254 +1198,301 @@ html.ny .damage-card.ny-picked {
   opacity: 1;
 }
 .ny-greet-card {
+  --g-accent: #ffcf91;
+  --g-bg: #101b29;
   position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 238px minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
-  width: min(690px, 100%);
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
-  padding: 26px 28px 26px 22px;
-  border-radius: 10px;
-  border: 1px solid rgba(118, 205, 255, 0.45);
-  border-top: 2px solid rgba(255, 185, 96, 0.78);
-  background:
-    radial-gradient(62% 86% at 18% 58%, rgba(255, 165, 76, 0.14), transparent 72%),
-    radial-gradient(68% 78% at 88% 14%, rgba(105, 198, 255, 0.12), transparent 68%),
-    linear-gradient(155deg, rgba(12, 21, 33, 0.99), rgba(6, 11, 18, 0.995) 74%);
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.82),
-    0 0 36px rgba(96, 190, 255, 0.16),
-    inset 0 1px 0 rgba(225, 246, 255, 0.3);
-  color: #e8f2f9;
-  transform: translateY(10px) scale(0.97);
-  transition: transform 0.24s cubic-bezier(0.22, 0.9, 0.34, 1);
+  grid-template-columns: 42% minmax(0, 1fr);
+  width: min(858px, 100%);
+  max-height: calc(100vh - 38px);
+  max-height: calc(100dvh - 38px);
+  overflow: auto;
+  border-radius: 16px;
+  border: 1px solid #e6bd8266;
+  background: radial-gradient(ellipse at 100% 0%, #ffffff0a, transparent 70%), var(--g-bg);
+  box-shadow: 0 28px 96px #000c;
+  color: #f9f4e9;
+  text-align: left;
+  transform: translateY(10px);
+  transition: transform 0.24s ease;
 }
 .ny-greet-overlay.open .ny-greet-card {
-  transform: translateY(0) scale(1);
+  transform: none;
 }
-.ny-greet-card.is-eve {
-  border-top-color: #ffc368;
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.84),
-    0 0 40px rgba(255, 178, 86, 0.2),
-    inset 0 1px 0 rgba(255, 232, 195, 0.34);
+.ny-greet-card[data-scene="signal"] {
+  --g-bg: #092126;
+  --g-accent: #9af7df;
+  border-color: #9af7df55;
 }
-.ny-greet-card.is-fireworks {
-  border-color: rgba(132, 222, 255, 0.56);
-  border-top-color: #ffd57a;
-  box-shadow:
-    0 24px 68px rgba(0, 0, 0, 0.84),
-    0 0 46px rgba(125, 215, 255, 0.24),
-    inset 0 1px 0 rgba(235, 249, 255, 0.38);
+.ny-greet-card[data-scene="mail"] {
+  --g-bg: #102632;
+  --g-accent: #ffe1b4;
 }
-.ny-greet-card.is-christmas {
-  border-color: rgba(255, 224, 146, 0.55);
-  border-top-color: #ffe39b;
-  background:
-    radial-gradient(62% 86% at 18% 54%, rgba(255, 216, 128, 0.18), transparent 72%),
-    radial-gradient(68% 78% at 88% 14%, rgba(120, 196, 255, 0.16), transparent 68%),
-    linear-gradient(155deg, rgba(13, 24, 42, 0.99), rgba(7, 13, 24, 0.995) 74%);
-  box-shadow:
-    0 24px 68px rgba(0, 0, 0, 0.84),
-    0 0 44px rgba(255, 215, 130, 0.22),
-    inset 0 1px 0 rgba(255, 244, 210, 0.36);
-}
-.ny-greet-card.is-christmas .ny-greet-aura {
-  background: radial-gradient(circle, rgba(255, 225, 138, 0.38) 0%, rgba(128, 206, 255, 0.16) 50%, transparent 75%);
-}
-.ny-greet-card.is-oldny {
-  border-color: rgba(145, 224, 178, 0.48);
-  border-top-color: #ffb866;
-  background:
-    radial-gradient(62% 86% at 18% 58%, rgba(255, 176, 86, 0.18), transparent 72%),
-    radial-gradient(68% 78% at 88% 14%, rgba(112, 214, 165, 0.14), transparent 68%),
-    linear-gradient(155deg, rgba(12, 23, 28, 0.99), rgba(6, 12, 16, 0.995) 74%);
-}
-.ny-greet-frost {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 76px;
-  overflow: hidden;
-  border-radius: 10px 10px 0 0;
-  pointer-events: none;
-}
-.ny-greet-fl,
-.ny-greet-fr {
-  position: absolute;
-  top: 0;
-  width: min(210px, 46%);
-  height: auto;
-  mix-blend-mode: screen;
-  opacity: 0.84;
-}
-.ny-greet-fl {
-  left: 0;
-}
-.ny-greet-fr {
-  right: 0;
-  transform: scaleX(-1);
+.ny-greet-card[data-scene="relic"] {
+  --g-bg: #201311;
+  --g-accent: #ffcf84;
 }
 .ny-greet-close {
   position: absolute;
-  top: 10px;
+  top: 12px;
   right: 12px;
   z-index: 3;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid rgba(135, 206, 250, 0.28);
-  border-radius: 6px;
-  background: rgba(8, 15, 24, 0.72);
-  color: #b8d3e6;
-  font: 400 22px/1 sans-serif;
+  background: #07101ac9;
+  border-radius: 50%;
+  border: 1px solid #fff4;
+  color: white;
+  font: 400 24px/1 sans-serif;
   cursor: pointer;
-  transition:
-    color 0.16s ease,
-    border-color 0.16s ease,
-    background 0.16s ease;
+  padding: 0;
+  width: 39px;
+  height: 39px;
 }
-.ny-greet-close:hover,
-.ny-greet-close:focus-visible {
-  color: #ffffff;
-  border-color: rgba(135, 206, 250, 0.72);
-  background: rgba(24, 42, 62, 0.9);
-  outline: none;
+.ny-greet-close:hover {
+  border-color: var(--g-accent);
+  color: var(--g-accent);
 }
 .ny-greet-stage {
   position: relative;
-  display: grid;
-  place-items: center;
-  padding: 10px 6px 14px;
-  border-radius: 8px;
-  border: 1px solid rgba(120, 204, 255, 0.18);
-  background:
-    radial-gradient(85% 68% at 50% 84%, rgba(208, 240, 255, 0.14), transparent 72%),
-    linear-gradient(180deg, rgba(8, 17, 28, 0.56), rgba(10, 22, 34, 0.78));
+  min-height: 100%;
   overflow: hidden;
+  background: linear-gradient(135deg, #29354b, var(--g-bg));
 }
-.ny-greet-aura {
+.ny-greet-stage::after {
+  content: "";
   position: absolute;
-  width: 196px;
-  height: 196px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 194, 108, 0.28) 0%, rgba(108, 205, 255, 0.14) 48%, transparent 74%);
-  filter: blur(6px);
-  pointer-events: none;
+  inset: 0;
+  background: linear-gradient(0deg, #03101dc9, transparent 28%);
 }
-.ny-greet-snow {
+.ny-greet-art {
   position: absolute;
-  left: 10%;
-  right: 10%;
-  bottom: 8px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    rgba(220, 244, 255, 0.34),
-    rgba(160, 215, 255, 0.08) 62%,
-    transparent 80%
-  );
-  pointer-events: none;
-}
-.ny-greet-tree {
-  position: relative;
-  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 51%;
   display: block;
-  width: 204px;
-  height: auto;
-  filter: drop-shadow(0 0 18px rgba(120, 215, 255, 0.36)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.72));
+}
+[data-scene="mail"] .ny-greet-art {
+  object-position: 78% center;
+}
+.ny-greet-count {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 23px;
+  text-align: center;
+  color: #fff3db;
+  font:
+    600 13px/1.4 ZoneMono,
+    monospace;
+  text-shadow: 0 1px 5px #001;
+  z-index: 1;
+  letter-spacing: 0.02em;
+  padding: 0 8px;
 }
 .ny-greet-body {
-  position: relative;
-  z-index: 2;
+  padding: 44px 38px 34px;
+  align-self: center;
   min-width: 0;
 }
-.ny-greet-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.ny-greet-badge,
-.ny-greet-count {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 9px;
-  border-radius: 3px;
-  font: 700 10.5px/1.25 var(--mono, monospace);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
 .ny-greet-badge {
-  border: 1px solid rgba(118, 205, 255, 0.48);
-  background: rgba(14, 30, 48, 0.85);
-  color: #bce6ff;
+  display: block;
+  font:
+    500 12px/1.3 ZoneMono,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--g-accent);
+  padding-right: 25px;
 }
-.ny-greet-count {
-  border: 1px solid rgba(255, 192, 108, 0.5);
-  background: rgba(42, 26, 12, 0.78);
-  color: #ffd388;
+.ny-greet-badge::before {
+  content: "✦";
+  margin-right: 10px;
 }
-.ny-greet-title {
-  margin: 0 0 10px;
-  font-family: var(--f-display, "Exo 2", sans-serif);
-  font-size: clamp(22px, 3vw, 27px);
-  font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: 0.01em;
-  color: #ffffff;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+.ny-greet-card .ny-greet-title {
+  font:
+    600 clamp(36px, 4vw, 47px)/1.04 NyCorm,
+    Georgia,
+    serif;
+  color: #fff6e6;
+  margin: 20px 0 14px;
+  text-transform: none;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
 }
-.ny-greet-text {
-  margin: 0 0 18px;
-  font-size: 14.5px;
-  line-height: 1.56;
-  color: #d7e7f4;
+.ny-greet-card .ny-greet-text,
+.ny-greet-card .ny-greet-post {
+  font:
+    400 16px/1.55 Rubik,
+    sans-serif;
+  margin: 0;
+  color: #dce4e8;
+  text-wrap: pretty;
+}
+.ny-greet-card .ny-greet-post {
+  margin: 22px 0 19px;
+  padding-top: 19px;
+  border-top: 1px solid #ffffff26;
+  font-size: 14px;
+  color: var(--g-accent);
 }
 .ny-greet-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
-.ny-greet-btn {
+.ny-greet-actions button {
+  font:
+    500 15px/1.2 Rubik,
+    sans-serif;
+  cursor: pointer;
+  padding: 13px 15px;
+  min-height: 46px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 40px;
-  padding: 0 22px;
-  border: 1px solid rgba(255, 196, 110, 0.72);
-  border-radius: 6px;
-  background: linear-gradient(180deg, rgba(255, 174, 78, 0.28), rgba(188, 102, 32, 0.34));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 232, 188, 0.28),
-    0 6px 20px rgba(0, 0, 0, 0.45);
-  color: #fff2dd;
-  font-family: var(--f-display, "Exo 2", sans-serif);
-  font-size: 13.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    border-color 0.18s ease,
-    background 0.18s ease,
-    box-shadow 0.18s ease;
+  gap: 10px;
+  border: 1px solid transparent;
 }
-.ny-greet-btn:hover,
-.ny-greet-btn:focus-visible {
-  transform: translateY(-1px);
-  border-color: #ffd692;
-  background: linear-gradient(180deg, rgba(255, 184, 88, 0.42), rgba(204, 114, 38, 0.48));
-  color: #ffffff;
-  box-shadow: 0 8px 24px rgba(255, 165, 70, 0.24);
-  outline: none;
+.ny-greet-pick {
+  background: var(--g-accent);
+  color: #161811;
+  flex: 1 0 auto;
+}
+.ny-greet-pick:hover {
+  filter: brightness(1.12);
+}
+.ny-greet-pick:disabled {
+  cursor: wait;
+}
+.ny-greet-actions .ny-greet-btn {
+  background: none;
+  color: #e1e6ed;
+  border-color: #ffffff30;
+}
+.ny-greet-actions .ny-greet-btn:hover {
+  background: #ffffff10;
+  border-color: #ffffff60;
+}
+@media (max-width: 810px), (max-height: 540px) {
+  .ny-greet-card {
+    grid-template-columns: 37% minmax(0, 1fr);
+  }
+  .ny-greet-body {
+    padding: 30px 22px 24px;
+  }
+  .ny-greet-badge {
+    font-size: 10px;
+    padding-right: 38px;
+  }
+  .ny-greet-close {
+    top: 8px;
+    right: 8px;
+  }
+  .ny-greet-card .ny-greet-title {
+    font-size: 34px;
+    margin: 14px 0 10px;
+  }
+  .ny-greet-card .ny-greet-text,
+  .ny-greet-card .ny-greet-post {
+    font-size: 14px;
+    line-height: 1.43;
+  }
+  .ny-greet-card .ny-greet-post {
+    margin: 13px 0;
+    padding-top: 13px;
+  }
+  .ny-greet-actions {
+    gap: 7px;
+  }
+  .ny-greet-actions button {
+    padding: 10px;
+    font-size: 14px;
+    min-height: 43px;
+  }
+  .ny-greet-count {
+    font-size: 11px;
+    bottom: 16px;
+  }
+}
+@media (max-width: 620px) and (orientation: portrait), (max-width: 510px) {
+  .ny-greet-card {
+    display: block;
+    width: min(100%, 450px);
+    max-height: calc(100dvh - 26px);
+  }
+  .ny-greet-stage {
+    height: clamp(118px, 28vh, 264px);
+    height: clamp(118px, 28dvh, 264px);
+    min-height: 0;
+  }
+  .ny-greet-stage::after {
+    background: linear-gradient(0deg, #03101ddb, transparent 42%);
+  }
+  .ny-greet-art {
+    object-position: 50% 52%;
+  }
+  [data-scene="mail"] .ny-greet-art {
+    object-position: center 41%;
+  }
+  .ny-greet-body {
+    padding: 20px;
+  }
+  .ny-greet-badge {
+    padding: 0;
+  }
+  .ny-greet-count {
+    bottom: 10px;
+    font-size: 12px;
+  }
+  .ny-greet-actions .ny-greet-pick {
+    flex: 1 1 auto;
+  }
+}
+@media (max-height: 630px) {
+  .ny-greet-card .ny-greet-title {
+    font-size: 29px;
+    margin: 9px 0 7px;
+  }
+  .ny-greet-card .ny-greet-text,
+  .ny-greet-card .ny-greet-post {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .ny-greet-card .ny-greet-post {
+    margin: 10px 0;
+    padding-top: 10px;
+  }
+  .ny-greet-body {
+    padding: 15px;
+  }
+  .ny-greet-actions button {
+    padding: 8px;
+    font-size: 13px;
+    min-height: 40px;
+    gap: 6px;
+  }
+  .ny-greet-overlay {
+    padding: 6px;
+  }
+  .ny-greet-card {
+    max-height: calc(100dvh - 14px);
+  }
+}
+@media (max-width: 365px) {
+  .ny-greet-body {
+    padding: 14px;
+  }
+  .ny-greet-actions button {
+    padding: 9px;
+    font-size: 13px;
+    gap: 5px;
+  }
 }
 
 /* пасхалка: новогодний хабар-тайник на 6 разделах */
@@ -1559,9 +1684,18 @@ html.ny .nf-code {
     0 4px 14px rgba(0, 0, 0, 0.65);
 }
 
-/* кнопка и модальное окно новогодней открытки ПДА (только шеврон, ник, уровень и ёлка) */
-html:not(.ny) .ny-pc-btn {
-  display: none;
+/* Зимняя почта. Шрифты загружаются по запросу при создании PNG. */
+@font-face {
+  font-family: NyHand;
+  src: url("/assets/newyear/card-caveat.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: NyCorm;
+  src: url("/assets/newyear/card-corm.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
 }
 .mp-btn.ny-pc-btn {
   border-color: rgba(128, 214, 255, 0.58);
@@ -1576,9 +1710,10 @@ html:not(.ny) .ny-pc-btn {
 .ny-pc-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9600;
+  z-index: 10100;
   display: grid;
   place-items: center;
+  grid-template-columns: minmax(0, 1fr);
   padding: 16px;
   background: rgba(3, 7, 12, 0.8);
   -webkit-backdrop-filter: blur(6px);
@@ -1591,8 +1726,9 @@ html:not(.ny) .ny-pc-btn {
 }
 .ny-pc-dialog {
   position: relative;
-  width: min(640px, 100%);
-  max-height: calc(100dvh - 30px);
+  width: min(920px, 100%);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
   padding: 20px 22px 22px;
   border-radius: 10px;
@@ -1639,30 +1775,237 @@ html:not(.ny) .ny-pc-btn {
   border-color: rgba(135, 206, 250, 0.75);
   outline: none;
 }
+.ny-pc-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 34%);
+  gap: 20px;
+  align-items: center;
+}
 .ny-pc-canvas-wrap {
+  display: grid;
+  place-items: center;
   border-radius: 8px;
-  border: 1px solid rgba(125, 210, 255, 0.3);
   overflow: hidden;
-  background: #060b12;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  background: radial-gradient(ellipse, #1c2b38, #04080d);
+  border: 1px solid #94cbe52e;
+  height: clamp(230px, calc(100vh - 150px), 720px);
+  height: clamp(230px, calc(100dvh - 150px), 720px);
+  position: relative;
 }
 .ny-pc-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: contain;
+}
+.ny-pc-tools {
+  min-width: 0;
+}
+.ny-pc-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ny-pc-choice {
+  position: relative;
+  cursor: pointer;
+  padding: 3px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: #121f2a;
+  height: clamp(74px, 16vh, 150px);
+}
+.ny-pc-choice img {
+  display: block;
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+}
+.ny-pc-choice:nth-child(3) img {
+  object-position: 78% center;
+}
+.ny-pc-choice span {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  background: #05080ce0;
+  color: #f4f9fe;
+  border-radius: 3px;
+  padding: 3px 6px;
+  font:
+    600 12px ZoneMono,
+    monospace;
+}
+.ny-pc-choice:hover {
+  border-color: #80bcd5;
+}
+.ny-pc-choice[aria-pressed="true"] {
+  border-color: #ffca83;
+}
+.ny-pc-choice[aria-pressed="true"] span {
+  color: #1f150a;
+  background: #ffca83;
+}
+.ny-pc-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.ny-pc-label strong {
+  font:
+    500 19px Oswald,
+    sans-serif;
+  color: #ffda9c;
+}
+.ny-pc-label span {
+  font:
+    500 12px ZoneMono,
+    monospace;
+  color: #aec9dc;
+}
+.ny-pc-nick {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  color: #fff;
+  background: #111f2a;
+  border: 1px solid #6f91ac;
+  border-radius: 6px;
+  padding: 6px 12px;
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+.ny-pc-nick::placeholder {
+  color: #becbd2;
+}
+.ny-pc-nick:focus-visible {
+  outline: 2px solid #ffce89;
 }
 .ny-pc-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 7px;
+}
+.ny-pc-actions .mp-btn {
+  border: 1px solid #ffffff38;
+  background: #101d2a;
+  color: #e6f6ff;
+  font:
+    500 13px Rubik,
+    sans-serif;
+  flex: 1 0 auto;
+  min-height: 42px;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ny-pc-actions [hidden] {
+  display: none;
+}
+.ny-pc-actions .mp-btn[data-pc-dl] {
+  order: -1;
+  flex-basis: 100%;
+  border-color: #f8d49b;
+  background: #ffce89;
+  color: #241909;
+  font-weight: 600;
+}
+.ny-pc-actions .mp-btn[data-pc-dl]:hover {
+  background: #ffdeae;
 }
 .ny-pc-status {
-  margin-right: auto;
-  font: 600 12px/1.3 var(--mono, monospace);
+  min-height: 18px;
+  font:
+    500 12px/1.3 Rubik,
+    sans-serif;
+  margin-top: 8px;
   color: #9de0ff;
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 520px) {
+  .ny-pc-body {
+    display: block;
+  }
+  .ny-pc-canvas-wrap {
+    height: clamp(205px, calc(100vh - 363px), 650px);
+    height: clamp(205px, calc(100dvh - 363px), 650px);
+  }
+  .ny-pc-body:has(.ny-pc-nick) .ny-pc-canvas-wrap {
+    height: clamp(165px, calc(100dvh - 413px), 610px);
+  }
+  .ny-pc-choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 10px;
+  }
+  .ny-pc-choice {
+    height: clamp(56px, 9vh, 84px);
+    padding: 2px;
+  }
+  .ny-pc-label {
+    margin: 6px 0 10px;
+  }
+  .ny-pc-label strong {
+    font-size: 17px;
+  }
+  .ny-pc-label span {
+    font-size: 11px;
+  }
+  .ny-pc-head h2 {
+    font-size: 17px;
+  }
+  .ny-pc-head {
+    margin-bottom: 10px;
+  }
+  .ny-pc-choice span {
+    font-size: 11px;
+    left: 5px;
+    bottom: 5px;
+  }
+}
+@media (min-width: 521px) and (max-height: 550px) {
+  .ny-pc-overlay {
+    padding: 5px;
+  }
+  .ny-pc-overlay .ny-pc-dialog {
+    padding: 9px 12px;
+    max-height: calc(100dvh - 10px);
+  }
+  .ny-pc-choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .ny-pc-choice {
+    height: 56px;
+    padding: 1px;
+  }
+  .ny-pc-canvas-wrap {
+    height: max(210px, calc(100dvh - 78px));
+  }
+  .ny-pc-head {
+    margin-bottom: 6px;
+  }
+  .ny-pc-label {
+    margin: 5px 0 7px;
+  }
+  .ny-pc-label strong {
+    font-size: 16px;
+  }
+  .ny-pc-body {
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(242px, 40%);
+  }
+  .ny-pc-actions .mp-btn {
+    min-height: 36px;
+  }
 }
 
 @media (max-width: 760px) {
@@ -1790,24 +2133,6 @@ html:not(.ny) .ny-pc-btn {
   .ny-greet-overlay {
     padding: 12px;
   }
-  .ny-greet-card {
-    grid-template-columns: 1fr;
-    gap: 14px;
-    padding: 20px 18px 18px;
-    text-align: center;
-  }
-  .ny-greet-stage {
-    max-width: 210px;
-    margin: 0 auto;
-    padding: 8px 14px 10px;
-  }
-  .ny-greet-tree {
-    width: 148px;
-  }
-  .ny-greet-meta,
-  .ny-greet-actions {
-    justify-content: center;
-  }
   .ny-pc-dialog {
     padding: 16px 14px 16px;
   }
@@ -1815,17 +2140,19 @@ html:not(.ny) .ny-pc-btn {
 
 @media (prefers-reduced-motion: reduce) {
   .ny-snow i,
-  .ny-bulb,
+  html[data-ny-garland] .ny-bulb,
   .ny-sidor.greet img,
   .ny-target img,
-  .ny-target.hit .ny-target-body,
+  .ny-target.hit[data-dir] .ny-target-body,
   .ny-walker.walk,
   .ny-walker.walk img,
-  .ny-chimes-bar i,
+  .ny-chimes-bar.is-eve i,
   .ny-egg.boo {
     animation: none;
   }
   .ny-sidor,
+  .ny-bulb-svg,
+  .ny-garland-toast,
   .ny-greet-overlay,
   .ny-greet-card,
   .ny-pc-overlay,

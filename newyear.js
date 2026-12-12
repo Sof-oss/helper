@@ -1,4 +1,4 @@
-/* «Новый год в бункере» - снег, гирлянда с сосульками, иней на блоках и окнах, ёлка в поздравлении, Сидорович, снеговик по реальному билду, сталкер-Дед, сюжет сезона и тайники. */
+/* «Новый год в бункере» - снег, гирлянда с сосульками, иней на блоках и окнах, зимняя почта, Сидорович, снеговик по реальному билду, сталкер-Дед, сюжет сезона и тайники. */
 (function () {
   "use strict";
   var d = document;
@@ -64,10 +64,10 @@
   var onCalcUpdate = null;
   var onCardPick = null;
   var pickedWeaponKey = null;
-  var frostCaps = [];
+  var frostCaps = new Map();
   var ro,
     relayoutRaf = 0;
-  var GREET_KEY = CORE.GREET_KEY || "hotzNyGreeted";
+  var GREET_KEY = CORE.GREET_KEY || "hotzNyGreeted:postcards-v2";
 
   /* проверка видимых блоков для инея и пасхалки */
   function solid(e) {
@@ -235,7 +235,7 @@
       if (!running || !fwCanvas) return;
       fwRaf = requestAnimationFrame(tick);
       if (document.hidden) return;
-      if (fwCanvas.width !== Math.max(1, Math.round(window.innerWidth * dpr))) resizeFw();
+      if (w !== window.innerWidth || h !== window.innerHeight) resizeFw();
 
       ctx.globalCompositeOperation = "destination-out";
       ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
@@ -407,6 +407,8 @@
       var t = (f % share) / share;
       var b = el("button", "ny-bulb " + kinds[i % kinds.length]);
       b.type = "button";
+      /* У лампочек одно действие - достаточно одной остановки по Tab. */
+      if (i !== 0) b.tabIndex = -1;
       b.style.left = (f * 100).toFixed(2) + "%";
       b.style.top = (3 + 4 * sag * t * (1 - t)).toFixed(1) + "px";
       b.style.setProperty("--s", (0.9 + ((i * 37) % 10) / 50).toFixed(2));
@@ -424,17 +426,14 @@
       cycleGarlandMode();
     });
     head.appendChild(g);
-    updateGarlandLabels();
     return g;
   }
 
   /* 3. Натуральный кристаллический иней на верхних кромках блоков и модальных окон */
   function placeFrost() {
     if (!fxLayer) return;
-    frostCaps.forEach(function (n) {
-      n.remove();
-    });
-    frostCaps = [];
+    /* При прокрутке не пересоздаём картинки на каждом кадре. */
+    var visible = new Set();
     var cornerSrc = img("frost-corner");
     var edgeSrc = img("frost-edge");
     var ps = perches().filter(function (p) {
@@ -451,24 +450,38 @@
       )
         return;
       var cornerW = Math.min(250, Math.round(r.width * 0.44));
-      var mid = r.width >= 480 ? '<img class="ny-frost-m" alt="" src="' + edgeSrc + '">' : "";
-      var cap = el(
-        "div",
-        "ny-frost-cap",
-        '<img class="ny-frost-l" alt="" src="' +
-          cornerSrc +
-          '">' +
-          mid +
-          '<img class="ny-frost-r" alt="" src="' +
-          cornerSrc +
-          '">'
-      );
+      visible.add(p);
+      var cap = frostCaps.get(p);
+      if (!cap) {
+        cap = el(
+          "div",
+          "ny-frost-cap",
+          '<img class="ny-frost-l" alt="" src="' +
+            cornerSrc +
+            '"><img class="ny-frost-r" alt="" src="' +
+            cornerSrc +
+            '">'
+        );
+        fxLayer.appendChild(cap);
+        frostCaps.set(p, cap);
+      }
+      var mid = cap.querySelector(".ny-frost-m");
+      if (r.width >= 480 && !mid) {
+        mid = el("img", "ny-frost-m");
+        mid.alt = "";
+        mid.src = edgeSrc;
+        cap.insertBefore(mid, cap.lastChild);
+      } else if (r.width < 480 && mid) mid.remove();
       cap.style.left = Math.round(r.left + window.scrollX) + "px";
       cap.style.top = Math.round(r.top + window.scrollY) + "px";
       cap.style.width = Math.round(r.width) + "px";
       cap.style.setProperty("--frost-w", cornerW + "px");
-      fxLayer.appendChild(cap);
-      frostCaps.push(cap);
+    });
+    frostCaps.forEach(function (cap, host) {
+      if (!visible.has(host)) {
+        cap.remove();
+        frostCaps.delete(host);
+      }
     });
   }
 
@@ -972,72 +985,92 @@
   }
   function walkDed() {
     if (!walker) return;
+    if (narrow.matches || rm.matches) {
+      walker.remove();
+      walker = null;
+      return;
+    }
     walker.classList.remove("walk");
     void walker.offsetWidth;
     walker.classList.add("walk");
     later(walkDed, rnd(12000, 19000));
   }
 
-  /* 6. Сюжет сезона: счётчик до курантов 31 декабря, салют, 2-е поздравление, Рождество, Старый НГ */
+  /* 6. Сюжет сезона: отсчёт до Нового года, салют, 2-е поздравление, Рождество, Старый НГ */
   var onDocKeyForGreet = null;
 
-  function syncChimesHud() {
-    var now = new Date();
-    var phase = CORE.getSeasonPhase ? CORE.getSeasonPhase(now) : "pre-ny";
-
-    if (phase === "eve") {
-      var cd = CORE.getCountdownToMidnight ? CORE.getCountdownToMidnight(now) : { text: "До курантов: 00:00:00" };
-      if (!chimesBar && isHome()) {
-        var hero = d.querySelector(".home-hero");
-        var leadP = hero && hero.querySelector("p");
-        if (hero) {
-          chimesBar = el("div", "ny-chimes-bar", '<i aria-hidden="true"></i><span class="ny-chimes-val"></span>');
-          chimesBar.setAttribute("role", "status");
-          chimesBar.setAttribute("aria-live", "off");
-          if (leadP && leadP.nextSibling) hero.insertBefore(chimesBar, leadP.nextSibling);
-          else hero.appendChild(chimesBar);
-        }
-      }
-      if (chimesBar) {
-        var val = chimesBar.querySelector(".ny-chimes-val");
-        if (val) val.textContent = "31 декабря · " + cd.text;
-      }
-      if (greetOverlay && greetOverlay.dataset.phase === "eve") {
-        var gCount = greetOverlay.querySelector(".ny-greet-count");
-        if (gCount) gCount.textContent = cd.text;
-      }
+  var storyDay = "";
+  var greetedHere = "";
+  function showCountdown(node, copy, timer) {
+    if (!timer) {
+      node.textContent = copy.countdown;
       return;
     }
-
-    if (chimesBar) {
-      chimesBar.remove();
-      chimesBar = null;
+    var value = node.querySelector(".ny-time-left");
+    if (!value) {
+      value = el("span", "ny-time-left");
+      node.replaceChildren(d.createTextNode("До Нового года: "), value);
     }
-    if (CORE.hasFireworks && CORE.hasFireworks(now)) {
-      if (!fwCanvas) startFireworks(true);
-      if (!greetOverlay) maybeShowGreeting();
+    value.textContent = timer.label;
+  }
+
+  function syncChimesHud(now) {
+    var copy = CORE.getGreetingContent(now);
+    var timer = copy.upcoming ? CORE.getNewYearCountdown(now) : null;
+    if (!chimesBar && isHome()) {
+      var hero = d.querySelector(".home-hero");
+      var lead = hero && hero.querySelector("p");
+      if (hero) {
+        chimesBar = el(
+          "button",
+          "ny-chimes-bar",
+          '<i aria-hidden="true"></i><span class="ny-chimes-val"></span><span aria-hidden="true">›</span>'
+        );
+        chimesBar.type = "button";
+        chimesBar.title = "Поздравление и новогодние открытки";
+        chimesBar.setAttribute("aria-haspopup", "dialog");
+        chimesBar.addEventListener("click", function () {
+          maybeShowGreeting(true);
+        });
+        hero.insertBefore(chimesBar, lead ? lead.nextSibling : null);
+      }
+    }
+    if (chimesBar) {
+      chimesBar.classList.toggle("is-eve", copy.liveCountdown);
+      showCountdown(chimesBar.querySelector(".ny-chimes-val"), copy, timer);
+    }
+    if (greetOverlay) showCountdown(greetOverlay.querySelector(".ny-greet-count"), copy, timer);
+    if (timer && !d.hidden && (chimesBar || greetOverlay)) {
+      chimesTimer = setTimeout(function () {
+        chimesTimer = 0;
+        syncDay();
+      }, timer.delay);
     }
   }
 
-  function startStoryTimeline() {
+  function syncDay() {
+    if (!running) return;
+    clearTimeout(chimesTimer);
+    chimesTimer = 0;
     var now = new Date();
-    var phase = CORE.getSeasonPhase ? CORE.getSeasonPhase(now) : "pre-ny";
-    if (CORE.hasFireworks && CORE.hasFireworks(now)) {
-      startFireworks(false);
+    var day = now.toDateString();
+    if (storyDay !== day) {
+      var first = !storyDay;
+      storyDay = day;
+      if (CORE.hasFireworks(now)) startFireworks(!first);
+      else stopFireworks();
+      if (greetOverlay) {
+        updateGreeting(greetOverlay, CORE.getGreetingContent(now), now);
+        markGreeted(now);
+      } else if (!first) maybeShowGreeting();
     }
-    if (phase === "eve") {
-      syncChimesHud();
-      if (!chimesTimer) {
-        chimesTimer = setInterval(function () {
-          if (running) syncChimesHud();
-        }, 1000);
-      }
-    }
+    syncChimesHud(now);
   }
 
   function markGreeted(now) {
     try {
       var tok = CORE.greetingToken ? CORE.greetingToken(now) : "";
+      greetedHere = tok;
       if (tok) localStorage.setItem(GREET_KEY, tok);
     } catch (e) {}
   }
@@ -1052,12 +1085,9 @@
     greetOverlay.classList.remove("open");
     var elToRemove = greetOverlay;
     greetOverlay = null;
-    var closedPhase = elToRemove.dataset.phase;
+    elToRemove.inert = true;
     later(function () {
-      if (elToRemove.parentNode) elToRemove.remove();
-      if (running && closedPhase === "eve" && CORE.getSeasonPhase && CORE.getSeasonPhase(new Date()) !== "eve") {
-        maybeShowGreeting();
-      }
+      elToRemove.remove();
     }, 220);
     if (restoreFocus && prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected) {
       try {
@@ -1066,94 +1096,150 @@
     }
   }
 
-  function maybeShowGreeting() {
-    if (!running || greetOverlay) return;
-    if (root.classList.contains("tour-on") || d.querySelector("dialog[open], .modal.open")) {
-      later(maybeShowGreeting, 1800);
-      return;
+  function updateGreeting(overlay, copy, now) {
+    overlay.dataset.phase = copy.phase;
+    var card = overlay.querySelector(".ny-greet-card");
+    var art = copy.christmas
+      ? "relic"
+      : copy.oldNewYear || copy.phase === "mid-jan"
+        ? "mail"
+        : copy.phase === "ny-week"
+          ? "signal"
+          : "camp";
+    card.dataset.scene = art;
+    var cover = card.querySelector(".ny-greet-art");
+    cover.src = img("greet-" + art);
+    card.querySelector(".ny-greet-badge").textContent = "Зимняя почта  ·  " + copy.targetYear;
+    showCountdown(card.querySelector(".ny-greet-count"), copy, copy.upcoming ? CORE.getNewYearCountdown(now) : null);
+    card.querySelector(".ny-greet-title").textContent = copy.title;
+    card.querySelector(".ny-greet-text").textContent = copy.text;
+    card.querySelector(".ny-greet-btn").textContent = "На сайт";
+  }
+
+  /* Не выпускаем Tab на страницу за окном. */
+  function cycleFocus(ev, overlay) {
+    if (ev.key !== "Tab" || !overlay) return;
+    var buttons = overlay.querySelectorAll("button:not(:disabled):not([hidden]),input:not(:disabled):not([hidden])");
+    var first = buttons[0],
+      last = buttons[buttons.length - 1];
+    if (!overlay.contains(d.activeElement) || d.activeElement === (ev.shiftKey ? first : last)) {
+      ev.preventDefault();
+      (ev.shiftKey ? last : first).focus();
     }
+  }
+
+  /* На страницах без «Моего места» загружаем индекс лишь по нажатию и только для отмеченного игрока. */
+  async function greetingPlayer() {
+    var zp = window.ZonePlayers,
+      me;
+    try {
+      me = zp ? zp.getMe() : JSON.parse(localStorage.getItem("zoneMyPlayer"));
+    } catch (e) {}
+    if (!me || !me.n) return null;
+    try {
+      var index = zp
+        ? await zp.load()
+        : await fetch("/top100-index.json").then(function (r) {
+            return r.json();
+          });
+      var p = me.id
+        ? index.players[me.id]
+        : Object.values(index.players).find(function (player) {
+            return player.n === me.n;
+          });
+      if (p && p.l) return { nick: p.n, faction: p.g, level: p.l, color: zp ? zp.factionColor(p.g) : "#c9a665" };
+    } catch (e) {}
+    return { nick: me.n };
+  }
+
+  async function openWinterMail(ev) {
+    var trigger = ev.currentTarget;
+    if (!running || trigger.disabled || pcOverlay) return;
+    var fromGreeting = greetOverlay;
+    trigger.disabled = true;
+    var caption = trigger.querySelector("span") || trigger;
+    var timeout;
+    caption.textContent = "Открываем…";
+    try {
+      var info = await Promise.race([
+        greetingPlayer(),
+        new Promise(function (resolve) {
+          timeout = setTimeout(function () {
+            resolve(null);
+          }, 4000);
+        })
+      ]);
+      if (running && !pcOverlay && greetOverlay === fromGreeting && trigger.isConnected && !trigger.hidden) {
+        trigger.disabled = false;
+        if (!fromGreeting) trigger.focus({ preventScroll: true });
+        openPostcard(info);
+      }
+    } finally {
+      clearTimeout(timeout);
+      trigger.disabled = false;
+      caption.textContent = "Выбрать открытку";
+    }
+  }
+
+  function newsButton(show) {
+    var button = d.querySelector("#homeNews .ny-news-cards");
+    if (!button) return;
+    button.hidden = !show;
+    if (show) button.addEventListener("click", openWinterMail);
+    else button.removeEventListener("click", openWinterMail);
+  }
+
+  function maybeShowGreeting(manual) {
+    if (!running || greetOverlay || pcOverlay) return;
     var now = new Date();
     var stored = "";
     try {
       stored = localStorage.getItem(GREET_KEY) || "";
     } catch (e) {}
-    var prefMode = "on";
-    try {
-      prefMode = localStorage.getItem(CORE.KEY || "hotzNewYear") || "on";
-    } catch (e) {}
-    var allowed = CORE.shouldShowGreeting
-      ? CORE.shouldShowGreeting(stored, prefMode, now)
-      : prefMode !== "off" && !stored;
-    if (!allowed) return;
-
+    if (!manual && (greetedHere === CORE.greetingToken(now) || !CORE.shouldShowGreeting(stored, "on", now))) return;
+    var busy = [].some.call(d.querySelectorAll('dialog[open], .modal.open, [aria-modal="true"]'), function (modal) {
+      return (
+        !modal.closest('[hidden], [inert], [aria-hidden="true"]') &&
+        modal.getClientRects().length &&
+        getComputedStyle(modal).visibility !== "hidden"
+      );
+    });
+    if (root.classList.contains("tour-on") || busy) {
+      later(maybeShowGreeting, 1800);
+      return;
+    }
     markGreeted(now);
-
-    var copy = CORE.getGreetingContent
-      ? CORE.getGreetingContent(now)
-      : {
-          phase: "pre-ny",
-          badge: "ПДА // С НАСТУПАЮЩИМ",
-          countdown: "Скоро Новый год",
-          title: "С наступающим Новым годом, сталкер!",
-          text: "Пока над Кордоном кружит снег, загляни на огонёк в бункер: пусть в новом году аномалии обходят стороной, а каждый рейд приносит достойный хабар.",
-          cta: "С наступающим!"
-        };
-
+    var copy = CORE.getGreetingContent(now);
     var overlay = el("div", "ny-greet-overlay");
-    overlay.dataset.phase = copy.phase || "pre-ny";
-    var cardCls = "ny-greet-card";
-    if (copy.christmas) cardCls += " is-christmas";
-    else if (copy.oldNewYear) cardCls += " is-oldny";
-    else if (copy.fireworks) cardCls += " is-fireworks";
-    else if (copy.liveCountdown) cardCls += " is-eve";
-
-    var card = el("div", cardCls);
+    var card = el("div", "ny-greet-card");
     card.setAttribute("role", "dialog");
     card.setAttribute("aria-modal", "true");
     card.setAttribute("aria-labelledby", "nyGreetTitle");
 
-    var frostCorner = img("frost-corner");
     card.innerHTML =
-      '<div class="ny-greet-frost" aria-hidden="true">' +
-      '<img class="ny-greet-fl" alt="" src="' +
-      frostCorner +
-      '">' +
-      '<img class="ny-greet-fr" alt="" src="' +
-      frostCorner +
-      '">' +
-      "</div>" +
       '<button type="button" class="ny-greet-close" aria-label="Закрыть поздравление">&times;</button>' +
-      '<div class="ny-greet-stage" aria-hidden="true">' +
-      '<span class="ny-greet-aura"></span>' +
-      '<img class="ny-greet-tree" alt="" src="' +
-      img("zone-tree") +
-      '">' +
-      '<span class="ny-greet-snow" aria-hidden="true"></span>' +
-      "</div>" +
-      '<div class="ny-greet-body">' +
-      '<div class="ny-greet-meta">' +
-      '<span class="ny-greet-badge"></span>' +
-      '<span class="ny-greet-count"></span>' +
-      "</div>" +
+      '<div class="ny-greet-stage"><img class="ny-greet-art" alt=""><span class="ny-greet-count"></span></div>' +
+      '<div class="ny-greet-body"><span class="ny-greet-badge"></span>' +
       '<h2 id="nyGreetTitle" class="ny-greet-title"></h2>' +
       '<p class="ny-greet-text"></p>' +
+      '<p class="ny-greet-post">Выбери одну из четырёх открыток, подпиши её своим позывным и отправь друзьям.</p>' +
       '<div class="ny-greet-actions">' +
+      '<button type="button" class="ny-greet-pick" aria-haspopup="dialog"><svg width="19" height="16" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="1" width="20" height="16" rx="2"/><path d="m2 3 9 7 9-7"/></svg><span>Выбрать открытку</span></button>' +
       '<button type="button" class="ny-greet-btn"></button>' +
       "</div>" +
       "</div>";
 
-    card.querySelector(".ny-greet-badge").textContent = copy.badge;
-    card.querySelector(".ny-greet-count").textContent = copy.countdown;
-    card.querySelector(".ny-greet-title").textContent = copy.title;
-    card.querySelector(".ny-greet-text").textContent = copy.text;
+    var pickBtn = card.querySelector(".ny-greet-pick");
+    pickBtn.addEventListener("click", openWinterMail);
     var okBtn = card.querySelector(".ny-greet-btn");
-    okBtn.textContent = copy.cta;
     var xBtn = card.querySelector(".ny-greet-close");
 
     overlay.prevFocus = d.activeElement;
     overlay.appendChild(card);
     d.body.appendChild(overlay);
     greetOverlay = overlay;
+    updateGreeting(overlay, copy, now);
+    if (copy.upcoming && !chimesTimer) syncChimesHud(now);
 
     xBtn.addEventListener("click", function () {
       closeGreeting(true);
@@ -1165,6 +1251,7 @@
       if (ev.target === overlay) closeGreeting(true);
     });
     onDocKeyForGreet = function (ev) {
+      cycleFocus(ev, greetOverlay);
       if (ev.key === "Escape" && greetOverlay) {
         ev.preventDefault();
         closeGreeting(true);
@@ -1173,10 +1260,10 @@
     d.addEventListener("keydown", onDocKeyForGreet);
 
     requestAnimationFrame(function () {
-      if (!greetOverlay) return;
+      if (greetOverlay !== overlay) return;
       greetOverlay.classList.add("open");
       try {
-        okBtn.focus({ preventScroll: true });
+        (card.scrollHeight > card.clientHeight ? xBtn : pickBtn).focus({ preventScroll: true });
       } catch (e) {}
     });
   }
@@ -1346,7 +1433,7 @@
     if (!eggPage()) return;
     egg = el("button", "ny-egg", '<img alt="" src="' + img("ny-stash") + '"><span class="ny-bubble"></span>');
     egg.type = "button";
-    egg.tabIndex = -1;
+    egg.querySelector(".ny-bubble").setAttribute("role", "status");
     egg.setAttribute("aria-label", "Новогодний тайник");
     egg.addEventListener("click", function () {
       var page = eggPage();
@@ -1412,7 +1499,7 @@
     egg.classList.add(host.classList.contains("left") ? "bl" : "br");
   }
 
-  /* 8. Новогодняя открытка ПДА: ТОЛЬКО шеврон группировки, никнейм, уровень и ёлка Зоны (без статистики) */
+  /* 8. Новогодняя открытка: четыре сюжета, личная подпись без игровой статистики */
   var onDocKeyForPostcard = null;
 
   function loadImgPromise(src) {
@@ -1437,182 +1524,190 @@
     if (rawSvg.indexOf("xmlns=") < 0) {
       rawSvg = rawSvg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
     }
+    rawSvg = rawSvg.replace("<svg ", '<svg width="256" height="288" ');
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(rawSvg);
   }
 
-  function drawRoundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
+  var cards = [
+    {
+      id: "camp",
+      title: "Место у костра",
+      w: 1080,
+      h: 1620,
+      fonts: ["NyHand", "NyCorm", "Oswald", "Rubik", "ZoneMono"]
+    },
+    { id: "signal", title: "Полночь в Припяти", w: 1080, h: 1920, fonts: ["Oswald", "ZoneMono"] },
+    { id: "mail", title: "Почта с Кордона", w: 1536, h: 1024, fonts: ["NyHand", "Oswald", "ZoneMono"] },
+    { id: "relic", title: "Сердце Зоны", w: 1200, h: 1500, fonts: ["NyCorm", "Rubik", "ZoneMono"] }
+  ];
+  var cardKey = "hotzNyCard";
 
-  function drawPostcardCanvas(canvas, data, treeImg, embImg) {
-    var W = canvas.width;
-    var H = canvas.height;
-    var ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    var accent = data.color || "#5f8ac9";
-    var now = new Date();
-    var copy = CORE.getGreetingContent ? CORE.getGreetingContent(now) : { title: "С Новым годом, сталкер!" };
-    var headline = /Рождеств/i.test(copy.title)
-      ? "С РОЖДЕСТВОМ!"
-      : /Старым/i.test(copy.title)
-        ? "СО СТАРЫМ НОВЫМ ГОДОМ!"
-        : copy.upcoming
-          ? "С НАСТУПАЮЩИМ " + (copy.targetYear || now.getFullYear()) + "!"
-          : "С НОВЫМ " + (copy.targetYear || now.getFullYear()) + " ГОДОМ!";
-
-    ctx.clearRect(0, 0, W, H);
-
-    var bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, "#07101c");
-    bg.addColorStop(0.55, "#0b1a2b");
-    bg.addColorStop(1, "#050b13");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    var treeGlow = ctx.createRadialGradient(W * 0.78, H * 0.56, 20, W * 0.78, H * 0.56, 260);
-    treeGlow.addColorStop(0, "rgba(255, 198, 108, 0.28)");
-    treeGlow.addColorStop(0.5, "rgba(105, 200, 255, 0.14)");
-    treeGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = treeGlow;
-    ctx.fillRect(0, 0, W, H);
-
-    var embGlow = ctx.createRadialGradient(130, 210, 12, 130, 210, 220);
-    embGlow.addColorStop(0, "rgba(120, 205, 255, 0.16)");
-    embGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = embGlow;
-    ctx.fillRect(0, 0, W, H);
-
-    /* зимний горизонт и снежинки */
-    ctx.fillStyle = "rgba(180, 228, 255, 0.08)";
-    ctx.beginPath();
-    ctx.moveTo(0, H - 72);
-    ctx.quadraticCurveTo(W * 0.3, H - 98, W * 0.62, H - 70);
-    ctx.quadraticCurveTo(W * 0.85, H - 52, W, H - 78);
-    ctx.lineTo(W, H);
-    ctx.lineTo(0, H);
-    ctx.closePath();
-    ctx.fill();
-
-    for (var s = 0; s < 78; s++) {
-      var sx = ((s * 137 + 41) % (W - 24)) + 12;
-      var sy = ((s * 97 + 29) % (H - 24)) + 12;
-      var sr = 1 + (s % 4) * 0.7;
-      ctx.fillStyle = s % 5 === 0 ? "rgba(255, 224, 150, 0.55)" : "rgba(220, 244, 255, " + (0.2 + (s % 4) * 0.12) + ")";
-      ctx.beginPath();
-      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-      ctx.fill();
+  /* Размер PNG задаётся макетом и не зависит от дисплея. */
+  function drawPostcardCanvas(paper, data, choice, art, emblem, year) {
+    const card = cards[choice],
+      W = card.w,
+      H = card.h,
+      name = data.nick,
+      fac = data.faction,
+      detail = data.level ? (fac ? fac + "  ·  " : "") + "Ур. " + data.level : "Зимняя почта";
+    paper.width = W;
+    paper.height = H;
+    paper.setAttribute("aria-label", card.title + ": " + name + ", " + detail + ", " + year);
+    const c = paper.getContext("2d");
+    if (!c) throw new Error("Canvas");
+    function patch(x, y, w) {
+      if (emblem) c.drawImage(emblem, x - w / 2, y - (w * 9) / 16, w, (w * 9) / 8);
+      else star(x, y, w * 0.37, choice === 2 ? "#b43324" : "#ffd693");
     }
-
-    /* внутренняя рамка ПДА с инеем */
-    drawRoundRect(ctx, 18, 18, W - 36, H - 36, 14);
-    ctx.strokeStyle = "rgba(135, 214, 255, 0.42)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    drawRoundRect(ctx, 26, 26, W - 52, H - 52, 10);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    /* верхняя шапка */
-    ctx.fillStyle = "#87cdf7";
-    ctx.font = '700 14px "ZoneMono", ui-monospace, monospace';
-    ctx.textBaseline = "middle";
-    ctx.fillText("ПДА-7 // НОВОГОДНЯЯ ОТКРЫТКА", 48, 54);
-
-    /* заголовок праздника */
-    ctx.fillStyle = "#ffe09c";
-    ctx.font = '700 32px "Oswald", "Rubik", sans-serif';
-    ctx.fillText(headline, 48, 102);
-
-    ctx.strokeStyle = "rgba(255, 206, 118, 0.38)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(48, 128);
-    ctx.lineTo(540, 128);
-    ctx.stroke();
-
-    /* блок профиля: только шеврон группировки, никнейм и уровень */
-    drawRoundRect(ctx, 48, 156, 496, 178, 12);
-    ctx.fillStyle = "rgba(8, 16, 28, 0.78)";
-    ctx.fill();
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    if (embImg) {
-      ctx.save();
-      ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
-      ctx.shadowBlur = 14;
-      ctx.drawImage(embImg, 74, 184, 104, 117);
-      ctx.restore();
+    function text(t, x, y, size, font, color, max, align = "center", weight = 500, track = 0) {
+      c.save();
+      c.fillStyle = color;
+      c.textAlign = align;
+      c.textBaseline = "alphabetic";
+      c.letterSpacing = track + "px";
+      function set() {
+        c.font = `${weight} ${size}px ${font},sans-serif`;
+      }
+      set();
+      while (c.measureText(t).width > max && size > 23) {
+        size--;
+        set();
+      }
+      c.fillText(t, x, y, max);
+      c.restore();
     }
-
-    var textX = 204;
-    var maxTextW = 318;
-    var nick = data.nick;
-    var nickSize = 36;
-    ctx.font = "700 " + nickSize + 'px "Oswald", "Rubik", sans-serif';
-    while (nickSize > 20 && ctx.measureText(nick).width > maxTextW) {
-      nickSize -= 2;
-      ctx.font = "700 " + nickSize + 'px "Oswald", "Rubik", sans-serif';
+    function line(x, y, x2, y2, color, w = 1) {
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x2, y2);
+      c.strokeStyle = color;
+      c.lineWidth = w;
+      c.stroke();
     }
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(nick, textX, 208, maxTextW);
-
-    var factionText = data.faction || "Вольный сталкер";
-    ctx.fillStyle = accent;
-    ctx.font = '600 18px "Rubik", sans-serif';
-    ctx.fillText(factionText, textX, 248, maxTextW);
-
-    /* плашка уровня */
-    var lvlLabel = "УРОВЕНЬ " + data.level;
-    ctx.font = '700 16px "ZoneMono", ui-monospace, monospace';
-    var badgeW = Math.min(maxTextW, ctx.measureText(lvlLabel).width + 28);
-    drawRoundRect(ctx, textX, 274, badgeW, 34, 6);
-    ctx.fillStyle = "rgba(128, 214, 255, 0.14)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(128, 214, 255, 0.55)";
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.fillStyle = "#dcf4ff";
-    ctx.fillText(lvlLabel, textX + 14, 291);
-
-    /* пожелание снизу слева */
-    ctx.fillStyle = "#c4daea";
-    ctx.font = '500 16px "Rubik", sans-serif';
-    ctx.fillText("Пусть хабар радует, аномалии обходят стороной,", 48, 378);
-    ctx.fillText("а в бункере всегда ждёт тёплый огонёк!", 48, 404);
-
-    ctx.fillStyle = "rgba(155, 202, 232, 0.72)";
-    ctx.font = '600 12px "ZoneMono", ui-monospace, monospace';
-    ctx.fillText("СЕРДЦЕ ЗОНЫ · HEART-OF-THE-ZONE.RU", 48, 440);
-
-    /* ёлка Зоны справа */
-    if (treeImg) {
-      var aspect = treeImg.naturalWidth && treeImg.naturalHeight ? treeImg.naturalWidth / treeImg.naturalHeight : 0.78;
-      var th = 358;
-      var tw = Math.round(th * aspect);
-      var tx = Math.round(W - 46 - tw);
-      var ty = Math.round(H - 46 - th);
-      ctx.save();
-      ctx.shadowColor = "rgba(255, 198, 108, 0.36)";
-      ctx.shadowBlur = 24;
-      ctx.drawImage(treeImg, tx, ty, tw, th);
-      ctx.restore();
+    function fade(y1, y2, color) {
+      const g = c.createLinearGradient(0, y1, 0, y2);
+      g.addColorStop(0, color);
+      g.addColorStop(1, color.slice(0, 7) + "00");
+      c.fillStyle = g;
+      c.fillRect(0, Math.min(y1, y2), paper.width, Math.abs(y1 - y2));
+    }
+    function star(x, y, r, ink) {
+      c.save();
+      c.translate(x, y);
+      c.beginPath();
+      for (let i = 0; i < 8; i++) {
+        let l = i % 2 ? r * 0.26 : r;
+        c.lineTo(l * Math.cos((i * Math.PI) / 4), l * Math.sin((i * Math.PI) / 4));
+      }
+      c.closePath();
+      c.fillStyle = ink;
+      c.fill();
+      c.restore();
+    }
+    const gold = "#ffda98",
+      white = "#fff6e3",
+      ink = "#15394a";
+    c.imageSmoothingQuality = "high";
+    if (choice === 0) {
+      c.drawImage(art, 0, 0, W, H);
+      fade(0, 370, "#02152d97");
+      fade(H, 1150, "#041021fa");
+      line(321, 90, 386, 90, gold);
+      line(694, 90, 759, 90, gold);
+      star(302, 90, 9, gold);
+      star(778, 90, 9, gold);
+      text(String(year).split("").join(" "), 540, 104, 39, "NyCorm", gold, 256, "center", 600, 5);
+      text("С Новым годом!", 540, 244, 137, "NyHand", white, 916, "center", 600);
+      text("Пусть у костра всегда будет место для своих.", 540, 1350, 49, "NyHand", white, 950, "center", 550);
+      line(88, 1402, 992, 1402, "#e5cfac80", 1.6);
+      patch(133, 1486, 90);
+      text(name, 204, 1480, 56, "Oswald", white, 542, "left", 500);
+      text(detail, 206, 1528, 26, "Rubik", "#d6e4ef", 540, "left");
+      text("СЕРДЦЕ ЗОНЫ", 990, 1505, 23, "ZoneMono", gold, 222, "right", 500, 3);
+    }
+    if (choice === 1) {
+      c.fillStyle = "#031215";
+      c.fillRect(0, 0, W, H);
+      c.drawImage(art, 0, 158, 1080, 1620);
+      fade(158, 290, "#031215");
+      fade(1778, 1410, "#031215");
+      const mint = "#73f4ce";
+      text("ПРИПЯТЬ   /   01.01." + year, 540, 185, 27, "ZoneMono", mint, 910, "center", 500, 5);
+      text("С НОВЫМ ГОДОМ", 540, 320, 124, "Oswald", "#eafffa", 926, "center", 600, 1);
+      text("00:00", 540, 398, 40, "ZoneMono", white, 300, "center", 500, 9);
+      line(324, 383, 415, 383, mint, 2);
+      line(665, 383, 756, 383, mint, 2);
+      for (let i = 0; i < 56; i++) {
+        let h = (4 + Math.sin(i * 0.54) ** 4 * 40 + Math.cos(i * 3.51) ** 2 * 21) * Math.sin((i / 55) * Math.PI) + 3;
+        line(74 + i * 6, 1584 - h * 0.5, 74 + i * 6, 1584 + h * 0.5, mint, 3);
+      }
+      text("НА СВЯЗИ", 465, 1594, 29, "ZoneMono", mint, 457, "left", 500, 5);
+      patch(129, 1697, 111);
+      text(name, 219, 1695, 72, "Oswald", "#f2fdf8", 770, "left", 600);
+      text(detail, 220, 1750, 31, "ZoneMono", "#b0d7d6", 790, "left");
+      text("СЕРДЦЕ ЗОНЫ", 1007, 1829, 20, "ZoneMono", "#92bab8", 410, "right", 500, 4);
+      line(75, 1821, 725, 1821, "#92bab88c", 1.5);
+    }
+    if (choice === 2) {
+      c.drawImage(art, 0, 0, W, H);
+      const red = "#b43324";
+      c.save();
+      c.translate(66, 114);
+      c.rotate(-0.085);
+      text("С Новым", 0, 128, 147, "NyHand", red, 525, "left", 700);
+      text("годом!", 63, 264, 156, "NyHand", red, 395, "left", 700);
+      c.restore();
+      text("Пусть каждая тропа", 81, 531, 50, "NyHand", ink, 442, "left", 600);
+      text("ведёт домой.", 80, 589, 50, "NyHand", ink, 391, "left", 600);
+      c.save();
+      c.translate(179, 814);
+      c.rotate(-0.18);
+      c.globalAlpha = 0.86;
+      for (let r of [99, 91]) {
+        c.beginPath();
+        c.arc(0, 0, r, 0, 7);
+        c.strokeStyle = ink;
+        c.lineWidth = r === 99 ? 4 : 2;
+        c.stroke();
+      }
+      text("КОРДОН", 0, -40, 25, "Oswald", ink, 130, "center", 600, 3);
+      line(-85, -25, 85, -25, ink, 2);
+      text("01.01." + String(year).slice(-2), 0, 12, 31, "ZoneMono", ink, 164, "center", 600);
+      line(-85, 25, 85, 25, ink, 2);
+      star(0, 56, 17, ink);
+      c.restore();
+      patch(355, 790, 66);
+      text(name, 406, 807, 62, "NyHand", ink, 314, "left", 700);
+      text(detail, 326, 861, 25, "Oswald", ink, 363, "left", 500, 1);
+      text("ПОЧТА  •  СЕРДЦЕ ЗОНЫ", 80, 967, 21, "ZoneMono", red, 442, "left", 600, 3);
+    }
+    if (choice === 3) {
+      let serial = Array.from(name + "|" + fac).reduce((n, v) => (n * 31 + v.codePointAt(0)) % 100000, 27);
+      const brass = "#e8ba74";
+      c.fillStyle = "#0e0606";
+      c.fillRect(0, 0, W, H);
+      c.drawImage(art, 0, 0, W, W);
+      fade(1200, 950, "#0e0606");
+      c.strokeStyle = "#cc9f628f";
+      c.lineWidth = 2;
+      c.strokeRect(39, 39, 1122, 1422);
+      [39, 1161].forEach(x => [39, 1461].forEach(y => star(x, y, 17, brass)));
+      text("АРТЕФАКТ", 86, 110, 23, "ZoneMono", gold, 399, "left", 500, 5);
+      text("№ " + String(serial).padStart(5, "0"), 1114, 110, 25, "ZoneMono", gold, 399, "right", 500, 4);
+      text("СЕРДЦЕ ЗОНЫ", 600, 1094, 116, "NyCorm", "#ffe3ac", 1059, "center", 600, 4);
+      text("С НОВЫМ " + year + " ГОДОМ", 600, 1170, 31, "Rubik", brass, 920, "center", 400, 8);
+      star(600, 1221, 14, brass);
+      line(164, 1221, 558, 1221, "#d3a86ba0", 2);
+      line(642, 1221, 1036, 1221, "#d3a86ba0", 2);
+      patch(600, 1285, 69);
+      text(name, 600, 1370, 57, "NyCorm", white, 995, "center", 650, 1);
+      text(detail, 600, 1416, 25, "Rubik", brass, 940, "center", 400, 1);
     }
   }
 
   function closePostcard(restoreFocus) {
     if (onDocKeyForPostcard) {
-      d.removeEventListener("keydown", onDocKeyForPostcard);
+      d.removeEventListener("keydown", onDocKeyForPostcard, true);
       onDocKeyForPostcard = null;
     }
     if (!pcOverlay) return;
@@ -1620,6 +1715,7 @@
     pcOverlay.classList.remove("open");
     var elToRemove = pcOverlay;
     pcOverlay = null;
+    elToRemove.inert = true;
     later(function () {
       if (elToRemove.parentNode) elToRemove.remove();
     }, 220);
@@ -1633,6 +1729,8 @@
   function openPostcard(rawInfo) {
     if (!root.classList.contains("ny")) return;
     if (!running) start();
+    var returnFocus = greetOverlay ? greetOverlay.prevFocus : d.activeElement;
+    if (!returnFocus || returnFocus === d.body) returnFocus = chimesBar || d.getElementById("nyToggle");
     if (greetOverlay) closeGreeting(false);
     if (pcOverlay) closePostcard(false);
 
@@ -1645,6 +1743,8 @@
           color: (rawInfo && rawInfo.color) || "#5f8ac9"
         };
 
+    var guest = !(rawInfo && (rawInfo.level || rawInfo.l));
+    if (guest) data.level = null;
     var overlay = el("div", "ny-pc-overlay");
     var dialog = el("div", "ny-pc-dialog");
     dialog.setAttribute("role", "dialog");
@@ -1652,19 +1752,24 @@
     dialog.setAttribute("aria-labelledby", "nyPcTitle");
     dialog.innerHTML =
       '<div class="ny-pc-head">' +
-      '<h2 id="nyPcTitle">Новогодняя открытка ПДА</h2>' +
+      '<h2 id="nyPcTitle">Новогодняя открытка</h2>' +
       '<button type="button" class="ny-pc-close" aria-label="Закрыть открытку">&times;</button>' +
       "</div>" +
-      '<div class="ny-pc-canvas-wrap">' +
-      '<canvas class="ny-pc-canvas" width="900" height="480" aria-label="Персональная новогодняя открытка сталкера"></canvas>' +
+      '<div class="ny-pc-body"><div class="ny-pc-canvas-wrap">' +
+      '<canvas class="ny-pc-canvas" role="img" aria-label="Персональная новогодняя открытка сталкера"></canvas>' +
       "</div>" +
+      '<div class="ny-pc-tools"><div class="ny-pc-choices" role="group" aria-label="Сюжет открытки"></div>' +
+      '<div class="ny-pc-label" aria-live="polite"><strong></strong><span></span></div>' +
+      (guest
+        ? '<input class="ny-pc-nick" maxlength="28" autocomplete="off" placeholder="Твой позывной" aria-label="Твой позывной">'
+        : "") +
       '<div class="ny-pc-actions">' +
-      '<span class="ny-pc-status" aria-live="polite"></span>' +
+      '<button type="button" class="mp-btn ghost" data-pc-share hidden>Поделиться</button>' +
       '<button type="button" class="mp-btn ghost" data-pc-copy>Копировать</button>' +
       '<button type="button" class="mp-btn" data-pc-dl>Скачать PNG</button>' +
-      "</div>";
+      '</div><div class="ny-pc-status" role="status"></div></div></div>';
 
-    overlay.prevFocus = d.activeElement;
+    overlay.prevFocus = returnFocus;
     overlay.appendChild(dialog);
     d.body.appendChild(overlay);
     pcOverlay = overlay;
@@ -1675,50 +1780,173 @@
     var dlBtn = dialog.querySelector("[data-pc-dl]");
     var copyBtn = dialog.querySelector("[data-pc-copy]");
 
-    Promise.all([
-      loadImgPromise(img("zone-tree")),
-      loadImgPromise(buildPostcardEmblemDataUrl(data.faction, data.color))
-    ]).then(function (imgs) {
-      if (!pcOverlay || pcOverlay !== overlay) return;
-      drawPostcardCanvas(canvas, data, imgs[0], imgs[1]);
-    });
+    var shareBtn = dialog.querySelector("[data-pc-share]");
+    var choices = dialog.querySelector(".ny-pc-choices");
+    var label = dialog.querySelector(".ny-pc-label");
+    var emblem = data.faction
+      ? loadImgPromise(buildPostcardEmblemDataUrl(data.faction, data.color))
+      : Promise.resolve(null);
+    var selected = -1,
+      revision = 0,
+      png = null,
+      filename = "",
+      saved = "";
+    var year = CORE.getGreetingContent(new Date()).targetYear;
+    var nickInput = dialog.querySelector(".ny-pc-nick"),
+      editTimer;
+    if (nickInput) {
+      nickInput.value = (rawInfo && rawInfo.nick) || "";
+      nickInput.addEventListener("input", function () {
+        clearTimeout(editTimer);
+        data.nick = nickInput.value.trim() || "Сталкер";
+        revision++;
+        png = null;
+        dlBtn.disabled = copyBtn.disabled = shareBtn.disabled = true;
+        editTimer = setTimeout(function () {
+          if (pcOverlay === overlay) choose(selected);
+        }, 220);
+      });
+    }
+    try {
+      saved = localStorage.getItem(cardKey);
+    } catch (e) {}
+    var canCopy = !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+    copyBtn.hidden = !canCopy;
+    function active(token) {
+      return pcOverlay === overlay && revision === token;
+    }
+    function choose(index) {
+      clearTimeout(editTimer);
+      if (index === selected && png) return;
+      var slug =
+        data.nick
+          .replace(/[^\p{L}\p{N}_-]+/gu, "_")
+          .replace(/^_+|_+$/g, "")
+          .slice(0, 60) || "stalker";
 
+      selected = index;
+      var token = ++revision,
+        card = cards[index];
+      png = null;
+      canvas.style.visibility = "hidden";
+      dlBtn.disabled = copyBtn.disabled = shareBtn.disabled = true;
+      label.querySelector("strong").textContent = card.title;
+      label.querySelector("span").textContent = card.w + " × " + card.h;
+      Array.from(choices.children).forEach(function (btn, i) {
+        btn.setAttribute("aria-pressed", String(i === index));
+      });
+      statusEl.textContent = "Готовим открытку…";
+      var fonts = d.fonts
+        ? card.fonts.map(function (font) {
+            return d.fonts.load("500 32px " + font, "Зона 01 " + data.nick).catch(function () {
+              return [];
+            });
+          })
+        : [];
+      /* Поздний ответ предыдущего выбора не может перезаписать ни холст, ни файл. */
+      Promise.all([loadImgPromise(img("card-" + card.id)), emblem, Promise.all(fonts)])
+        .then(function (result) {
+          if (!active(token)) return;
+          if (!result[0]) throw new Error("Artwork");
+          drawPostcardCanvas(canvas, data, index, result[0], result[1], year);
+          canvas.style.visibility = "visible";
+          canvas.toBlob(function (blob) {
+            if (!active(token)) return;
+            if (!blob) {
+              statusEl.textContent = "Не удалось создать PNG. Выберите сюжет ещё раз.";
+              return;
+            }
+            png = blob;
+            filename = "ny-" + year + "-" + card.id + "-" + slug + ".png";
+            try {
+              localStorage.setItem(cardKey, card.id);
+            } catch (e) {}
+            dlBtn.disabled = copyBtn.disabled = shareBtn.disabled = false;
+            var canShare = false;
+            try {
+              canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file()] }));
+            } catch (e) {}
+            shareBtn.hidden = !canShare;
+            statusEl.textContent = "";
+          }, "image/png");
+        })
+        .catch(function () {
+          if (active(token)) statusEl.textContent = "Не удалось загрузить открытку. Нажмите на миниатюру ещё раз.";
+        });
+    }
+    function file() {
+      return new File([png], filename, { type: "image/png" });
+    }
+    cards.forEach(function (card, index) {
+      var button = el("button", "ny-pc-choice"),
+        thumb = el("img"),
+        num = el("span");
+      button.type = "button";
+      button.title = card.title;
+      button.setAttribute("aria-label", card.title);
+      thumb.src = img("card-" + card.id + "-sm");
+      thumb.alt = "";
+      num.textContent = "0" + (index + 1);
+      button.appendChild(thumb);
+      button.appendChild(num);
+      choices.appendChild(button);
+      button.addEventListener("click", function () {
+        choose(index);
+      });
+      button.addEventListener("keydown", function (e) {
+        var step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var next = (index + step + cards.length) % cards.length;
+        choices.children[next].focus();
+        choose(next);
+      });
+    });
+    choose(
+      Math.max(
+        0,
+        cards.findIndex(function (card) {
+          return card.id === saved;
+        })
+      )
+    );
     dlBtn.addEventListener("click", function () {
+      if (!png) return;
       try {
-        var url = canvas.toDataURL("image/png");
-        var a = d.createElement("a");
-        var slug = data.nick.replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/^_+|_+$/g, "") || "stalker";
+        var url = URL.createObjectURL(png),
+          a = d.createElement("a");
         a.href = url;
-        a.download = "ny-card-" + slug + ".png";
+        a.download = filename;
         d.body.appendChild(a);
         a.click();
         a.remove();
-        statusEl.textContent = "Открытка сохранена";
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 60000);
+        statusEl.textContent = "Скачивание началось";
       } catch (e) {
         statusEl.textContent = "Не удалось сохранить PNG";
       }
     });
-
-    copyBtn.addEventListener("click", function () {
-      var CI = window.ClipboardItem;
-      if (!navigator.clipboard || !navigator.clipboard.write || !CI || !canvas.toBlob) {
-        statusEl.textContent = "Копирование недоступно - нажмите «Скачать PNG»";
-        return;
+    shareBtn.addEventListener("click", async function () {
+      if (!png) return;
+      var token = revision;
+      try {
+        await navigator.share({ files: [file()] });
+      } catch (e) {
+        if (active(token) && e.name !== "AbortError") statusEl.textContent = "Скачайте PNG и отправьте его вручную.";
       }
-      canvas.toBlob(function (blob) {
-        if (!blob) {
-          statusEl.textContent = "Не удалось подготовить PNG";
-          return;
-        }
-        navigator.clipboard
-          .write([new CI({ "image/png": blob })])
-          .then(function () {
-            statusEl.textContent = "Скопировано в буфер обмена";
-          })
-          .catch(function () {
-            statusEl.textContent = "Нет доступа к буферу - нажмите «Скачать PNG»";
-          });
-      }, "image/png");
+    });
+    copyBtn.addEventListener("click", async function () {
+      if (!png) return;
+      var token = revision;
+      try {
+        await navigator.clipboard.write([new window.ClipboardItem({ "image/png": png })]);
+        if (active(token)) statusEl.textContent = "Скопировано в буфер обмена";
+      } catch (e) {
+        if (active(token)) statusEl.textContent = "Нет доступа к буферу. Скачайте PNG.";
+      }
     });
 
     closeBtn.addEventListener("click", function () {
@@ -1728,23 +1956,34 @@
       if (ev.target === overlay) closePostcard(true);
     });
     onDocKeyForPostcard = function (ev) {
+      if (ev.key === "Escape" || ev.key === "Tab" || ev.target === nickInput) ev.stopImmediatePropagation();
+      cycleFocus(ev, pcOverlay);
       if (ev.key === "Escape" && pcOverlay) {
         ev.preventDefault();
         closePostcard(true);
       }
     };
-    d.addEventListener("keydown", onDocKeyForPostcard);
+    d.addEventListener("keydown", onDocKeyForPostcard, true);
 
     requestAnimationFrame(function () {
-      if (!pcOverlay) return;
+      if (pcOverlay !== overlay) return;
       pcOverlay.classList.add("open");
       try {
-        dlBtn.focus({ preventScroll: true });
+        closeBtn.focus({ preventScroll: true });
       } catch (e) {}
     });
   }
 
   /* запуск / остановка */
+  var scrollTimer = 0;
+  /* На длинных страницах обход всех кнопок и ссылок слишком дорог для каждого кадра. */
+  function onScroll() {
+    if (scrollTimer) return;
+    scrollTimer = setTimeout(function () {
+      scrollTimer = 0;
+      relayout();
+    }, 100);
+  }
   function relayout() {
     if (relayoutRaf) return;
     relayoutRaf = requestAnimationFrame(function () {
@@ -1755,9 +1994,10 @@
     });
   }
   function start() {
-    if (running) return;
+    if (running || root.classList.contains("intro")) return;
     running = true;
     root.classList.add("ny");
+    newsButton(true);
 
     bgLayer = el("div", "ny-layer");
     bgLayer.setAttribute("aria-hidden", "true");
@@ -1768,9 +2008,9 @@
     d.body.appendChild(bgLayer);
 
     garland = buildGarland();
+    updateGarlandLabels();
 
     fxLayer = el("div", "ny-fx-layer");
-    fxLayer.setAttribute("aria-hidden", "true");
     d.body.appendChild(fxLayer);
 
     refreshObstacles();
@@ -1779,11 +2019,11 @@
     spawnEgg();
     spawnSidorovich();
     spawnCharacters();
-    startStoryTimeline();
+    syncDay();
     later(maybeShowGreeting, 420);
 
     window.addEventListener("resize", relayout);
-    window.addEventListener("scroll", relayout, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     if (window.ResizeObserver) {
       ro = new ResizeObserver(relayout);
       ro.observe(d.body);
@@ -1799,8 +2039,14 @@
   function stop() {
     if (!running) return;
     running = false;
+    newsButton(false);
     timers.splice(0).forEach(clearTimeout);
-    if (chimesTimer) clearInterval(chimesTimer);
+    storyDay = "";
+    clearTimeout(chimesTimer);
+    if (egg) clearTimeout(egg.booTimer);
+    d.querySelectorAll(".ny-greet-overlay, .ny-pc-overlay").forEach(function (overlay) {
+      overlay.remove();
+    });
     chimesTimer = 0;
     clearTimeout(garlandToastTimer);
     garlandToastTimer = 0;
@@ -1815,7 +2061,7 @@
     if (onDocClickForSidor) d.removeEventListener("click", onDocClickForSidor);
     if (onDocKeyForSidor) d.removeEventListener("keydown", onDocKeyForSidor);
     if (onDocKeyForGreet) d.removeEventListener("keydown", onDocKeyForGreet);
-    if (onDocKeyForPostcard) d.removeEventListener("keydown", onDocKeyForPostcard);
+    if (onDocKeyForPostcard) d.removeEventListener("keydown", onDocKeyForPostcard, true);
     if (onCalcUpdate) window.removeEventListener("hotz-calc-update", onCalcUpdate);
     if (onCardPick) d.removeEventListener("click", onCardPick);
     onDocClickForSidor = onDocKeyForSidor = onDocKeyForGreet = onDocKeyForPostcard = onCalcUpdate = onCardPick = null;
@@ -1840,7 +2086,7 @@
     d.querySelectorAll(".ny-egg-slot").forEach(function (n) {
       n.remove();
     });
-    frostCaps = [];
+    frostCaps.clear();
     bgLayer =
       fxLayer =
       garland =
@@ -1855,26 +2101,36 @@
       chimesBar =
         null;
     window.removeEventListener("resize", relayout);
-    window.removeEventListener("scroll", relayout);
+    window.removeEventListener("scroll", onScroll);
+    clearTimeout(scrollTimer);
+    scrollTimer = 0;
     if (relayoutRaf) cancelAnimationFrame(relayoutRaf);
     relayoutRaf = 0;
     if (ro) ro.disconnect();
     ro = null;
   }
-  function restart() {
-    stop();
-    if (root.classList.contains("ny")) start();
+  /* Поворот и системное уменьшение движения не должны закрывать открытые окна. */
+  function refreshEffects() {
+    if (!running) return;
+    var snow = bgLayer.querySelector(".ny-snow");
+    snow.replaceChildren();
+    buildSnow(snow);
+    if (garland) {
+      garland.remove();
+      garland = buildGarland();
+      updateGarlandLabels();
+    }
+    if (rm.matches) stopFireworks();
+    else if (CORE.hasFireworks(new Date())) startFireworks(false);
+    if (!walker && /^\/(top100|compare)/.test(location.pathname)) spawnCharacters();
+    relayout();
   }
-
-  /* поворот телефона или переход порога 760 px: пересобираем декор */
-  var wasNarrow = narrow.matches;
-  window.addEventListener("resize", function () {
-    if (narrow.matches === wasNarrow) return;
-    wasNarrow = narrow.matches;
-    if (running) restart();
+  [narrow, rm].forEach(function (media) {
+    if (media.addEventListener) media.addEventListener("change", refreshEffects);
+    else media.addListener(refreshEffects);
   });
 
-  window.HOTZ_NY = { start: restart, stop: stop, openPostcard: openPostcard };
+  window.HOTZ_NY = { start: start, stop: stop, openPostcard: openPostcard, syncDay: syncDay };
 
   if (root.classList.contains("intro"))
     window.addEventListener(
