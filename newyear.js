@@ -324,7 +324,7 @@
     garlandToast.textContent = "Гирлянда: " + label;
     garlandToast.classList.add("open");
     clearTimeout(garlandToastTimer);
-    garlandToastTimer = later(function () {
+    garlandToastTimer = setTimeout(function () {
       if (garlandToast) garlandToast.classList.remove("open");
     }, 1850);
   }
@@ -332,10 +332,9 @@
   function updateGarlandLabels() {
     if (!garland) return;
     var label = GARLAND_LABELS[garlandMode] || garlandMode;
-    garland.querySelectorAll(".ny-bulb").forEach(function (b) {
-      b.setAttribute("aria-label", "Гирлянда (" + label + ") - нажмите, чтобы сменить режим");
-      b.title = "Гирлянда: " + label + " (нажмите, чтобы сменить режим)";
-    });
+    const button = garland.querySelector(".ny-lights");
+    button.setAttribute("aria-label", "Гирлянда: " + label + ". Сменить режим");
+    button.title = "Гирлянда: " + label + " (нажмите, чтобы сменить режим)";
   }
 
   function cycleGarlandMode() {
@@ -348,84 +347,88 @@
     showGarlandToast(garlandMode);
   }
 
-  function makeBulbSvg(NS, idx) {
-    var svg = d.createElementNS(NS, "svg");
-    svg.setAttribute("class", "ny-bulb-svg");
-    svg.setAttribute("viewBox", "0 0 24 34");
-    svg.setAttribute("aria-hidden", "true");
-    svg.innerHTML =
-      '<path d="M9.5 1.5h5v3.2h-5z" fill="#2c2419" stroke="#0d0a07" stroke-width="0.9"/>' +
-      '<rect x="7.8" y="4.2" width="8.4" height="5.2" rx="1.6" fill="#6f5a3c" stroke="#18120c" stroke-width="0.9"/>' +
-      '<path d="M8.4 6h7.2M8.4 7.8h7.2" stroke="#b89864" stroke-width="0.7" opacity="0.78"/>' +
-      '<path class="ny-bg-glass" d="M12 9.2c4.4 0 7.2 3.8 7.2 8.7 0 5.6-3.6 12.1-7.2 13.8C8.4 30 4.8 23.5 4.8 17.9c0-4.9 2.8-8.7 7.2-8.7z"/>' +
-      '<ellipse class="ny-bg-core" cx="12" cy="18.6" rx="3.4" ry="5.5" opacity="0.72"/>' +
-      '<path class="ny-bg-fil" d="M10.4 12.6v5.2l1.6-2.4 1.6 2.4v-5.2" fill="none" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M8.5 13.2c-1.1 1.6-1.4 4.2-.8 6.8" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" opacity="0.58"/>' +
-      '<circle cx="' +
-      (idx % 2 === 0 ? "14.6" : "9.4") +
-      '" cy="24.2" r="0.9" fill="#ffffff" opacity="0.45"/>';
-    return svg;
+  /* Один шаблон стекла и латунного патрона для всех ламп. Цвет приходит от <use>. */
+  const bulbDefs = `
+    <defs>
+      <linearGradient id="nySocket">
+        <stop stop-color="#171e23"/><stop offset=".26" stop-color="#cda86e"/>
+        <stop offset=".46" stop-color="#775536"/><stop offset=".82" stop-color="#37291e"/>
+        <stop offset="1" stop-color="#927453"/>
+      </linearGradient>
+      <radialGradient id="nyGlass" cx=".42" cy=".43" r=".59">
+        <stop stop-color="#fffff1" stop-opacity=".92"/>
+        <stop offset=".43" stop-color="#fff" stop-opacity=".18"/>
+        <stop offset=".65" stop-color="#441523" stop-opacity=".08"/>
+        <stop offset=".88" stop-color="#1e0d23" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#fff7ce" stop-opacity=".5"/>
+      </radialGradient>
+      <path id="nyPear" d="M8 8h8c1 2.3 4.3 4.5 4.3 10.1 0 6.7-5.6 14.5-8.3 14.5S3.7 24.8 3.7 18.1C3.7 12.5 7 10.3 8 8Z"/>
+      <symbol id="nyLamp" viewBox="0 0 24 34">
+        <use href="#nyPear" fill="currentColor" stroke="#121620" stroke-width="1.4"/>
+        <use href="#nyPear" fill="url(#nyGlass)" stroke="currentColor" stroke-width=".8"/>
+        <path d="M9 11l1.2 8 1.8-3 1.8 3L15 11" stroke="#fff7dc" fill="none" stroke-width="1.1"/>
+        <path d="M7.5 13q-2.3 3.3-1.2 8M17 25l-2 3" stroke="#fff" stroke-linecap="round" stroke-width="1.45" opacity=".88" fill="none"/>
+        <path d="M10 0h4v4h-4zM7 3h10l.65 6.5H6.35Z" fill="url(#nySocket)" stroke="#0a141b" stroke-width="1.15"/>
+        <path d="M7 5h10M7 7h10" stroke="#150f0b" stroke-width=".95"/>
+        <path d="M7 8.7h9.8" stroke="#ffda8e" stroke-width=".9"/>
+      </symbol>
+    </defs>`;
+
+  /* Одна и та же парабола задаёт форму провода и точку крепления каждого патрона.
+     Проценты растягиваются вместе с шапкой; перестройка нужна только при смене числа дуг. */
+  function fitGarland(g) {
+    const small = narrow.matches;
+    const arcs = Math.max(2, Math.min(16, Math.round(g.parentNode.clientWidth / (small ? 180 : 250))));
+    const layout = arcs + (small ? "m" : "d");
+    if (g.dataset.layout === layout) return;
+    g.dataset.layout = layout;
+    const count = small ? 4 : 5;
+    const sag = small ? 7 : 12;
+    const cord = g.querySelector(".ny-wire");
+    const lights = g.querySelector(".ny-lamp-row");
+    let path = "M0 0";
+    for (let i = 0; i < arcs; i++) path += ` q50 ${2 * sag} 100 0`;
+    cord.setAttribute("viewBox", `0 0 ${100 * arcs} 24`);
+    cord.querySelectorAll(".ny-cable").forEach(p => p.setAttribute("d", path));
+
+    const row = d.createDocumentFragment();
+    const colors = ["honey", "ruby", "gold", "ice", "honey", "pine", "gold", "ruby", "ice", "gold", "pine", "ice"];
+    for (let i = 0; i < count * arcs; i++) {
+      const t = ((i % count) + 0.5) / count;
+      const lamp = el("span", "ny-bulb ny-" + colors[i % colors.length]);
+      lamp.style.left = ((100 * (i + 0.5)) / (count * arcs)).toFixed(3) + "%";
+      lamp.style.top = 4 * sag * t * (1 - t) + "px";
+      lamp.style.setProperty("--tilt", ((i * 17) % 13) - 6 + "deg");
+      lamp.style.setProperty("--phase", ((i % 12) - 12) * 400 + "ms");
+      lamp.style.setProperty("--ember", -((i * 79) % 251) / 100 + "s");
+      lamp.innerHTML = '<svg class="ny-bulb-svg" viewBox="0 0 24 34"><use href="#nyLamp"/></svg>';
+      row.appendChild(lamp);
+    }
+    lights.replaceChildren(row);
   }
 
   function buildGarland() {
-    var head = d.querySelector(".site-header");
+    const head = d.querySelector(".site-header");
     if (!head) return null;
     garlandMode = readGarlandMode();
     root.setAttribute("data-ny-garland", garlandMode);
-
-    var g = el("div", "ny-garland");
-    var icicles = el("div", "ny-icicles");
-    icicles.setAttribute("aria-hidden", "true");
-    g.appendChild(icicles);
-
-    var NS = "http://www.w3.org/2000/svg";
-    var sag = 12;
-    var arcs = Math.max(3, Math.round(head.clientWidth / 240));
-    var svg = d.createElementNS(NS, "svg");
-    svg.setAttribute("class", "ny-wire");
-    svg.setAttribute("viewBox", "0 0 1000 28");
-    svg.setAttribute("preserveAspectRatio", "none");
-    svg.setAttribute("aria-hidden", "true");
-    var dpath = "M0 3";
-    for (var a = 0; a < arcs; a++) {
-      var step = 1000 / arcs;
-      dpath += " Q " + (a * step + step / 2) + " " + (3 + sag * 2) + " " + (a + 1) * step + " 3";
-    }
-    ["ny-wire-shadow", "ny-wire-cord", "ny-wire-weave"].forEach(function (cls) {
-      var p = d.createElementNS(NS, "path");
-      p.setAttribute("class", cls);
-      p.setAttribute("d", dpath);
-      svg.appendChild(p);
-    });
-    g.appendChild(svg);
-
-    var kinds = ["b0", "b1", "b2", "b3", "b4", "b0", "b1", "b3", "b2", "b4"];
-    var n = Math.max(8, Math.round(head.clientWidth / 62));
-    var share = 1 / arcs;
-    for (var i = 0; i < n; i++) {
-      var f = (i + 0.5) / n;
-      var t = (f % share) / share;
-      var b = el("button", "ny-bulb " + kinds[i % kinds.length]);
-      b.type = "button";
-      /* У лампочек одно действие - достаточно одной остановки по Tab. */
-      if (i !== 0) b.tabIndex = -1;
-      b.style.left = (f * 100).toFixed(2) + "%";
-      b.style.top = (3 + 4 * sag * t * (1 - t)).toFixed(1) + "px";
-      b.style.setProperty("--s", (0.9 + ((i * 37) % 10) / 50).toFixed(2));
-      if (!rm.matches) b.style.animationDelay = (i * 0.22).toFixed(2) + "s";
-      var halo = el("span", "ny-bulb-halo");
-      halo.setAttribute("aria-hidden", "true");
-      b.appendChild(halo);
-      b.appendChild(makeBulbSvg(NS, i));
-      g.appendChild(b);
-    }
-    g.addEventListener("click", function (ev) {
-      var bulb = ev.target && ev.target.closest ? ev.target.closest(".ny-bulb") : null;
-      if (!bulb) return;
+    const g = el("div", "ny-garland");
+    g.innerHTML = `
+      <div class="ny-icicles" aria-hidden="true"><i></i><i></i><i></i></div>
+      <svg class="ny-wire" preserveAspectRatio="none" aria-hidden="true">
+        ${bulbDefs}
+        <path class="ny-cable ny-wire-shadow"/>
+        <path class="ny-cable ny-wire-cord"/>
+        <path class="ny-cable ny-wire-weave"/>
+      </svg>
+      <button type="button" class="ny-lights"><span class="ny-lamp-row" aria-hidden="true"></span></button>`;
+    const button = g.querySelector(".ny-lights");
+    button.addEventListener("click", function (ev) {
       ev.stopPropagation();
       cycleGarlandMode();
     });
     head.appendChild(g);
+    fitGarland(g);
     return g;
   }
 
@@ -550,7 +553,9 @@
         if (
           t &&
           t.closest &&
-          t.closest(".ny-layer, .ny-fx-layer, .ny-modal-frost, .ny-modal-frost-pin, .ny-greet-overlay, .ny-pc-overlay")
+          t.closest(
+            ".ny-garland, .ny-layer, .ny-fx-layer, .ny-modal-frost, .ny-modal-frost-pin, .ny-greet-overlay, .ny-pc-overlay"
+          )
         )
           continue;
         if (mut.type === "childList") {
@@ -1541,6 +1546,7 @@
     { id: "relic", title: "Сердце Зоны", w: 1200, h: 1500, fonts: ["NyCorm", "Rubik", "ZoneMono"] }
   ];
   var cardKey = "hotzNyCard";
+  var postcardSite = "heart-of-the-zone.ru";
 
   /* Размер PNG задаётся макетом и не зависит от дисплея. */
   function drawPostcardCanvas(paper, data, choice, art, emblem, year) {
@@ -1552,7 +1558,7 @@
       detail = data.level ? (fac ? fac + "  ·  " : "") + "Ур. " + data.level : "Зимняя почта";
     paper.width = W;
     paper.height = H;
-    paper.setAttribute("aria-label", card.title + ": " + name + ", " + detail + ", " + year);
+    paper.setAttribute("aria-label", card.title + ": " + name + ", " + detail + ", " + year + ", " + postcardSite);
     const c = paper.getContext("2d");
     if (!c) throw new Error("Canvas");
     function patch(x, y, w) {
@@ -1604,12 +1610,45 @@
       c.fill();
       c.restore();
     }
+    /* Нижняя дуга оттиска или гравировки. Измеряем буквы с учётом подмены шрифта. */
+    function siteArc(radius, width, font, color) {
+      c.save();
+      c.font = font;
+      c.textAlign = "center";
+      c.textBaseline = "alphabetic";
+      c.fillStyle = color;
+      const letters = Array.from(postcardSite);
+      const widths = letters.map(ch => c.measureText(ch).width);
+      const total = widths.reduce((sum, w) => sum + w, 0);
+      const scale = Math.min(1, width / total);
+      const gap = (width - total * scale) / (letters.length - 1);
+      let x = -width / 2;
+      letters.forEach((ch, i) => {
+        const advance = widths[i] * scale;
+        c.save();
+        c.rotate(-(x + advance / 2) / radius);
+        c.scale(scale, 1);
+        c.fillText(ch, 0, radius);
+        c.restore();
+        x += advance + gap;
+      });
+      c.restore();
+    }
     const gold = "#ffda98",
       white = "#fff6e3",
       ink = "#15394a";
     c.imageSmoothingQuality = "high";
     if (choice === 0) {
       c.drawImage(art, 0, 0, W, H);
+      /* Выжигание по кромке деки. Координаты на исходном рисунке 1024 × 1536. */
+      c.save();
+      c.scale(W / 1024, W / 1024);
+      c.translate(140, 835);
+      c.rotate(-0.085);
+      c.translate(0, -105);
+      siteArc(105.75, 80, "500 11.5px Oswald,sans-serif", "#ffcb8033");
+      siteArc(105, 80, "500 11.5px Oswald,sans-serif", "#230d049e");
+      c.restore();
       fade(0, 370, "#02152d97");
       fade(H, 1150, "#041021fa");
       line(321, 90, 386, 90, gold);
@@ -1629,6 +1668,25 @@
       c.fillStyle = "#031215";
       c.fillRect(0, 0, W, H);
       c.drawImage(art, 0, 158, 1080, 1620);
+      /* Выцветшая бирка на кармане рюкзака, между стропами. */
+      c.save();
+      c.translate(0, 158);
+      c.scale(W / 1024, W / 1024);
+      c.translate(482, 894);
+      c.rotate(-0.036);
+      c.fillStyle = "#44433659";
+      c.fillRect(-38, -8, 76, 16);
+      c.setLineDash([1.6, 1.7]);
+      c.lineWidth = 0.7;
+      c.strokeStyle = "#bba97c35";
+      c.strokeRect(-37, -7, 74, 14);
+      const thread = c.createLinearGradient(-32, 0, 33, 0);
+      thread.addColorStop(0, "#a49f8750");
+      thread.addColorStop(0.34, "#c7c09a60");
+      thread.addColorStop(0.58, "#aea88746");
+      thread.addColorStop(1, "#cec9ae54");
+      text(postcardSite, 0, 3.4, 10.5, "Oswald", thread, 68);
+      c.restore();
       fade(158, 290, "#031215");
       fade(1778, 1410, "#031215");
       const mint = "#73f4ce";
@@ -1674,7 +1732,13 @@
       line(-85, -25, 85, -25, ink, 2);
       text("01.01." + String(year).slice(-2), 0, 12, 31, "ZoneMono", ink, 164, "center", 600);
       line(-85, 25, 85, 25, ink, 2);
-      star(0, 56, 17, ink);
+      star(0, 46, 12, ink);
+      const stamp = c.createLinearGradient(-70, 0, 70, 0);
+      stamp.addColorStop(0, "#15394a97");
+      stamp.addColorStop(0.35, "#15394acc");
+      stamp.addColorStop(0.72, "#15394aaa");
+      stamp.addColorStop(1, "#15394ad1");
+      siteArc(84, 164, "500 13px ZoneMono,monospace", stamp);
       c.restore();
       patch(355, 790, 66);
       text(name, 406, 807, 62, "NyHand", ink, 314, "left", 700);
@@ -1687,6 +1751,13 @@
       c.fillStyle = "#0e0606";
       c.fillRect(0, 0, W, H);
       c.drawImage(art, 0, 0, W, W);
+      /* Матовое травление по стеклу чуть выше нижнего блика шара. */
+      c.save();
+      c.scale(W / 1024, W / 1024);
+      c.translate(510, 520);
+      siteArc(257.9, 141, "500 14px Rubik,sans-serif", "#310b07ac");
+      siteArc(257, 141, "500 14px Rubik,sans-serif", "#ffe2a880");
+      c.restore();
       fade(1200, 950, "#0e0606");
       c.strokeStyle = "#cc9f628f";
       c.lineWidth = 2;
@@ -1988,6 +2059,7 @@
     if (relayoutRaf) return;
     relayoutRaf = requestAnimationFrame(function () {
       relayoutRaf = 0;
+      if (garland) fitGarland(garland);
       refreshObstacles();
       placeFrost();
       placeEgg();
@@ -2027,6 +2099,7 @@
     if (window.ResizeObserver) {
       ro = new ResizeObserver(relayout);
       ro.observe(d.body);
+      if (garland) ro.observe(garland.parentNode);
     }
     later(relayout, 800);
     later(relayout, 2400);
@@ -2115,11 +2188,7 @@
     var snow = bgLayer.querySelector(".ny-snow");
     snow.replaceChildren();
     buildSnow(snow);
-    if (garland) {
-      garland.remove();
-      garland = buildGarland();
-      updateGarlandLabels();
-    }
+    if (garland) fitGarland(garland);
     if (rm.matches) stopFireworks();
     else if (CORE.hasFireworks(new Date())) startFireworks(false);
     if (!walker && /^\/(top100|compare)/.test(location.pathname)) spawnCharacters();

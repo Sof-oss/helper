@@ -82,243 +82,308 @@ html:not(.ny)
   pointer-events: none;
 }
 
-/* гирлянда: витой провод, сосульки под шапкой и объёмные стеклянные лампочки со сменой режимов */
+/* Талая кромка, витой провод и стекло. Декор привязан к нижнему краю, а не к высоте шапки. */
 .ny-garland {
+  --ice-height: 38px;
+  --lamp-height: 27px;
+  --glass-scale: 1;
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -14px;
-  z-index: 41;
-  height: 30px;
+  inset: 100% 0 auto;
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  z-index: 5;
+  height: 44px;
   pointer-events: none;
+  transform-origin: top;
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease;
 }
 .ny-icicles {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 11px;
-  z-index: 1;
-  height: 44px;
-  background-image: var(--ny-icicles, none);
-  background-repeat: repeat-x;
-  background-position: 0 0;
-  background-size: auto 44px;
-  opacity: 0.92;
-  filter: drop-shadow(0 2px 7px rgba(105, 200, 255, 0.28));
-  pointer-events: none;
+  inset: 0 0 auto;
+  height: var(--ice-height);
+  overflow: clip;
+  overflow-clip-margin: 7px;
+  background: var(--ny-icicles, none) left top / auto 100% repeat-x;
 }
-.ny-wire {
+.ny-icicles::before {
+  content: "";
   position: absolute;
   inset: 0;
-  z-index: 2;
+  background: linear-gradient(#cdedff80, #70caff21 22%, transparent 80%);
+}
+/* Координаты бликов - вершины трёх кристаллов текстуры. При масштабировании не съезжают. */
+.ny-icicles i {
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 100%;
+  aspect-ratio: 756 / 38;
+  pointer-events: none;
+}
+.ny-icicles i::after {
+  content: "";
+  position: absolute;
+  left: var(--spark-x);
+  top: var(--spark-y);
+  width: 16px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(ellipse 1px 10px, white, transparent), radial-gradient(ellipse 8px 1px, white, transparent),
+    radial-gradient(circle closest-side, #d3f7ff, #78dfff55 42%, transparent);
+  opacity: 0.45;
+}
+.ny-icicles i:first-child {
+  --spark-x: 5.37%;
+  --spark-y: 87.5%;
+}
+.ny-icicles i:nth-child(2) {
+  --spark-x: 47.64%;
+  --spark-y: 85.26%;
+  --spark-time: -4.3s;
+}
+.ny-icicles i:last-child {
+  --spark-x: 78.71%;
+  --spark-y: 93.84%;
+  --spark-time: -8.9s;
+}
+@media (min-width: 1150px) {
+  .ny-icicles i:nth-child(2) {
+    left: 756px;
+  }
+}
+.ny-wire,
+.ny-lights,
+.ny-lamp-row {
+  position: absolute;
+  inset: 1px 0 auto;
   width: 100%;
-  height: 28px;
+  height: 24px;
   overflow: visible;
   pointer-events: none;
 }
-.ny-wire-shadow {
+.ny-lamp-row {
+  inset: 0;
+}
+.ny-wire {
   fill: none;
-  stroke: rgba(0, 0, 0, 0.55);
-  stroke-width: 2.8;
+}
+.ny-cable {
   vector-effect: non-scaling-stroke;
+}
+.ny-wire-shadow {
+  stroke: #040b14a8;
+  stroke-width: 3.6;
+  transform: translateY(0.7px);
 }
 .ny-wire-cord {
-  fill: none;
-  stroke: #1c1914;
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
+  stroke: #182829;
+  stroke-width: 2.65;
 }
 .ny-wire-weave {
-  fill: none;
-  stroke: #564a39;
+  stroke: #998468;
   stroke-width: 1;
-  stroke-dasharray: 5 5;
-  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 2.5 3.5;
 }
-.ny-bulb {
-  position: absolute;
-  z-index: 3;
+/* Один элемент управления для всей нити. Между лампочками клики проходят насквозь. */
+.ny-lights {
   display: block;
-  width: calc(20px * var(--s, 1));
-  height: calc(30px * var(--s, 1));
+  appearance: none;
   padding: 0;
-  border: 0;
+  border: none;
   background: none;
-  transform: translate(-50%, -2px);
-  transform-origin: 50% 2px;
-  cursor: pointer;
-  pointer-events: auto;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+.ny-lights:focus-visible {
+  outline: 2px solid #ffdb96;
+  outline-offset: -2px;
+  height: 42px;
+  border-radius: 4px;
+}
+.ny-bulb {
+  display: grid;
+  place-items: start center;
+  position: absolute;
+  width: 34px;
+  height: 32px;
+  transform: translateX(-50%);
+  color: var(--ny-light);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.ny-bulb-svg {
+  height: var(--lamp-height);
+  width: auto;
+  aspect-ratio: 24 / 34;
+  transform-origin: 50% 0;
+  transform: scaleX(var(--glass-scale)) rotate(var(--tilt));
+  transition: transform 0.25s ease;
+  pointer-events: none;
+}
+.ny-gold {
+  --ny-light: #ffbd4c;
+}
+.ny-honey {
+  --ny-light: #ffe39d;
+}
+.ny-ruby {
+  --ny-light: #ff5142;
+}
+.ny-ice {
+  --ny-light: #60d9ff;
+}
+.ny-pine {
+  --ny-light: #41e4ab;
+}
+/* Рассеянный свет подсвечивает лёд. Белая сердцевина остаётся поверх стекла. */
+.ny-bulb::before,
 .ny-bulb::after {
   content: "";
   position: absolute;
-  inset: -4px -5px -6px;
-}
-.ny-bulb:focus-visible {
-  outline: 1.5px dashed rgba(255, 224, 150, 0.85);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-.ny-bulb-halo {
-  position: absolute;
-  left: 50%;
-  top: 62%;
-  width: 28px;
-  height: 28px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--bc-glow, rgba(255, 195, 95, 0.65)) 0%, transparent 72%);
-  opacity: 0.72;
   pointer-events: none;
-  transition: opacity 0.25s ease;
+  left: 50%;
+  top: calc(var(--lamp-height) * 0.56);
+  transform: translate(-50%, -50%);
 }
-.ny-bulb-svg {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65));
-  transition:
-    transform 0.16s ease,
-    filter 0.25s ease,
-    opacity 0.25s ease;
+.ny-bulb::before {
+  width: calc(var(--lamp-height) * 3.4);
+  height: calc(var(--lamp-height) * 2.6);
+  background: radial-gradient(ellipse closest-side, currentColor, transparent);
+  opacity: 0.32;
 }
-.ny-bulb:hover .ny-bulb-svg {
-  transform: scale(1.14);
-}
-.ny-bulb .ny-bg-glass {
-  fill: var(--bc-mid, #ffbc59);
-  stroke: var(--bc-edge, #cf7a1f);
-  stroke-width: 0.9;
-}
-.ny-bulb .ny-bg-core {
-  fill: var(--bc-core, #fff7d8);
-}
-.ny-bulb .ny-bg-fil {
-  stroke: #ffffff;
-}
-.ny-bulb.b0 {
-  --bc-core: #fff8dc;
-  --bc-mid: #ffca6b;
-  --bc-edge: #d87f1e;
-  --bc-glow: rgba(255, 198, 96, 0.72);
-}
-.ny-bulb.b1 {
-  --bc-core: #ffecd2;
-  --bc-mid: #ff9445;
-  --bc-edge: #c74f16;
-  --bc-glow: rgba(255, 140, 68, 0.68);
-}
-.ny-bulb.b2 {
-  --bc-core: #ffe2e4;
-  --bc-mid: #ff5b54;
-  --bc-edge: #ad1c1c;
-  --bc-glow: rgba(255, 88, 80, 0.64);
-}
-.ny-bulb.b3 {
-  --bc-core: #ecfcff;
-  --bc-mid: #7ed9ff;
-  --bc-edge: #288bd6;
-  --bc-glow: rgba(115, 212, 255, 0.68);
-}
-.ny-bulb.b4 {
-  --bc-core: #e9ffef;
-  --bc-mid: #6de896;
-  --bc-edge: #1f944d;
-  --bc-glow: rgba(96, 224, 140, 0.64);
-}
-
-/* режимы свечения гирлянды */
-html[data-ny-garland="wave"] .ny-bulb,
-html:not([data-ny-garland]) .ny-bulb {
-  animation: ny-bulb-wave 3.8s ease-in-out infinite;
-}
-html[data-ny-garland="fire"] .ny-bulb.b0,
-html[data-ny-garland="fire"] .ny-bulb.b1 {
-  --bc-glow: rgba(255, 166, 70, 0.8);
-}
-html[data-ny-garland="fire"] .ny-bulb.b2 {
-  --bc-mid: #ff7e47;
-  --bc-glow: rgba(255, 110, 48, 0.76);
-}
-html[data-ny-garland="fire"] .ny-bulb.b3,
-html[data-ny-garland="fire"] .ny-bulb.b4 {
-  --bc-core: #fff0d0;
-  --bc-mid: #ffb65c;
-  --bc-edge: #c96820;
-  --bc-glow: rgba(255, 174, 82, 0.7);
+.ny-bulb::after {
+  width: calc(var(--lamp-height) * 2.35);
+  height: calc(var(--lamp-height) * 2.35);
+  background:
+    radial-gradient(ellipse 9% 17%, #fff, #fff9dcb3 26%, transparent 92%),
+    radial-gradient(
+      circle closest-side,
+      transparent 13%,
+      color-mix(in srgb, currentColor 48%, transparent) 23%,
+      transparent 86%
+    );
+  opacity: 0.83;
 }
 html[data-ny-garland="fire"] .ny-bulb {
-  animation: ny-bulb-fire 1.9s ease-in-out infinite alternate;
+  --ny-light: #ffa234;
 }
-html[data-ny-garland="chase"] .ny-bulb {
-  animation: ny-bulb-chase 2.1s ease-in-out infinite;
+html[data-ny-garland="fire"] .ny-bulb:nth-child(3n) {
+  --ny-light: #ff6225;
 }
-html[data-ny-garland="steady"] .ny-bulb {
-  animation: none;
-  opacity: 0.96;
+html[data-ny-garland="fire"] .ny-bulb:nth-child(3n + 1) {
+  --ny-light: #ffda80;
 }
 html[data-ny-garland="off"] .ny-bulb {
-  animation: none;
-}
-html[data-ny-garland="off"] .ny-bulb-halo,
-html[data-ny-garland="off"] .ny-bulb .ny-bg-fil,
-html[data-ny-garland="off"] .ny-bulb .ny-bg-core {
-  opacity: 0;
+  color: #354457;
 }
 html[data-ny-garland="off"] .ny-bulb-svg {
-  filter: brightness(0.32) saturate(0.28) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+  opacity: 0.56;
 }
-
+html[data-ny-garland="off"] .ny-bulb::before,
+html[data-ny-garland="off"] .ny-bulb::after {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ny-garland="wave"] .ny-bulb::after {
+    animation: ny-bulb-wave 4.8s ease-in-out var(--phase) infinite;
+  }
+  html[data-ny-garland="fire"] .ny-bulb::after {
+    animation: ny-bulb-fire 2.6s ease-in-out var(--ember) infinite alternate;
+  }
+  html[data-ny-garland="chase"] .ny-bulb::after {
+    animation: ny-bulb-chase 2.4s ease-in-out calc(var(--phase) * 0.5) infinite;
+  }
+  html[data-ny-garland="wave"] .ny-icicles i::after {
+    animation: ny-glint 12s ease-in-out var(--spark-time, -1s) infinite;
+  }
+}
+@keyframes ny-glint {
+  0%,
+  12%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.25);
+  }
+  5% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.14);
+  }
+}
 @keyframes ny-bulb-wave {
   0%,
   100% {
     opacity: 1;
-    filter: brightness(1.06);
+    transform: translate(-50%, -50%) scale(1.12);
   }
   50% {
-    opacity: 0.56;
-    filter: brightness(0.84);
+    opacity: 0.22;
+    transform: translate(-50%, -50%) scale(0.73);
   }
 }
 @keyframes ny-bulb-fire {
-  0% {
-    opacity: 0.72;
-    filter: brightness(0.9);
+  0%,
+  64% {
+    opacity: 0.47;
   }
-  38% {
-    opacity: 1;
-    filter: brightness(1.12);
+  22%,
+  77% {
+    opacity: 0.95;
   }
-  67% {
-    opacity: 0.84;
-    filter: brightness(0.96);
-  }
+  42%,
   100% {
-    opacity: 0.98;
-    filter: brightness(1.08);
+    opacity: 0.68;
+  }
+  56% {
+    opacity: 0.88;
   }
 }
 @keyframes ny-bulb-chase {
   0%,
-  26%,
   100% {
-    opacity: 0.42;
-    filter: brightness(0.75);
-  }
-  42%,
-  60% {
     opacity: 1;
-    filter: brightness(1.18);
+    transform: translate(-50%, -50%) scale(1.23);
+  }
+  28%,
+  84% {
+    opacity: 0.06;
+    transform: translate(-50%, -50%) scale(0.6);
   }
 }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ny-bulb:hover .ny-bulb-svg {
+    animation: ny-pendulum 0.75s ease-out;
+  }
+}
+@keyframes ny-pendulum {
+  21% {
+    transform: rotate(18deg);
+  }
+  53% {
+    transform: rotate(-11deg);
+  }
+  79% {
+    transform: rotate(6deg);
+  }
+}
+/* После прокрутки остаётся узкая нить огней. Не перекрываем ссылки, при клавиатурном фокусе разворачиваем. */
+.site-header.scrolled .ny-garland:not(:has(:focus-visible)) {
+  --glass-scale: 0.42;
+  transform: scaleY(0.32);
+  opacity: 0.72;
+}
+.site-header.scrolled .ny-garland:not(:has(:focus-visible)) .ny-bulb {
+  pointer-events: none;
+}
+.site-header.scrolled .ny-garland:not(:has(:focus-visible)) :is(.ny-bulb, i)::after,
+html.ecg-paused .ny-garland :is(.ny-bulb, i)::after {
+  animation-play-state: paused;
+}
+
 .ny-garland-toast {
   position: fixed;
-  top: 66px;
+  top: 122px;
   left: 50%;
   z-index: 9400;
   transform: translate(-50%, -6px);
@@ -2023,20 +2088,19 @@ html.ny .nf-code {
       var(--ny-hero-800, none);
   }
   .ny-garland {
-    bottom: -12px;
-  }
-  .ny-icicles {
-    top: 9px;
-    height: 28px;
-    background-size: auto 28px;
+    --ice-height: 26px;
+    --lamp-height: 21px;
+    height: 32px;
   }
   .ny-bulb {
-    width: calc(15px * var(--s, 1));
-    height: calc(22px * var(--s, 1));
+    width: 32px;
+    height: 24px;
   }
-  .ny-bulb-halo {
-    width: 22px;
-    height: 22px;
+  .ny-garland-toast {
+    top: 100px;
+  }
+  .ny-lights:focus-visible {
+    height: 32px;
   }
   .ny-sidor {
     left: 8px;
@@ -2140,7 +2204,6 @@ html.ny .nf-code {
 
 @media (prefers-reduced-motion: reduce) {
   .ny-snow i,
-  html[data-ny-garland] .ny-bulb,
   .ny-sidor.greet img,
   .ny-target img,
   .ny-target.hit[data-dir] .ny-target-body,
@@ -2151,6 +2214,7 @@ html.ny .nf-code {
     animation: none;
   }
   .ny-sidor,
+  .ny-garland,
   .ny-bulb-svg,
   .ny-garland-toast,
   .ny-greet-overlay,

@@ -5480,6 +5480,17 @@ html.tour-seen .tour-help {
   }
 }
 
+/* Резервируем место под гирлянду до загрузки newyear.css, чтобы контент не прыгал.
+   На главной уже есть отступ над обложкой. */
+html.ny main#main:not(.home-content) {
+  padding-top: 42px;
+}
+@media (max-width: 760px) {
+  html.ny main#main:not(.home-content) {
+    padding-top: 32px;
+  }
+}
+
 /* Зимний акцент на логотипе в шапке при включённом Новом годе */
 html.ny .rad-logo {
   filter: drop-shadow(0 0 8px rgba(130, 215, 255, 0.44)) drop-shadow(0 0 4px rgba(255, 96, 30, 0.28));
