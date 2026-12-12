@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-12T02:58:56+03:00",
+  "updated": "2026-12-13T02:59:03+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -23,7 +23,7 @@
     {
       "name": "Вольные сталкеры",
       "level": 3,
-      "members": 25,
+      "members": 24,
       "leader": {
         "id": 1141,
         "name": "[Вольный сталкер] Фунт"
@@ -32,7 +32,7 @@
     {
       "name": "Учёные",
       "level": 2,
-      "members": 24,
+      "members": 25,
       "leader": {
         "id": 1223,
         "name": "\"Учёные\"  СаХаРоК"
@@ -50,10 +50,10 @@
     {
       "name": "Варта",
       "level": 1,
-      "members": 3,
+      "members": 7,
       "leader": {
         "id": 11413,
-        "name": "〖𝐖𝐚𝐫𝐓𝐚〗𝐃.𝐅𝐥𝐞𝐗 ♆"
+        "name": "𝐃.𝐅𝐥𝐞𝐗〖𝐖𝐚𝐫𝐓𝐚〗"
       }
     },
     {
@@ -68,7 +68,7 @@
     {
       "name": "Mercs",
       "level": 1,
-      "members": 10,
+      "members": 11,
       "leader": {
         "id": 224,
         "name": "[Mercs] Коба"
@@ -86,7 +86,7 @@
     {
       "name": "Night Shift",
       "level": 1,
-      "members": 10,
+      "members": 11,
       "leader": {
         "id": 8299,
         "name": "NS CITIZEN X"
@@ -149,7 +149,7 @@
     {
       "name": "ИИГ",
       "level": 1,
-      "members": 12,
+      "members": 13,
       "leader": {
         "id": 4857,
         "name": "Квад"
@@ -257,7 +257,7 @@
     {
       "name": "Чистое небо",
       "level": 1,
-      "members": 17,
+      "members": 18,
       "leader": {
         "id": 1220,
         "name": "Петя кок"
