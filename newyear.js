@@ -1480,12 +1480,30 @@
   var cardKey = "hotzNyCard";
   var postcardSite = "heart-of-the-zone.ru";
 
+  /* Canvas сохраняет каждый пробел, в том числе пустые символы из скопированных ников.
+     Чистим только подпись. Не разделяем ZWJ-цепочки, флаги, клавиши и модификаторы тона кожи. */
+  function postcardNick(nick) {
+    const clean = nick.replace(/[\s\u200b\u2800\u3164\uffa0]+/gu, " ").trim();
+    if (!clean) return "Сталкер";
+    return (
+      clean
+        .replace(
+          / ?((?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[#*0-9]\ufe0f?\u20e3)[\ufe0e\ufe0f]?\p{Emoji_Modifier}?[\u{e0020}-\u{e007f}]*) ?/gu,
+          "$1"
+        )
+        // Знаки вроде щита без указания стиля могут оказаться пустыми в декоративном шрифте.
+        .replace(/(\p{Extended_Pictographic})[\ufe0e\ufe0f]?/gu, (part, symbol) =>
+          /\p{Emoji}/u.test(symbol) && !/\p{Emoji_Presentation}/u.test(symbol) ? symbol + "\ufe0f" : part
+        )
+    );
+  }
+
   /* Размер PNG задаётся макетом и не зависит от дисплея. */
   function drawPostcardCanvas(paper, data, choice, art, emblem, year) {
     const card = cards[choice],
       W = card.w,
       H = card.h,
-      name = data.nick,
+      name = postcardNick(data.nick),
       fac = data.faction,
       detail = data.level ? (fac ? fac + "  ·  " : "") + "Ур. " + data.level : "Зимняя почта";
     paper.width = W;
@@ -1678,7 +1696,7 @@
       text("ПОЧТА  •  СЕРДЦЕ ЗОНЫ", 80, 967, 21, "ZoneMono", red, 442, "left", 600, 3);
     }
     if (choice === 3) {
-      let serial = Array.from(name + "|" + fac).reduce((n, v) => (n * 31 + v.codePointAt(0)) % 100000, 27);
+      let serial = Array.from(data.nick + "|" + fac).reduce((n, v) => (n * 31 + v.codePointAt(0)) % 100000, 27);
       const brass = "#e8ba74";
       c.fillStyle = "#0e0606";
       c.fillRect(0, 0, W, H);
