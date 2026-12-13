@@ -21,7 +21,7 @@ const OUT = process.env.BUILD_OUT ? path.resolve(process.env.BUILD_OUT) : path.j
 
 /* модули: файл в dist -> точка входа и все исходники (по ним же считается дата страницы в sitemap). */
 const MODULES = {
-  "home-3d.js": ["src/home-3d.js", "src/zone-bg.js", "src/zone-scenes.js", "src/zone-theme.js"],
+  "home-3d.js": ["src/home-3d.js", "src/zone-bg.js", "src/zone-render.js", "src/zone-scenes.js", "src/zone-theme.js"],
   "calculator.js": [
     "src/calculator.js",
     "src/calc-core.js",
@@ -285,7 +285,7 @@ function guidesListMarkup() {
       (o.bytes / 1024).toFixed(0) +
       " КБ"
   );
-  console.log("3D главной: " + parts.join(", "));
+  console.log("Живой фон: " + parts.join(", "));
 }
 
 /* калькулятор app.js и talents.js - ES-модули с явными import/export (без общих глобальных имён).
@@ -349,9 +349,16 @@ function applyIncludes(html, from) {
     return part.endsWith("\n") ? part : part + "\n";
   });
 }
+/* До очистки CSS и версионирования: тот же фон на страницах разделов и их производных. */
+function withBackground(html, name) {
+  if (name === "404.html" || name === "offline.html") return html;
+  return html
+    .replace(/<link rel="stylesheet" href="\/?styles\.css">/, '$&\n<link rel="stylesheet" href="/zone3d.css">')
+    .replace("</body>", '<script type="module" src="/home-3d.js"></script></body>');
+}
 for (const name of fs.readdirSync(OUT).filter(f => f.endsWith(".html"))) {
   const file = path.join(OUT, name);
-  fs.writeFileSync(file, applyIncludes(fs.readFileSync(file, "utf8"), name));
+  fs.writeFileSync(file, withBackground(applyIncludes(fs.readFileSync(file, "utf8"), name), name));
 }
 
 /* пререндер */
@@ -632,7 +639,7 @@ const LAZY_JS = {
   "my-place.js": ["top100-data.js"],
   "season.js": ["halloween.js"],
   "season-ny.js": ["newyear.js"],
-  "home-3d.js": ["src/zone-bg.js", "src/zone-scenes.js", "src/zone-theme.js"],
+  "home-3d.js": ["src/zone-bg.js", "src/zone-render.js", "src/zone-scenes.js", "src/zone-theme.js"],
   "calculator.js": ["src/calc-talents.js", "src/calc-tokens.js", "src/calc-compare.js"]
 };
 const EVERY_PAGE_JS = ["season.js", "season-ny.js", "intro.js", "sw-register.js"];
@@ -888,8 +895,8 @@ const INTRO_FLAG = () =>
   const tag =
     "<script>/* preload фона темы (build.js) */(function(){try{var M=" +
     JSON.stringify(map) +
-    ',s=navigator.serviceWorker;if(s&&s.controller)return;var t=document.documentElement.dataset.theme,m=M[t]||M.merc,w=window.innerWidth,l=document.createElement("link");' +
-    'l.rel="preload";l.as="image";l.href=w<=760?m[2]:w<=1366?m[1]:m[0];l.setAttribute("fetchpriority","high");' +
+    ',s=navigator.serviceWorker;if(s&&s.controller)return;var t=document.documentElement.dataset.theme,m=M[t]||M.merc,l=document.createElement("link");' +
+    'l.rel="preload";l.as="image";l.href=matchMedia("(max-width:1024px) and (max-aspect-ratio:1/1)").matches?m[2]:matchMedia("(max-width:1366px)").matches?m[1]:m[0];l.setAttribute("fetchpriority","high");' +
     "document.head.appendChild(l)}catch(e){}})();</script>\n";
   for (const name of fs.readdirSync(OUT).filter(f => f.endsWith(".html"))) {
     const file = path.join(OUT, name);
@@ -1223,7 +1230,7 @@ function top100Date() {
   return m ? m[3] + "-" + m[2] + "-" + m[1] + "T" + m[4] + "+03:00" : null;
 }
 function pageDeps(page) {
-  const html = fs.readFileSync(path.join(ROOT, page), "utf8");
+  const html = withBackground(fs.readFileSync(path.join(ROOT, page), "utf8"), page);
   /* собранный модуль (home-3d.js, calculator.js) в корне не лежит - вместо него берутся его исходники */
   const deps = [...html.matchAll(/(?:href|src)="\/?([^":?#]+\.(?:css|js))"/g)]
     .flatMap(m => MODULES[m[1]] || [m[1]])

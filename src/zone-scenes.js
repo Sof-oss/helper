@@ -4,7 +4,8 @@
    y: 0..1 сверху вниз); packSceneUniforms() переводит их в WebGL UV (y снизу вверх) и
    учитывает горизонтальный кроп мобильной версии (-m.webp). */
 
-const MOBILE_CROP_W = 0.469;
+/* Ширина вертикального кадра в пикселях оригинала 1920x1072. */
+const MOBILE_CROP_W = 912 / 1920;
 
 /* Режимы источников света (uLights[i].w):
    1 = тёплый мерцающий фонарь/лампа с мягким бликом
@@ -23,11 +24,11 @@ const MOBILE_CROP_W = 0.469;
 
 export const SCENES = {
   merc: {
-    mobileCropX: 0.006,
+    mobileCropX: 12 / 1920,
     sky: { strength: 0.85, wind: 0.028, horizonY: 0.48, swirl: 0 },
     water: { topY: 0.68, strength: 0.55, full: 0, sunX: -1 },
-    atmos: { fog: 0.85, ash: 0.85, anomaly: 0.7, indoor: 0 },
-    fires: [{ x: 0.091, y: 0.639, r: 0.048, power: 1.0 }],
+    atmos: { fog: 0.85, ash: 0.85, indoor: 0 },
+    fires: [{ x: 0.089, y: 0.651, r: 0.048, power: 1.0 }],
     flags: [{ x: 0.228, y: 0.115, hw: 0.046, hh: 0.095, anchor: -1, amp: 0.009, freq: 18, speed: 3.4 }],
     beams: [{ x: 0.138, y: 0.139, angle: -0.68, len: 0.24, spread: 0.19, sweep: 0.12, power: 0.52, tint: 0 }],
     lights: [
@@ -40,22 +41,23 @@ export const SCENES = {
   },
 
   dolg: {
-    mobileCropX: 0.269,
+    mobileCropX: 296 / 1920,
+    mobileCropW: 904 / 1920,
     sky: { strength: 0.9, wind: 0.032, horizonY: 0.5, swirl: 0 },
     water: { topY: 0.72, strength: 0.48, full: 0, sunX: 0.44 },
-    atmos: { fog: 0.9, ash: 1.0, anomaly: 0.65, indoor: 0 },
+    atmos: { fog: 0.9, ash: 1.0, indoor: 0 },
     fires: [{ x: 0.972, y: 0.678, r: 0.052, power: 1.05 }],
     flags: [
       { x: 0.13, y: 0.16, hw: 0.036, hh: 0.145, anchor: 2, amp: 0.0065, freq: 14, speed: 2.6 },
       { x: 0.93, y: 0.27, hw: 0.036, hh: 0.135, anchor: 2, amp: 0.0055, freq: 15, speed: 2.3 }
     ],
     beams: [
-      { x: 0.237, y: 0.322, angle: -0.78, len: 0.26, spread: 0.2, sweep: 0.1, power: 0.55, tint: 0 },
+      { x: 0.245, y: 0.334, angle: -0.78, len: 0.26, spread: 0.2, sweep: 0.1, power: 0.55, tint: 0 },
       { x: 0.725, y: 0.433, angle: -2.02, len: 0.34, spread: 0.18, sweep: 0.13, power: 0.58, tint: 0 },
       { x: 0.85, y: 0.139, angle: -2.42, len: 0.26, spread: 0.18, sweep: 0.09, power: 0.45, tint: 0 }
     ],
     lights: [
-      { x: 0.237, y: 0.322, r: 0.04, mode: 1 },
+      { x: 0.245, y: 0.334, r: 0.04, mode: 1 },
       { x: 0.725, y: 0.433, r: 0.042, mode: 1 },
       { x: 0.85, y: 0.139, r: 0.038, mode: 1 },
       { x: 0.438, y: 0.495, r: 0.09, mode: 4 }
@@ -64,12 +66,13 @@ export const SCENES = {
   },
 
   svoboda: {
-    mobileCropX: 0.169,
+    mobileCropX: 156 / 1920,
+    mobileCropW: 904 / 1920,
     sky: { strength: 0.75, wind: 0.022, horizonY: 0.42, swirl: 0 },
     water: { topY: 0.68, strength: 0.35, full: 0, sunX: -1 },
-    atmos: { fog: 0.55, ash: 0.9, anomaly: 0.5, indoor: 0 },
+    atmos: { fog: 0.55, ash: 0.9, indoor: 0 },
     fires: [
-      { x: 0.191, y: 0.689, r: 0.068, power: 1.2 },
+      { x: 0.194, y: 0.712, r: 0.068, power: 1.2 },
       { x: 0.656, y: 0.522, r: 0.03, power: 0.65 },
       { x: 0.959, y: 0.572, r: 0.038, power: 0.8 }
     ],
@@ -87,59 +90,62 @@ export const SCENES = {
   },
 
   science: {
-    mobileCropX: 0.487,
+    mobileCropX: 96 / 1920,
+    mobileCropW: 904 / 1920,
     sky: { strength: 0.55, wind: 0.018, horizonY: 0.45, swirl: 0 },
-    water: { topY: 0.62, strength: 0.85, full: 1, sunX: 0.225 },
-    atmos: { fog: 1.15, ash: 0.45, anomaly: 0.4, indoor: 0 },
+    water: { topY: 0.62, strength: 0.85, full: 1, sunX: 0.241 },
+    atmos: { fog: 1.15, ash: 0.45, indoor: 0 },
     fires: [],
     flags: [],
     beams: [
       { x: 0.65, y: 0.356, angle: -2.42, len: 0.24, spread: 0.24, sweep: 0.05, power: 0.52, tint: 2 },
-      { x: 0.844, y: 0.333, angle: -1.45, len: 0.22, spread: 0.28, sweep: 0.04, power: 0.42, tint: 2 }
+      { x: 0.844, y: 0.322, angle: -1.45, len: 0.22, spread: 0.28, sweep: 0.04, power: 0.42, tint: 2 }
     ],
     lights: [
-      { x: 0.666, y: 0.333, r: 0.03, mode: 2 },
-      { x: 0.731, y: 0.456, r: 0.034, mode: 2 },
-      { x: 0.966, y: 0.372, r: 0.028, mode: 2 },
-      { x: 0.844, y: 0.333, r: 0.055, mode: 3 }
+      { x: 0.241, y: 0.46, r: 0.1, mode: 3 },
+      { x: 0.733, y: 0.459, r: 0.034, mode: 2 },
+      { x: 0.65, y: 0.356, r: 0.045, mode: 3 },
+      { x: 0.844, y: 0.322, r: 0.055, mode: 3 }
     ],
-    special: { type: 2, x: 0.225, y: 0.461, r: 0.135 }
+    special: { type: 2, x: 0.241, y: 0.46, r: 0.135 }
   },
 
   monolith: {
-    mobileCropX: 0.269,
+    mobileCropX: 508 / 1920,
+    mobileCropW: 904 / 1920,
     sky: { strength: 1.0, wind: 0.042, horizonY: 0.54, swirl: 1 },
     water: { topY: 0.99, strength: 0.0, full: 0, sunX: -1 },
-    atmos: { fog: 0.95, ash: 1.15, anomaly: 0.9, indoor: 0 },
+    atmos: { fog: 0.95, ash: 1.15, indoor: 0 },
     fires: [],
     flags: [],
     beams: [],
-    lights: [{ x: 0.495, y: 0.535, r: 0.14, mode: 4 }],
-    special: { type: 3, x: 0.495, y: 0.535, r: 0.28 }
+    lights: [{ x: 0.5, y: 0.555, r: 0.14, mode: 4 }],
+    special: { type: 3, x: 0.5, y: 0.555, r: 0.28 }
   },
 
   rassvet: {
-    mobileCropX: 0.331,
+    mobileCropX: 1000 / 1920,
+    mobileCropW: 904 / 1920,
     sky: { strength: 0.8, wind: 0.02, horizonY: 0.52, swirl: 0 },
     water: { topY: 0.58, strength: 0.78, full: 1, sunX: 0.858 },
-    atmos: { fog: 0.75, ash: 0.45, anomaly: 0.45, indoor: 0 },
+    atmos: { fog: 0.75, ash: 0.45, indoor: 0 },
     fires: [],
     flags: [],
     beams: [],
     lights: [
-      { x: 0.858, y: 0.533, r: 0.13, mode: 4 },
+      { x: 0.856, y: 0.526, r: 0.13, mode: 4 },
       { x: 0.053, y: 0.539, r: 0.042, mode: 1 },
-      { x: 0.744, y: 0.55, r: 0.05, mode: 3 }
+      { x: 0.747, y: 0.562, r: 0.05, mode: 3 }
     ],
     special: { type: 6, x: 0.78, y: 0.25, r: 0.15 }
   },
 
   loners: {
-    mobileCropX: 0.35,
+    mobileCropX: 666 / 1920,
     sky: { strength: 0.85, wind: 0.022, horizonY: 0.35, swirl: 0 },
     water: { topY: 0.72, strength: 0.32, full: 0, sunX: -1 },
-    atmos: { fog: 0.65, ash: 0.95, anomaly: 0.55, indoor: 0 },
-    fires: [{ x: 0.728, y: 0.745, r: 0.072, power: 1.25 }],
+    atmos: { fog: 0.65, ash: 0.95, indoor: 0 },
+    fires: [{ x: 0.725, y: 0.766, r: 0.072, power: 1.25 }],
     flags: [],
     beams: [],
     lights: [
@@ -150,27 +156,27 @@ export const SCENES = {
   },
 
   traders: {
-    mobileCropX: 0.531,
+    mobileCropX: 1008 / 1920,
     sky: { strength: 0.9, wind: 0.026, horizonY: 0.45, swirl: 0 },
     water: { topY: 0.72, strength: 0.45, full: 0, sunX: 0.27 },
-    atmos: { fog: 0.75, ash: 0.6, anomaly: 0.45, indoor: 0 },
+    atmos: { fog: 0.75, ash: 0.6, indoor: 0 },
     fires: [],
     flags: [],
     beams: [],
     lights: [
       { x: 0.842, y: 0.482, r: 0.055, mode: 1 },
       { x: 0.834, y: 0.582, r: 0.05, mode: 1 },
-      { x: 0.244, y: 0.356, r: 0.11, mode: 4 }
+      { x: 0.245, y: 0.39, r: 0.11, mode: 4 }
     ],
     special: { type: 0, x: 0.5, y: 0.5, r: 0.1 }
   },
 
   renegades: {
-    mobileCropX: 0.056,
+    mobileCropX: 104 / 1920,
     sky: { strength: 0.85, wind: 0.028, horizonY: 0.45, swirl: 0 },
     water: { topY: 0.6, strength: 0.82, full: 1, sunX: 0.628 },
-    atmos: { fog: 1.05, ash: 0.85, anomaly: 0.55, indoor: 0 },
-    fires: [{ x: 0.253, y: 0.585, r: 0.058, power: 1.15 }],
+    atmos: { fog: 1.05, ash: 0.85, indoor: 0 },
+    fires: [{ x: 0.255, y: 0.598, r: 0.058, power: 1.15 }],
     flags: [{ x: 0.142, y: 0.235, hw: 0.044, hh: 0.14, anchor: -1, amp: 0.009, freq: 16, speed: 3.2 }],
     beams: [],
     lights: [
@@ -183,10 +189,10 @@ export const SCENES = {
   },
 
   clearsky: {
-    mobileCropX: 0.0,
+    mobileCropX: 0 / 1920,
     sky: { strength: 0.82, wind: 0.02, horizonY: 0.5, swirl: 0 },
     water: { topY: 0.6, strength: 0.82, full: 1, sunX: 0.724 },
-    atmos: { fog: 0.85, ash: 0.45, anomaly: 0.45, indoor: 0 },
+    atmos: { fog: 0.85, ash: 0.45, indoor: 0 },
     fires: [{ x: 0.394, y: 0.578, r: 0.028, power: 0.7 }],
     flags: [{ x: 0.223, y: 0.355, hw: 0.015, hh: 0.036, anchor: 1, amp: 0.0055, freq: 24, speed: 3.6 }],
     beams: [],
@@ -196,40 +202,41 @@ export const SCENES = {
       { x: 0.219, y: 0.522, r: 0.038, mode: 1 },
       { x: 0.724, y: 0.535, r: 0.11, mode: 4 }
     ],
-    special: { type: 6, x: 0.7, y: 0.44, r: 0.18 }
+    special: { type: 6, x: 0.29, y: 0.29, r: 0.18 }
   },
 
   bandits: {
-    mobileCropX: 0.306,
+    mobileCropX: 1016 / 1920,
+    mobileCropW: 904 / 1920,
     sky: { strength: 0.0, wind: 0.0, horizonY: 0.1, swirl: 0 },
     water: { topY: 0.76, strength: 0.38, full: 0, sunX: -1 },
-    atmos: { fog: 0.95, ash: 0.9, anomaly: 0.35, indoor: 1 },
-    fires: [{ x: 0.79, y: 0.535, r: 0.068, power: 1.25 }],
+    atmos: { fog: 0.95, ash: 0.9, indoor: 1 },
+    fires: [{ x: 0.789, y: 0.551, r: 0.068, power: 1.25 }],
     flags: [],
-    beams: [{ x: 0.962, y: 0.135, angle: -2.4, len: 0.3, spread: 0.24, sweep: 0.03, power: 0.36, tint: 2 }],
+    beams: [{ x: 0.958, y: 0.124, angle: -2.4, len: 0.3, spread: 0.24, sweep: 0.03, power: 0.36, tint: 2 }],
     lights: [
       { x: 0.125, y: 0.562, r: 0.052, mode: 1 },
-      { x: 0.962, y: 0.135, r: 0.058, mode: 3 },
-      { x: 0.281, y: 0.538, r: 0.04, mode: 3 }
+      { x: 0.958, y: 0.124, r: 0.058, mode: 3 },
+      { x: 0.28, y: 0.473, r: 0.04, mode: 3 }
     ],
     special: { type: 0, x: 0.5, y: 0.5, r: 0.1 }
   },
 
   military: {
-    mobileCropX: 0.25,
+    mobileCropX: 476 / 1920,
     sky: { strength: 0.88, wind: 0.03, horizonY: 0.48, swirl: 0 },
     water: { topY: 0.66, strength: 0.55, full: 0, sunX: -1 },
-    atmos: { fog: 0.95, ash: 0.75, anomaly: 0.6, indoor: 0 },
+    atmos: { fog: 0.95, ash: 0.75, indoor: 0 },
     fires: [],
     flags: [],
     beams: [{ x: 0.41, y: 0.165, angle: -0.34, len: 0.38, spread: 0.16, sweep: 0.17, power: 0.78, tint: 1 }],
     lights: [
       { x: 0.326, y: 0.032, r: 0.028, mode: 2 },
-      { x: 0.412, y: 0.439, r: 0.052, mode: 1 },
+      { x: 0.41, y: 0.427, r: 0.052, mode: 1 },
       { x: 0.559, y: 0.467, r: 0.048, mode: 1 },
       { x: 0.716, y: 0.433, r: 0.038, mode: 1 }
     ],
-    special: { type: 1, x: 0.682, y: 0.163, r: 0.072 }
+    special: { type: 1, x: 0.68, y: 0.173, r: 0.062 }
   }
 };
 
@@ -242,10 +249,10 @@ const glY = y => 1 - y;
 /* Упаковка параметров темы в плоские Float32Array для uniforms WebGL 1 */
 export function packSceneUniforms(key, isMobileImg = false) {
   const s = getScene(key);
-  const crop = new Float32Array(isMobileImg ? [s.mobileCropX, MOBILE_CROP_W] : [0, 1]);
+  const crop = new Float32Array(isMobileImg ? [s.mobileCropX, s.mobileCropW || MOBILE_CROP_W] : [0, 1]);
   const sky = new Float32Array([s.sky.strength, s.sky.wind, glY(s.sky.horizonY), s.sky.swirl]);
   const water = new Float32Array([glY(s.water.topY), s.water.strength, s.water.full, s.water.sunX]);
-  const atmos = new Float32Array([s.atmos.fog, s.atmos.ash, s.atmos.anomaly, s.atmos.indoor]);
+  const atmos = new Float32Array([s.atmos.fog, s.atmos.ash, s.atmos.indoor, 0]);
 
   const fires = new Float32Array(12);
   for (let i = 0; i < 3; i++) {

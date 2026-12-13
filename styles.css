@@ -29,7 +29,7 @@ body {
   display: flex;
   flex-direction: column;
 }
-/* размер фона по ширине экрана, границы те же, что у preload в <head> */
+/* Выбор кадра совпадает с preload в build.js и картой глубины в zone3d.css. */
 :root {
   --bg-img: url("assets/bg-merc.webp");
 }
@@ -110,45 +110,58 @@ body {
     --bg-img: url("assets/bg-military-1280.webp");
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 1024px) and (max-aspect-ratio: 1/1) {
   :root {
     --bg-img: url("assets/bg-merc-m.webp");
+    --bg-x: 14%;
   }
   :root[data-theme="merc"] {
     --bg-img: url("assets/bg-merc-m.webp");
+    --bg-x: 14%;
   }
   :root[data-theme="dolg"] {
     --bg-img: url("assets/bg-dolg-m.webp");
+    --bg-x: 15%;
   }
   :root[data-theme="svoboda"] {
     --bg-img: url("assets/bg-svoboda-m.webp");
+    --bg-x: 18%;
   }
   :root[data-theme="science"] {
     --bg-img: url("assets/bg-science-m.webp");
+    --bg-x: 25%;
   }
   :root[data-theme="monolith"] {
     --bg-img: url("assets/bg-monolith-m.webp");
+    --bg-x: 50%;
   }
   :root[data-theme="rassvet"] {
     --bg-img: url("assets/bg-rassvet-m.webp");
+    --bg-x: 64%;
   }
   :root[data-theme="loners"] {
     --bg-img: url("assets/bg-loners-m.webp");
+    --bg-x: 94%;
   }
   :root[data-theme="traders"] {
     --bg-img: url("assets/bg-traders-m.webp");
+    --bg-x: 63%;
   }
   :root[data-theme="renegades"] {
     --bg-img: url("assets/bg-renegades-m.webp");
+    --bg-x: 24%;
   }
   :root[data-theme="clearsky"] {
     --bg-img: url("assets/bg-clearsky-m.webp");
+    --bg-x: 22%;
   }
   :root[data-theme="bandits"] {
     --bg-img: url("assets/bg-bandits-m.webp");
+    --bg-x: 58%;
   }
   :root[data-theme="military"] {
     --bg-img: url("assets/bg-military-m.webp");
+    --bg-x: 98%;
   }
 }
 :root {
@@ -1689,7 +1702,7 @@ input[type="number"]:focus {
   min-width: 0;
   line-height: 1.25;
 }
-.theme-item[aria-pressed="true"] .ti-text b {
+.theme-item[aria-selected="true"] .ti-text b {
   color: #fff;
 }
 .theme-pick-toggle {
@@ -1876,14 +1889,14 @@ input[type="number"]:focus {
   opacity: 0.85;
   transform: scale(1.04);
 }
-.theme-item[aria-pressed="true"] {
+.theme-item[aria-selected="true"] {
   border-color: var(--t);
   background: #0a0c0f;
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--t) 40%, transparent),
     0 0 22px color-mix(in srgb, var(--t) 25%, transparent);
 }
-.theme-item[aria-pressed="true"] .ti-thumb {
+.theme-item[aria-selected="true"] .ti-thumb {
   opacity: 0.9;
 }
 .ti-badge {
@@ -1918,18 +1931,22 @@ input[type="number"]:focus {
   transform: scale(0.6);
   transition: 0.2s;
 }
-.theme-item[aria-pressed="true"] .ti-check {
+.theme-item[aria-selected="true"] .ti-check {
   opacity: 1;
   transform: none;
   filter: drop-shadow(0 0 6px var(--t));
 }
 @media (max-width: 760px) {
   .theme-list {
-    width: min(330px, calc(100vw - 16px));
+    width: min(330px, calc(100vw - 32px));
+  }
+  html.tour-seen .theme-pick:has(+ .tour-help:not([data-no-tour])) .theme-list {
+    right: -40px;
   }
 }
 /* групп уже больше десяти: на низком экране список прокручивается, а не уходит под нижнее меню */
 .theme-list {
+  max-height: calc(100vh - 90px - var(--tabbar-h));
   max-height: calc(100dvh - 90px - var(--tabbar-h));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1961,10 +1978,10 @@ input[type="number"]:focus {
   height: 22px;
 }
 .tp-badge svg,
-.theme-item[aria-pressed="true"] .ti-badge svg {
+.theme-item[aria-selected="true"] .ti-badge svg {
   fill: #0d1014;
 }
-.theme-item[aria-pressed="true"] .ti-badge {
+.theme-item[aria-selected="true"] .ti-badge {
   background: var(--t);
   box-shadow: none;
 }
@@ -2066,7 +2083,7 @@ input[type="number"]:focus {
 }
 .tp-badge,
 .ti-badge,
-.theme-item[aria-pressed="true"] .ti-badge {
+.theme-item[aria-selected="true"] .ti-badge {
   background: none;
   box-shadow: none;
   border: 0;
@@ -2076,7 +2093,7 @@ input[type="number"]:focus {
 }
 .tp-badge svg,
 .ti-badge svg,
-.theme-item[aria-pressed="true"] .ti-badge svg {
+.theme-item[aria-selected="true"] .ti-badge svg {
   fill: none;
   stroke: none;
   width: 100%;
@@ -2101,7 +2118,7 @@ input[type="number"]:focus {
 .theme-item:hover .ti-badge svg {
   transform: scale(1.06);
 }
-.theme-item[aria-pressed="true"] .ti-badge svg,
+.theme-item[aria-selected="true"] .ti-badge svg,
 .tp-badge svg {
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--t) 60%, transparent));
 }
@@ -2440,8 +2457,8 @@ body {
   color: #fff;
 }
 /* R2. Фон: фото группировки + затемнение + зерно + виньетка */
-body::before {
-  background-image:
+body {
+  --zone-shade:
     linear-gradient(
       180deg,
       rgba(4, 6, 8, calc(var(--bg-dim) + 0.08)) 0,
@@ -2449,12 +2466,15 @@ body::before {
       rgba(4, 6, 8, calc(var(--bg-dim) + 0.08)) 74%,
       rgba(5, 7, 10, calc(var(--bg-dim) + 0.38)) 100%
     ),
-    radial-gradient(125% 95% at 50% 42%, transparent 62%, rgba(0, 0, 0, 0.26) 100%), var(--bg-img), var(--bg-lq, none);
+    radial-gradient(125% 95% at 50% 42%, transparent 62%, rgba(0, 0, 0, 0.26) 100%);
+}
+body::before {
+  background-image: var(--zone-shade), var(--bg-img), var(--bg-lq, none);
   background-position:
     0 0,
     0 0,
-    center center,
-    center center;
+    var(--bg-x, 50%) center,
+    var(--bg-x, 50%) center;
   background-size: auto, auto, cover, cover;
   transition: background-image 0.6s ease;
 }

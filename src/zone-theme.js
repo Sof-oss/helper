@@ -11,7 +11,7 @@ const cssUrl = raw => {
   const m = String(raw)
     .trim()
     .match(/url\(\s*["']?([^"')]+)["']?\s*\)/);
-  return m ? new URL(unesc(m[1]), document.baseURI).href : null;
+  return m ? new URL(unesc(m[1]), location.origin + "/").href : null;
 };
 export function readTheme() {
   const cs = getComputedStyle(document.documentElement);
@@ -19,12 +19,9 @@ export function readTheme() {
     key: document.documentElement.dataset.theme || "merc",
     accent: hexToRgb(cs.getPropertyValue("--accent")),
     accent2: hexToRgb(cs.getPropertyValue("--accent-2")),
-    dim: parseFloat(cs.getPropertyValue("--bg-dim")) || 0.22,
+    x: (parseFloat(cs.getPropertyValue("--bg-x")) || 50) / 100,
     bg: cssUrl(cs.getPropertyValue("--bg-img")),
     /* карта глубины фото (zone3d.css, build-depth.py) */
     depth: cssUrl(cs.getPropertyValue("--depth-img"))
   };
 }
-/* слабое устройство: меньше частиц и ниже разрешение */
-export const isMobile = matchMedia("(max-width:760px), (pointer:coarse)").matches;
-export const lowPower = isMobile || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;

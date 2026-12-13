@@ -254,8 +254,10 @@ window.__trapTab = function (box, e) {
     var list = d.createElement("div");
     list.className = "theme-list";
     list.id = "themeList";
-    list.setAttribute("role", "listbox");
-    list.setAttribute("aria-label", "Темы интерфейса");
+    /* Управление фоном - рядом со списком, не внутри ARIA listbox. */
+    var choices = d.createElement("div");
+    choices.setAttribute("role", "listbox");
+    choices.setAttribute("aria-label", "Темы интерфейса");
     list.innerHTML = '<div class="tl-head"><i></i>Выбор группировки<span>' + THEMES.length + "</span></div>";
     THEMES.forEach(function (t) {
       var b = d.createElement("button");
@@ -273,14 +275,16 @@ window.__trapTab = function (box, e) {
         t.label +
         "</b></span>" +
         '<svg class="ti-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
-      list.appendChild(b);
+      choices.appendChild(b);
     });
+    list.appendChild(choices);
     box.appendChild(list);
 
     /* закрытый список не виден ни экранному диктору, ни клавиатуре; при открытии фокус - на выбранной теме */
     var setOpen = function (open, focusToggle) {
       var was = box.classList.contains("open");
       box.classList.toggle("open", open);
+      if (open) list.scrollTop = 0;
       toggle.setAttribute("aria-expanded", String(open));
       list.inert = !open;
       list.setAttribute("aria-hidden", String(!open));
@@ -288,14 +292,17 @@ window.__trapTab = function (box, e) {
         var sel = list.querySelector('[aria-selected="true"]') || list.querySelector("[data-theme-btn]");
         if (sel)
           setTimeout(function () {
-            sel.focus();
+            if (!box.classList.contains("open")) return;
+            sel.focus({ preventScroll: true });
+            if (sel.offsetTop + sel.offsetHeight > list.clientHeight)
+              list.scrollTop = sel.offsetTop + sel.offsetHeight - list.clientHeight + 8;
           }, 0);
       }
       if (!open && was && focusToggle) toggle.focus();
     };
     setOpen(false);
-    /* стрелки и Home/End - по пунктам списка, Tab - закрыть */
-    list.addEventListener("keydown", function (e) {
+    /* стрелки и Home/End - по темам, Shift+Tab - к настройкам фона */
+    choices.addEventListener("keydown", function (e) {
       var items = Array.prototype.slice.call(list.querySelectorAll("[data-theme-btn]"));
       var i = items.indexOf(d.activeElement),
         next = -1;
@@ -303,11 +310,14 @@ window.__trapTab = function (box, e) {
       else if (e.key === "ArrowUp") next = (i - 1 + items.length) % items.length;
       else if (e.key === "Home") next = 0;
       else if (e.key === "End") next = items.length - 1;
-      else if (e.key === "Tab") setOpen(false);
+
       if (next >= 0) {
         e.preventDefault();
         items[next].focus();
       }
+    });
+    box.addEventListener("focusout", function (e) {
+      if (e.relatedTarget && !box.contains(e.relatedTarget)) setOpen(false);
     });
     /* пока переключатель ни разу не открывали, он мягко пульсирует, чтобы было видно, что это кнопка */
     var HINT_KEY = "zoneThemeHintSeen";

@@ -1,48 +1,120 @@
-/* Главная: живой фон Зоны. */
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const conn = navigator.connection || {};
+/* Общая точка входа: сначала CSS-фото, затем движение. Движок не нужен при статичном фоне. */
+const root = document.documentElement;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const save = navigator.connection?.saveData === true;
+const key = "zoneBackgroundMotion";
+let enabled = true;
+try {
+  enabled = localStorage.getItem(key) !== "off";
+} catch {}
+const home = !!document.querySelector(".home-content");
 
-const apple = /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
-const weak =
-  (!apple && (navigator.hardwareConcurrency || 8) <= 2) ||
-  (navigator.deviceMemory || 8) <= 2 ||
-  conn.saveData === true ||
-  /2g|3g/.test(conn.effectiveType || "");
-const hasGL = () => {
-  try {
-    const gl =
-      document.createElement("canvas").getContext("webgl2") || document.createElement("canvas").getContext("webgl");
-    if (!gl) return false;
-    const lose = gl.getExtension("WEBGL_lose_context");
-    if (lose) lose.loseContext(); // пробный контекст сразу освобождаем
-    return true;
-  } catch (e) {
-    return false;
+const motion = document.createElement("button");
+let ready = false,
+  pending = false,
+  stop;
+
+function update() {
+  const active = enabled && !reduce.matches;
+  motion.disabled = reduce.matches;
+  motion.setAttribute("aria-pressed", String(active));
+  motion.title = reduce.matches ? "Анимация отключена в настройках устройства" : "Включить или отключить движение фона";
+  if (!active) {
+    stop?.();
+    stop = null;
+    return;
   }
-};
-
-const ua = navigator.userAgent;
-const bot =
-  navigator.webdriver === true ||
-  (/bot|crawl|spider|slurp|lighthouse|pagespeed|headless|prerender|mediapartners|inspectiontool/i.test(ua) &&
-    !/cubot/i.test(ua));
-/* после загрузки страницы и в свободную минуту браузера */
-const whenIdle = () =>
-  new Promise(ok => {
-    const go = () =>
-      window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 2000 }) : setTimeout(ok, 200);
-    if (document.readyState === "complete") go();
-    else addEventListener("load", go, { once: true });
-  });
-
-async function main() {
-  if (reduce || bot || weak || !hasGL()) return;
-  /* пока открыт ПДА новичка (intro.js), сайт спрятан - фон запускаем после «Войти» */
-  if (document.documentElement.classList.contains("intro"))
-    await new Promise(ok => addEventListener("zone-intro-done", ok, { once: true }));
-  /* фон - только когда страница уже загрузилась: на скорость первой отрисовки он не влияет */
-  await whenIdle();
-  const { startBackground } = await import("./zone-bg.js");
-  startBackground();
+  if (!ready || pending || stop || document.hidden || root.classList.contains("intro")) return;
+  pending = true;
+  import("./zone-bg.js")
+    .then(({ startBackground }) => {
+      if (enabled && !reduce.matches && !document.hidden) stop = startBackground({ home, save });
+    })
+    .catch(() => {
+      // Нет сети и этот чанк ещё не закэширован: оставляем анимированное CSS-фото.
+      root.classList.add("zone-drift");
+      stop = () => root.classList.remove("zone-drift");
+      if (!enabled || reduce.matches) update();
+    })
+    .finally(() => {
+      pending = false;
+    });
 }
-main().catch(e => console.warn("3D главной не запустилось", e));
+
+function attachMenu() {
+  const menu = document.getElementById("themeList");
+  if (!menu) return;
+  const bar = document.createElement("div");
+  bar.className = "zone-tools";
+  motion.type = "button";
+  motion.textContent = "Живой фон";
+  motion.addEventListener("click", () => {
+    enabled = !enabled;
+    try {
+      localStorage.setItem(key, enabled ? "on" : "off");
+    } catch {}
+    update();
+  });
+  bar.append(motion);
+  // Дать рассмотреть сцену даже за таблицами и сезонным оформлением, не теряя позицию в документе.
+  if (typeof HTMLDialogElement !== "undefined" && HTMLDialogElement.prototype.showModal) {
+    const view = document.createElement("button");
+    view.type = "button";
+    view.textContent = "Смотреть фон";
+    view.setAttribute("aria-haspopup", "dialog");
+    bar.append(view);
+    view.addEventListener("click", () => {
+      const toggle = document.querySelector(".theme-pick-toggle");
+      const restoreY = scrollY;
+      const dialog = document.createElement("dialog");
+      dialog.className = "zone-view";
+      dialog.setAttribute("aria-label", "Просмотр фона");
+      const close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "×";
+      close.setAttribute("aria-label", "Вернуться на страницу");
+      close.addEventListener("click", () => dialog.close());
+      dialog.append(close);
+      dialog.addEventListener(
+        "close",
+        () => {
+          root.classList.remove("zone-preview");
+          dialog.remove();
+          toggle?.focus({ preventScroll: true });
+          if (scrollY !== restoreY) window.scrollTo(0, restoreY);
+        },
+        { once: true }
+      );
+      if (menu.closest(".theme-pick.open")) toggle?.click();
+      document.body.append(dialog);
+      dialog.showModal();
+      root.classList.add("zone-preview");
+    });
+  }
+  menu.querySelector(".tl-head")?.after(bar);
+}
+if (document.readyState === "loading" || !document.getElementById("themeList"))
+  document.addEventListener("DOMContentLoaded", attachMenu, { once: true });
+else attachMenu();
+function init() {
+  ready = true;
+  update();
+}
+function defer() {
+  if (window.requestIdleCallback) requestIdleCallback(init, { timeout: 1000 });
+  else setTimeout(init, 120);
+}
+if (document.readyState === "complete") defer();
+else addEventListener("load", defer, { once: true });
+addEventListener("zone-intro-done", update);
+document.addEventListener("visibilitychange", update);
+addEventListener("pageshow", update);
+addEventListener("storage", e => {
+  if (e.key === key) {
+    enabled = e.newValue !== "off";
+    update();
+  }
+});
+if (reduce.addEventListener) reduce.addEventListener("change", update);
+else reduce.addListener(update);
+update();
