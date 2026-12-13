@@ -77,6 +77,76 @@ function shield(name, color) {
   );
 }
 
+/* На каждую дату считаем тот же недельный балл, что для штаба. Порог зависит от всех
+   игроков на эту дату. Временное окно двигается по меткам выгрузок, не по числу строк. */
+function playerActivity({ dates = [], players, metrics }, talCost) {
+  const activity = {},
+    actGainsById = {},
+    actPlayers = {};
+  const actAnchors = metrics.map(() => 0);
+  const result = { activity, actAnchors, actGainsById, actPlayers };
+  if (dates.length < 2) return result;
+
+  /* s содержит только изменения. Каждый положительный шаг входит в окно один раз и
+     один раз выходит. Первая запись игрока - база, при сбросе рост считаем заново. */
+  const talent = metrics.indexOf("talents");
+  const steps = dates.map(() => []);
+  const rows = [];
+  for (const [id, p] of Object.entries(players)) {
+    if (!p.s?.length) continue;
+    const gains = metrics.map(() => 0);
+    const prev = metrics.map(() => 0);
+    const first = p.s[0][0];
+    const series = [];
+    rows.push({ id, first, gains, series });
+    for (const pt of p.s) {
+      for (let m = 0; m < metrics.length; m++) {
+        const v = pt[m + 2];
+        if (v == null) continue;
+        if (pt[0] > first && v > prev[m]) {
+          const delta = m === talent ? talCost(v) - talCost(prev[m]) : v - prev[m];
+          steps[pt[0]].push({ gains, m, delta });
+        }
+        prev[m] = v;
+      }
+    }
+  }
+  let base = 0;
+  for (let di = 1; di < dates.length; di++) {
+    for (const s of steps[di]) s.gains[s.m] += s.delta;
+    while (base < di && dates[base + 1] <= dates[di] - 7 * 864e5) {
+      for (const s of steps[++base]) s.gains[s.m] -= s.delta;
+    }
+    for (let m = 0; m < metrics.length; m++) {
+      const top = [];
+      for (const { gains } of rows) if (gains[m] > 0) top.push(gains[m]);
+      top.sort((a, b) => b - a);
+      const n = Math.min(100, top.length),
+        mid = n >> 1;
+      actAnchors[m] = !n ? 0 : n % 2 ? top[mid] : (top[mid - 1] + top[mid]) / 2;
+    }
+    for (const { id, first, gains, series } of rows) {
+      if (di < first) continue;
+      let sum = 0,
+        n = 0;
+      for (let m = 0; m < metrics.length; m++) {
+        if (!actAnchors[m]) continue;
+        sum += Math.min(100, (gains[m] / actAnchors[m]) * 100);
+        n++;
+      }
+      const score = n ? Math.round(sum / n) : 0;
+      /* Пары [индекс снимка, балл, ...]. Храним начало и только смены балла, в том числе возврат к нулю. */
+      if (series.at(-1) !== score) series.push(di, score);
+      if (di === dates.length - 1) {
+        activity[id] = series;
+        actGainsById[id] = gains;
+        actPlayers[id] = gains.some(g => g > 0) ? [score, ...gains] : [score];
+      }
+    }
+  }
+  return result;
+}
+
 function factionsMarkup(ROOT) {
   /* фото базы для карточки - assets/bg-<тема>-card.webp (720×260, кадр из фона темы), с ?v=<хэш>, как у остальных картинок. */
   const cardBg = key => {
@@ -513,72 +583,7 @@ function factionsMarkup(ROOT) {
      приростов по показателю среди всех игроков выгрузки (один на все группировки, устойчив к рекордсменам).
      Балл бойца = среднее компонент; показатели, которые за неделю не трогал никто (якорь 0), исключаются.
      Без привязки к времени в группировке: считаем активность игрока, а не вклад в группировку. */
-  const actMetricsN = data.metrics.length;
-  const actLastIdx = histRaw.length - 1;
-  const actScores = {};
-  const actGainsById = {}; /* приросты бойца по показателям - для разбивки в штабе */
-  const actPlayers = {}; /* баллы всех игроков выгрузки - для строки активности в «Личном деле» (player-card.js) */
-  const actAnchors = new Array(actMetricsN).fill(0);
-  if (actLastIdx > 0) {
-    const actWinMs = histRaw[actLastIdx] - 7 * 864e5;
-    let actWinIdx = 0;
-    for (let i = actLastIdx; i >= 0; i--) {
-      if (histRaw[i] <= actWinMs) {
-        actWinIdx = i;
-        break;
-      }
-    }
-    const actBaseOf = p => Math.max(actWinIdx, p.s[0][0]); /* у новичка окно - от первой точки серии */
-    /* усилие талантов - talCost выше (та же таблица цен шагов, что у рейтинга группировок) */
-    const actTalMi = data.metrics.indexOf("talents");
-    const actGains = Array.from({ length: actMetricsN }, () => []);
-    for (const [id, p] of Object.entries(data.players)) {
-      if (!Array.isArray(p.s) || !p.s.length) continue;
-      const base = actBaseOf(p);
-      const row = [];
-      for (let mi = 0; mi < actMetricsN; mi++) {
-        /* суммируем только положительные шаги внутри окна (base..actLastIdx]: для монотонного ряда
-           это равно now - before, но защищает от отрицательных баллов при сбросах или склейке тёзок */
-        let prev = valueAt(p, mi, base),
-          g = 0;
-        for (const pt of p.s) {
-          if (pt[0] <= base) continue;
-          if (pt[0] > actLastIdx) break;
-          const x = pt[2 + mi];
-          if (x === null || x === undefined) continue;
-          if (x > prev) g += mi === actTalMi ? talCost(x) - talCost(prev) : x - prev;
-          prev = x;
-        }
-        row.push(g);
-        if (g > 0) actGains[mi].push(g);
-      }
-      actGainsById[id] = row;
-    }
-    actGains.forEach((list, mi) => {
-      if (!list.length) return;
-      const top = list
-        .slice()
-        .sort((a, b) => b - a)
-        .slice(0, 100);
-      const mid = top.length >> 1;
-      actAnchors[mi] = top.length % 2 ? top[mid] : (top[mid - 1] + top[mid]) / 2;
-    });
-    for (const [id, row] of Object.entries(actGainsById)) {
-      let sum = 0,
-        n = 0;
-      for (let mi = 0; mi < actMetricsN; mi++) {
-        if (!(actAnchors[mi] > 0)) continue;
-        sum += Math.max(0, Math.min(100, (row[mi] / actAnchors[mi]) * 100));
-        n++;
-      }
-      actScores[id] = n ? Math.round(sum / n) : 0;
-    }
-    /* в «Личное дело» - все игроки выгрузки, не только бойцы группировок; приросты - только если был рост */
-    for (const [id, score] of Object.entries(actScores)) {
-      const row = actGainsById[id];
-      actPlayers[id] = row && row.some(g => g > 0) ? [score].concat(row) : [score];
-    }
-  }
+  const { activity, actAnchors, actGainsById, actPlayers } = playerActivity(data, talCost);
   const nameOf = id => (id != null && data.players[String(id)] ? data.players[String(id)].n : "");
   const cardsData = list.map(f => {
     const c = f.c,
@@ -651,7 +656,7 @@ function factionsMarkup(ROOT) {
         p.rep,
         BOSSES >= 0 ? (p.v || [])[BOSSES] || 0 : 0,
         p.off ? 1 : 0,
-        p.id != null ? (actScores[String(p.id)] ?? null) : null,
+        p.id != null ? (actPlayers[String(p.id)]?.[0] ?? null) : null,
         p.id != null ? (actGainsById[String(p.id)] ?? null) : null
       ]),
       ev: ev.slice(0, 300)
@@ -763,6 +768,7 @@ function factionsMarkup(ROOT) {
   }
   return {
     stats,
+    activity,
     rank,
     list: cards.join("\n"),
     cards: {
@@ -787,3 +793,4 @@ module.exports.safeUrl = safeUrl;
 module.exports.anchor = anchor;
 module.exports.slugOf = slugOf;
 module.exports.slotCap = slotCap;
+module.exports.playerActivity = playerActivity;

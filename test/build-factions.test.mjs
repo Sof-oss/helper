@@ -503,3 +503,56 @@ test("leaders в factions-cards.json: включает действующих и
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("Активность по дням: пороги своей даты, выход роста из окна и отсутствие будущих данных", () => {
+  const dates = [0, 1, 2, 8, 9].map(i => Date.UTC(2026, 10, 1 + i));
+  const players = {
+    1: {
+      s: [
+        [0, 1, 0],
+        [1, 1, 10]
+      ]
+    },
+    2: {
+      s: [
+        [0, 1, 0],
+        [1, 1, 10],
+        [2, 1, 30]
+      ]
+    },
+    3: {
+      s: [
+        [2, 1, 10000],
+        [3, 1, 10020]
+      ]
+    }
+  };
+  const { activity, actPlayers } = factions.playerActivity({ players, dates, metrics: ["reputation"] });
+  assert.deepEqual(activity[1], [1, 100, 2, 50, 3, 0]);
+  assert.deepEqual(activity[2], [1, 100, 4, 0]);
+  assert.deepEqual(activity[3], [2, 0, 3, 100]);
+  for (const [id, series] of Object.entries(activity)) assert.equal(series.at(-1), actPlayers[id][0]);
+});
+
+test("Активность по дням: цена талантов, пропуск поля и сброс счётчика", () => {
+  const players = {
+    1: {
+      s: [
+        [0, 1, 2],
+        [1, 1, 3],
+        [2, 1, null],
+        [3, 1, 1],
+        [4, 1, 2]
+      ]
+    },
+    2: {
+      s: [
+        [0, 1, 0],
+        [1, 1, 4]
+      ]
+    }
+  };
+  const result = factions.playerActivity({ players, dates: [0, 1, 2, 3, 4], metrics: ["talents"] }, n => n * n);
+  assert.deepEqual(result.activity[1], [1, 48, 4, 67]);
+  assert.deepEqual(result.actPlayers[1], [67, 8]);
+});

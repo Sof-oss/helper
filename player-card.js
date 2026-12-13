@@ -60,6 +60,7 @@
     idByNick = null,
     searchList = null;
   const shardCache = {};
+  const activity = {};
   function shardOf(id) {
     const s = String(id || "");
     let h = 0;
@@ -104,24 +105,28 @@
   function loadShard(id) {
     if (!id || !data) return Promise.resolve();
     const p = data.players[id];
-    if (p && Array.isArray(p.s) && Array.isArray(data.dates)) return Promise.resolve();
+    const full = p && Array.isArray(p.s) && Array.isArray(data.dates);
+    if (full && activity[id]) return Promise.resolve();
     const sh = shardOf(id);
     if (!shardCache[sh]) {
-      shardCache[sh] = fetch("/top100-shards/" + sh + ".json" + VER_QS)
+      shardCache[sh] = fetch("/top100-shards/" + sh + ".json" + VER_QS + (ver ? "&" : "?") + "act=1")
         .then(r => {
           if (!r.ok) throw new Error(r.status);
           return r.json();
         })
         .then(sd => {
           if (sd.dates && !data.dates) data.dates = sd.dates;
-          if (sd.players) Object.assign(data.players, sd.players);
+          if (sd.activity && sd.updated === data.updated) Object.assign(activity, sd.activity);
+          if (sd.players && (!full || sd.updated === data.updated)) Object.assign(data.players, sd.players);
         })
         .catch(e => {
           delete shardCache[sh];
           throw e;
         });
     }
-    return shardCache[sh];
+    /* Полный резервный JSON не содержит истории баллов. Если шард недоступен,
+       не блокируем из-за него остальные показатели игрока. */
+    return full ? shardCache[sh].catch(() => {}) : shardCache[sh];
   }
 
   /* активность за неделю - та же, что в штабе группировки: build-factions.js считает её для всех игроков
@@ -148,72 +153,114 @@
     return actLoading;
   }
 
-  /* расклад активности на телефоне: плавающая карточка по тапу на балл в досье.
-     Только для сенсорных устройств - на компьютере остаётся подсказка title при наведении */
-  const isCoarse = () => matchMedia("(pointer: coarse)").matches;
-  let actPop = null,
-    actPopAnchor = null;
-  function closeActPop() {
-    if (actPop) actPop.remove();
-    actPop = null;
-    actPopAnchor = null;
-  }
-  function openActPop(span, titleText, parts) {
-    closeActPop();
-    const pop = document.createElement("div");
-    pop.className = "pc-act-pop";
-    pop.setAttribute("role", "dialog");
-    pop.setAttribute("aria-label", "Активность за неделю: расклад по показателям");
-    const head = document.createElement("b");
-    head.className = "pc-act-pop-h";
-    head.textContent = titleText;
-    pop.appendChild(head);
-    if (parts.length) {
-      const ul = document.createElement("ul");
-      ul.className = "pc-act-pop-list";
-      parts.forEach(x => {
-        const li = document.createElement("li");
-        const nm = document.createElement("span");
-        nm.textContent = x[0];
-        const val = document.createElement("b");
-        val.textContent = "+" + fmt(x[1]) + " (" + x[2] + ")";
-        li.append(nm, val);
-        ul.appendChild(li);
-      });
-      pop.appendChild(ul);
-    } else {
-      const p = document.createElement("p");
-      p.className = "pc-act-pop-empty";
-      p.textContent = "За последние 7 дней прироста по показателям не было.";
-      pop.appendChild(p);
+  /* Последняя выгрузка московского дня. Баллы сжаты по изменениям, а не по дням:
+     неизменный балл повторяем на каждом снимке, пропущенный день оставляем пустым. */
+  function activityDays(id) {
+    const series = activity[id];
+    if (!series?.length || series.at(-1) !== actData.players[id][0]) return [];
+    const days = [];
+    const moscow = 3 * 3600000;
+    for (let i = series[0], k = 0; i < data.dates.length; i++) {
+      if (series[k + 2] === i) k += 2;
+      const day = Math.floor((data.dates[i] + moscow) / DAY) * DAY;
+      if (days.at(-1)?.day === day) days.pop();
+      if (days.length) for (let t = days.at(-1).day + DAY; t < day; t += DAY) days.push({ day: t, score: null });
+      days.push({ day, score: series[k + 1] });
     }
-    document.body.appendChild(pop);
-    const r = span.getBoundingClientRect(),
-      w = pop.offsetWidth,
-      h = pop.offsetHeight;
-    const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), Math.max(8, window.innerWidth - w - 8));
-    let top = r.top - h - 8;
-    if (top < 8) {
-      top = r.bottom + 8;
-      pop.classList.add("below");
-    }
-    top = Math.min(top, Math.max(8, window.innerHeight - h - 8));
-    pop.style.left = Math.round(left) + "px";
-    pop.style.top = Math.round(top) + "px";
-    pop.style.setProperty("--ax", Math.round(r.left + r.width / 2 - left) + "px");
-    actPop = pop;
-    actPopAnchor = span;
+    return days;
   }
-  function toggleActPop(span, titleText) {
-    if (actPop && actPopAnchor === span) {
-      closeActPop();
+
+  function drawActivity(box, all, limit) {
+    const days = limit ? all.slice(-limit) : all;
+    const last = days.length - 1;
+    const plot = box.querySelector(".pc-act-plot");
+    const label = box.querySelector(".pc-act-read");
+    for (const b of box.querySelectorAll("[data-days]"))
+      b.setAttribute("aria-pressed", String(+b.dataset.days === limit));
+    /* Время по горизонтали линейно, шкала 0..100 неизменна при смене периода. */
+    const x = i => (last ? (i * 1000) / last : 500);
+    const y = value => 100 - value;
+    let path = "",
+      dots = "";
+    days.forEach(({ score }, i) => {
+      if (score == null) return;
+      path += (days[i - 1]?.score == null ? "M" : "L") + x(i).toFixed(2) + " " + y(score);
+      if (days.length <= 31 || (days[i - 1]?.score == null && days[i + 1]?.score == null))
+        dots += `<i style="left:${x(i) / 10}%;top:${y(score)}%"></i>`;
+    });
+    plot.innerHTML = `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+      ${dots}<span class="pc-act-marker"><i></i></span>
+      <input type="range" min="0" max="${last}" value="${last}" aria-label="Дата и балл активности">`;
+    box.querySelector(".pc-act-axis").innerHTML = [0, Math.floor(last / 2), last]
+      .filter((i, k) => k !== 1 || last > 1)
+      .map(i => `<span>${dateShort(days[i].day)}</span>`)
+      .join("");
+    const range = plot.querySelector("input"),
+      marker = plot.querySelector(".pc-act-marker");
+    const prev = box.querySelector('[data-step="-1"]'),
+      next = box.querySelector('[data-step="1"]');
+    function select(i) {
+      i = Math.max(0, Math.min(last, i));
+      const { day, score } = days[i],
+        before = all[all.length - days.length + i - 1]?.score;
+      const delta = score != null && before != null ? score - before : null;
+      range.value = i;
+      const value = score == null ? "Нет данных" : score + " / 100";
+      label.innerHTML =
+        `<span>${dateFmt(day)}</span> <b>${value}</b>` +
+        (delta != null ? ` <small title="Изменение за сутки">${signed(delta)}</small>` : "");
+      range.setAttribute("aria-valuetext", dateFmt(day) + ": " + value);
+      marker.style.left = x(i) / 10 + "%";
+      marker.firstElementChild.hidden = score == null;
+      marker.firstElementChild.style.top = y(score) + "%";
+      prev.disabled = i === 0;
+      next.disabled = i === last;
+    }
+    range.oninput = () => select(+range.value);
+    range.onpointermove = e => {
+      if (e.pointerType !== "mouse" || e.buttons) return;
+      const r = plot.getBoundingClientRect();
+      const i = Math.round((last * (e.clientX - r.left)) / r.width);
+      if (i !== +range.value) select(i);
+    };
+    prev.onclick = () => select(+range.value - 1);
+    next.onclick = () => select(+range.value + 1);
+    select(last);
+  }
+
+  function toggleActivity(button) {
+    const panel = root.querySelector("#pcActivity");
+    const show = panel.hidden;
+    panel.hidden = !show;
+    button.setAttribute("aria-expanded", String(show));
+    if (!show) {
+      button.focus({ preventScroll: true });
       return;
     }
-    let parts = [];
-    try {
-      parts = JSON.parse(span.dataset.act || "[]");
-    } catch (e) {}
-    openActPop(span, titleText, Array.isArray(parts) ? parts : []);
+    const chart = panel.querySelector(".pc-act-chart");
+    if (!chart.firstElementChild) initActivityChart(chart, activityDays(cur));
+    panel.scrollIntoView({ block: "nearest" });
+  }
+
+  function initActivityChart(chart, days) {
+    if (days.length > 1) {
+      chart.innerHTML = `<div class="pc-act-periods" role="group" aria-label="Период графика">
+          ${days.length > 7 ? '<button type="button" data-days="7">7 дней</button>' : ""}
+          ${days.length > 30 ? '<button type="button" data-days="30">30 дней</button>' : ""}
+          <button type="button" data-days="0">Всё время</button></div>
+          <div class="pc-act-scrub"><button type="button" data-step="-1" aria-label="Предыдущий день">‹</button>
+          <div class="pc-act-read" aria-live="polite"></div><button type="button" data-step="1" aria-label="Следующий день">›</button></div>
+          <div class="pc-act-scale"><span>100</span><span>50</span><span>0</span><div class="pc-act-plot"></div></div>
+          <div class="pc-act-axis"></div>
+          <p>Каждая точка — недельный балл на выбранную дату (МСК). Рядом — изменение за сутки.</p>`;
+      for (const b of chart.querySelectorAll("[data-days]"))
+        b.onclick = () => drawActivity(chart, days, +b.dataset.days);
+      drawActivity(chart, days, 0);
+    } else
+      chart.textContent = days.length
+        ? "Пока известен балл только за " + dateFmt(days[0].day) + ". График появится после следующей дневной выгрузки."
+        : "История активности пока недоступна.";
   }
 
   /* глобальная статистика достижений (% и число игроков по каждой награде, места в Топ-100 по очкам) */
@@ -322,14 +369,8 @@
     );
     root = document.getElementById("pcOverlay");
     root.addEventListener("click", e => {
-      const actEl = e.target.closest(".pc-act-num[data-act]");
-      if (actPop && !actEl) {
-        closeActPop();
-        if (e.target === root) return; // первый тап по фону только закрывает карточку расклада
-      }
-      if (actEl && isCoarse()) {
-        const titleEl = document.getElementById("pcTitle");
-        toggleActPop(actEl, titleEl ? titleEl.textContent.replace(/\s+/g, " ").trim() : "Активность за неделю");
+      if (e.target.closest(".pc-act-chip, .pc-act-hide")) {
+        toggleActivity(root.querySelector(".pc-act-num"));
         return;
       }
       if (e.target === root) {
@@ -394,12 +435,6 @@
         return;
       }
     });
-    /* карточка расклада живёт в body: тапы вне карточки и прокрутка её закрывают */
-    document.addEventListener("click", e => {
-      if (actPop && !e.target.closest(".pc-act-pop") && !e.target.closest(".pc-act-num[data-act]")) closeActPop();
-    });
-    document.addEventListener("scroll", closeActPop, true);
-    window.addEventListener("resize", closeActPop);
     const inp = document.getElementById("pcSearch");
     inp.addEventListener("input", () => suggest(inp.value));
     inp.addEventListener("keydown", e => {
@@ -477,7 +512,6 @@
   let baseSearch = /^\/p\//.test(location.pathname) ? "" : location.search;
   function close() {
     if (!root || root.hidden) return;
-    closeActPop();
     root.hidden = true;
     document.documentElement.classList.remove("pc-lock");
     cur = null;
@@ -570,7 +604,14 @@
         );
         loadAchStats().then(
           () => {
-            if (seq === openSeq && cur && cardTab === "achievements") renderCard();
+            if (seq === openSeq && cur && cardTab === "achievements") {
+              const visible = root.querySelector("#pcActivity:not([hidden])");
+              renderCard();
+              if (visible) {
+                root.querySelector("#pcActivity").replaceWith(visible);
+                root.querySelector(".pc-act-num").setAttribute("aria-expanded", "true");
+              }
+            }
           },
           () => {}
         );
@@ -1016,7 +1057,6 @@
   }
 
   function renderCard() {
-    closeActPop();
     const p = data.players[cur];
     if (!p) return;
     const M = data.metrics,
@@ -1290,7 +1330,8 @@
        её для всех игроков выгрузки и кладёт в factions-cards.json (players). Капсула появляется, когда
        данные дойдут (loadAct перерисовывает карточку); подсказка - личный расклад по показателям. */
     const actRow = actData && actData.players ? actData.players[String(cur)] : null;
-    let actChip = "";
+    let actChip = "",
+      actPanel = "";
     if (actRow) {
       let tip = "Активность за неделю";
       const parts = [];
@@ -1303,17 +1344,16 @@
         });
         if (parts.length) tip += ": " + parts.map(x => x[0] + " +" + fmt(x[1]) + " (" + x[2] + ")").join(" · ");
       }
-      /* data-act - те же данные, что в подсказке: из них на телефоне рисуется плавающая карточка */
-      actChip = row(
-        "Активность",
-        '<b class="pc-act-num" data-act="' +
-          escAttr(JSON.stringify(parts)) +
-          '" title="' +
-          escAttr(tip) +
-          '">' +
-          actRow[0] +
-          "</b>"
-      );
+      actChip = `<div class="pc-act-chip" title="${escAttr(tip)}"><dt>Активность</dt><dd>
+        <button type="button" class="pc-act-num" aria-label="Активность: ${fmt(actRow[0])} из 100. График по дням" aria-expanded="false" aria-controls="pcActivity">
+        ${fmt(actRow[0])} <svg viewBox="0 0 20 14" width="18" height="14" aria-hidden="true"><path d="M1 12L7 5L11 9L19 1" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></dd></div>`;
+      const breakdown = parts.length
+        ? `<ul class="pc-act-pop-list">${parts.map(([name, gain, points]) => `<li><span>${esc(name)}</span><b>+${fmt(gain)} (${points})</b></li>`).join("")}</ul>`
+        : "<p>За последние 7 дней прироста не было.</p>";
+      actPanel = `<section id="pcActivity" hidden aria-label="Динамика активности">
+        <div class="pc-act-top"><strong>Активность по дням</strong><button type="button" class="pc-act-hide" aria-label="Свернуть график">×</button></div>
+        <div class="pc-act-chart"></div>
+        <details><summary>Разбор текущего балла · ${fmt(actRow[0])} из 100</summary>${breakdown}</details></section>`;
     }
 
     const ZA = window.ZoneAchievements;
@@ -1406,6 +1446,7 @@
       "</dl></div>" +
       (stampTxt ? '<div class="pc-stamp" aria-hidden="true">' + stampTxt + "</div>" : "") +
       "</div>" +
+      actPanel +
       awards +
       patches +
       "</header>" +
@@ -1457,8 +1498,9 @@
   document.addEventListener("keydown", e => {
     if (!root || root.hidden) return;
     if (e.key === "Escape") {
-      if (actPop) {
-        closeActPop();
+      const opened = root.querySelector('.pc-act-num[aria-expanded="true"]');
+      if (opened) {
+        toggleActivity(opened);
         return;
       }
       close();

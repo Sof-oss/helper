@@ -93,7 +93,9 @@ for (const name of fs.readdirSync(ROOT)) {
   if (SKIP.has(name)) continue;
   fs.cpSync(path.join(ROOT, name), path.join(OUT, name), { recursive: true });
 }
-require("./build-shards.js").buildShards(ROOT, OUT);
+/* Одни и те же баллы для досье, штаба и графика. Историю отдаём только в шардах. */
+const fx = require("./build-factions.js")(ROOT);
+require("./build-shards.js").buildShards(ROOT, OUT, fx.activity);
 
 /* гайды guides/<адрес>/index.md + картинки рядом. */
 const GuideMD = require("./guide-md.js");
@@ -481,7 +483,6 @@ function homeLive(html) {
     const n = plural(guides.length, "гайд", "гайда", "гайдов");
     html = fill(html, "hcGuides", n + " · новый: «" + esc(short) + "»", ' data-short="' + n + ' от игроков"');
   }
-  const fx = require("./build-factions.js")(ROOT);
   if (fx.count)
     html = fill(
       html,
@@ -550,7 +551,7 @@ const PRERENDER = {
   },
   /* «Группировки»: карточки, лидеры и составы собирает build-factions.js из выгрузки игроков и factions-info.json */
   "factions.html": html => {
-    const f = require("./build-factions.js")(ROOT);
+    const f = fx;
     html = html.replace('id="main" data-history=""', 'id="main" data-history="' + f.history + '"');
     writeFactionCards(f.cards);
     return fill(fill(fill(html, "factionsStats", f.stats), "factionsRank", f.rank), "factionsList", f.list);

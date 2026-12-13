@@ -13,7 +13,7 @@ function shardOf(id) {
   return h % SHARD_COUNT;
 }
 
-function buildShards(rootDir, outDir) {
+function buildShards(rootDir, outDir, activity = {}) {
   const srcFile = path.join(rootDir, "top100-players.json");
   if (!fs.existsSync(srcFile)) return null;
 
@@ -50,7 +50,10 @@ function buildShards(rootDir, outDir) {
   let totalShardBytes = 0;
   for (let i = 0; i < SHARD_COUNT; i++) {
     const sf = path.join(shardsDir, i + ".json");
+    const scores = {};
+    for (const id of Object.keys(shards[i])) if (activity[id]) scores[id] = activity[id];
     const content = JSON.stringify({
+      activity: scores,
       updated: raw.updated,
       dates: raw.dates,
       metrics: raw.metrics,
