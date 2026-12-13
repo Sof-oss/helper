@@ -568,10 +568,9 @@
   function load() {
     if (loaded) return;
     loaded = true;
-    /* фото стола в бункере для .home-hero и сосульки для гирлянды с хэшем версии */
+    /* фото стола в бункере для .home-hero с хэшем версии */
     docEl.style.setProperty("--ny-hero", 'url("' + asset("bunker-hero") + '")');
     docEl.style.setProperty("--ny-hero-800", 'url("' + asset("bunker-hero-800") + '")');
-    docEl.style.setProperty("--ny-icicles", 'url("' + asset("icicles") + '")');
     var l = d.createElement("link");
     l.rel = "stylesheet";
     l.href = q("/newyear.css");

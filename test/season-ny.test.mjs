@@ -215,16 +215,28 @@ test("drawSidorLine: случайный порядок без повторов �
   assert.equal(new Set(cycle2).size, lines.length, "во втором круге тоже показаны все реплики без повторов");
 });
 
-test("newyear.css / newyear.js / news: модалки в инее, сосульки, Сидорович на мобильных, быстрый Дед, салют, тайники", () => {
+test("Гирлянда и лёд входят в общую шапку до загрузки сезонных эффектов", () => {
+  const header = read("partials/header.html").split("</header>")[0];
+  const css = read("styles.css");
+  assert.equal(header.match(/class="ny-garland"/g)?.length, 1);
+  assert.match(header, /class="ny-icicles"/);
+  assert.match(header, /id="nyLamp"/);
+  assert.match(header, /class="ny-lamp-row"/);
+  assert.match(header, /--ny-elapsed/);
+  assert.match(css, /html:not\(\.ny\) \.ny-garland/);
+  assert.match(css, /\.ny-icicles/);
+  assert.match(css, /var\(--ny-icicles, none\)/);
+  assert.match(css, /ny-bulb-wave[^;]+var\(--ny-elapsed/);
+  assert.doesNotMatch(read("newyear.js"), /class="ny-icicles"|id="nyLamp"/);
+});
+
+test("newyear.css / newyear.js / news: модалки в инее, Сидорович на мобильных, быстрый Дед, салют, тайники", () => {
   const css = read("newyear.css");
   const js = read("newyear.js");
   const coreSrc = read("season-ny.js");
   const news = JSON.parse(read("site-news.json"));
 
-  assert.ok(coreSrc.includes("--ny-icicles"));
   assert.match(css, /html\.ny \.home-hero/);
-  assert.match(css, /\.ny-icicles/);
-  assert.match(css, /var\(--ny-icicles, none\)/);
   assert.match(css, /\.ny-modal-frost/);
   assert.match(css, /\.ny-modal-frost-pin/);
   assert.match(css, /\.ny-fireworks/);
@@ -240,7 +252,6 @@ test("newyear.css / newyear.js / news: модалки в инее, сосуль�
     js,
     /nudgeSnow|tushkan-peek|ny-tk|FROST_CORNER_SVG|placeTree|ny-footer-inline|ny-tree-slot|ny-greet-note/
   );
-  assert.ok(js.includes("ny-icicles"));
   assert.ok(js.includes("decorateModals"));
   assert.ok(js.includes("rollSnowmanShot"));
   assert.ok(js.includes("startFireworks"));
@@ -303,8 +314,9 @@ test("гирлянда: переключаемые режимы и SVG-ламп�
 
   const css = read("newyear.css");
   const js = read("newyear.js");
-  assert.match(css, /\.ny-bulb-svg/);
-  assert.match(css, /data-ny-garland/);
+  const headerCss = read("styles.css");
+  assert.match(headerCss, /\.ny-bulb-svg/);
+  assert.match(headerCss, /data-ny-garland/);
   assert.match(css, /\.ny-garland-toast/);
   assert.ok(js.includes("nextGarlandMode"));
 });

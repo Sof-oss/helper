@@ -347,88 +347,20 @@
     showGarlandToast(garlandMode);
   }
 
-  /* Один шаблон стекла и латунного патрона для всех ламп. Цвет приходит от <use>. */
-  const bulbDefs = `
-    <defs>
-      <linearGradient id="nySocket">
-        <stop stop-color="#171e23"/><stop offset=".26" stop-color="#cda86e"/>
-        <stop offset=".46" stop-color="#775536"/><stop offset=".82" stop-color="#37291e"/>
-        <stop offset="1" stop-color="#927453"/>
-      </linearGradient>
-      <radialGradient id="nyGlass" cx=".42" cy=".43" r=".59">
-        <stop stop-color="#fffff1" stop-opacity=".92"/>
-        <stop offset=".43" stop-color="#fff" stop-opacity=".18"/>
-        <stop offset=".65" stop-color="#441523" stop-opacity=".08"/>
-        <stop offset=".88" stop-color="#1e0d23" stop-opacity=".55"/>
-        <stop offset="1" stop-color="#fff7ce" stop-opacity=".5"/>
-      </radialGradient>
-      <path id="nyPear" d="M8 8h8c1 2.3 4.3 4.5 4.3 10.1 0 6.7-5.6 14.5-8.3 14.5S3.7 24.8 3.7 18.1C3.7 12.5 7 10.3 8 8Z"/>
-      <symbol id="nyLamp" viewBox="0 0 24 34">
-        <use href="#nyPear" fill="currentColor" stroke="#121620" stroke-width="1.4"/>
-        <use href="#nyPear" fill="url(#nyGlass)" stroke="currentColor" stroke-width=".8"/>
-        <path d="M9 11l1.2 8 1.8-3 1.8 3L15 11" stroke="#fff7dc" fill="none" stroke-width="1.1"/>
-        <path d="M7.5 13q-2.3 3.3-1.2 8M17 25l-2 3" stroke="#fff" stroke-linecap="round" stroke-width="1.45" opacity=".88" fill="none"/>
-        <path d="M10 0h4v4h-4zM7 3h10l.65 6.5H6.35Z" fill="url(#nySocket)" stroke="#0a141b" stroke-width="1.15"/>
-        <path d="M7 5h10M7 7h10" stroke="#150f0b" stroke-width=".95"/>
-        <path d="M7 8.7h9.8" stroke="#ffda8e" stroke-width=".9"/>
-      </symbol>
-    </defs>`;
-
-  /* Одна и та же парабола задаёт форму провода и точку крепления каждого патрона.
-     Проценты растягиваются вместе с шапкой; перестройка нужна только при смене числа дуг. */
-  function fitGarland(g) {
-    const small = narrow.matches;
-    const arcs = Math.max(2, Math.min(16, Math.round(g.parentNode.clientWidth / (small ? 180 : 250))));
-    const layout = arcs + (small ? "m" : "d");
-    if (g.dataset.layout === layout) return;
-    g.dataset.layout = layout;
-    const count = small ? 4 : 5;
-    const sag = small ? 7 : 12;
-    const cord = g.querySelector(".ny-wire");
-    const lights = g.querySelector(".ny-lamp-row");
-    let path = "M0 0";
-    for (let i = 0; i < arcs; i++) path += ` q50 ${2 * sag} 100 0`;
-    cord.setAttribute("viewBox", `0 0 ${100 * arcs} 24`);
-    cord.querySelectorAll(".ny-cable").forEach(p => p.setAttribute("d", path));
-
-    const row = d.createDocumentFragment();
-    const colors = ["honey", "ruby", "gold", "ice", "honey", "pine", "gold", "ruby", "ice", "gold", "pine", "ice"];
-    for (let i = 0; i < count * arcs; i++) {
-      const t = ((i % count) + 0.5) / count;
-      const lamp = el("span", "ny-bulb ny-" + colors[i % colors.length]);
-      lamp.style.left = ((100 * (i + 0.5)) / (count * arcs)).toFixed(3) + "%";
-      lamp.style.top = 4 * sag * t * (1 - t) + "px";
-      lamp.style.setProperty("--tilt", ((i * 17) % 13) - 6 + "deg");
-      lamp.style.setProperty("--phase", ((i % 12) - 12) * 400 + "ms");
-      lamp.style.setProperty("--ember", -((i * 79) % 251) / 100 + "s");
-      lamp.innerHTML = '<svg class="ny-bulb-svg" viewBox="0 0 24 34"><use href="#nyLamp"/></svg>';
-      row.appendChild(lamp);
-    }
-    lights.replaceChildren(row);
+  /* Разметка и первая раскладка уже есть в partials/header.html. Не меняем узлы при запуске эффектов. */
+  function onGarlandClick(ev) {
+    ev.stopPropagation();
+    cycleGarlandMode();
   }
-
-  function buildGarland() {
-    const head = d.querySelector(".site-header");
-    if (!head) return null;
+  function connectGarland() {
+    const g = d.querySelector(".site-header .ny-garland");
+    if (!g || !g.fitGarland) return null;
     garlandMode = readGarlandMode();
     root.setAttribute("data-ny-garland", garlandMode);
-    const g = el("div", "ny-garland");
-    g.innerHTML = `
-      <div class="ny-icicles" aria-hidden="true"><i></i><i></i><i></i></div>
-      <svg class="ny-wire" preserveAspectRatio="none" aria-hidden="true">
-        ${bulbDefs}
-        <path class="ny-cable ny-wire-shadow"/>
-        <path class="ny-cable ny-wire-cord"/>
-        <path class="ny-cable ny-wire-weave"/>
-      </svg>
-      <button type="button" class="ny-lights"><span class="ny-lamp-row" aria-hidden="true"></span></button>`;
+    g.fitGarland();
     const button = g.querySelector(".ny-lights");
-    button.addEventListener("click", function (ev) {
-      ev.stopPropagation();
-      cycleGarlandMode();
-    });
-    head.appendChild(g);
-    fitGarland(g);
+    button.disabled = false;
+    button.addEventListener("click", onGarlandClick);
     return g;
   }
 
@@ -2059,7 +1991,7 @@
     if (relayoutRaf) return;
     relayoutRaf = requestAnimationFrame(function () {
       relayoutRaf = 0;
-      if (garland) fitGarland(garland);
+      if (garland) garland.fitGarland();
       refreshObstacles();
       placeFrost();
       placeEgg();
@@ -2079,7 +2011,7 @@
     bgLayer.appendChild(el("div", "ny-warm"));
     d.body.appendChild(bgLayer);
 
-    garland = buildGarland();
+    garland = connectGarland();
     updateGarlandLabels();
 
     fxLayer = el("div", "ny-fx-layer");
@@ -2151,7 +2083,12 @@
       nfTxt.textContent = nfTxt.dataset.origText;
       delete nfTxt.dataset.origText;
     }
-    [bgLayer, fxLayer, garland, garlandToast, sidor, walker, target, greetOverlay, pcOverlay, egg, chimesBar].forEach(
+    if (garland) {
+      const button = garland.querySelector(".ny-lights");
+      button.removeEventListener("click", onGarlandClick);
+      button.disabled = true;
+    }
+    [bgLayer, fxLayer, garlandToast, sidor, walker, target, greetOverlay, pcOverlay, egg, chimesBar].forEach(
       function (n) {
         if (n) n.remove();
       }
@@ -2188,7 +2125,7 @@
     var snow = bgLayer.querySelector(".ny-snow");
     snow.replaceChildren();
     buildSnow(snow);
-    if (garland) fitGarland(garland);
+    if (garland) garland.fitGarland();
     if (rm.matches) stopFireworks();
     else if (CORE.hasFireworks(new Date())) startFireworks(false);
     if (!walker && /^\/(top100|compare)/.test(location.pathname)) spawnCharacters();

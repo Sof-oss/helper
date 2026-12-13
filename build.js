@@ -330,16 +330,11 @@ const HW_SEASON = (() => {
   if (!m) throw new Error("season.js: не найдена строка var SEASON = { … } (нужна шапке, см. partials/header.html)");
   return m[1];
 })();
-const NY_SEASON = (() => {
-  const m = /var SEASON_NY = (\{[^}]*\});/.exec(fs.readFileSync(path.join(ROOT, "season-ny.js"), "utf8"));
-  if (!m) throw new Error("season-ny.js: не найдена строка var SEASON_NY = { … }");
-  return m[1];
-})();
 function applyIncludes(html, from) {
   /* «?» тура в шапке есть на каждой странице, чтобы кнопки стояли одинаково; там, где тура нет, место под ним пустое */
   const tour = /<script\b[^>]*\bsrc=["']?[^"'>\s]*\btour\.js/.test(html);
   return html.replace(INCLUDE, (m, name, active) => {
-    let part = partial(name).split("__HW_SEASON__").join(HW_SEASON).split("__NY_SEASON__").join(NY_SEASON);
+    let part = partial(name).split("__HW_SEASON__").join(HW_SEASON);
     if (!tour)
       part = part
         .split('<button type="button" class="tour-help"')
@@ -823,6 +818,42 @@ for (const name of fs.readdirSync(OUT).filter(f => f.endsWith(".js") && !MODULES
   if (out !== js) fs.writeFileSync(file, out);
 }
 
+/* Лёд запрашиваем параллельно с основным CSS и только при включённом оформлении.
+   Даты, проверка сезона и допустимые режимы общие с отложенным загрузчиком. */
+function initWinterHeader(season, inSeason, key, modes, ice) {
+  const root = document.documentElement;
+  root.style.setProperty("--ny-icicles", `url("${ice}")`);
+  if (!inSeason(season)) return;
+  root.classList.add("ny-season");
+  let mode;
+  try {
+    if (localStorage.getItem(key) === "off") return;
+    mode = localStorage.getItem("hotzNyGarland");
+  } catch (e) {}
+  root.classList.add("ny");
+  root.dataset.nyGarland = modes.includes(mode) ? mode : modes[0];
+  const link = document.createElement("link");
+  link.rel = "preload";
+  link.as = "image";
+  link.href = ice;
+  link.fetchPriority = "high";
+  document.head.appendChild(link);
+  /* При потоковой загрузке не снимаем кадр перехода посередине шапки.
+     Ждём только закрывающий тег, а не загрузку скриптов или всего документа. */
+  const header = document.createElement("link");
+  header.rel = "expect";
+  header.href = "#zoneHeader";
+  header.setAttribute("blocking", "render");
+  document.head.appendChild(header);
+}
+const ny = require("./season-ny.js");
+const iceUrl = version("/assets/newyear/icicles.webp", "шапка");
+const winterHeader = esbuild.transformSync(
+  `(${initWinterHeader})(${JSON.stringify(ny.SEASON_NY)}, ${ny.inSeasonWindow}, ${JSON.stringify(ny.KEY)},
+    ${JSON.stringify(ny.GARLAND_MODES)}, ${JSON.stringify(iceUrl)});`,
+  { minify: true, target: "es2020" }
+).code;
+
 function introPage(name) {
   return name !== "404.html" && name !== "offline.html" && fs.existsSync(path.join(OUT, "intro.js"));
 }
@@ -864,7 +895,14 @@ const INTRO_FLAG = () =>
     if (html.includes("<script>/* preload фона темы")) continue;
     const at = html.search(/<link rel="stylesheet"/);
     if (at < 0) continue;
-    fs.writeFileSync(file, html.slice(0, at) + tag + (introPage(name) ? INTRO_FLAG() : "") + html.slice(at));
+    fs.writeFileSync(
+      file,
+      html.slice(0, at) +
+        `<script>${winterHeader}</script>\n` +
+        tag +
+        (introPage(name) ? INTRO_FLAG() : "") +
+        html.slice(at)
+    );
   }
 }
 

@@ -2,10 +2,12 @@
   /* такт логотипа и кардиограммы не начинается заново на каждой странице: фаза считается от общего эпоха */ (function () {
     var e = Date.now() - Date.UTC(2026, 0, 1);
     document.documentElement.style.setProperty("--logo-elapsed", e + "ms");
+    /* Общий период волны, огня с реверсом, погони и бликов (4.8, 5.2, 2.4 и 12 с). */
+    document.documentElement.style.setProperty("--ny-elapsed", (e % 312000) + "ms");
   })();
 </script>
 <a class="skip-link" href="#main">К содержимому</a>
-<header class="site-header">
+<header class="site-header" id="zoneHeader">
   <div class="header-inner">
     <!-- prettier-ignore -->
     <a class="logo" href="/"><span class="rad-logo" aria-hidden="true"><svg class="rad-sign" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="rs-core"><stop offset="0" stop-color="#ff4628" stop-opacity=".45"/><stop offset="1" stop-color="#ff2814" stop-opacity="0"/></radialGradient><radialGradient id="rs-ember" gradientUnits="userSpaceOnUse" cx="50" cy="50" r="45.5"><stop offset="0.53" stop-color="#7a1c05"/><stop offset="1" stop-color="#2a0903"/></radialGradient><radialGradient id="rs-heat" gradientUnits="userSpaceOnUse" cx="50" cy="50" r="45.5"><stop offset="0.53" stop-color="#ff7a1c" stop-opacity=".55"/><stop offset="1" stop-color="#ff3a0a" stop-opacity=".1"/></radialGradient></defs><circle cx="50" cy="50" r="38" fill="url(#rs-core)"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" fill="url(#rs-ember)"/><path class="rs-heat" d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" fill="url(#rs-heat)" opacity="0"/><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M67.78 24.61A31 31 0 0 1 80.88 47.3M19.12 47.3A31 31 0 0 1 32.22 24.61M63.1 78.1A31 31 0 0 1 36.9 78.1" stroke="#ffc27a" stroke-width=".7" opacity=".6"/><path d="M71.25 17.9A38.5 38.5 0 0 1 88.43 47.65M11.57 47.65A38.5 38.5 0 0 1 28.75 17.9M67.18 84.45A38.5 38.5 0 0 1 32.82 84.45" stroke="#ffc27a" stroke-width=".7" opacity=".6"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ff6a14" stroke-width="4.8" opacity="0.05"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ff6a14" stroke-width="4.22" opacity="0.08"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ff6a14" stroke-width="3.65" opacity="0.1"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ff6a14" stroke-width="3.07" opacity="0.13"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ff6a14" stroke-width="2.5" opacity="0.15"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ff6a14" stroke-width="1.92" opacity="0.17"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ff8a2a" stroke-width="1.6"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ffd29a" stroke-width="0.48"/><g opacity="0.7"><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ff6a14" stroke-width="3" opacity="0.05"/><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ff6a14" stroke-width="2.64" opacity="0.08"/><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ff6a14" stroke-width="2.28" opacity="0.1"/><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ff6a14" stroke-width="1.92" opacity="0.13"/><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ff6a14" stroke-width="1.56" opacity="0.15"/><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ff6a14" stroke-width="1.2" opacity="0.17"/><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ff8a2a" stroke-width="1"/><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ffd29a" stroke-width="0.3"/></g><path d="M2.7 50a47.3 47.3 0 1 0 94.6 0a47.3 47.3 0 1 0 -94.6 0" stroke="#ffb060" stroke-width="1" stroke-dasharray=".9 1.6" opacity=".5"/><g class="rs-flare rs-f1" opacity="0"><path d="M67.78 24.61A31 31 0 0 1 80.88 47.3M19.12 47.3A31 31 0 0 1 32.22 24.61M63.1 78.1A31 31 0 0 1 36.9 78.1" stroke="#ffa040" stroke-width="4.2" opacity="0.05"/><path d="M67.78 24.61A31 31 0 0 1 80.88 47.3M19.12 47.3A31 31 0 0 1 32.22 24.61M63.1 78.1A31 31 0 0 1 36.9 78.1" stroke="#ffa040" stroke-width="3.7" opacity="0.08"/><path d="M67.78 24.61A31 31 0 0 1 80.88 47.3M19.12 47.3A31 31 0 0 1 32.22 24.61M63.1 78.1A31 31 0 0 1 36.9 78.1" stroke="#ffa040" stroke-width="3.19" opacity="0.1"/><path d="M67.78 24.61A31 31 0 0 1 80.88 47.3M19.12 47.3A31 31 0 0 1 32.22 24.61M63.1 78.1A31 31 0 0 1 36.9 78.1" stroke="#ffa040" stroke-width="2.69" opacity="0.13"/><path d="M67.78 24.61A31 31 0 0 1 80.88 47.3M19.12 47.3A31 31 0 0 1 32.22 24.61M63.1 78.1A31 31 0 0 1 36.9 78.1" stroke="#fff6e0" stroke-width=".9"/></g><g class="rs-flare rs-f2" opacity="0"><path d="M71.25 17.9A38.5 38.5 0 0 1 88.43 47.65M11.57 47.65A38.5 38.5 0 0 1 28.75 17.9M67.18 84.45A38.5 38.5 0 0 1 32.82 84.45" stroke="#ffa040" stroke-width="4.2" opacity="0.05"/><path d="M71.25 17.9A38.5 38.5 0 0 1 88.43 47.65M11.57 47.65A38.5 38.5 0 0 1 28.75 17.9M67.18 84.45A38.5 38.5 0 0 1 32.82 84.45" stroke="#ffa040" stroke-width="3.7" opacity="0.08"/><path d="M71.25 17.9A38.5 38.5 0 0 1 88.43 47.65M11.57 47.65A38.5 38.5 0 0 1 28.75 17.9M67.18 84.45A38.5 38.5 0 0 1 32.82 84.45" stroke="#ffa040" stroke-width="3.19" opacity="0.1"/><path d="M71.25 17.9A38.5 38.5 0 0 1 88.43 47.65M11.57 47.65A38.5 38.5 0 0 1 28.75 17.9M67.18 84.45A38.5 38.5 0 0 1 32.82 84.45" stroke="#ffa040" stroke-width="2.69" opacity="0.13"/><path d="M71.25 17.9A38.5 38.5 0 0 1 88.43 47.65M11.57 47.65A38.5 38.5 0 0 1 28.75 17.9M67.18 84.45A38.5 38.5 0 0 1 32.82 84.45" stroke="#fff6e0" stroke-width=".9"/></g><g class="rs-flare rs-f3" opacity="0"><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ffa040" stroke-width="5.76" opacity="0.05"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ffa040" stroke-width="5.07" opacity="0.08"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ffa040" stroke-width="4.38" opacity="0.1"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#ffa040" stroke-width="3.69" opacity="0.13"/><path d="M72.75 10.6A45.5 45.5 0 0 1 95.5 50L74 50A24 24 0 0 0 62 29.22ZM4.5 50A45.5 45.5 0 0 1 27.25 10.6L38 29.22A24 24 0 0 0 26 50ZM72.75 89.4A45.5 45.5 0 0 1 27.25 89.4L38 70.78A24 24 0 0 0 62 70.78Z" stroke="#fff6e0" stroke-width="0.96"/></g><g class="rs-ring" opacity="0"><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ffa040" stroke-width="3.9" opacity="0.05"/><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ffa040" stroke-width="3.43" opacity="0.08"/><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ffa040" stroke-width="2.96" opacity="0.1"/><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#ffa040" stroke-width="2.5" opacity="0.13"/><path d="M0.8 50a49.2 49.2 0 1 0 98.4 0a49.2 49.2 0 1 0 -98.4 0" stroke="#fff6e0" stroke-width="0.7"/></g><circle class="rs-pulse" cx="50" cy="50" r="49.2" stroke="#ffb060" stroke-width="1.6" opacity="0"/><circle class="rs-pulse rs-p2" cx="50" cy="50" r="49.2" stroke="#ffb060" stroke-width="1.2" opacity="0"/></g></svg><img src="/assets/heart-core.webp" width="52" height="52" alt="" decoding="async"></span><div class="logo-copy"><div class="logo-title">Сердце <span class="lt-z">Зоны</span><span class="logo-ecg" aria-hidden="true"><span class="ecg-clip"><span class="ecg-m"><span class="ecg-w ecg-new"><span class="ecg-t"><svg viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M0 8H92L95 5L98 8H103L106 14L110 0L114 12L117 8H200"/></svg></span></span><span class="ecg-w ecg-old"><span class="ecg-t"><svg viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M0 8H92L95 5L98 8H103L106 14L110 0L114 12L117 8H200"/></svg></span></span><span class="ecg-w ecg-tail"><span class="ecg-t"><svg viewBox="0 0 200 14" preserveAspectRatio="none"><path class="ecg-g" d="M0 8H92L95 5L98 8H103L106 14L110 0L114 12L117 8H200"/><path d="M0 8H92L95 5L98 8H103L106 14L110 0L114 12L117 8H200"/></svg></span></span><span class="ecg-head"></span></span></span></span></div></div></a>
@@ -108,8 +110,95 @@
     </div>
 
     <!-- prettier-ignore -->
-    <script>(function(){var d=document,h=d.documentElement,ls=function(k){try{return localStorage.getItem(k)}catch(e){return null}};try{var inS=function(S,md){return S.mode==="on"||(S.mode==="auto"&&(S.from<=S.to?md>=S.from&&md<=S.to:md>=S.from||md<=S.to))};var n=new Date(),md=("0"+(n.getMonth()+1)).slice(-2)+"-"+("0"+n.getDate()).slice(-2);if(inS(__HW_SEASON__,md)){h.classList.add("hw-season");var hb=d.getElementById("hwToggle"),hv=ls("hotzHalloween");if(hb){hb.setAttribute("aria-pressed",hv==="off"?"false":"true");hb.title="Хэллоуин в Зоне: "+({off:"выкл",season:"сезон",on:"сезон",surge:"выброс"}[hv]||"тихо")}}if(inS(__NY_SEASON__,md)){h.classList.add("ny-season");var nb=d.getElementById("nyToggle"),nv=ls("hotzNewYear");if(nv!=="off")h.classList.add("ny");if(nb){nb.setAttribute("aria-pressed",nv==="off"?"false":"true");nb.title="Новый год в Зоне: "+(nv==="off"?"выкл":"вкл")}}if(ls("zoneTourSeen")==="1")h.classList.add("tour-seen");var box=d.getElementById("themeSwitch"),tg=d.getElementById("themeToggle");if(ls("zoneThemeHintSeen")!=="1")box.classList.add("hint");var c=JSON.parse(ls("zoneThemeBadge")||"null");if(c&&c.k===(ls("zoneTheme")||"merc")&&typeof c.s==="string"){tg.style.setProperty("--t",c.c);tg.style.setProperty("--t2",c.c2);tg.querySelector(".tp-badge svg").innerHTML=c.s;tg.querySelector(".tp-name").textContent=c.l;tg.title="Тема: "+c.l}var nav=d.querySelector(".main-nav"),a=nav&&nav.querySelector("a.active");if(a)nav.scrollLeft=a.offsetLeft-(nav.clientWidth-a.offsetWidth)/2}catch(e){}})();</script>
+    <script>(function(){var d=document,h=d.documentElement,ls=function(k){try{return localStorage.getItem(k)}catch(e){return null}};try{var inS=function(S,md){return S.mode==="on"||(S.mode==="auto"&&(S.from<=S.to?md>=S.from&&md<=S.to:md>=S.from||md<=S.to))};var n=new Date(),md=("0"+(n.getMonth()+1)).slice(-2)+"-"+("0"+n.getDate()).slice(-2);if(inS(__HW_SEASON__,md)){h.classList.add("hw-season");var hb=d.getElementById("hwToggle"),hv=ls("hotzHalloween");if(hb){hb.setAttribute("aria-pressed",hv==="off"?"false":"true");hb.title="Хэллоуин в Зоне: "+({off:"выкл",season:"сезон",on:"сезон",surge:"выброс"}[hv]||"тихо")}}if(h.classList.contains("ny-season")){var nb=d.getElementById("nyToggle"),on=h.classList.contains("ny");if(nb){nb.setAttribute("aria-pressed",on?"true":"false");nb.title="Новый год в Зоне: "+(on?"вкл":"выкл")}}if(ls("zoneTourSeen")==="1")h.classList.add("tour-seen");var box=d.getElementById("themeSwitch"),tg=d.getElementById("themeToggle");if(ls("zoneThemeHintSeen")!=="1")box.classList.add("hint");var c=JSON.parse(ls("zoneThemeBadge")||"null");if(c&&c.k===(ls("zoneTheme")||"merc")&&typeof c.s==="string"){tg.style.setProperty("--t",c.c);tg.style.setProperty("--t2",c.c2);tg.querySelector(".tp-badge svg").innerHTML=c.s;tg.querySelector(".tp-name").textContent=c.l;tg.title="Тема: "+c.l}var nav=d.querySelector(".main-nav"),a=nav&&nav.querySelector("a.active");if(a)nav.scrollLeft=a.offsetLeft-(nav.clientWidth-a.offsetWidth)/2}catch(e){}})();</script>
   </div>
+  <div class="ny-garland">
+    <div class="ny-icicles" aria-hidden="true"><i></i><i></i><i></i></div>
+    <svg class="ny-wire" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="nySocket">
+          <stop stop-color="#171e23" />
+          <stop offset=".26" stop-color="#cda86e" />
+          <stop offset=".46" stop-color="#775536" />
+          <stop offset=".82" stop-color="#37291e" />
+          <stop offset="1" stop-color="#927453" />
+        </linearGradient>
+        <radialGradient id="nyGlass" cx=".42" cy=".43" r=".59">
+          <stop stop-color="#fffff1" stop-opacity=".92" />
+          <stop offset=".43" stop-color="#fff" stop-opacity=".18" />
+          <stop offset=".65" stop-color="#441523" stop-opacity=".08" />
+          <stop offset=".88" stop-color="#1e0d23" stop-opacity=".55" />
+          <stop offset="1" stop-color="#fff7ce" stop-opacity=".5" />
+        </radialGradient>
+        <path
+          id="nyPear"
+          d="M8 8h8c1 2.3 4.3 4.5 4.3 10.1 0 6.7-5.6 14.5-8.3 14.5S3.7 24.8 3.7 18.1C3.7 12.5 7 10.3 8 8Z"
+        />
+        <symbol id="nyLamp" viewBox="0 0 24 34">
+          <use href="#nyPear" fill="currentColor" stroke="#121620" stroke-width="1.4" />
+          <use href="#nyPear" fill="url(#nyGlass)" stroke="currentColor" stroke-width=".8" />
+          <path d="M9 11l1.2 8 1.8-3 1.8 3L15 11" stroke="#fff7dc" fill="none" stroke-width="1.1" />
+          <path
+            d="M7.5 13q-2.3 3.3-1.2 8M17 25l-2 3"
+            stroke="#fff"
+            stroke-linecap="round"
+            stroke-width="1.45"
+            opacity=".88"
+            fill="none"
+          />
+          <path d="M10 0h4v4h-4zM7 3h10l.65 6.5H6.35Z" fill="url(#nySocket)" stroke="#0a141b" stroke-width="1.15" />
+          <path d="M7 5h10M7 7h10" stroke="#150f0b" stroke-width=".95" />
+          <path d="M7 8.7h9.8" stroke="#ffda8e" stroke-width=".9" />
+        </symbol>
+      </defs>
+      <path class="ny-cable ny-wire-shadow" />
+      <path class="ny-cable ny-wire-cord" />
+      <path class="ny-cable ny-wire-weave" />
+    </svg>
+    <button type="button" class="ny-lights" aria-label="Гирлянда: сменить режим" disabled>
+      <span class="ny-lamp-row" aria-hidden="true"></span>
+    </button>
+  </div>
+  <script>
+    (function () {
+      const d = document;
+      const g = d.currentScript.previousElementSibling;
+      /* Одна и та же парабола задаёт форму провода и точку крепления каждого патрона.
+         Проценты растягиваются вместе с шапкой; перестройка нужна только при смене числа дуг. */
+      g.fitGarland = function () {
+        const small = window.matchMedia("(max-width: 760px)").matches;
+        const arcs = Math.max(2, Math.min(16, Math.round(g.parentNode.clientWidth / (small ? 180 : 250))));
+        const layout = arcs + (small ? "m" : "d");
+        if (g.dataset.layout === layout) return;
+        g.dataset.layout = layout;
+        const count = small ? 4 : 5;
+        const sag = small ? 7 : 12;
+        const cord = g.querySelector(".ny-wire");
+        const lights = g.querySelector(".ny-lamp-row");
+        let path = "M0 0";
+        for (let i = 0; i < arcs; i++) path += ` q50 ${2 * sag} 100 0`;
+        cord.setAttribute("viewBox", `0 0 ${100 * arcs} 24`);
+        cord.querySelectorAll(".ny-cable").forEach(p => p.setAttribute("d", path));
+
+        const row = d.createDocumentFragment();
+        const colors = ["honey", "ruby", "gold", "ice", "honey", "pine", "gold", "ruby", "ice", "gold", "pine", "ice"];
+        for (let i = 0; i < count * arcs; i++) {
+          const t = ((i % count) + 0.5) / count;
+          const lamp = d.createElement("span");
+          lamp.className = "ny-bulb ny-" + colors[i % colors.length];
+          lamp.style.left = ((100 * (i + 0.5)) / (count * arcs)).toFixed(3) + "%";
+          lamp.style.top = 4 * sag * t * (1 - t) + "px";
+          lamp.style.setProperty("--tilt", ((i * 17) % 13) - 6 + "deg");
+          lamp.style.setProperty("--phase", ((i % 12) - 12) * 400 + "ms");
+          lamp.style.setProperty("--ember", -((i * 79) % 251) / 100 + "s");
+          lamp.innerHTML = '<svg class="ny-bulb-svg" viewBox="0 0 24 34"><use href="#nyLamp"/></svg>';
+          row.appendChild(lamp);
+        }
+        lights.replaceChildren(row);
+      };
+      if (d.documentElement.classList.contains("ny")) g.fitGarland();
+    })();
+  </script>
 </header>
 
 <nav class="tabbar" aria-label="Разделы">
