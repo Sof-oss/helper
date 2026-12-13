@@ -261,8 +261,12 @@ test("newyear.css / newyear.js / news: модалки в инее, Сидоро�
   assert.doesNotMatch(coreSrc, /\u2014/);
 
   assert.ok(Array.isArray(news.entries) && news.entries.length > 0);
-  assert.match(news.entries[0].title, /Новогоднее оформление/);
-  assert.doesNotMatch(JSON.stringify(news.entries[0]), /тайник|снеговик|Сидорович/i, "новость без спойлеров деталей");
+  // Новые записи сдвигают сезонные новости вниз. Проверяем сами анонсы, а не их место в ленте.
+  const seasonal = news.entries.filter(entry => /Новогоднее оформление/i.test(entry.title));
+  assert.ok(seasonal.length > 0, "нет новости о новогоднем оформлении");
+  for (const entry of seasonal) {
+    assert.doesNotMatch(JSON.stringify(entry), /тайник|снеговик|Сидорович/i, `Спойлер в новости от ${entry.date}`);
+  }
 
   for (const f of [
     "bunker-hero.webp",
