@@ -13,7 +13,6 @@
   const URL_INDEX = "/top100-index.json" + VER_QS;
   const URL_FALLBACK = "/top100-players.json" + VER_QS;
   const URL_FACTIONS = "/factions-cards.json" + VER_QS;
-  const URL_ACH = "/achievements-data.json" + VER_QS;
   const DAY = 864e5;
   const PERIODS = [
     { key: "last", label: "С прошлого обновления" },
@@ -263,26 +262,18 @@
         : "История активности пока недоступна.";
   }
 
-  /* глобальная статистика достижений (% и число игроков по каждой награде, места в Топ-100 по очкам) */
-  let achGlobalData = null,
-    achGlobalLoading = null;
-  function loadAchStats() {
-    if (achGlobalData) return Promise.resolve(achGlobalData);
-    if (!achGlobalLoading)
-      achGlobalLoading = fetch(URL_ACH)
-        .then(r => {
-          if (!r.ok) throw new Error(r.status);
-          return r.json();
-        })
-        .then(d => {
-          achGlobalData = d;
-          return d;
-        })
-        .catch(e => {
-          achGlobalLoading = null;
-          throw e;
-        });
-    return achGlobalLoading;
+  /* На странице рейтинга используем уже загруженную сводку. На других страницах
+     запрашиваем её только при открытии вкладки. Ошибка не мешает личному прогрессу. */
+  let achGlobalData = null;
+  function requestBoard(seq) {
+    if (achGlobalData || !window.ZoneAchievements) return;
+    window.ZoneAchievements.loadBoard(ver).then(
+      d => {
+        achGlobalData = d;
+        if (seq === openSeq && cur && cardTab === "achievements") refreshAchievements();
+      },
+      () => {}
+    );
   }
 
   /* цвет группировки: из выгрузки, иначе стабильный оттенок по названию */
@@ -405,35 +396,28 @@
       const tabBtn = e.target.closest("[data-pc-tab]");
       if (tabBtn) {
         cardTab = tabBtn.dataset.pcTab === "achievements" ? "achievements" : "stats";
-        if (cardTab === "achievements" && !achGlobalData) {
-          loadAchStats().then(
-            () => {
-              if (cur && cardTab === "achievements") renderCard();
-            },
-            () => {}
-          );
+        const visible = root.querySelector("#pcActivity:not([hidden])");
+        renderCard();
+        if (visible) {
+          root.querySelector("#pcActivity").replaceWith(visible);
+          root.querySelector(".pc-act-num").setAttribute("aria-expanded", "true");
         }
-        renderCard();
+        root.querySelector(`.pc-card-tab[data-pc-tab="${cardTab}"]`)?.focus({ preventScroll: true });
+        if (cardTab === "achievements") requestBoard(openSeq);
         return;
       }
-      const stBtn = e.target.closest("[data-ach-status]");
-      if (stBtn) {
-        achStatus = stBtn.dataset.achStatus || "all";
-        renderCard();
-        return;
-      }
-      const catBtn = e.target.closest("[data-ach-cat]");
-      if (catBtn) {
-        achCat = catBtn.dataset.achCat || "all";
-        renderCard();
-        return;
-      }
-      if (e.target.closest("[data-ach-reset]")) {
-        achStatus = "all";
-        achCat = "all";
-        renderCard();
-        return;
-      }
+      const filter = e.target.closest("[data-ach-status],[data-ach-cat],[data-ach-reset],[data-ach-go]");
+      if (!filter) return;
+      const { achStatus: status, achCat: category, achGo: goal } = filter.dataset;
+      if (status) achStatus = status;
+      else if (category) achCat = category;
+      else achStatus = achCat = "all";
+      refreshAchievements();
+      if (goal) {
+        const target = root.querySelector(`[data-ach-item="${goal}"]`);
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: "center" });
+      } else if (!status && !category) root.querySelector('[data-ach-status="all"]')?.focus();
     });
     const inp = document.getElementById("pcSearch");
     inp.addEventListener("input", () => suggest(inp.value));
@@ -514,6 +498,8 @@
     if (!root || root.hidden) return;
     root.hidden = true;
     document.documentElement.classList.remove("pc-lock");
+    openSeq++;
+    currentAwards = null;
     cur = null;
     cardTab = "stats";
     achStatus = "all";
@@ -568,6 +554,7 @@
         if (id && !data.players[id]) {
           id = null;
         }
+        if (cur !== id) achStatus = achCat = "all";
         cur = id;
         if (opts && opts.tab) cardTab = opts.tab === "achievements" ? "achievements" : "stats";
         document.getElementById("pcShare").hidden = !id;
@@ -589,32 +576,22 @@
         if (!Array.isArray(p.s) || !Array.isArray(data.dates)) {
           body.innerHTML = '<div class="pc-loading"><i></i>Загружаем личное дело сталкера…</div>';
         }
+        /* Одновременно с историей запрашиваем командиров, не блокируя загрузку шарда. */
+        loadAct().catch(() => {});
         return loadShard(id).then(() => id);
       })
       .then(loadedId => {
         if (!loadedId || seq !== openSeq) return;
         renderCard();
 
-        /* активность и статистика достижений грузятся следом за шардом: когда дойдут, перерисовать открытую карточку */
-        loadAct().then(
-          () => {
-            if (seq === openSeq && cur) renderCard();
-          },
-          () => {}
-        );
-        loadAchStats().then(
-          () => {
-            if (seq === openSeq && cur && cardTab === "achievements") {
-              const visible = root.querySelector("#pcActivity:not([hidden])");
-              renderCard();
-              if (visible) {
-                root.querySelector("#pcActivity").replaceWith(visible);
-                root.querySelector(".pc-act-num").setAttribute("aria-expanded", "true");
-              }
-            }
-          },
-          () => {}
-        );
+        if (cardTab === "achievements") requestBoard(seq);
+        if (!actData)
+          loadAct().then(
+            () => {
+              if (seq === openSeq && cur) renderCard();
+            },
+            () => {}
+          );
 
         if (!/^\/p\//.test(location.pathname)) {
           basePath = location.pathname;
@@ -623,6 +600,18 @@
         history.replaceState(null, "", "/p/" + encodeURIComponent(loadedId));
         root.querySelector(".pc-dialog").focus({ preventScroll: true });
         root.querySelector(".pc-dialog").scrollTop = 0;
+        if (opts?.award && cardTab === "achievements") {
+          const jump = () => {
+            if (seq !== openSeq || cardTab !== "achievements") return;
+            const target = Array.from(root.querySelectorAll("[data-ach-item]")).find(
+              x => x.dataset.achItem === opts.award
+            );
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: "center" });
+          };
+          jump();
+          if (!actData) loadAct().then(jump, () => {});
+        }
       })
       .catch(() => {
         if (seq !== openSeq) return;
@@ -849,16 +838,76 @@
     k === "level" ? { label: "Уровень", accent: "#e7f0f8" } : TAB[k] || { label: k, accent: "#54bfff" };
   const cur_ = (p, mi) => (mi < 0 ? p.l : p.v[mi]);
 
+  /* Фильтры заменяют только содержимое вкладки, не закрывая график активности
+     и не пересчитывая статистику, боссов и графики игрока на каждый клик. */
+  let currentAwards = null;
+  function refreshAchievements() {
+    const wrap = root.querySelector(".pc-ach-root");
+    if (!wrap || !currentAwards) return;
+    const focus = wrap.contains(document.activeElement) ? document.activeElement.dataset : null;
+    wrap.outerHTML = renderAchievements(currentAwards);
+    if (focus) {
+      for (const key of ["achStatus", "achCat", "achGo", "achItem"]) {
+        if (!focus[key]) continue;
+        const el = Array.from(root.querySelectorAll(".pc-ach-root [tabindex], .pc-ach-root button")).find(
+          x => x.dataset[key] === focus[key]
+        );
+        el?.focus({ preventScroll: true });
+      }
+    }
+  }
+  function goalHint(it) {
+    if (it.kind === "rank") return `Сейчас #${fmt(it.bestRank)} · цель #${it.target}`;
+    if (it.series === "trail")
+      return `Серия сейчас: ${currentAwards.stats.rhythm.current} дн. · рекорд ${it.current}/${it.target}`;
+    if (it.id === "boss-all") {
+      const p = data.players[cur];
+      const left = (data.bosses || []).filter((_, i) => !p.b?.[i]);
+      if (left.length) return "Остались: " + left.join(", ");
+    }
+    if (it.series === "pulse" || it.series === "fac-stay" || it.id === "fac-frequent")
+      return `Рекорд: ${it.current} из ${it.target}`;
+    return `Не хватает: ${fmt(it.target - it.current)}${it.unit ? " " + it.unit : ""}`;
+  }
+  function spotlight(achEval) {
+    const ZA = window.ZoneAchievements;
+    const close =
+      ZA.filterItems(achEval.items, "in_progress", "all")[0] ||
+      ZA.filterItems(achEval.items, "locked", "all").find(it => it.kind === "numeric" && it.tier === 1);
+    const stats = achGlobalData?.stats;
+    const rare =
+      stats &&
+      achEval.items
+        .filter(x => x.status === "unlocked" && stats[x.id] > 0)
+        .sort((a, b) => stats[a.id] - stats[b.id] || b.points - a.points)[0];
+    const tile = (
+      it,
+      label,
+      sub
+    ) => `<button class="pc-ach-pick" type="button" data-ach-go="${it.id}" style="--ac:${it.color};--abg:${it.bg}">
+      ${ZA.badgeHtml(it)}<span><small>${label}</small><b>${esc(it.name)}</b><span>${esc(sub)}</span></span><i aria-hidden="true">›</i></button>`;
+    const next = achEval.summary.nextRank;
+    const message = next
+      ? `До звания «${esc(next.title)}»: <b>${fmt(next.remaining)} очк.</b>`
+      : "Высшее звание получено";
+    const goals =
+      (close ? tile(close, "Ближайшая цель · +" + close.points, goalHint(close)) : "") +
+      (rare
+        ? tile(rare, "Самая редкая награда", ZA.formatOwnership(stats[rare.id], achGlobalData.totalPlayers).label)
+        : "");
+    return `<div class="pc-ach-next">${message}</div>` + (goals ? `<div class="pc-ach-picks">${goals}</div>` : "");
+  }
   function renderAchievements(achEval) {
     const ZA = window.ZoneAchievements;
     if (!ZA || !achEval) return "";
+    currentAwards = achEval;
     const sum = achEval.summary;
     const catLabels = Object.fromEntries(ZA.CATEGORIES.map(c => [c.key, c.label]));
     const statusTabs = [
       { key: "all", label: "Все", count: sum.total },
       { key: "unlocked", label: "Получены", count: sum.unlocked },
       { key: "in_progress", label: "В процессе", count: sum.inProgress },
-      { key: "locked", label: "Не получены", count: sum.locked }
+      { key: "locked", label: "Закрыты", count: sum.locked }
     ];
     const catCounts = {};
     for (const c of ZA.CATEGORIES) catCounts[c.key] = { u: 0, t: 0 };
@@ -868,6 +917,13 @@
       if (it.status === "unlocked") catCounts[it.category].u++;
     }
     const filtered = ZA.filterItems(achEval.items, achStatus, achCat);
+    const { current, best, breadth } = achEval.stats.rhythm;
+    const rhythmNote =
+      achCat === "rhythm"
+        ? `<div class="pc-ach-rhythm">
+      <div><span>Серия сейчас</span><b>${current} дн.</b></div><div><span>Лучшая серия</span><b>${best} дн.</b></div><div><span>Рост за день</span><b>${breadth} из 7</b></div>
+      <p>Считаем дни с ростом хотя бы одного из семи показателей по последним снимкам суток (МСК). Пропуск прерывает серию, но рекорд сохраняется в пределах доступной истории.</p></div>`
+        : "";
 
     const statusLine = it => {
       const u = it.unit ? " " + it.unit : "";
@@ -877,6 +933,7 @@
         return "Получено · " + fmt(it.current) + " / " + fmt(it.target) + u;
       }
       if (it.status === "in_progress") {
+        if (it.series === "trail" || it.series === "pulse") return goalHint(it) + " · " + it.pct + "%";
         if (it.kind === "rank") return "В процессе · сейчас #" + fmt(it.bestRank) + ", цель Топ-" + fmt(it.target);
         return "В процессе · " + fmt(it.current) + " / " + fmt(it.target) + u + " (" + it.pct + "%)";
       }
@@ -893,6 +950,7 @@
       if (achGlobalData && achGlobalData.stats && totalPlayers > 0) {
         const cnt = Number(achGlobalData.stats[it.id]) || 0;
         const own = ZA.formatOwnership(cnt, totalPlayers);
+        if (!cnt) return '<div class="pc-ach-own">Пока никто не получил</div>';
         return '<div class="pc-ach-own"><span>Есть у <b>' + esc(own.label) + "</b></span></div>";
       }
       return "";
@@ -902,16 +960,9 @@
       ? '<ul class="pc-ach-grid">' +
         filtered
           .map(it => {
-            const barW =
-              it.status === "unlocked"
-                ? 100
-                : it.status === "in_progress"
-                  ? Math.max(5, it.pct)
-                  : it.kind === "numeric" && it.current > 0
-                    ? Math.max(3, it.pct)
-                    : 0;
+            const barW = it.pct;
             return (
-              '<li class="pc-ach-card st-' +
+              `<li tabindex="-1" data-ach-item="${it.id}" class="pc-ach-card st-` +
               it.status +
               " r-" +
               it.rarity +
@@ -937,11 +988,14 @@
               esc(it.desc) +
               "</p>" +
               '<div class="pc-ach-prog">' +
-              '<div class="pc-ach-bar" aria-hidden="true"><i style="width:' +
-              barW +
-              '%"></i></div>' +
+              (it.kind === "numeric"
+                ? `<div class="pc-ach-bar" aria-hidden="true"><i style="width:${barW}%"></i></div>`
+                : "") +
               '<span class="pc-ach-state">' +
               esc(statusLine(it)) +
+              (it.status === "in_progress" && !["trail", "pulse"].includes(it.series) && it.kind !== "rank"
+                ? `<strong>${esc(goalHint(it))}</strong>`
+                : "") +
               "</span>" +
               "</div>" +
               '<div class="pc-ach-meta">' +
@@ -1007,6 +1061,7 @@
       "% от максимума</p>" +
       '<a class="pc-ach-board-link" href="/achievements">Рейтинг по очкам →</a>' +
       "</div>" +
+      spotlight(achEval) +
       "</section>" +
       '<div class="pc-ach-controls">' +
       '<div class="pc-ach-filters" role="group" aria-label="Статус достижений">' +
@@ -1051,6 +1106,8 @@
       ).join("") +
       "</div>" +
       "</div>" +
+      rhythmNote +
+      `<div class="pc-ach-matches" role="status">Показано: ${filtered.length} из ${sum.total} ${achStatus !== "all" || achCat !== "all" ? '<button type="button" data-ach-reset>Сбросить</button>' : ""}</div>` +
       cardsHtml +
       "</div>"
     );
@@ -1493,7 +1550,7 @@
     period = null;
     metric = null;
     const targetTab = a.dataset.pcOpenTab === "achievements" ? "achievements" : "stats";
-    open(a.dataset.pcOpen, { tab: targetTab });
+    open(a.dataset.pcOpen, { tab: targetTab, award: a.dataset.pcAward });
   });
   document.addEventListener("keydown", e => {
     if (!root || root.hidden) return;

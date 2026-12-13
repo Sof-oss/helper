@@ -191,3 +191,63 @@ test("evaluate: разделение на unlocked / in_progress / locked, це�
   assert.match(ZA.badgeHtml(byId["lvl-5"]), /<svg /);
   assert.match(ZA.badgeHtml(byId["rat-50"]), /<img src="\/assets\/bosses\/rat-cut\.webp"/);
 });
+
+test("Ритм: учитывается рост, но не уровень, пропуск, снижение или первое наблюдение", () => {
+  const d = 864e5,
+    dates = [0, d, 2 * d, 3 * d, 4 * d, 5 * d, 6 * d, 9 * d];
+  const row = (i, x) => [i, 10 + i, ...Array(7).fill(x)];
+  const p = { s: [row(0, 7), row(1, 8), row(2, 9), row(3, 10), row(5, 11), row(6, 9), row(7, 44)] };
+  assert.deepEqual(ZA.rhythm(p, dates, METRICS), { best: 3, current: 0, breadth: 7 });
+  assert.equal(ZA.rhythm(p, dates.concat(10 * d), METRICS).current, 0);
+  const result = ZA.evaluate(p, { dates, metrics: METRICS });
+  const byId = Object.fromEntries(result.items.map(it => [it.id, it]));
+  assert.equal(byId["trail-3"].status, "unlocked");
+  assert.equal(byId["trail-7"].status, "in_progress");
+  assert.equal(byId["trail-21"].status, "locked");
+  assert.equal(byId["pulse-7"].status, "unlocked");
+  assert.deepEqual(ZA.rhythm({ s: [row(4, 99)] }, dates, METRICS), { best: 0, current: 0, breadth: 0 });
+  assert.deepEqual(
+    ZA.rhythm(
+      {
+        s: [
+          [0, 1, 0, null],
+          [1, 2, 0, 1]
+        ]
+      },
+      dates,
+      METRICS
+    ),
+    { best: 0, current: 0, breadth: 0 }
+  );
+});
+
+test("Ритм: полночь по Москве, несколько замеров и пропуски неизменных строк", () => {
+  const dates = [20, 21, 22, 45, 69, 93].map(h => 3600000 * h);
+  const s = [
+    [0, 1, 10],
+    [1, 1, 11],
+    [2, 1, 10],
+    [3, 1, 11],
+    [5, 1, 12]
+  ];
+  assert.deepEqual(ZA.rhythm({ s }, dates, METRICS), { best: 1, current: 1, breadth: 1 });
+  s.splice(4, 0, [4, 1, 11]);
+  assert.equal(ZA.rhythm({ s }, dates, METRICS).best, 1);
+  s[4][2] = 12;
+  s[5][2] = 13;
+  assert.equal(ZA.rhythm({ s }, dates, METRICS).current, 3);
+  assert.equal(ZA.rhythm({ s }, [...dates, 117 * 3600000], METRICS).current, 0);
+});
+
+test("Звания: расширение каталога не понижает старые; до следующего порога остаётся точное число очков", () => {
+  for (let pts = 0; pts <= 3425; pts += 5) {
+    const r = ZA.rankProgress(pts);
+    assert.equal(r.rankTitle, ZA.scoreRank(Math.round((100 * pts) / 3425)));
+    if (r.nextRank) {
+      assert.ok(r.nextRank.remaining > 0);
+      assert.equal(ZA.rankProgress(pts + r.nextRank.remaining).rankTitle, r.nextRank.title);
+    }
+  }
+  assert.equal(ZA.rankProgress(3595).nextRank, null);
+  assert.notEqual(ZA.formatOwnership(4155, 4156).pctText, "100%");
+});

@@ -2577,8 +2577,9 @@ html body .pc-dialog .pc-periods .top100-tab.active {
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(9, 15, 23, 0.72);
-  -webkit-backdrop-filter: blur(8px) saturate(140%);
-  backdrop-filter: blur(8px) saturate(140%);
+  position: relative;
+  font-variant-numeric: tabular-nums;
+  scroll-margin-block: 90px;
   overflow: hidden;
   transition:
     border-color 0.18s ease,
@@ -2951,4 +2952,202 @@ html body .pc-dialog .pc-periods .top100-tab.active {
     width: 50px;
     height: 50px;
   }
+}
+/* Личное дело и общий каталог используют один визуальный язык наград. */
+.pc-ach-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 16px;
+  width: 44px;
+  height: 2px;
+  background: var(--ac);
+  box-shadow: 0 1px 12px var(--ac);
+}
+.pc-ach-card.st-locked::before {
+  opacity: 0.35;
+  box-shadow: none;
+}
+.pc-ach-card.st-in_progress {
+  border-style: solid;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--ac) 9%, transparent), transparent 65%), #0c1521;
+}
+.pc-ach-card:focus,
+.pc-ach-card.is-highlight {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+.pc-ach-card .pc-ach-pts {
+  background: color-mix(in srgb, var(--ac) 12%, #0c141f);
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+.pc-ach-card .pc-ach-meta {
+  margin-top: auto;
+  padding-top: 4px;
+}
+.pc-ach-card .pc-ach-prog {
+  margin: 6px 0;
+}
+.pc-ach-card .pc-ach-state strong {
+  display: block;
+  margin-top: 3px;
+  color: #f8e4b8;
+  font-weight: 500;
+}
+.pc-ach-card .pc-ach-bar,
+.pc-ach-card .pc-ach-own-bar {
+  height: 5px;
+  border-radius: 6px;
+}
+.pc-ach-card .pc-ach-bar i {
+  min-width: 0;
+}
+.pc-ach-card .pc-ach-name {
+  line-height: 1.35;
+}
+.pc-ach-card .pc-ach-desc {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pc-ach-card .pc-ach-own {
+  color: #b8cbdc;
+}
+.pc-ach-next,
+.pc-ach-matches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: #bdcede;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pc-ach-next {
+  margin: 6px 0;
+}
+.pc-ach-next b {
+  color: #ffdf93;
+}
+.pc-ach-matches {
+  justify-content: space-between;
+}
+.pc-ach-matches button {
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: #d4eaff;
+  background: #e1edff10;
+  border: 1px solid #9bc3df4a;
+  cursor: pointer;
+}
+.pc-ach-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.pc-ach-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  cursor: pointer;
+  padding: 12px 14px;
+  text-align: left;
+  font:
+    400 12px/1.35 Rubik,
+    sans-serif;
+  color: #c7d8ea;
+  border: 1px solid color-mix(in srgb, var(--ac) 45%, transparent);
+  border-radius: 16px;
+  background: linear-gradient(105deg, var(--abg), #08131f);
+}
+.pc-ach-pick:hover,
+.pc-ach-pick:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 1px;
+}
+.pc-ach-pick > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pc-ach-pick small {
+  font-weight: 500;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--ac) 75%, white);
+}
+.pc-ach-pick b {
+  color: #fff;
+  font-size: 15px;
+}
+.pc-ach-pick i {
+  font: 400 24px/1 system-ui;
+  color: var(--ac);
+  margin-left: auto;
+}
+.pc-ach-cbtn,
+.pc-ach-fbtn {
+  min-height: 35px;
+}
+@media (max-width: 480px) {
+  .pc-ach-card .pc-ach-top {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .pc-ach-card .pc-ach-name {
+    flex: 1 1 100px;
+  }
+  .pc-ach-card .pc-ach-pts {
+    padding: 4px 6px;
+  }
+  .pc-ach-pick {
+    gap: 8px;
+    padding: 10px;
+  }
+  .pc-ach-summary .pc-ach-counts {
+    flex-wrap: wrap;
+  }
+  .pc-ach-fbtn {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-ach-card,
+  .pc-ach-bar i {
+    transition: none;
+  }
+}
+.pc-ach-rhythm {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  color: #b8cede;
+  font:
+    400 12px/1.45 Rubik,
+    system-ui,
+    sans-serif;
+}
+.pc-ach-rhythm div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+  border: 1px solid #6ccfc244;
+  border-radius: 14px;
+  padding: 10px;
+  background: #0a2426ad;
+}
+.pc-ach-rhythm b {
+  color: #86eed4;
+  font:
+    500 20px/1.3 Oswald,
+    sans-serif;
+}
+.pc-ach-rhythm p {
+  grid-column: 1/-1;
+  margin: 0;
 }

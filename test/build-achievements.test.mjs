@@ -126,3 +126,17 @@ test("computeAchievementsBoard: сортировка по очкам, стати
   assert.match(rowsHtml, /data-pc-open="303" data-pc-open-tab="achievements"/);
   assert.doesNotMatch(statsHtml + rowsHtml, /\u2014/);
 });
+
+test("Место и первые пять владельцев по общему зачёту, в том числе вне топа", () => {
+  const players = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, { n: `<${i}>`, l: 6 + i }]));
+  const board = BA.computeAchievementsBoard({ players }, {}, 2);
+  assert.equal(board.top.length, 2);
+  assert.equal(board.ranks["1"], 8);
+  assert.deepEqual(board.owners["lvl-5"], ["8", "7", "6", "5", "4"]);
+  assert.equal(board.stats["lvl-5"], 8);
+  assert.equal(board.ownerNames["4"], "<3>");
+  assert.doesNotMatch(BA.renderHeroStats(board), /<7>/);
+  const blank = BA.computeAchievementsBoard({ players: { 1: { l: 0 } } }, {}, 1);
+  assert.equal(blank.rarest, null);
+  assert.deepEqual(blank.owners["lvl-5"], []);
+});

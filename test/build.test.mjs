@@ -128,7 +128,10 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     const achData = JSON.parse(read("achievements-data.json"));
     assert.equal(achData.top.length, 100);
     assert.ok(achData.totalPlayers > 100);
-    assert.equal(achData.totalAchievements, 65);
+    assert.equal(achData.totalAchievements, 70);
+    assert.doesNotMatch(achHtml, /__ACH_COUNT__/);
+    assert.equal(Object.keys(achData.ranks).length, achData.totalPlayers);
+    assert.ok(achData.stats["trail-3"] > 0);
     assert.ok(achData.stats && typeof achData.stats["lvl-5"] === "number");
     assert.ok(typeof achData.stats["fac-frequent"] === "number");
 

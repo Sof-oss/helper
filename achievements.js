@@ -11,7 +11,8 @@
     { key: "reputation", label: "Репутация и слава" },
     { key: "factions", label: "Группировки" },
     { key: "bosses", label: "Боссы" },
-    { key: "activities", label: "Активности" }
+    { key: "activities", label: "Активности" },
+    { key: "rhythm", label: "Ритм Зоны" }
   ];
 
   /* уровни сложности (редкости): цвет рамки, подпись, порядок */
@@ -22,7 +23,7 @@
     legendary: { key: "legendary", label: "Легендарное", color: "#f6c453", bg: "#2e220d", order: 4 }
   };
 
-  /* звания по проценту набранных очков достижений */
+  /* Базовая шкала званий до расширения каталога. Для очков используем rankProgress. */
   const SCORE_RANKS = [
     [85, "Легенда Зоны"],
     [65, "Хранитель Зоны"],
@@ -37,6 +38,54 @@
       if (pct >= min) return title;
     }
     return SCORE_RANKS[SCORE_RANKS.length - 1][1];
+  }
+
+  /* Звания не должны обесцениваться при расширении каталога. Зафиксированы первые
+     достижимые баллы прежних порогов (округление процента, максимум 3425, шаг 5). */
+  const MILESTONES = SCORE_RANKS.map(([pct, title]) => ({
+    title,
+    points: Math.max(0, Math.ceil(((pct - 0.5) * 3425) / 500) * 5)
+  }));
+  function rankProgress(points) {
+    points = Math.max(0, Number(points) || 0);
+    const index = MILESTONES.findIndex(x => points >= x.points);
+    const next = MILESTONES[index - 1];
+    return { rankTitle: MILESTONES[index].title, nextRank: next ? { ...next, remaining: next.points - points } : null };
+  }
+
+  /* В s хранятся только изменения. Сравниваем последние состояния двух соседних
+     московских дней. Пустой день, пропуск выгрузки и первая запись не дают прироста. */
+  function rhythm(player, dates, metrics) {
+    const rows = Array.isArray(player.s) ? player.s : [];
+    const day = i => Math.floor((dates[i] + 3 * 3600000) / DAY_MS);
+    let best = 0,
+      streak = 0,
+      breadth = 0,
+      priorDay = null;
+    for (let j = 1; j < rows.length; j++) {
+      const i = rows[j][0];
+      if (!Number.isFinite(dates[i])) continue;
+      const currentDay = day(i);
+      const start = rows[j - 1];
+      while (j + 1 < rows.length && day(rows[j + 1][0]) === currentDay) j++;
+      const row = rows[j];
+      /* Предыдущее состояние в сжатой истории может быть старше вчерашнего дня.
+         Но снимок за вчера обязателен, и нельзя брать за базу утро этого же дня. */
+      let prev = i - 1;
+      while (prev >= 0 && day(prev) === currentDay) prev--;
+      if (prev < 0 || day(prev) !== currentDay - 1 || start[0] > prev) continue;
+      let gains = 0;
+      for (let k = 2; k < metrics.length + 2; k++) {
+        if (Number.isFinite(start[k]) && Number.isFinite(row[k]) && row[k] > start[k]) gains++;
+      }
+      if (!gains) continue;
+      streak = priorDay === currentDay - 1 ? streak + 1 : 1;
+      best = Math.max(best, streak);
+      breadth = Math.max(breadth, gains);
+      priorDay = currentDay;
+    }
+    const current = priorDay === day(dates.length - 1) ? streak : 0;
+    return { best, breadth, current };
   }
 
   /* разбор строки времени в игре (p.z: «0 дней», «14 дней», «6 месяцев», «1 год» и т. п.) -> дни */
@@ -138,9 +187,9 @@
 
   /* извлечение всех показателей игрока в единый снимок */
   function extractStats(player, ctx) {
-    const metrics = (ctx && Array.isArray(ctx.metrics) ? ctx.metrics : []).slice();
-    const bosses = (ctx && Array.isArray(ctx.bosses) ? ctx.bosses : []).slice();
-    const dates = (ctx && Array.isArray(ctx.dates) ? ctx.dates : []).slice();
+    const metrics = Array.isArray(ctx?.metrics) ? ctx.metrics : [];
+    const bosses = Array.isArray(ctx?.bosses) ? ctx.bosses : [];
+    const dates = Array.isArray(ctx?.dates) ? ctx.dates : [];
     const vals = Array.isArray(player.v) ? player.v : [];
     const ranks = Array.isArray(player.r) ? player.r : [];
     const bossVals = Array.isArray(player.b) ? player.b : [];
@@ -164,6 +213,7 @@
     const fac = analyzeFactions(player, dates, ctx && ctx.leaderInfo);
 
     return {
+      rhythm: rhythm(player, dates, metrics),
       level: Number(player.l) || 0,
       zoneDays: parseZoneDays(player.z),
       reputation: metricOf("reputation"),
@@ -190,7 +240,7 @@
     };
   }
 
-  /* каталог всех 65 игровых достижений */
+  /* каталог игровых достижений */
   const DEFINITIONS = [
     /* ── Путь сталкера: уровень ── */
     {
@@ -1088,6 +1138,76 @@
       target: 200,
       icon: "def-3",
       value: s => s.defense
+    },
+    {
+      id: "trail-3",
+      name: "На связи",
+      desc: "Увеличить хотя бы один показатель 3 дня подряд",
+      category: "rhythm",
+      rarity: "common",
+      points: 10,
+      target: 3,
+      series: "trail",
+      tier: 1,
+      icon: "trail-3",
+      unit: "дн.",
+      value: s => s.rhythm.best
+    },
+    {
+      id: "trail-7",
+      name: "Семь рассветов",
+      desc: "Увеличивать хотя бы один показатель 7 дней подряд",
+      category: "rhythm",
+      rarity: "rare",
+      points: 25,
+      target: 7,
+      series: "trail",
+      tier: 2,
+      icon: "trail-7",
+      unit: "дн.",
+      value: s => s.rhythm.best
+    },
+    {
+      id: "trail-21",
+      name: "Дальний ход",
+      desc: "Увеличивать хотя бы один показатель 21 день подряд",
+      category: "rhythm",
+      rarity: "epic",
+      points: 55,
+      target: 21,
+      series: "trail",
+      tier: 3,
+      icon: "trail-21",
+      unit: "дн.",
+      value: s => s.rhythm.best
+    },
+    {
+      id: "pulse-4",
+      name: "Широкий шаг",
+      desc: "За день увеличить хотя бы 4 из 7 показателей",
+      category: "rhythm",
+      rarity: "rare",
+      points: 20,
+      target: 4,
+      series: "pulse",
+      tier: 1,
+      icon: "pulse-4",
+      unit: "показ.",
+      value: s => s.rhythm.breadth
+    },
+    {
+      id: "pulse-7",
+      name: "Полный спектр",
+      desc: "За день увеличить все 7 показателей",
+      category: "rhythm",
+      rarity: "epic",
+      points: 60,
+      target: 7,
+      series: "pulse",
+      tier: 2,
+      icon: "pulse-7",
+      unit: "показ.",
+      value: s => s.rhythm.breadth
     }
   ];
 
@@ -1201,7 +1321,7 @@
         totalPoints,
         pctPoints,
         pctCount,
-        rankTitle: scoreRank(pctPoints),
+        ...rankProgress(earnedPoints),
         total: items.length,
         unlocked: unlockedCount,
         inProgress: inProgressCount,
@@ -1232,6 +1352,16 @@
 
   /* уникальные векторные символы (viewBox 0 0 64 64) для всех не-боссовых достижений */
   const GLYPHS = {
+    "trail-3":
+      '<path d="M16 39h32M21 32a11 11 0 0122 0M32 14v4M18 20l3 3M46 20l-3 3M25 45h14" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/>',
+    "trail-7":
+      '<path d="M16 35l8-9 7 8 7-12 10 13M20 40h24M27 45h10" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="27" cy="20" r="4" fill="currentColor"/>',
+    "trail-21":
+      '<path d="M32 14l5 12 11 5-11 4-5 13-5-13-11-4 11-5Z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 23v16l5-8zM20 18l5 4-4 3zM44 18l-5 4 4 3z" fill="currentColor"/>',
+    "pulse-4":
+      '<path d="M18 31v8m9-15v15m10-20v20m9-12v12" stroke="currentColor" stroke-linecap="round" stroke-width="4.5"/>',
+    "pulse-7":
+      '<g stroke="currentColor" stroke-width="3" fill="none"><path d="M32 14l14 7 3 14-10 11H25L15 35l3-14z"/><path d="M17 31h8l4-7 6 14 4-7h8" stroke-linejoin="round"/></g>',
     /* Уровень: от одного шеврона до легендарного герба с короной */
     "lvl-1":
       '<path d="M18 37l14-12 14 12" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="32" cy="43" r="3" fill="currentColor"/>',
@@ -1401,6 +1531,7 @@
     let pctText;
     if (n === 0) pctText = "0%";
     else if (n >= tot) pctText = "100%";
+    else if (pct >= 99.95) pctText = ">99,9%";
     else if (pct < 0.1) pctText = "<0,1%";
     else {
       const rounded = Math.round(pct * 10) / 10;
@@ -1415,7 +1546,30 @@
     };
   }
 
+  /* Рейтинг и карточка используют один запрос; при ошибке можно повторить. */
+  let boardPromise;
+  function loadBoard(version) {
+    if (!boardPromise)
+      boardPromise = fetch(
+        "/achievements-data.json?v=" + encodeURIComponent(version || "") + "&catalog=" + DEFINITIONS.length
+      )
+        .then(r => {
+          if (!r.ok) throw new Error(r.status);
+          return r.json();
+        })
+        .then(board => {
+          if (board.totalAchievements !== DEFINITIONS.length || !board.stats || !Array.isArray(board.top))
+            throw new Error("Другая версия каталога");
+          return board;
+        })
+        .catch(e => {
+          boardPromise = null;
+          throw e;
+        });
+    return boardPromise;
+  }
   const api = {
+    loadBoard,
     CATEGORIES,
     RARITIES,
     DEFINITIONS,
@@ -1427,6 +1581,9 @@
     filterItems,
     badgeHtml,
     scoreRank,
+    rankProgress,
+    MILESTONES,
+    rhythm,
     formatOwnership
   };
 

@@ -47,9 +47,8 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit) {
     const ev = ZA.evaluate(p, { metrics, bosses, dates, leaderInfo });
     if (!maxPoints) maxPoints = ev.summary.totalPoints;
 
-    for (const it of ev.items) {
-      if (it.status === "unlocked") counts[it.id] = (counts[it.id] || 0) + 1;
-    }
+    const awards = ev.items.filter(it => it.status === "unlocked").map(it => it.id);
+    for (const key of awards) counts[key]++;
 
     const rep = repIdx >= 0 && Array.isArray(p.v) ? Number(p.v[repIdx]) || 0 : 0;
     const g = p.g && p.g !== "-" ? String(p.g).trim() : "";
@@ -64,7 +63,8 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit) {
       ip: ev.summary.inProgress,
       rk: ev.summary.rankTitle,
       off: p.off ? 1 : 0,
-      _rep: rep
+      _rep: rep,
+      awards
     });
   }
 
@@ -88,7 +88,18 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit) {
   }));
 
   const ranks = {};
-  for (const row of top) ranks[row.id] = row.r;
+  /* Показываем до пяти лучших владельцев даже за пределами топ-100. Имена
+     сохраняем один раз, полный перечень наград каждого игрока не выгружаем. */
+  const owners = Object.fromEntries(ZA.DEFINITIONS.map(d => [d.id, []]));
+  const ownerNames = {};
+  rows.forEach((row, i) => {
+    ranks[row.id] = i + 1;
+    for (const key of row.awards) {
+      if (owners[key].length >= 5) continue;
+      owners[key].push(row.id);
+      ownerNames[row.id] = row.n;
+    }
+  });
 
   const factions = {};
   for (const row of top) {
@@ -96,7 +107,7 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit) {
     factions[row.g] = (factions[row.g] || 0) + 1;
   }
 
-  /* самое редкое достижение среди открытых хотя бы одним игроком (иначе минимальное по числу владельцев) */
+  /* Самое редкое из уже полученных достижений. */
   const totalPlayers = rows.length;
   const defsWithCount = ZA.DEFINITIONS.map(d => ({
     id: d.id,
@@ -105,8 +116,7 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit) {
     points: d.points,
     count: counts[d.id] || 0
   }));
-  const unlockedAny = defsWithCount.filter(d => d.count > 0);
-  const rarestPool = unlockedAny.length ? unlockedAny : defsWithCount;
+  const rarestPool = defsWithCount.filter(d => d.count > 0);
   rarestPool.sort((a, b) => a.count - b.count || b.points - a.points || a.name.localeCompare(b.name, "ru"));
   const rarestItem = rarestPool[0] || null;
   const rarest = rarestItem
@@ -124,6 +134,8 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit) {
     totalAchievements: ZA.DEFINITIONS.length,
     maxPoints: maxPoints || ZA.DEFINITIONS.reduce((s, d) => s + d.points, 0),
     stats: counts,
+    owners,
+    ownerNames,
     rarest,
     factions,
     ranks,
@@ -132,27 +144,7 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit) {
 }
 
 function renderHeroStats(board) {
-  const leader = board.top[0];
   const lastTop = board.top[board.top.length - 1];
-
-  const leaderCard = leader
-    ? '<div class="achp-stat">' +
-      '<span class="achp-stat-lbl">Лидер</span>' +
-      '<button type="button" class="achp-stat-link" data-pc-open="' +
-      esc(leader.id) +
-      '" data-pc-open-tab="achievements">' +
-      esc(leader.n) +
-      "</button>" +
-      '<span class="achp-stat-sub">' +
-      fmt(leader.pts) +
-      " очк. · " +
-      leader.u +
-      "/" +
-      board.totalAchievements +
-      "</span>" +
-      "</div>"
-    : "";
-
   const threshCard = lastTop
     ? '<div class="achp-stat">' +
       '<span class="achp-stat-lbl">Порог Топ-' +
@@ -173,7 +165,7 @@ function renderHeroStats(board) {
 
   const rarestCard = board.rarest
     ? '<div class="achp-stat">' +
-      '<span class="achp-stat-lbl">Самое редкое</span>' +
+      '<span class="achp-stat-lbl">Редчайшая награда</span>' +
       '<button type="button" class="achp-stat-link" data-achp-jump="' +
       esc(board.rarest.id) +
       '">' +
@@ -187,7 +179,15 @@ function renderHeroStats(board) {
       "</div>"
     : "";
 
-  return leaderCard + threshCard + rarestCard;
+  const places = board.top
+    .slice(0, 3)
+    .map(
+      (r, i) => `<button type="button" class="achp-podium" data-pc-open="${esc(r.id)}" data-pc-open-tab="achievements">
+    <svg viewBox="0 0 50 58" aria-hidden="true"><path d="M4 5L25 1 46 5V35L25 55 4 35Z" fill="currentColor" opacity=".13"/><path d="M5 6L25 2 45 6V35L25 54 5 35Z M12 34L25 45 38 34" fill="none" stroke="currentColor" stroke-width="2"/><text x="25" y="30" text-anchor="middle" font-size="21" fill="currentColor">${i + 1}</text></svg>
+    <span><small>${esc(r.g || "Одиночка")}</small><b>${esc(r.n)}</b><em>${fmt(r.pts)} очк. · ${r.u}/${board.totalAchievements}</em></span></button>`
+    )
+    .join("");
+  return `<div class="achp-places" aria-label="Тройка лидеров">${places}</div>` + threshCard + rarestCard;
 }
 
 function renderTopRows(board) {

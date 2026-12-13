@@ -7,12 +7,12 @@
 <script>/* тема до первой отрисовки, чтобы не мигало */(function(){try{var t=localStorage.getItem("zoneTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
 <script>/* адрес без .html: /calculator.html -> /calculator, /index.html -> / (на GitHub Pages нет серверных переадресаций, канонический адрес указан в rel=canonical) */(function(){var p=location.pathname;if(/\.html$/.test(p))history.replaceState(null,"",p.replace(/(^|\/)index\.html$/,"$1").replace(/\.html$/,"")+location.search+location.hash)})();</script>
 <title>Сердце Зоны - Рейтинг по достижениям</title>
-<meta name="description" content="Отдельный рейтинг сталкеров «Сердце Зоны» по очкам достижений и каталог всех 65 наград с процентом и числом игроков, получивших каждое достижение.">
+<meta name="description" content="Отдельный рейтинг сталкеров «Сердце Зоны» по очкам достижений и каталог всех __ACH_COUNT__ наград с процентом и числом игроков, получивших каждое достижение.">
 <link rel="canonical" href="https://heart-of-the-zone.ru/achievements">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Сердце Зоны">
 <meta property="og:title" content="Рейтинг по достижениям - Сердце Зоны">
-<meta property="og:description" content="Топ-100 сталкеров по очкам достижений и статистика редкости всех 65 наград Зоны.">
+<meta property="og:description" content="Топ-100 сталкеров по очкам достижений и статистика редкости всех __ACH_COUNT__ наград Зоны.">
 <meta property="og:url" content="https://heart-of-the-zone.ru/achievements">
 <meta property="og:image" content="https://heart-of-the-zone.ru/assets/preview-top100.jpg?v=1">
 <meta property="og:image:width" content="1200">
@@ -54,7 +54,9 @@
           <h1>Рейтинг по достижениям</h1>
         </div>
       </div>
-      <p class="achp-intro">Отдельный зачёт сталкеров по очкам достижений. Нажмите на игрока, чтобы открыть его вкладку наград, или перейдите к каталогу всех достижений с процентом обладателей.</p>
+      <p class="achp-intro">Сравните очки сталкеров или откройте личное дело, чтобы выбрать следующую награду.</p>
+      <div id="achpMeta" class="achp-meta"></div>
+      <button type="button" hidden id="achpMe" data-pc-open-tab="achievements"></button>
     </div>
     <div class="achp-stats" id="achpStats" aria-label="Сводка рейтинга достижений"></div>
   </section>
@@ -62,29 +64,31 @@
   <section class="achp-panel" aria-label="Рейтинг и каталог достижений">
     <div class="achp-bar">
       <div class="achp-tabs" role="tablist" aria-label="Вид раздела">
-        <button type="button" class="achp-tab active" role="tab" aria-selected="true" aria-controls="achpPanelRank" id="achpTabRank" data-achp-view="rank">Топ-100 по очкам</button>
-        <button type="button" class="achp-tab" role="tab" aria-selected="false" aria-controls="achpPanelCatalog" id="achpTabCatalog" data-achp-view="catalog">Все достижения <b id="achpTotalCnt">65</b></button>
+        <button type="button" class="achp-tab active" role="tab" aria-selected="true" aria-controls="achpPanelRank" id="achpTabRank" data-achp-view="rank">Топ-100</button>
+        <button type="button" class="achp-tab" role="tab" aria-selected="false" aria-controls="achpPanelCatalog" id="achpTabCatalog" tabindex="-1" data-achp-view="catalog">Каталог <b id="achpTotalCnt">__ACH_COUNT__</b></button>
       </div>
-      <button type="button" class="achp-find-btn" data-pc-open="">
+      <button type="button" class="achp-find-btn" data-pc-open="" data-pc-open-tab="achievements">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.6-3.6 3.4-5.6 7-5.6s6.4 2 7 5.6" /></svg>
         Найти игрока
       </button>
     </div>
 
+    <div id="achpProblem" role="status" hidden>Статистика недоступна. <button type="button" id="achpRetry">Повторить</button></div>
     <div class="achp-view" id="achpPanelRank" role="tabpanel" aria-labelledby="achpTabRank">
       <div class="achp-tools">
         <label class="achp-search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
-          <input id="achpSearch" type="search" placeholder="Найти по нику или группировке" autocomplete="off" aria-label="Поиск по нику или группировке">
+          <input id="achpSearch" type="search" placeholder="Ник или группировка в топ-100" autocomplete="off" aria-label="Поиск по нику или группировке">
         </label>
         <div class="achp-factions" id="achpFactions" role="group" aria-label="Фильтр по группировке"></div>
       </div>
 
       <p class="damage-footnote achp-legend">
         <span class="t100-off" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
-        Приглушены сталкеры, которые не заходили в игру больше 5 дней · клик по строке открывает вкладку достижений
+        Приглушены игроки без входа более 5 дней. Нажмите на строку, чтобы открыть награды.
       </p>
 
+      <div class="achp-filter-foot"><span class="achp-counter" id="achpResults" role="status" aria-live="polite"></span><button type="button" id="achpResetRank" hidden>Сбросить</button></div>
       <div class="achp-table-wrap">
         <table class="achp-table" id="achpTable">
           <thead>
@@ -102,23 +106,33 @@
         </table>
       </div>
       <p class="achp-empty" id="achpEmpty" hidden>По выбранным фильтрам сталкеров не найдено.</p>
-      <p class="sr-only" id="achpResults" role="status" aria-live="polite"></p>
+
     </div>
 
     <div class="achp-view" id="achpPanelCatalog" role="tabpanel" aria-labelledby="achpTabCatalog" hidden>
       <div class="achp-cat-bar">
         <div class="achp-cat-btns" id="achpCatBtns" role="group" aria-label="Категории достижений"></div>
+        <label class="achp-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          <input type="search" id="achpFind" aria-label="Название или условие награды" placeholder="Название или условие" autocomplete="off">
+        </label>
+        <label class="achp-cat-sort"><span>Редкость</span><select id="achpRare"><option value="all">Любая</option></select></label>
         <label class="achp-cat-sort">
           <span>Сортировка:</span>
           <select id="achpCatSort" aria-label="Сортировка достижений">
-            <option value="rare">сначала редкие</option>
-            <option value="common">сначала частые</option>
+            <option value="rare">меньше владельцев</option>
+            <option value="common">больше владельцев</option>
             <option value="points">по очкам</option>
             <option value="default">по категориям</option>
           </select>
         </label>
       </div>
-      <p class="damage-footnote achp-cat-note">Для каждого достижения показан процент и количество игроков, у которых оно открыто.</p>
+      <div class="achp-filter-foot"><span id="achpFound" role="status"></span><button type="button" id="achpReset" hidden>Сбросить</button></div>
+      <details class="achp-help"><summary>Как считаются награды и звания?</summary>
+        <p>Цвет значка показывает сложность. Раскройте список владельцев и нажмите на ник, чтобы перейти к награде в досье. Доля владельцев считается по всем игрокам, не только по топ-100. При равных очках выше тот, у кого больше наград, затем репутации и уровней. Позиции в рейтингах и действующее командование проверяются на дату выгрузки.</p>
+        <p>«Ритм Зоны» учитывает рост репутации, числа побед над боссами, тайников, талантов, коллекций, вылазок и защит лагеря. Сравниваются последние записи соседних дней по Москве. Первый день служит точкой отсчёта. День без прироста или пропуск данных прерывает серию. В зачёт идёт личный рекорд за доступную историю.</p>
+        <div id="achpRanks"></div>
+      </details>
+      <p id="achpNoMatch" class="achp-empty" hidden>Ничего не найдено. Измените запрос или сбросьте фильтры.</p>
       <ul class="achp-cat-grid" id="achpCatGrid"></ul>
     </div>
   </section>
@@ -130,6 +144,7 @@
 <script src="/top100-common.js" defer></script>
 <script src="/awards.js" defer></script>
 <script src="/achievements.js" defer></script>
+<script src="/zone-players.js" defer></script>
 <script src="/achievements-page.js" defer></script>
 <script src="/player-card.js" defer></script>
 <script src="/faction-card.js" defer></script>

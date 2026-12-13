@@ -558,7 +558,8 @@ const PRERENDER = {
   },
   /* «Достижения»: рейтинг по очкам и статистика редкости по всем игрокам выгрузки */
   "achievements.html": html => {
-    const a = require("./build-achievements.js")(ROOT);
+    const a = require("./build-achievements.js")(ROOT, { leaders: fx.cards.leaders });
+    html = html.replaceAll("__ACH_COUNT__", String(a.data.totalAchievements));
     html = html.replace('id="main" data-history=""', 'id="main" data-history="' + a.history + '"');
     fs.writeFileSync(path.join(OUT, "achievements-data.json"), JSON.stringify(a.data));
     return fill(fill(html, "achpStats", a.statsHtml), "achpTbody", a.rowsHtml);

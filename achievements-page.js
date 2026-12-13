@@ -6,7 +6,10 @@
   if (!main || !tbody) return;
 
   const ver = (main.dataset && main.dataset.history) || "";
-  const DATA_URL = "/achievements-data.json" + (ver ? "?v=" + encodeURIComponent(ver) : "");
+  const $ = id => document.getElementById(id);
+  const find = $("achpFind"),
+    rare = $("achpRare"),
+    problem = $("achpProblem");
   const ZA = window.ZoneAchievements;
 
   const searchInput = document.getElementById("achpSearch");
@@ -46,6 +49,8 @@
     tabRank.setAttribute("aria-selected", String(isRank));
     tabCatalog.classList.toggle("active", !isRank);
     tabCatalog.setAttribute("aria-selected", String(!isRank));
+    tabRank.tabIndex = isRank ? 0 : -1;
+    tabCatalog.tabIndex = isRank ? -1 : 0;
     if (!isRank) renderCatalog();
   }
 
@@ -53,7 +58,7 @@
   let factionColors = new Map();
 
   function ensureEmblems() {
-    if (!board) return;
+    if (!board || document.getElementById("achpEmblems")) return;
     const names = [];
     const seen = new Set();
     for (const row of board.top || []) {
@@ -164,7 +169,7 @@
       return diff || a.r - b.r;
     });
 
-    const totalAch = board.totalAchievements || (ZA ? ZA.DEFINITIONS.length : 65);
+    const totalAch = board.totalAchievements;
     tbody.innerHTML = list
       .map(row => {
         const medal =
@@ -217,7 +222,9 @@
       .join("");
 
     emptyEl.hidden = list.length > 0;
-    if (resultsEl) resultsEl.textContent = "Показано сталкеров: " + list.length;
+    if (resultsEl) resultsEl.textContent = `В списке: ${list.length} из ${board.top.length} · # — место по очкам`;
+    $("achpResetRank").hidden = !query && !faction && sortKey === "pts" && sortDir === "desc";
+    markMe();
 
     document.querySelectorAll("[data-achp-sort]").forEach(btn => {
       const active = btn.dataset.achpSort === sortKey;
@@ -262,14 +269,44 @@
     catBtnsEl.innerHTML = html.join("");
   }
 
+  function ownerList(it) {
+    const ids = board?.owners?.[it.id];
+    if (!ids?.length) return "";
+    const title = it.ownCount > ids.length ? "Топ-5 владельцев по очкам" : "Все владельцы";
+    return `<details class="achp-owners"><summary>${title}</summary></details>`;
+  }
+  /* В закрытом каталоге не создаём сотни скрытых кнопок. */
+  catGridEl.addEventListener(
+    "toggle",
+    e => {
+      const box = e.target;
+      if (!box.matches(".achp-owners[open]") || box.childElementCount > 1) return;
+      const key = box.closest("[data-achp-card]").dataset.achpCard;
+      const players = board.owners[key]
+        .map(
+          id => `<button type="button" data-pc-open="${escAttr(id)}" data-pc-open-tab="achievements" data-pc-award="${escAttr(key)}">
+      <span>#${fmt(board.ranks[id])}</span><b>${esc(board.ownerNames[id] || "Сталкер")}</b><i aria-hidden="true">›</i></button>`
+        )
+        .join("");
+      box.insertAdjacentHTML("beforeend", players);
+    },
+    true
+  );
+
   function renderCatalog() {
     if (!ZA || !catGridEl) return;
-    renderCatButtons();
+    if (!catBtnsEl.firstElementChild) renderCatButtons();
     const catLabels = Object.fromEntries(ZA.CATEGORIES.map(c => [c.key, c.label]));
     const stats = (board && board.stats) || {};
     const totalPlayers = (board && board.totalPlayers) || 0;
 
-    const items = ZA.DEFINITIONS.filter(d => catFilter === "all" || d.category === catFilter).map((d, idx) => {
+    const words = norm(find.value).trim().split(/\s+/);
+    const items = ZA.DEFINITIONS.filter(
+      d =>
+        (catFilter === "all" || d.category === catFilter) &&
+        (rare.value === "all" || d.rarity === rare.value) &&
+        words.every(w => norm(`${d.name} ${d.desc} ${catLabels[d.category]} ${d.target}`).includes(w))
+    ).map((d, idx) => {
       const r = (ZA.RARITIES && (ZA.RARITIES[d.rarity] || ZA.RARITIES.common)) || {
         color: "#8ea8be",
         bg: "#13202c",
@@ -289,8 +326,14 @@
       };
     });
 
-    if (catSort === "rare") {
-      items.sort((a, b) => a.ownCount - b.ownCount || b.points - a.points || a.idx - b.idx);
+    $("achpFound").textContent = `Награды: ${items.length} из ${ZA.DEFINITIONS.length}`;
+    $("achpNoMatch").hidden = !!items.length;
+    $("achpReset").hidden = !find.value && rare.value === "all" && catFilter === "all" && catSort === "rare";
+    if (catSort === "rare" && board) {
+      items.sort(
+        (a, b) =>
+          Number(!a.ownCount) - Number(!b.ownCount) || a.ownCount - b.ownCount || b.points - a.points || a.idx - b.idx
+      );
     } else if (catSort === "common") {
       items.sort((a, b) => b.ownCount - a.ownCount || b.points - a.points || a.idx - b.idx);
     } else if (catSort === "points") {
@@ -300,18 +343,22 @@
     catGridEl.innerHTML = items
       .map(it => {
         const isHi = highlightAchId === it.id;
-        const w = it.ownCount > 0 ? Math.max(1.5, Math.min(100, it.own.pct)) : 0;
+        const w = it.own.pct;
         const ownBlock =
           totalPlayers > 0
-            ? '<div class="pc-ach-own has-bar">' +
-              '<div class="pc-ach-own-row"><span>Есть у <b>' +
-              esc(it.own.label) +
-              "</b></span></div>" +
-              '<div class="pc-ach-own-bar" aria-hidden="true"><i style="width:' +
-              w.toFixed(1) +
-              '%"></i></div>' +
-              "</div>"
-            : '<div class="pc-ach-own"><span class="pc-ach-own-muted">Загружаем статистику…</span></div>';
+            ? !it.ownCount
+              ? '<div class="pc-ach-own">Пока никто не получил</div>'
+              : '<div class="pc-ach-own has-bar">' +
+                '<div class="pc-ach-own-row"><span>Есть у <b>' +
+                esc(it.own.label) +
+                "</b></span></div>" +
+                '<div class="pc-ach-own-bar" aria-hidden="true"><i style="width:' +
+                w.toFixed(4) +
+                '%"></i></div>' +
+                "</div>"
+            : '<div class="pc-ach-own">' +
+              (!problem.hidden || board ? "Нет статистики" : "Загружаем статистику…") +
+              "</div>";
         return (
           '<li class="pc-ach-card st-unlocked r-' +
           escAttr(it.rarity) +
@@ -320,7 +367,7 @@
           escAttr(it.color) +
           ";--abg:" +
           escAttr(it.bg) +
-          '" data-achp-card="' +
+          '" tabindex="-1" data-achp-card="' +
           escAttr(it.id) +
           '">' +
           '<div class="pc-ach-main">' +
@@ -349,6 +396,7 @@
           "</div>" +
           "</div>" +
           ownBlock +
+          ownerList(it) +
           "</li>"
         );
       })
@@ -365,17 +413,20 @@
     const jumpBtn = e.target.closest("[data-achp-jump]");
     if (jumpBtn) {
       const id = jumpBtn.dataset.achpJump;
-      catFilter = "all";
+      resetCatalog();
       highlightAchId = id;
       setView("catalog");
       const card = catGridEl && catGridEl.querySelector('[data-achp-card="' + id.replace(/"/g, '\\"') + '"]');
-      if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (card) {
+        card.focus({ preventScroll: true });
+        card.scrollIntoView({ block: "center" });
+      }
       return;
     }
     const fBtn = e.target.closest("[data-achp-fac]");
     if (fBtn) {
       faction = fBtn.dataset.achpFac || "";
-      renderFactions();
+      markFilter(factionsBox, fBtn);
       renderTable();
       return;
     }
@@ -392,6 +443,7 @@
     }
     const cBtn = e.target.closest("[data-achp-cat]");
     if (cBtn) {
+      markFilter(catBtnsEl, cBtn);
       catFilter = cBtn.dataset.achpCat || "all";
       highlightAchId = null;
       renderCatalog();
@@ -420,18 +472,80 @@
     });
   }
 
-  /* загрузка полных данных рейтинга и статистики редкости */
-  fetch(DATA_URL)
-    .then(r => {
-      if (!r.ok) throw new Error(r.status);
-      return r.json();
-    })
-    .then(d => {
-      board = d;
-      if (totalCntEl && d.totalAchievements) totalCntEl.textContent = String(d.totalAchievements);
+  function markFilter(box, target) {
+    for (const b of box.querySelectorAll("button")) {
+      b.classList.toggle("active", b === target);
+      b.setAttribute("aria-pressed", String(b === target));
+    }
+  }
+  function resetCatalog() {
+    find.value = "";
+    rare.value = catFilter = "all";
+    catSort = catSortEl.value = "rare";
+    highlightAchId = null;
+    if (catBtnsEl.firstElementChild) markFilter(catBtnsEl, catBtnsEl.firstElementChild);
+  }
+  $("achpReset").onclick = () => {
+    resetCatalog();
+    renderCatalog();
+    find.focus();
+  };
+  $("achpResetRank").onclick = () => {
+    query = searchInput.value = faction = "";
+    sortKey = "pts";
+    sortDir = "desc";
+    markFilter(factionsBox, factionsBox.firstElementChild);
+    renderTable();
+    searchInput.focus();
+  };
+  for (const r of Object.values(ZA.RARITIES)) rare.add(new Option(r.label, r.key));
+  $("achpRanks").innerHTML = ZA.MILESTONES.slice()
+    .reverse()
+    .map(r => `<span>${esc(r.title)} <b>${fmt(r.points)}</b></span>`)
+    .join("");
+  rare.onchange = renderCatalog;
+  let task;
+  find.oninput = () => {
+    cancelAnimationFrame(task);
+    task = requestAnimationFrame(renderCatalog);
+  };
+  tabRank.parentNode.addEventListener("keydown", e => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    setView(e.key === "Home" ? "rank" : e.key === "End" ? "catalog" : view === "rank" ? "catalog" : "rank");
+    (view === "rank" ? tabRank : tabCatalog).focus();
+  });
+  function markMe() {
+    const me = window.ZonePlayers?.getMe(),
+      btn = $("achpMe"),
+      pos = board?.ranks?.[me?.id];
+    btn.hidden = !pos;
+    for (const row of tbody.rows) row.classList.toggle("achp-mine", !!pos && row.dataset.achpId === me.id);
+    if (!pos) return;
+    btn.dataset.pcOpen = me.id;
+    btn.textContent = `Мои награды · ${me.n} · #${fmt(pos)}`;
+  }
+  document.addEventListener("zone:me", markMe);
+  async function load() {
+    const retry = $("achpRetry");
+    retry.disabled = true;
+    try {
+      board = await ZA.loadBoard(ver);
+      problem.hidden = true;
+      totalCntEl.textContent = board.totalAchievements;
+      const date = new Date(+ver).toLocaleDateString("ru-RU", { timeZone: "Europe/Moscow" });
+      $("achpMeta").textContent =
+        `${fmt(board.totalPlayers)} игроков  /  ${fmt(board.maxPoints)} очков максимум` + (ver ? `  /  ${date}` : "");
       renderFactions();
       renderTable();
-      if (view === "catalog") renderCatalog();
-    })
-    .catch(() => {});
+    } catch {
+      problem.hidden = false;
+    }
+    retry.disabled = false;
+    searchInput.disabled = !board;
+    for (const btn of document.querySelectorAll("[data-achp-sort]")) btn.disabled = !board;
+    if (view === "catalog") renderCatalog();
+  }
+  $("achpRetry").onclick = load;
+  load();
 })();
