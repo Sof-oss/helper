@@ -457,9 +457,9 @@
     root.innerHTML = tasksBody();
   }
 
-  /* переключатель разделов «Прогресс по уровням» / «Задания» / «Боссы». */
+  /* переключатель разделов «Прогресс по уровням» / «Задания» / «Боссы» / «Карта Зоны». */
   const SECTIONS = {
-    /* h1 - свой у каждого раздела (те же тексты подставляет build.js в info-tasks.html и info-bosses.html) */
+    /* h1 - свой у каждого раздела (те же тексты подставляет build.js в info-tasks.html, info-bosses.html и info-map.html) */
     levels: { url: "/info", title: "Сердце Зоны - Информация", h1: "Прогресс по уровням" },
     tasks: {
       url: "/info-tasks",
@@ -470,12 +470,23 @@
       url: "/info-bosses",
       title: "Сердце Зоны - Боссы: здоровье, ключи и награды",
       h1: "Боссы: здоровье и награды"
+    },
+    map: {
+      url: "/info-map",
+      title: "Сердце Зоны - Карта Зоны: гексы, маршруты и активности",
+      h1: "Карта Зоны"
     }
   };
   const hasLoc = typeof location !== "undefined";
   function secFromPath() {
     const p = hasLoc ? location.pathname.replace(/\.html$/, "").replace(/\/+$/, "") : "";
-    return p.endsWith("/info-tasks") ? "tasks" : p.endsWith("/info-bosses") ? "bosses" : "levels";
+    return p.endsWith("/info-tasks")
+      ? "tasks"
+      : p.endsWith("/info-bosses")
+        ? "bosses"
+        : p.endsWith("/info-map")
+          ? "map"
+          : "levels";
   }
   function setSection(k) {
     document.querySelectorAll("[data-section]").forEach(b => {
@@ -493,10 +504,13 @@
     document.title = SECTIONS[k].title;
     /* пункт меню «Информация» ведёт в открытый сейчас раздел (как и после перезагрузки, см. nav.js) */
     document.querySelectorAll(".main-nav a, .tabbar-more a").forEach(a => {
-      if (/^\/info(-tasks|-bosses)?$/.test(a.getAttribute("href") || "")) a.setAttribute("href", SECTIONS[k].url);
+      if (/^\/info(-tasks|-bosses|-map)?$/.test(a.getAttribute("href") || "")) a.setAttribute("href", SECTIONS[k].url);
     });
     const c = document.querySelector('link[rel="canonical"]');
     if (c) c.href = location.origin + SECTIONS[k].url;
+    if (typeof window !== "undefined" && typeof CustomEvent === "function") {
+      window.dispatchEvent(new CustomEvent("zone:info-section", { detail: k }));
+    }
   }
   document.addEventListener("click", e => {
     const s = e.target.closest("[data-section]");

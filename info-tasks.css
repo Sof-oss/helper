@@ -4,7 +4,7 @@
 }
 .info-sections {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   margin: 0 0 16px;
 }
@@ -22,6 +22,9 @@
 }
 .info-sections .top100-tab.active[data-section="bosses"] {
   --accent: #ff6b6f;
+}
+.info-sections .top100-tab.active[data-section="map"] {
+  --accent: #9fdc9f;
 }
 .info-sections .top100-tab:not(.active) {
   border-color: rgba(120, 160, 190, 0.18);
@@ -73,6 +76,10 @@
 @media (max-width: 760px) {
   .tasks-note {
     font-size: var(--fs-xs);
+  }
+  .info-sections {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
   }
   .info-sections .top100-tab {
     font-size: var(--fs-xs);

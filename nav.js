@@ -16,7 +16,7 @@
   try {
     s = localStorage.getItem("gameHelperInfoSection");
   } catch (e) {}
-  const url = { tasks: "/info-tasks", bosses: "/info-bosses" }[s];
+  const url = { tasks: "/info-tasks", bosses: "/info-bosses", map: "/info-map" }[s];
   if (!url) return;
   document
     .querySelectorAll('.main-nav a[href="/info"], .tabbar-more a[href="/info"]')

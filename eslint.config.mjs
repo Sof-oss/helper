@@ -11,6 +11,7 @@ export default [
       "top100-data.js",
       "info-data.js",
       "tasks-data.js",
+      "map-data.js",
       "changelog.js"
     ]
   },
@@ -65,9 +66,18 @@ export default [
     }
   },
   {
-    files: ["achievements.js", "season-ny.js"],
+    files: ["achievements.js", "season-ny.js", "zone-map-core.js"],
     languageOptions: {
       globals: { module: "readonly" }
+    }
+  },
+  {
+    files: ["info-map.js"],
+    languageOptions: {
+      globals: {
+        ZONE_MAP_DATA: "readonly",
+        ZoneMapCore: "readonly"
+      }
     }
   },
   {

@@ -596,7 +596,8 @@ const PRERENDER = {
     /* подсказка «Укажите уровень… в калькуляторе» - сразу в HTML, иначе графики под ней сдвигаются (CLS) */
     if (els.infoProgress && els.infoProgress.innerHTML) html = fill(html, "infoProgress", els.infoProgress.innerHTML);
     html = fill(html, "tasksRoot", mark("tasks", els.tasksRoot.innerHTML));
-    return fill(html, "bossesRoot", mark("bosses", els.bossesRoot.innerHTML));
+    html = fill(html, "bossesRoot", mark("bosses", els.bossesRoot.innerHTML));
+    return fill(html, "mapRoot", mark("map", els.mapRoot.innerHTML));
   },
   /* у рейтинга в HTML уходит стартовая вкладка; остальные рисует JS по клику */
   "top100.html": (html, els) => {
@@ -1058,6 +1059,13 @@ const INFO_SECTIONS = {
     h1: "Боссы: здоровье и награды",
     title: "Сердце Зоны - Боссы: здоровье, ключи и награды",
     desc: "Все боссы игры «Сердце Зоны»: здоровье, сколько ключей нужно для боя, награды за победу и комплекты вещей, которые могут выпасть."
+  },
+  map: {
+    file: "info-map.html",
+    name: "Карта Зоны",
+    h1: "Карта Зоны",
+    title: "Сердце Зоны - Карта Зоны: гексы, маршруты и активности",
+    desc: "Интерактивная карта «Окраин зоны» в игре «Сердце Зоны»: координаты гексов, расчёт времени пути с учётом рельефа (10 минут за гекс) и фильтр активностей."
   }
 };
 /* в HTML раздела остаётся только его содержимое: три страницы не дублируют друг друга для поисковиков */
@@ -1348,6 +1356,7 @@ function addCsp(file) {
     "info.html",
     "info-tasks.html",
     "info-bosses.html",
+    "info-map.html",
     "calculator.html",
     "build.html",
     "top100.html",

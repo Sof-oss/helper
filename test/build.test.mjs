@@ -143,9 +143,20 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     assert.match(bossesCss, /\.zn-lightbox/);
     assert.match(bossesCss, /\.boss-event-sum-art-btn/);
 
+    const mapPage = read("info-map.html");
+    assert.match(mapPage, /id="mapRoot"/);
+    assert.match(mapPage, /class="zm-notice"/);
+    assert.match(mapPage, /map-data\.js\?v=/);
+    assert.match(mapPage, /zone-map-core\.js\?v=/);
+    assert.match(mapPage, /info-map\.js\?v=/);
+    const mapCss = read(/href="\/?(bundle-[\w-]+\.css)\?v=/.exec(mapPage)[1]);
+    assert.match(mapCss, /\.zm-canvas-box/);
+    assert.match(mapCss, /\.zm-route-summary/);
+
     const sitemap = read("sitemap.xml");
     assert.match(sitemap, /https:\/\/heart-of-the-zone\.ru\/top100/);
     assert.match(sitemap, /https:\/\/heart-of-the-zone\.ru\/achievements/);
+    assert.match(sitemap, /https:\/\/heart-of-the-zone\.ru\/info-map/);
     assert.doesNotMatch(sitemap, /\/build<\/loc>/);
     assert.doesNotMatch(sitemap, /\/p\/\d+<\/loc>/);
   } finally {
