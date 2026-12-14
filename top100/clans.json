@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-13T02:59:03+03:00",
+  "updated": "2026-12-14T03:00:54+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
       "name": "Наёмники",
       "level": 4,
-      "members": 20,
+      "members": 22,
       "leader": {
         "id": 133,
         "name": "🦅          Ымгыр"
@@ -14,16 +14,16 @@
     {
       "name": "Долг",
       "level": 3,
-      "members": 25,
+      "members": 23,
       "leader": {
-        "id": 1253,
-        "name": "🛡︎ Акер"
+        "id": 43,
+        "name": "🛡 Изгой"
       }
     },
     {
       "name": "Вольные сталкеры",
       "level": 3,
-      "members": 24,
+      "members": 25,
       "leader": {
         "id": 1141,
         "name": "[Вольный сталкер] Фунт"
@@ -48,6 +48,24 @@
       }
     },
     {
+      "name": "Играет",
+      "level": 1,
+      "members": 1,
+      "leader": {
+        "id": 2930,
+        "name": "Яков Б"
+      }
+    },
+    {
+      "name": "Злая Кровь",
+      "level": 1,
+      "members": 1,
+      "leader": {
+        "id": 9917,
+        "name": "Filin Zloy"
+      }
+    },
+    {
       "name": "Варта",
       "level": 1,
       "members": 7,
@@ -59,7 +77,7 @@
     {
       "name": "АВТОРИТЕТЫ",
       "level": 1,
-      "members": 17,
+      "members": 16,
       "leader": {
         "id": 3942,
         "name": "༒РуSSкий༒"
@@ -68,10 +86,10 @@
     {
       "name": "Mercs",
       "level": 1,
-      "members": 11,
+      "members": 15,
       "leader": {
         "id": 224,
-        "name": "[Mercs] Коба"
+        "name": "[Mercs] Ымгыр"
       }
     },
     {
@@ -89,7 +107,7 @@
       "members": 11,
       "leader": {
         "id": 8299,
-        "name": "NS CITIZEN X"
+        "name": "💀🩸CITIZEN X🩸"
       }
     },
     {
@@ -140,7 +158,7 @@
     {
       "name": "МОНОЛИТ",
       "level": 1,
-      "members": 17,
+      "members": 18,
       "leader": {
         "id": 4817,
         "name": "❤️МОНОЛИТ❤️ХАРОН"
@@ -149,7 +167,7 @@
     {
       "name": "ИИГ",
       "level": 1,
-      "members": 13,
+      "members": 17,
       "leader": {
         "id": 4857,
         "name": "Квад"
@@ -194,7 +212,7 @@
     {
       "name": "Бандиты",
       "level": 1,
-      "members": 10,
+      "members": 11,
       "leader": {
         "id": 3178,
         "name": "OBREZZ"
@@ -230,7 +248,7 @@
     {
       "name": "Торговцы",
       "level": 1,
-      "members": 19,
+      "members": 20,
       "leader": {
         "id": 1789,
         "name": "Клык"
