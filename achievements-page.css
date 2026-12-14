@@ -1450,9 +1450,9 @@
   align-items: flex-start;
 }
 .achp-cat-grid .pc-ach-badge {
-  width: 58px;
-  height: 62px;
-  flex: none;
+  width: 66px;
+  height: 66px;
+  flex: 0 0 66px;
 }
 .achp-cat-grid .pc-ach-info {
   flex: 1;

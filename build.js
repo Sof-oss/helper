@@ -78,6 +78,7 @@ const SKIP = new Set([
   "factions-info.json",
   "previews",
   "test",
+  "tools",
   "eslint.config.mjs",
   ".prettierrc.json",
   ".prettierignore",

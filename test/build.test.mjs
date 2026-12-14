@@ -22,6 +22,11 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
 
     const index = read("index.html");
     assert.equal(fs.existsSync(path.join(out, "check.bat")), false, "check.bat - служебный файл, в dist ему нельзя");
+    assert.equal(
+      fs.existsSync(path.join(out, "tools")),
+      false,
+      "tools - служебная папка с исходниками, в dist её нельзя"
+    );
     assert.match(index, /<meta http-equiv="Content-Security-Policy"/);
     assert.match(index, /bundle-[\w-]+\.css\?v=/);
     assert.doesNotMatch(index, /<!--\s*@include/);
@@ -128,7 +133,7 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     const achData = JSON.parse(read("achievements-data.json"));
     assert.equal(achData.top.length, 100);
     assert.ok(achData.totalPlayers > 100);
-    assert.equal(achData.totalAchievements, 120);
+    assert.equal(achData.totalAchievements, 184);
     assert.ok(achData.rankDistribution && typeof achData.rankDistribution["Легенда Зоны"] === "number");
     assert.match(achHtml, /id="achpTabGuide"/);
     assert.match(achHtml, /id="achpRanks"/);

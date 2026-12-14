@@ -1,0 +1,176 @@
+{
+  "grid": [3, 3],
+  "sheets": {
+    "sheet-01": ["lvl-5", "lvl-10", "lvl-20", "lvl-25", "lvl-30", "lvl-35", "lvl-40", "lvl-45", "lvl-50"],
+    "sheet-02": [
+      "path-first-blood",
+      "time-7",
+      "time-30",
+      "time-60",
+      "time-90",
+      "time-180",
+      "time-210",
+      "time-365",
+      "time-540"
+    ],
+    "sheet-03": [
+      "path-all-fronts",
+      "path-iron-will",
+      "rep-1k",
+      "rep-10k",
+      "rep-50k",
+      "rep-150k",
+      "rep-300k",
+      "rep-350k",
+      "rep-500k"
+    ],
+    "sheet-04": ["rep-750k", "rep-1m", "rank-100", "rank-50", "rank-25", "rank-10", "rank-3", "rank-1", "multi-3"],
+    "sheet-05": ["multi-5", "multi-7", "elite-3", "elite-5", "elite-7", "nick-change", "nick-3", "nick-5", "fac-join"],
+    "sheet-06": [
+      "fac-leave",
+      "fac-stay-7",
+      "fac-stay-14",
+      "fac-stay-30",
+      "fac-stay-90",
+      "fac-stay-180",
+      "fac-stay-365",
+      "fac-leader-ever",
+      "fac-leader-now"
+    ],
+    "sheet-07": [
+      "fac-nomad",
+      "fac-frequent",
+      "fac-boomerang",
+      "fac-tri-flags",
+      "fac-quad-flags",
+      "fac-veteran-5",
+      "fac-lone-15",
+      "fac-lone-20",
+      "fac-lone-30"
+    ],
+    "sheet-08": [
+      "fac-lone-top",
+      "fac-lone-rep",
+      "fac-lone-rep-100k",
+      "boss-first",
+      "boss-10",
+      "boss-100",
+      "boss-500",
+      "boss-1500",
+      "boss-2500"
+    ],
+    "sheet-09": [
+      "boss-3000",
+      "boss-5000",
+      "boss-10000",
+      "boss-all",
+      "boss-all-5",
+      "boss-all-10",
+      "boss-all-25",
+      "boss-all-50",
+      "stash-10"
+    ],
+    "sheet-10": [
+      "stash-100",
+      "stash-1000",
+      "stash-5000",
+      "stash-10000",
+      "stash-20000",
+      "stash-50000",
+      "tal-first",
+      "tal-10",
+      "tal-40"
+    ],
+    "sheet-11": ["tal-100", "tal-120", "tal-135", "col-first", "col-10", "col-50", "col-120", "col-150", "col-200"],
+    "sheet-12": [
+      "exp-first",
+      "exp-25",
+      "exp-100",
+      "exp-200",
+      "exp-300",
+      "exp-500",
+      "exp-1000",
+      "field-100",
+      "field-500"
+    ],
+    "sheet-13": ["def-first", "def-25", "def-100", "def-200", "def-300", "def-500", "def-1000", "trail-3", "trail-7"],
+    "sheet-14": [
+      "trail-21",
+      "trail-45",
+      "trail-60",
+      "trail-90",
+      "trail-180",
+      "pulse-4",
+      "pulse-7",
+      "active-30",
+      "active-60"
+    ],
+    "sheet-15": [
+      "active-120",
+      "day-rep-2k",
+      "day-rep-5k",
+      "day-rep-10k",
+      "day-boss-20",
+      "day-boss-35",
+      "day-boss-50",
+      "day-stash-60",
+      "day-stash-90"
+    ],
+    "sheet-16": [
+      "day-exp-3",
+      "day-exp-4",
+      "day-def-3",
+      "day-def-4",
+      "day-tal-5",
+      "day-col-5",
+      "spec-silent-hunter",
+      "spec-clean-record",
+      "spec-balance-master"
+    ],
+    "sheet-17": [
+      "spec-order-keeper",
+      "spec-shadow-magnate",
+      "spec-universal",
+      "spec-titan-slayer",
+      "spec-peoples-hero",
+      "spec-faction-legend",
+      "spec-perimeter-shadow",
+      "spec-all-roads",
+      "spec-relentless"
+    ],
+    "sheet-18": [
+      "spec-storm-day",
+      "spec-tri-elements",
+      "spec-archivist",
+      "spec-double-crown",
+      "spec-seven-crowns",
+      "spec-gold-vein",
+      "spec-zone-myth",
+      null,
+      null
+    ],
+    "sheet-19": [
+      "rat-50",
+      "rat-500",
+      "rat-1000",
+      "rat-2500",
+      "alpha-25",
+      "alpha-250",
+      "alpha-750",
+      "alpha-1500",
+      "boar-15"
+    ],
+    "sheet-20": [
+      "boar-150",
+      "boar-400",
+      "boar-1000",
+      "swamp-10",
+      "swamp-75",
+      "swamp-150",
+      "swamp-500",
+      "ghoul-5",
+      "ghoul-20"
+    ],
+    "sheet-21": ["ghoul-50", "ghoul-150", "izlom-1", "izlom-10", "izlom-15", "izlom-50", null, null, null]
+  }
+}

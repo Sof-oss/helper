@@ -265,6 +265,7 @@
   /* На странице рейтинга используем уже загруженную сводку. На других страницах
      запрашиваем её только при открытии вкладки. Ошибка не мешает личному прогрессу. */
   let achGlobalData = null;
+  let lastAchFiltered = [];
   function requestBoard(seq) {
     if (achGlobalData || !window.ZoneAchievements) return;
     window.ZoneAchievements.loadBoard(ver).then(
@@ -404,6 +405,21 @@
         }
         root.querySelector(`.pc-card-tab[data-pc-tab="${cardTab}"]`)?.focus({ preventScroll: true });
         if (cardTab === "achievements") requestBoard(openSeq);
+        return;
+      }
+      const zBtn = e.target.closest("[data-ach-zoom]");
+      if (zBtn && window.ZoneAchievements && typeof window.ZoneAchievements.openBadgeModal === "function") {
+        const id = zBtn.dataset.achZoom;
+        const item = lastAchFiltered.find(x => x.id === id);
+        if (item) {
+          const p = data && data.players ? data.players[cur] : null;
+          window.ZoneAchievements.openBadgeModal(item, {
+            list: lastAchFiltered,
+            board: achGlobalData,
+            playerName: p ? p.n : "",
+            trigger: zBtn
+          });
+        }
         return;
       }
       const filter = e.target.closest("[data-ach-status],[data-ach-cat],[data-ach-reset],[data-ach-go]");
@@ -918,6 +934,7 @@
       if (it.status === "unlocked") catCounts[it.category].u++;
     }
     const filtered = ZA.filterItems(achEval.items, achStatus, achCat);
+    lastAchFiltered = filtered;
     const { current, best, breadth } = achEval.stats.rhythm;
     const bursts = achEval.stats.bursts || { activeDays: 0, maxDayRep: 0, maxDayBosses: 0, maxDayStashes: 0 };
     const rhythmNote =
@@ -978,7 +995,7 @@
               escAttr(it.bg) +
               '">' +
               '<div class="pc-ach-main">' +
-              ZA.badgeHtml(it) +
+              ZA.badgeHtml(it, { zoomable: true }) +
               '<div class="pc-ach-info">' +
               '<div class="pc-ach-top">' +
               '<h4 class="pc-ach-name">' +
@@ -1561,6 +1578,8 @@
   document.addEventListener("keydown", e => {
     if (!root || root.hidden) return;
     if (e.key === "Escape") {
+      const zm = document.getElementById("achZoomModal");
+      if (zm && !zm.hidden) return;
       const opened = root.querySelector('.pc-act-num[aria-expanded="true"]');
       if (opened) {
         toggleActivity(opened);

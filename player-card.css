@@ -2690,6 +2690,375 @@ html body .pc-dialog .pc-periods .top100-tab.active {
   filter: grayscale(0.88) brightness(0.82);
 }
 
+/* Коллекционный значок-медальон (448×448 WebP) и кликабельное увеличение */
+.pc-ach-badge.pc-ach-badge-img {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  overflow: visible;
+  display: inline-grid;
+  place-items: center;
+}
+.pc-ach-badge.pc-ach-badge-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.55));
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease;
+}
+.pc-ach-badge.is-zoomable {
+  cursor: zoom-in;
+}
+.pc-ach-badge.is-zoomable:hover img,
+.pc-ach-badge.is-zoomable:focus-visible img {
+  transform: scale(1.09) translateY(-1px);
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.68))
+    drop-shadow(0 0 10px color-mix(in srgb, var(--ac) 48%, transparent));
+}
+.pc-ach-badge.is-zoomable:focus-visible {
+  outline: 2px solid var(--ac, #f6c453);
+  outline-offset: 2px;
+}
+.pc-ach-zoom-ico {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 13, 12, 0.92);
+  border: 1px solid color-mix(in srgb, var(--ac, #f6c453) 62%, #fff);
+  color: color-mix(in srgb, var(--ac, #f6c453) 84%, #fff);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  transform: scale(0.8);
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+.pc-ach-zoom-ico svg {
+  width: 12px;
+  height: 12px;
+  filter: none;
+}
+.pc-ach-badge.is-zoomable:hover .pc-ach-zoom-ico,
+.pc-ach-badge.is-zoomable:focus-visible .pc-ach-zoom-ico {
+  opacity: 1;
+  transform: scale(1);
+}
+@media (hover: none) {
+  .pc-ach-zoom-ico {
+    opacity: 0.78;
+    transform: scale(0.92);
+  }
+}
+
+/* ==================== ЛАЙТБОКС ОСМОТРА ЗНАЧКА (#achZoomModal) ==================== */
+.achz-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(5, 9, 8, 0.84);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.achz-backdrop[hidden] {
+  display: none;
+}
+.achz-backdrop.is-open {
+  opacity: 1;
+}
+
+.achz-card {
+  position: relative;
+  width: min(760px, 100%);
+  max-height: min(92vh, 660px);
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 0;
+  border-radius: 16px;
+  background:
+    radial-gradient(420px 300px at 26% 45%, color-mix(in srgb, var(--ac, #f6c453) 18%, transparent), transparent 68%),
+    linear-gradient(160deg, #121a17 0%, #0a100e 100%);
+  border: 1px solid color-mix(in srgb, var(--ac, #f6c453) 44%, rgba(255, 255, 255, 0.12));
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transform: scale(0.95);
+  transition: transform 0.2s ease;
+}
+.achz-backdrop.is-open .achz-card {
+  transform: scale(1);
+}
+
+.achz-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(180, 210, 192, 0.22);
+  background: rgba(10, 16, 14, 0.82);
+  color: #e4efe8;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.achz-close:hover {
+  border-color: var(--ac, #f6c453);
+  background: rgba(246, 196, 83, 0.14);
+  color: #fff;
+}
+
+.achz-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 24px 22px;
+  background: radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.04), transparent 72%);
+  border-right: 1px solid rgba(160, 196, 168, 0.14);
+}
+.achz-glow {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ac, #f6c453) 34%, transparent), transparent 68%);
+  filter: blur(22px);
+  pointer-events: none;
+}
+.achz-img {
+  position: relative;
+  z-index: 1;
+  width: min(310px, 72vw);
+  height: min(310px, 72vw);
+  object-fit: contain;
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.68));
+  transition: transform 0.14s ease-out;
+  will-change: transform;
+}
+.achz-img.st-locked {
+  filter: grayscale(0.75) brightness(0.82) drop-shadow(0 14px 24px rgba(0, 0, 0, 0.65));
+}
+.achz-serial {
+  position: relative;
+  z-index: 1;
+  font-family: "Oswald", Arial, sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(206, 224, 214, 0.62);
+}
+
+.achz-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 24px 22px;
+  min-width: 0;
+}
+.achz-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding-right: 34px;
+}
+.achz-rar,
+.achz-cat,
+.achz-pts {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.achz-rar {
+  background: color-mix(in srgb, var(--ac, #8fb4c9) 20%, rgba(0, 0, 0, 0.35));
+  border: 1px solid color-mix(in srgb, var(--ac, #8fb4c9) 55%, transparent);
+  color: color-mix(in srgb, var(--ac, #8fb4c9) 86%, #fff);
+}
+.achz-cat {
+  background: rgba(160, 196, 168, 0.1);
+  border: 1px solid rgba(160, 196, 168, 0.2);
+  color: rgba(214, 230, 221, 0.85);
+}
+.achz-pts {
+  background: rgba(246, 196, 83, 0.16);
+  border: 1px solid rgba(246, 196, 83, 0.44);
+  color: #ffe299;
+  font-family: "Oswald", Arial, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+.achz-title {
+  margin: 2px 0 0;
+  font-family: "Oswald", Arial, sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.12;
+  color: #f6faf7;
+}
+.achz-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: rgba(218, 232, 224, 0.88);
+}
+
+.achz-status {
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.achz-status[hidden] {
+  display: none;
+}
+.achz-status.is-done {
+  background: rgba(110, 226, 146, 0.14);
+  border: 1px solid rgba(110, 226, 146, 0.44);
+  color: #a4f5bd;
+}
+.achz-status.is-prog {
+  background: rgba(246, 196, 83, 0.13);
+  border: 1px solid rgba(246, 196, 83, 0.4);
+  color: #ffe299;
+}
+.achz-status.is-locked {
+  background: rgba(160, 196, 168, 0.08);
+  border: 1px solid rgba(160, 196, 168, 0.18);
+  color: rgba(196, 214, 205, 0.72);
+}
+
+.achz-own {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: rgba(8, 13, 11, 0.72);
+  border: 1px solid rgba(160, 196, 168, 0.14);
+}
+.achz-own[hidden] {
+  display: none;
+}
+.achz-own-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: rgba(206, 222, 213, 0.78);
+  margin-bottom: 6px;
+}
+.achz-own-row b {
+  color: #f3f9f5;
+  font-variant-numeric: tabular-nums;
+}
+.achz-own-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.achz-own-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ac, #f6c453);
+}
+
+.achz-nav {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(160, 196, 168, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.achz-nav[hidden] {
+  display: none;
+}
+.achz-nav-btn {
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(160, 196, 168, 0.22);
+  background: rgba(16, 25, 21, 0.85);
+  color: #e4f0e8;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.achz-nav-btn:hover {
+  border-color: var(--ac, #f6c453);
+  background: color-mix(in srgb, var(--ac, #f6c453) 14%, rgba(16, 25, 21, 0.92));
+}
+.achz-pos {
+  font-family: "Oswald", Arial, sans-serif;
+  font-size: 13px;
+  color: rgba(200, 218, 209, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 700px) {
+  .achz-card {
+    grid-template-columns: 1fr;
+    max-height: 92vh;
+  }
+  .achz-stage {
+    border-right: 0;
+    border-bottom: 1px solid rgba(160, 196, 168, 0.14);
+    padding: 22px 16px 14px;
+  }
+  .achz-img {
+    width: min(230px, 64vw);
+    height: min(230px, 64vw);
+  }
+  .achz-body {
+    padding: 16px 16px 18px;
+  }
+  .achz-title {
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .achz-backdrop,
+  .achz-card,
+  .achz-img,
+  .pc-ach-badge.pc-ach-badge-img img {
+    transition: none;
+  }
+}
+
 /* текстовый блок карточки */
 .pc-ach-info {
   flex: 1;

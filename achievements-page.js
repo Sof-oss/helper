@@ -68,7 +68,9 @@
     rhythm:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
     bursts:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7Z"/></svg>'
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7Z"/></svg>',
+    special:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="8 3 16 3 21 8 21 16 16 21 8 21 3 16 3 8"/><path d="m12 8 1.4 2.8 3.1.5-2.2 2.2.5 3.1L12 15l-2.8 1.6.5-3.1-2.2-2.2 3.1-.5Z"/></svg>'
   };
 
   let board = null;
@@ -87,6 +89,7 @@
   let meEval = null;
   let meEvalId = null;
   let meById = null;
+  let lastCatalogItems = [];
 
   const VIEW_TABS = [
     { key: "rank", tab: tabRank, panel: panelRank },
@@ -528,7 +531,7 @@
       escAttr(it.id) +
       '">' +
       '<div class="pc-ach-main">' +
-      ZA.badgeHtml(it) +
+      ZA.badgeHtml(it, { zoomable: true }) +
       '<div class="pc-ach-info">' +
       '<div class="pc-ach-top">' +
       '<h3 class="pc-ach-name">' +
@@ -620,6 +623,13 @@
       items.sort((a, b) => b.points - a.points || a.ownCount - b.ownCount || a.idx - b.idx);
     }
 
+    lastCatalogItems = items.map(it => {
+      const myItem = meById ? meById[it.id] : null;
+      return myItem
+        ? { ...it, status: myItem.status, current: myItem.current, pct: myItem.pct, bestRank: myItem.bestRank }
+        : it;
+    });
+
     const useGroupHeaders = catSort === "default" && catFilter === "all" && items.length > 0;
     if (useGroupHeaders) {
       const byCat = new Map();
@@ -699,6 +709,21 @@
 
   /* события */
   document.addEventListener("click", e => {
+    const zBtn = e.target.closest("#achpCatGrid [data-ach-zoom]");
+    if (zBtn && ZA && typeof ZA.openBadgeModal === "function") {
+      const id = zBtn.dataset.achZoom;
+      const item = lastCatalogItems.find(x => x.id === id);
+      if (item) {
+        const me = window.ZonePlayers?.getMe();
+        ZA.openBadgeModal(item, {
+          list: lastCatalogItems,
+          board,
+          playerName: meEval && me ? me.n : "",
+          trigger: zBtn
+        });
+      }
+      return;
+    }
     const vBtn = e.target.closest("[data-achp-view]");
     if (vBtn) {
       setView(vBtn.dataset.achpView);

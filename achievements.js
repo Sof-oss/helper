@@ -13,7 +13,8 @@
     { key: "bosses", label: "Боссы" },
     { key: "activities", label: "Активности" },
     { key: "rhythm", label: "Ритм Зоны" },
-    { key: "bursts", label: "Рекорды дня" }
+    { key: "bursts", label: "Рекорды дня" },
+    { key: "special", label: "Особые испытания" }
   ];
 
   /* уровни сложности (редкости): цвет рамки, подпись, порядок */
@@ -114,7 +115,9 @@
       maxDayExpeditions = 0,
       maxDayDefense = 0,
       maxDayTalents = 0,
-      maxDayCollections = 0;
+      maxDayCollections = 0,
+      stormDay = false,
+      triElementsDay = false;
 
     for (let j = 1; j < rows.length; j++) {
       const i = rows[j][0];
@@ -149,6 +152,8 @@
       if (gd > maxDayDefense) maxDayDefense = gd;
       if (gt > maxDayTalents) maxDayTalents = gt;
       if (gc > maxDayCollections) maxDayCollections = gc;
+      if (gr >= 2000 && gb >= 15 && gs >= 30) stormDay = true;
+      if (gb >= 10 && ge >= 2 && gd >= 2) triElementsDay = true;
     }
 
     return {
@@ -159,7 +164,9 @@
       maxDayExpeditions,
       maxDayDefense,
       maxDayTalents,
-      maxDayCollections
+      maxDayCollections,
+      stormDay,
+      triElementsDay
     };
   }
 
@@ -299,8 +306,24 @@
     const validRanks = ranks.filter(r => typeof r === "number" && r > 0);
     const bestRank = validRanks.length ? Math.min(...validRanks) : null;
     const top100Count = validRanks.filter(r => r <= 100).length;
+    const top25Count = validRanks.filter(r => r <= 25).length;
     const top10Count = validRanks.filter(r => r <= 10).length;
     const top3Count = validRanks.filter(r => r <= 3).length;
+    const top1Count = validRanks.filter(r => r === 1).length;
+    const rankOf = k => {
+      const i = metrics.indexOf(k);
+      const v = i >= 0 ? ranks[i] : null;
+      return typeof v === "number" && v > 0 ? v : null;
+    };
+    const rankByMetric = {
+      reputation: rankOf("reputation"),
+      bosses: rankOf("bosses"),
+      stashes: rankOf("stashes"),
+      talents: rankOf("talents"),
+      collections: rankOf("collections"),
+      expeditions: rankOf("expeditions"),
+      defense: rankOf("defense")
+    };
     const bossesTypesDefeated = bosses.length
       ? bosses.reduce((acc, _, i) => acc + ((Number(bossVals[i]) || 0) > 0 ? 1 : 0), 0)
       : bossVals.filter(x => x > 0).length;
@@ -316,6 +339,8 @@
     const bossList = [bossMap.rat, bossMap.alpha, bossMap.boar, bossMap.swamp, bossMap.ghoul, bossMap.izlom];
     const bossesAtLeast5 = bossList.filter(x => x >= 5).length;
     const bossesAtLeast10 = bossList.filter(x => x >= 10).length;
+    const bossesAtLeast25 = bossList.filter(x => x >= 25).length;
+    const bossesAtLeast50 = bossList.filter(x => x >= 50).length;
 
     const reputation = metricOf("reputation");
     const bossesTotal = metricOf("bosses");
@@ -349,10 +374,15 @@
       bossesTypesDefeated,
       bossesAtLeast5,
       bossesAtLeast10,
+      bossesAtLeast25,
+      bossesAtLeast50,
       bestRank,
+      rankByMetric,
       top100Count,
+      top25Count,
       top10Count,
       top3Count,
+      top1Count,
       nickChanges: Array.isArray(player.nh) ? player.nh.length : 0,
       factions: fac
     };
@@ -1041,6 +1071,8 @@
       name: "Авторитет без нашивки",
       desc: "Набрать 50 000 репутации, никогда не состоя в группировке",
       target: 50000,
+      series: "lone-rep",
+      tier: 1,
       icon: "lone-rep",
       value: s => (s.factions.everInFaction ? 0 : s.reputation)
     },
@@ -1986,8 +2018,863 @@
       rarity: "rare",
       points: 40,
       target: 60,
+      series: "day-stash",
+      tier: 1,
       icon: "day-stash-1",
       value: s => s.bursts.maxDayStashes
+    },
+
+    /* === ЗАДЕЛ НА БУДУЩЕЕ И ПОЛНОЕ ПОКРЫТИЕ ВСЕХ АКТИВНОСТЕЙ (+45) === */
+    /* Путь сталкера: будущие потолки уровней (до 50 ур.) и стажа */
+    {
+      id: "lvl-40",
+      category: "path",
+      series: "level",
+      tier: 7,
+      rarity: "legendary",
+      points: 165,
+      name: "Покоритель Центра",
+      desc: "Достичь 40 уровня",
+      target: 40,
+      icon: "lvl-7",
+      value: s => s.level
+    },
+    {
+      id: "lvl-45",
+      category: "path",
+      series: "level",
+      tier: 8,
+      rarity: "legendary",
+      points: 190,
+      name: "Голос Монолита",
+      desc: "Достичь 45 уровня",
+      target: 45,
+      icon: "lvl-8",
+      value: s => s.level
+    },
+    {
+      id: "lvl-50",
+      category: "path",
+      series: "level",
+      tier: 9,
+      rarity: "legendary",
+      points: 230,
+      name: "Сердце Зоны",
+      desc: "Достичь предельного 50 уровня",
+      target: 50,
+      icon: "lvl-9",
+      value: s => s.level
+    },
+    {
+      id: "time-540",
+      category: "path",
+      series: "time",
+      tier: 6,
+      rarity: "legendary",
+      points: 160,
+      name: "Хранитель эпохи",
+      desc: "Провести в Зоне полтора года (540 дней)",
+      target: 540,
+      unit: "дн.",
+      icon: "time-540",
+      value: s => s.zoneDays
+    },
+
+    /* Репутация и слава: дальние высоты + элита всех 7 рейтингов */
+    {
+      id: "rep-500k",
+      category: "reputation",
+      series: "reputation",
+      tier: 7,
+      rarity: "legendary",
+      points: 155,
+      name: "Полумиллионник",
+      desc: "Набрать 500 000 репутации",
+      target: 500000,
+      icon: "rep-7",
+      value: s => s.reputation
+    },
+    {
+      id: "rep-750k",
+      category: "reputation",
+      series: "reputation",
+      tier: 8,
+      rarity: "legendary",
+      points: 185,
+      name: "Властитель репутации",
+      desc: "Набрать 750 000 репутации",
+      target: 750000,
+      icon: "rep-8",
+      value: s => s.reputation
+    },
+    {
+      id: "rep-1m",
+      category: "reputation",
+      series: "reputation",
+      tier: 9,
+      rarity: "legendary",
+      points: 230,
+      name: "Миллионер Зоны",
+      desc: "Набрать 1 000 000 репутации",
+      target: 1000000,
+      icon: "rep-9",
+      value: s => s.reputation
+    },
+    {
+      id: "elite-7",
+      category: "reputation",
+      series: "elite",
+      tier: 3,
+      rarity: "legendary",
+      points: 210,
+      name: "Элита без слабых мест",
+      desc: "Попасть в Топ-10 одновременно во всех 7 рейтингах",
+      target: 7,
+      unit: "рейт.",
+      icon: "elite-7",
+      value: s => s.top10Count
+    },
+
+    /* Группировки: годовая верность и легендарный путь одиночки */
+    {
+      id: "fac-stay-365",
+      category: "factions",
+      series: "fac-stay",
+      tier: 6,
+      rarity: "legendary",
+      points: 185,
+      name: "Клятва на крови",
+      desc: "Провести 365 дней без перерыва в одной группировке",
+      target: 365,
+      unit: "дн.",
+      icon: "fac-365",
+      value: s => s.factions.maxStayDays
+    },
+    {
+      id: "fac-lone-30",
+      category: "factions",
+      series: "lone-lvl",
+      tier: 3,
+      rarity: "legendary",
+      points: 140,
+      name: "Мифический одиночка",
+      desc: "Достичь 30 уровня, ни разу не вступив в группировку",
+      target: 30,
+      icon: "lone-3",
+      value: s => (s.factions.everInFaction ? 0 : s.level)
+    },
+    {
+      id: "fac-lone-rep-100k",
+      category: "factions",
+      series: "lone-rep",
+      tier: 2,
+      rarity: "legendary",
+      points: 150,
+      name: "Свободный авторитет",
+      desc: "Набрать 100 000 репутации, никогда не состоя в группировке",
+      target: 100000,
+      icon: "lone-rep-2",
+      value: s => (s.factions.everInFaction ? 0 : s.reputation)
+    },
+
+    /* Боссы: дальнобойные пороги, IV ступень по каждому боссу и глубокий бестиарий */
+    {
+      id: "boss-5000",
+      category: "bosses",
+      series: "bosses",
+      tier: 7,
+      rarity: "legendary",
+      points: 170,
+      name: "Бич Зоны",
+      desc: "Победить 5 000 боссов",
+      target: 5000,
+      icon: "boss-7",
+      value: s => s.bossesTotal
+    },
+    {
+      id: "boss-10000",
+      category: "bosses",
+      series: "bosses",
+      tier: 8,
+      rarity: "legendary",
+      points: 225,
+      name: "Ангел истребления",
+      desc: "Победить 10 000 боссов",
+      target: 10000,
+      icon: "boss-8",
+      value: s => s.bossesTotal
+    },
+    {
+      id: "rat-2500",
+      category: "bosses",
+      series: "boss-rat",
+      tier: 4,
+      rarity: "legendary",
+      points: 120,
+      name: "Король коллекторов",
+      desc: "Победить Крысу 2 500 раз",
+      target: 2500,
+      icon: "boss-rat-4",
+      bossImg: "/assets/bosses/rat-cut.webp",
+      tierMark: "IV",
+      value: s => s.bosses.rat
+    },
+    {
+      id: "alpha-1500",
+      category: "bosses",
+      series: "boss-alpha",
+      tier: 4,
+      rarity: "legendary",
+      points: 135,
+      name: "Гроза стаи",
+      desc: "Победить Альфа-пса 1 500 раз",
+      target: 1500,
+      icon: "boss-alpha-4",
+      bossImg: "/assets/bosses/alpha-cut.webp",
+      tierMark: "IV",
+      value: s => s.bosses.alpha
+    },
+    {
+      id: "boar-1000",
+      category: "bosses",
+      series: "boss-boar",
+      tier: 4,
+      rarity: "legendary",
+      points: 150,
+      name: "Хозяин Свалки",
+      desc: "Победить Борова 1 000 раз",
+      target: 1000,
+      icon: "boss-boar-4",
+      bossImg: "/assets/bosses/boar-cut.webp",
+      tierMark: "IV",
+      value: s => s.bosses.boar
+    },
+    {
+      id: "swamp-500",
+      category: "bosses",
+      series: "boss-swamp",
+      tier: 4,
+      rarity: "legendary",
+      points: 160,
+      name: "Владыка трясины",
+      desc: "Победить Болотную тварь 500 раз",
+      target: 500,
+      icon: "boss-swamp-4",
+      bossImg: "/assets/bosses/swamp-cut.webp",
+      tierMark: "IV",
+      value: s => s.bosses.swamp
+    },
+    {
+      id: "ghoul-150",
+      category: "bosses",
+      series: "boss-ghoul",
+      tier: 4,
+      rarity: "legendary",
+      points: 175,
+      name: "Истребитель нежити",
+      desc: "Победить Упыря 150 раз",
+      target: 150,
+      icon: "boss-ghoul-4",
+      bossImg: "/assets/bosses/ghoul-cut.webp",
+      tierMark: "IV",
+      value: s => s.bosses.ghoul
+    },
+    {
+      id: "izlom-50",
+      category: "bosses",
+      series: "boss-izlom",
+      tier: 4,
+      rarity: "legendary",
+      points: 195,
+      name: "Повелитель разломов",
+      desc: "Победить Излома 50 раз",
+      target: 50,
+      icon: "boss-izlom-4",
+      bossImg: "/assets/bosses/izlom-cut.webp",
+      tierMark: "IV",
+      value: s => s.bosses.izlom
+    },
+    {
+      id: "boss-all-25",
+      category: "bosses",
+      series: "bestiary",
+      tier: 4,
+      rarity: "legendary",
+      points: 170,
+      name: "Мастер бестиария",
+      desc: "Победить каждый из 6 видов боссов не меньше 25 раз",
+      target: 6,
+      unit: "видов",
+      icon: "bestiary-25",
+      value: s => s.bossesAtLeast25
+    },
+    {
+      id: "boss-all-50",
+      category: "bosses",
+      series: "bestiary",
+      tier: 5,
+      rarity: "legendary",
+      points: 215,
+      name: "Абсолютный охотник",
+      desc: "Победить каждый из 6 видов боссов не меньше 50 раз",
+      target: 6,
+      unit: "видов",
+      icon: "bestiary-50",
+      value: s => s.bossesAtLeast50
+    },
+
+    /* Активности: первые шаги новичка + будущие потолки по всем 5 направлениям */
+    {
+      id: "tal-first",
+      category: "activities",
+      rarity: "common",
+      points: 10,
+      name: "Первый талант",
+      desc: "Открыть хотя бы 1 талант персонажа",
+      kind: "boolean",
+      target: 1,
+      icon: "tal-0",
+      value: s => (s.talents >= 1 ? 1 : 0)
+    },
+    {
+      id: "col-first",
+      category: "activities",
+      rarity: "common",
+      points: 10,
+      name: "Первая находка",
+      desc: "Собрать хотя бы 1 предмет коллекции",
+      kind: "boolean",
+      target: 1,
+      icon: "col-0",
+      value: s => (s.collections >= 1 ? 1 : 0)
+    },
+    {
+      id: "exp-first",
+      category: "activities",
+      rarity: "common",
+      points: 10,
+      name: "Первая вылазка",
+      desc: "Завершить свою первую вылазку в Зону",
+      kind: "boolean",
+      target: 1,
+      icon: "exp-0",
+      value: s => (s.expeditions >= 1 ? 1 : 0)
+    },
+    {
+      id: "def-first",
+      category: "activities",
+      rarity: "common",
+      points: 10,
+      name: "Первый бой у костра",
+      desc: "Принять участие в первой защите лагеря",
+      kind: "boolean",
+      target: 1,
+      icon: "def-0",
+      value: s => (s.defense >= 1 ? 1 : 0)
+    },
+    {
+      id: "stash-20000",
+      category: "activities",
+      series: "stashes",
+      tier: 5,
+      rarity: "legendary",
+      points: 180,
+      name: "Империя схронов",
+      desc: "Найти 20 000 тайников",
+      target: 20000,
+      icon: "stash-5",
+      value: s => s.stashes
+    },
+    {
+      id: "stash-50000",
+      category: "activities",
+      series: "stashes",
+      tier: 6,
+      rarity: "legendary",
+      points: 225,
+      name: "Бездонный рюкзак",
+      desc: "Найти 50 000 тайников",
+      target: 50000,
+      icon: "stash-6",
+      value: s => s.stashes
+    },
+    {
+      id: "tal-135",
+      category: "activities",
+      series: "talents",
+      tier: 5,
+      rarity: "legendary",
+      points: 170,
+      name: "Предел мастерства",
+      desc: "Освоить все 135 уровней талантов",
+      target: 135,
+      icon: "tal-5",
+      value: s => s.talents
+    },
+    {
+      id: "col-200",
+      category: "activities",
+      series: "collections",
+      tier: 5,
+      rarity: "legendary",
+      points: 170,
+      name: "Архив артефактов",
+      desc: "Собрать 200 коллекций",
+      target: 200,
+      icon: "col-5",
+      value: s => s.collections
+    },
+    {
+      id: "exp-500",
+      category: "activities",
+      series: "expeditions",
+      tier: 5,
+      rarity: "legendary",
+      points: 165,
+      name: "Владыка маршрутов",
+      desc: "Завершить 500 вылазок",
+      target: 500,
+      icon: "exp-5",
+      value: s => s.expeditions
+    },
+    {
+      id: "exp-1000",
+      category: "activities",
+      series: "expeditions",
+      tier: 6,
+      rarity: "legendary",
+      points: 215,
+      name: "Тысяча дорог",
+      desc: "Завершить 1 000 вылазок",
+      target: 1000,
+      icon: "exp-6",
+      value: s => s.expeditions
+    },
+    {
+      id: "def-500",
+      category: "activities",
+      series: "defense",
+      tier: 5,
+      rarity: "legendary",
+      points: 165,
+      name: "Цитадель Зоны",
+      desc: "Провести 500 защит лагеря",
+      target: 500,
+      icon: "def-5",
+      value: s => s.defense
+    },
+    {
+      id: "def-1000",
+      category: "activities",
+      series: "defense",
+      tier: 6,
+      rarity: "legendary",
+      points: 215,
+      name: "Вечный гарнизон",
+      desc: "Провести 1 000 защит лагеря",
+      target: 1000,
+      icon: "def-6",
+      value: s => s.defense
+    },
+
+    /* Ритм Зоны: длинные сезонные серии на будущее */
+    {
+      id: "trail-90",
+      category: "rhythm",
+      series: "trail",
+      tier: 6,
+      rarity: "legendary",
+      points: 155,
+      name: "Сезон без сна",
+      desc: "90 дней подряд с ростом хотя бы одного показателя",
+      target: 90,
+      unit: "дн.",
+      icon: "trail-90",
+      value: s => s.rhythm.best
+    },
+    {
+      id: "trail-180",
+      category: "rhythm",
+      series: "trail",
+      tier: 7,
+      rarity: "legendary",
+      points: 195,
+      name: "Полгода в ритме",
+      desc: "180 дней подряд с ростом хотя бы одного показателя",
+      target: 180,
+      unit: "дн.",
+      icon: "trail-180",
+      value: s => s.rhythm.best
+    },
+    {
+      id: "active-120",
+      category: "rhythm",
+      series: "active-days",
+      tier: 3,
+      rarity: "legendary",
+      points: 145,
+      name: "Сталкер на каждый день",
+      desc: "120 результативных дней с ростом показателей в истории",
+      target: 120,
+      unit: "дн.",
+      icon: "active-120",
+      value: s => s.bursts.activeDays
+    },
+
+    /* Рекорды дня: полное покрытие всех 7 активностей + экстремальные пики */
+    {
+      id: "day-rep-10k",
+      name: "Триумф суток",
+      desc: "Набрать 10 000 репутации за одни сутки",
+      category: "bursts",
+      rarity: "legendary",
+      points: 130,
+      target: 10000,
+      series: "day-rep",
+      tier: 3,
+      icon: "day-rep-3",
+      value: s => s.bursts.maxDayRep
+    },
+    {
+      id: "day-boss-50",
+      name: "Армагеддон мутантов",
+      desc: "Победить 50 боссов за одни сутки",
+      category: "bursts",
+      rarity: "legendary",
+      points: 135,
+      target: 50,
+      series: "day-boss",
+      tier: 3,
+      icon: "day-boss-3",
+      value: s => s.bursts.maxDayBosses
+    },
+    {
+      id: "day-stash-90",
+      name: "Золотая лихорадка",
+      desc: "Найти 90 тайников за одни сутки",
+      category: "bursts",
+      rarity: "legendary",
+      points: 115,
+      target: 90,
+      series: "day-stash",
+      tier: 2,
+      icon: "day-stash-2",
+      value: s => s.bursts.maxDayStashes
+    },
+    {
+      id: "day-exp-3",
+      name: "Тройной рейд",
+      desc: "Завершить 3 вылазки за одни сутки",
+      category: "bursts",
+      rarity: "rare",
+      points: 35,
+      target: 3,
+      series: "day-exp",
+      tier: 1,
+      icon: "day-exp-1",
+      value: s => s.bursts.maxDayExpeditions
+    },
+    {
+      id: "day-exp-4",
+      name: "Марш без привала",
+      desc: "Завершить 4 вылазки за одни сутки",
+      category: "bursts",
+      rarity: "epic",
+      points: 75,
+      target: 4,
+      series: "day-exp",
+      tier: 2,
+      icon: "day-exp-2",
+      value: s => s.bursts.maxDayExpeditions
+    },
+    {
+      id: "day-def-3",
+      name: "Три тревоги",
+      desc: "Провести 3 защиты лагеря за одни сутки",
+      category: "bursts",
+      rarity: "rare",
+      points: 35,
+      target: 3,
+      series: "day-def",
+      tier: 1,
+      icon: "day-def-1",
+      value: s => s.bursts.maxDayDefense
+    },
+    {
+      id: "day-def-4",
+      name: "Непробиваемая смена",
+      desc: "Провести 4 защиты лагеря за одни сутки",
+      category: "bursts",
+      rarity: "epic",
+      points: 75,
+      target: 4,
+      series: "day-def",
+      tier: 2,
+      icon: "day-def-2",
+      value: s => s.bursts.maxDayDefense
+    },
+    {
+      id: "day-tal-5",
+      name: "Вспышка озарения",
+      desc: "Открыть 5 уровней талантов за одни сутки",
+      category: "bursts",
+      rarity: "epic",
+      points: 60,
+      target: 5,
+      icon: "day-tal-1",
+      value: s => s.bursts.maxDayTalents
+    },
+    {
+      id: "day-col-5",
+      name: "Удачный улов",
+      desc: "Собрать 5 предметов коллекций за одни сутки",
+      category: "bursts",
+      rarity: "epic",
+      points: 55,
+      target: 5,
+      icon: "day-col-1",
+      value: s => s.bursts.maxDayCollections
+    },
+
+    /* === ОСОБЫЕ ИСПЫТАНИЯ: УНИКАЛЬНЫЕ МНОГОСОСТАВНЫЕ ДОСТИЖЕНИЯ (19) === */
+    {
+      id: "spec-silent-hunter",
+      category: "special",
+      rarity: "epic",
+      points: 75,
+      name: "Тихий охотник",
+      desc: "Победить 500 боссов, ни разу не сменив группировку и позывной",
+      kind: "boolean",
+      target: 1,
+      icon: "spec-silent",
+      value: s => (s.bossesTotal >= 500 && s.factions.factionChanges === 0 && s.nickChanges === 0 ? 1 : 0)
+    },
+    {
+      id: "spec-clean-record",
+      category: "special",
+      rarity: "epic",
+      points: 85,
+      name: "Чистое досье",
+      desc: "Набрать 100 000 репутации, ни разу не сменив группировку и позывной",
+      kind: "boolean",
+      target: 1,
+      icon: "spec-clean",
+      value: s => (s.reputation >= 100000 && s.factions.factionChanges === 0 && s.nickChanges === 0 ? 1 : 0)
+    },
+    {
+      id: "spec-balance-master",
+      category: "special",
+      rarity: "epic",
+      points: 85,
+      name: "Мастер равновесия",
+      desc: "Войти в Топ-100 одновременно по боссам, тайникам, вылазкам и защите лагеря",
+      target: 4,
+      unit: "рейт.",
+      icon: "spec-balance",
+      value: s =>
+        [s.rankByMetric.bosses, s.rankByMetric.stashes, s.rankByMetric.expeditions, s.rankByMetric.defense].filter(
+          r => r !== null && r <= 100
+        ).length
+    },
+    {
+      id: "spec-order-keeper",
+      category: "special",
+      rarity: "epic",
+      points: 70,
+      name: "Хранитель порядка",
+      desc: "Провести от 30 дней в одной группировке и выполнить 100 защит лагеря",
+      target: 2,
+      unit: "усл.",
+      icon: "spec-order",
+      value: s => (s.factions.maxStayDays >= 30 ? 1 : 0) + (s.defense >= 100 ? 1 : 0)
+    },
+    {
+      id: "spec-shadow-magnate",
+      category: "special",
+      rarity: "epic",
+      points: 85,
+      name: "Магнат теней",
+      desc: "Достичь 25 уровня, найти 3 000 тайников и собрать 60 коллекций",
+      target: 3,
+      unit: "усл.",
+      icon: "spec-magnate",
+      value: s => (s.level >= 25 ? 1 : 0) + (s.stashes >= 3000 ? 1 : 0) + (s.collections >= 60 ? 1 : 0)
+    },
+    {
+      id: "spec-universal",
+      category: "special",
+      rarity: "legendary",
+      points: 125,
+      name: "Абсолютный универсал",
+      desc: "Одновременно иметь 100 вылазок, 100 защит, 40 талантов, 40 коллекций и 1 000 тайников",
+      target: 5,
+      unit: "усл.",
+      icon: "spec-universal",
+      value: s =>
+        (s.expeditions >= 100 ? 1 : 0) +
+        (s.defense >= 100 ? 1 : 0) +
+        (s.talents >= 40 ? 1 : 0) +
+        (s.collections >= 40 ? 1 : 0) +
+        (s.stashes >= 1000 ? 1 : 0)
+    },
+    {
+      id: "spec-titan-slayer",
+      category: "special",
+      rarity: "legendary",
+      points: 135,
+      name: "Убийца титанов",
+      desc: "Победить одновременно 10 Изломов, 25 Упырей и 50 Болотных тварей",
+      target: 3,
+      unit: "босса",
+      icon: "spec-titan",
+      value: s => (s.bosses.izlom >= 10 ? 1 : 0) + (s.bosses.ghoul >= 25 ? 1 : 0) + (s.bosses.swamp >= 50 ? 1 : 0)
+    },
+    {
+      id: "spec-peoples-hero",
+      category: "special",
+      rarity: "legendary",
+      points: 120,
+      name: "Народный герой",
+      desc: "Войти в Топ-25 по вылазкам и Топ-25 по защите, состоя в одной группировке от 14 дней",
+      target: 3,
+      unit: "усл.",
+      icon: "spec-hero",
+      value: s =>
+        (s.rankByMetric.expeditions !== null && s.rankByMetric.expeditions <= 25 ? 1 : 0) +
+        (s.rankByMetric.defense !== null && s.rankByMetric.defense <= 25 ? 1 : 0) +
+        (s.factions.maxStayDays >= 14 ? 1 : 0)
+    },
+    {
+      id: "spec-faction-legend",
+      category: "special",
+      rarity: "legendary",
+      points: 140,
+      name: "Знамя клана",
+      desc: "Возглавлять группировку, достичь 25 уровня и 100 000 репутации",
+      target: 3,
+      unit: "усл.",
+      icon: "spec-banner",
+      value: s => (s.factions.everLeader ? 1 : 0) + (s.level >= 25 ? 1 : 0) + (s.reputation >= 100000 ? 1 : 0)
+    },
+    {
+      id: "spec-perimeter-shadow",
+      category: "special",
+      rarity: "legendary",
+      points: 135,
+      name: "Тень периметра",
+      desc: "Достичь 20 уровня, 400 боссов и 800 тайников, ни разу не вступая в группировку",
+      kind: "boolean",
+      target: 1,
+      icon: "spec-shadow",
+      value: s => (!s.factions.everInFaction && s.level >= 20 && s.bossesTotal >= 400 && s.stashes >= 800 ? 1 : 0)
+    },
+    {
+      id: "spec-all-roads",
+      category: "special",
+      rarity: "epic",
+      points: 95,
+      name: "Ветеран всех дорог",
+      desc: "Провести 180 дней в Зоне, удержать серию 30 дней подряд и победить 1 000 боссов",
+      target: 3,
+      unit: "усл.",
+      icon: "spec-roads",
+      value: s => (s.zoneDays >= 180 ? 1 : 0) + (s.rhythm.best >= 30 ? 1 : 0) + (s.bossesTotal >= 1000 ? 1 : 0)
+    },
+    {
+      id: "spec-relentless",
+      category: "special",
+      rarity: "epic",
+      points: 75,
+      name: "Неутомимый",
+      desc: "Выдать серию 30 дней подряд и за один день поднять все 7 показателей",
+      target: 2,
+      unit: "усл.",
+      icon: "spec-relentless",
+      value: s => (s.rhythm.best >= 30 ? 1 : 0) + (s.rhythm.breadth >= 7 ? 1 : 0)
+    },
+    {
+      id: "spec-storm-day",
+      category: "special",
+      rarity: "epic",
+      points: 85,
+      name: "Штормовой день",
+      desc: "За одни сутки набрать от 2 000 репутации, 15 боссов и 30 тайников сразу",
+      kind: "boolean",
+      target: 1,
+      icon: "spec-storm",
+      value: s => (s.bursts.stormDay ? 1 : 0)
+    },
+    {
+      id: "spec-tri-elements",
+      category: "special",
+      rarity: "rare",
+      points: 50,
+      name: "Три стихии",
+      desc: "За одни сутки победить 10 боссов и завершить по 2 вылазки и 2 защиты лагеря",
+      kind: "boolean",
+      target: 1,
+      icon: "spec-tri",
+      value: s => (s.bursts.triElementsDay ? 1 : 0)
+    },
+    {
+      id: "spec-archivist",
+      category: "special",
+      rarity: "legendary",
+      points: 155,
+      name: "Сталкер-архивариус",
+      desc: "Достичь 30 уровня, открыть 80 талантов и собрать 80 коллекций",
+      target: 3,
+      unit: "усл.",
+      icon: "spec-archivist",
+      value: s => (s.level >= 30 ? 1 : 0) + (s.talents >= 80 ? 1 : 0) + (s.collections >= 80 ? 1 : 0)
+    },
+    {
+      id: "spec-double-crown",
+      category: "special",
+      rarity: "legendary",
+      points: 185,
+      name: "Двойная корона",
+      desc: "Занять 1-е место одновременно в двух и более рейтингах Зоны",
+      target: 2,
+      unit: "рейт.",
+      icon: "spec-crown2",
+      value: s => s.top1Count
+    },
+    {
+      id: "spec-seven-crowns",
+      category: "special",
+      rarity: "legendary",
+      points: 165,
+      name: "Семь корон",
+      desc: "Войти в Топ-25 одновременно во всех семи рейтингах Зоны",
+      target: 7,
+      unit: "рейт.",
+      icon: "spec-crown7",
+      value: s => s.top25Count
+    },
+    {
+      id: "spec-gold-vein",
+      category: "special",
+      rarity: "legendary",
+      points: 175,
+      name: "Золотая жила",
+      desc: "Открыть 10 000 тайников и накопить 250 000 репутации",
+      target: 2,
+      unit: "усл.",
+      icon: "spec-gold",
+      value: s => (s.stashes >= 10000 ? 1 : 0) + (s.reputation >= 250000 ? 1 : 0)
+    },
+    {
+      id: "spec-zone-myth",
+      category: "special",
+      rarity: "legendary",
+      points: 250,
+      name: "Абсолют Зоны",
+      desc: "Достичь 40 уровня, 500 000 репутации и 5 000 побед над боссами",
+      target: 3,
+      unit: "усл.",
+      icon: "spec-myth",
+      value: s => (s.level >= 40 ? 1 : 0) + (s.reputation >= 500000 ? 1 : 0) + (s.bossesTotal >= 5000 ? 1 : 0)
     }
   ];
 
@@ -2085,6 +2972,7 @@
         pct,
         status,
         icon: def.icon,
+        img: BADGE_IMAGES[def.id] || def.bossImg || null,
         bossImg: def.bossImg || null,
         tierMark: def.tierMark || ""
       };
@@ -2359,35 +3247,446 @@
       '<rect x="16" y="27" width="32" height="19" rx="3" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="2.6"/><path d="M34 15l-7 12h6l-2 11 8-13h-6z" fill="currentColor"/>'
   };
 
+  const BADGE_IMAGES = {
+    "lvl-5": "/assets/achievements/lvl-5.webp",
+    "lvl-10": "/assets/achievements/lvl-10.webp",
+    "lvl-20": "/assets/achievements/lvl-20.webp",
+    "lvl-25": "/assets/achievements/lvl-25.webp",
+    "lvl-30": "/assets/achievements/lvl-30.webp",
+    "lvl-35": "/assets/achievements/lvl-35.webp",
+    "path-first-blood": "/assets/achievements/path-first-blood.webp",
+    "time-60": "/assets/achievements/time-60.webp",
+    "time-210": "/assets/achievements/time-210.webp",
+    "path-all-fronts": "/assets/achievements/path-all-fronts.webp",
+    "path-iron-will": "/assets/achievements/path-iron-will.webp",
+    "time-7": "/assets/achievements/time-7.webp",
+    "time-30": "/assets/achievements/time-30.webp",
+    "time-90": "/assets/achievements/time-90.webp",
+    "time-180": "/assets/achievements/time-180.webp",
+    "time-365": "/assets/achievements/time-365.webp",
+    "rep-1k": "/assets/achievements/rep-1k.webp",
+    "rep-10k": "/assets/achievements/rep-10k.webp",
+    "rep-50k": "/assets/achievements/rep-50k.webp",
+    "rep-150k": "/assets/achievements/rep-150k.webp",
+    "rep-300k": "/assets/achievements/rep-300k.webp",
+    "rep-350k": "/assets/achievements/rep-350k.webp",
+    "rank-50": "/assets/achievements/rank-50.webp",
+    "rank-25": "/assets/achievements/rank-25.webp",
+    "rank-3": "/assets/achievements/rank-3.webp",
+    "rank-100": "/assets/achievements/rank-100.webp",
+    "rank-10": "/assets/achievements/rank-10.webp",
+    "rank-1": "/assets/achievements/rank-1.webp",
+    "multi-3": "/assets/achievements/multi-3.webp",
+    "multi-7": "/assets/achievements/multi-7.webp",
+    "nick-change": "/assets/achievements/nick-change.webp",
+    "multi-5": "/assets/achievements/multi-5.webp",
+    "elite-3": "/assets/achievements/elite-3.webp",
+    "elite-5": "/assets/achievements/elite-5.webp",
+    "nick-3": "/assets/achievements/nick-3.webp",
+    "nick-5": "/assets/achievements/nick-5.webp",
+    "fac-join": "/assets/achievements/fac-join.webp",
+    "fac-leave": "/assets/achievements/fac-leave.webp",
+    "fac-nomad": "/assets/achievements/fac-nomad.webp",
+    "fac-frequent": "/assets/achievements/fac-frequent.webp",
+    "fac-leader-now": "/assets/achievements/fac-leader-now.webp",
+    "fac-leader-ever": "/assets/achievements/fac-leader-ever.webp",
+    "fac-stay-7": "/assets/achievements/fac-stay-7.webp",
+    "fac-stay-14": "/assets/achievements/fac-stay-14.webp",
+    "fac-stay-30": "/assets/achievements/fac-stay-30.webp",
+    "fac-stay-90": "/assets/achievements/fac-stay-90.webp",
+    "fac-stay-180": "/assets/achievements/fac-stay-180.webp",
+    "fac-lone-15": "/assets/achievements/fac-lone-15.webp",
+    "fac-lone-20": "/assets/achievements/fac-lone-20.webp",
+    "fac-lone-top": "/assets/achievements/fac-lone-top.webp",
+    "fac-lone-rep": "/assets/achievements/fac-lone-rep.webp",
+    "fac-boomerang": "/assets/achievements/fac-boomerang.webp",
+    "fac-tri-flags": "/assets/achievements/fac-tri-flags.webp",
+    "fac-quad-flags": "/assets/achievements/fac-quad-flags.webp",
+    "fac-veteran-5": "/assets/achievements/fac-veteran-5.webp",
+    "boss-10": "/assets/achievements/boss-10.webp",
+    "boss-100": "/assets/achievements/boss-100.webp",
+    "boss-500": "/assets/achievements/boss-500.webp",
+    "boss-1500": "/assets/achievements/boss-1500.webp",
+    "boss-first": "/assets/achievements/boss-first.webp",
+    "boss-2500": "/assets/achievements/boss-2500.webp",
+    "boss-3000": "/assets/achievements/boss-3000.webp",
+    "rat-50": "/assets/achievements/rat-50.webp",
+    "rat-500": "/assets/achievements/rat-500.webp",
+    "alpha-25": "/assets/achievements/alpha-25.webp",
+    "alpha-250": "/assets/achievements/alpha-250.webp",
+    "boar-15": "/assets/achievements/boar-15.webp",
+    "boar-150": "/assets/achievements/boar-150.webp",
+    "swamp-10": "/assets/achievements/swamp-10.webp",
+    "swamp-75": "/assets/achievements/swamp-75.webp",
+    "ghoul-5": "/assets/achievements/ghoul-5.webp",
+    "ghoul-20": "/assets/achievements/ghoul-20.webp",
+    "izlom-1": "/assets/achievements/izlom-1.webp",
+    "izlom-10": "/assets/achievements/izlom-10.webp",
+    "boss-all": "/assets/achievements/boss-all.webp",
+    "rat-1000": "/assets/achievements/rat-1000.webp",
+    "alpha-750": "/assets/achievements/alpha-750.webp",
+    "boar-400": "/assets/achievements/boar-400.webp",
+    "swamp-150": "/assets/achievements/swamp-150.webp",
+    "ghoul-50": "/assets/achievements/ghoul-50.webp",
+    "izlom-15": "/assets/achievements/izlom-15.webp",
+    "boss-all-5": "/assets/achievements/boss-all-5.webp",
+    "boss-all-10": "/assets/achievements/boss-all-10.webp",
+    "stash-100": "/assets/achievements/stash-100.webp",
+    "stash-1000": "/assets/achievements/stash-1000.webp",
+    "stash-5000": "/assets/achievements/stash-5000.webp",
+    "tal-10": "/assets/achievements/tal-10.webp",
+    "tal-40": "/assets/achievements/tal-40.webp",
+    "tal-100": "/assets/achievements/tal-100.webp",
+    "col-10": "/assets/achievements/col-10.webp",
+    "col-50": "/assets/achievements/col-50.webp",
+    "col-120": "/assets/achievements/col-120.webp",
+    "exp-25": "/assets/achievements/exp-25.webp",
+    "exp-100": "/assets/achievements/exp-100.webp",
+    "exp-200": "/assets/achievements/exp-200.webp",
+    "def-25": "/assets/achievements/def-25.webp",
+    "def-100": "/assets/achievements/def-100.webp",
+    "def-200": "/assets/achievements/def-200.webp",
+    "stash-10": "/assets/achievements/stash-10.webp",
+    "stash-10000": "/assets/achievements/stash-10000.webp",
+    "tal-120": "/assets/achievements/tal-120.webp",
+    "col-150": "/assets/achievements/col-150.webp",
+    "exp-300": "/assets/achievements/exp-300.webp",
+    "def-300": "/assets/achievements/def-300.webp",
+    "field-100": "/assets/achievements/field-100.webp",
+    "field-500": "/assets/achievements/field-500.webp",
+    "trail-3": "/assets/achievements/trail-3.webp",
+    "trail-7": "/assets/achievements/trail-7.webp",
+    "trail-21": "/assets/achievements/trail-21.webp",
+    "pulse-4": "/assets/achievements/pulse-4.webp",
+    "pulse-7": "/assets/achievements/pulse-7.webp",
+    "trail-45": "/assets/achievements/trail-45.webp",
+    "trail-60": "/assets/achievements/trail-60.webp",
+    "active-30": "/assets/achievements/active-30.webp",
+    "active-60": "/assets/achievements/active-60.webp",
+    "day-rep-2k": "/assets/achievements/day-rep-2k.webp",
+    "day-rep-5k": "/assets/achievements/day-rep-5k.webp",
+    "day-boss-20": "/assets/achievements/day-boss-20.webp",
+    "day-boss-35": "/assets/achievements/day-boss-35.webp",
+    "day-stash-60": "/assets/achievements/day-stash-60.webp",
+    "lvl-40": "/assets/achievements/lvl-40.webp",
+    "lvl-45": "/assets/achievements/lvl-45.webp",
+    "lvl-50": "/assets/achievements/lvl-50.webp",
+    "time-540": "/assets/achievements/time-540.webp",
+    "rep-500k": "/assets/achievements/rep-500k.webp",
+    "rep-750k": "/assets/achievements/rep-750k.webp",
+    "rep-1m": "/assets/achievements/rep-1m.webp",
+    "elite-7": "/assets/achievements/elite-7.webp",
+    "fac-stay-365": "/assets/achievements/fac-stay-365.webp",
+    "fac-lone-30": "/assets/achievements/fac-lone-30.webp",
+    "fac-lone-rep-100k": "/assets/achievements/fac-lone-rep-100k.webp",
+    "boss-5000": "/assets/achievements/boss-5000.webp",
+    "boss-10000": "/assets/achievements/boss-10000.webp",
+    "rat-2500": "/assets/achievements/rat-2500.webp",
+    "alpha-1500": "/assets/achievements/alpha-1500.webp",
+    "boar-1000": "/assets/achievements/boar-1000.webp",
+    "swamp-500": "/assets/achievements/swamp-500.webp",
+    "ghoul-150": "/assets/achievements/ghoul-150.webp",
+    "izlom-50": "/assets/achievements/izlom-50.webp",
+    "boss-all-25": "/assets/achievements/boss-all-25.webp",
+    "boss-all-50": "/assets/achievements/boss-all-50.webp",
+    "tal-first": "/assets/achievements/tal-first.webp",
+    "col-first": "/assets/achievements/col-first.webp",
+    "exp-first": "/assets/achievements/exp-first.webp",
+    "def-first": "/assets/achievements/def-first.webp",
+    "stash-20000": "/assets/achievements/stash-20000.webp",
+    "stash-50000": "/assets/achievements/stash-50000.webp",
+    "tal-135": "/assets/achievements/tal-135.webp",
+    "col-200": "/assets/achievements/col-200.webp",
+    "exp-500": "/assets/achievements/exp-500.webp",
+    "exp-1000": "/assets/achievements/exp-1000.webp",
+    "def-500": "/assets/achievements/def-500.webp",
+    "def-1000": "/assets/achievements/def-1000.webp",
+    "trail-90": "/assets/achievements/trail-90.webp",
+    "trail-180": "/assets/achievements/trail-180.webp",
+    "active-120": "/assets/achievements/active-120.webp",
+    "day-rep-10k": "/assets/achievements/day-rep-10k.webp",
+    "day-boss-50": "/assets/achievements/day-boss-50.webp",
+    "day-stash-90": "/assets/achievements/day-stash-90.webp",
+    "day-exp-3": "/assets/achievements/day-exp-3.webp",
+    "day-exp-4": "/assets/achievements/day-exp-4.webp",
+    "day-def-3": "/assets/achievements/day-def-3.webp",
+    "day-def-4": "/assets/achievements/day-def-4.webp",
+    "day-tal-5": "/assets/achievements/day-tal-5.webp",
+    "day-col-5": "/assets/achievements/day-col-5.webp",
+    "spec-silent-hunter": "/assets/achievements/spec-silent-hunter.webp",
+    "spec-clean-record": "/assets/achievements/spec-clean-record.webp",
+    "spec-balance-master": "/assets/achievements/spec-balance-master.webp",
+    "spec-order-keeper": "/assets/achievements/spec-order-keeper.webp",
+    "spec-shadow-magnate": "/assets/achievements/spec-shadow-magnate.webp",
+    "spec-universal": "/assets/achievements/spec-universal.webp",
+    "spec-titan-slayer": "/assets/achievements/spec-titan-slayer.webp",
+    "spec-peoples-hero": "/assets/achievements/spec-peoples-hero.webp",
+    "spec-faction-legend": "/assets/achievements/spec-faction-legend.webp",
+    "spec-perimeter-shadow": "/assets/achievements/spec-perimeter-shadow.webp",
+    "spec-all-roads": "/assets/achievements/spec-all-roads.webp",
+    "spec-relentless": "/assets/achievements/spec-relentless.webp",
+    "spec-storm-day": "/assets/achievements/spec-storm-day.webp",
+    "spec-tri-elements": "/assets/achievements/spec-tri-elements.webp",
+    "spec-archivist": "/assets/achievements/spec-archivist.webp",
+    "spec-double-crown": "/assets/achievements/spec-double-crown.webp",
+    "spec-seven-crowns": "/assets/achievements/spec-seven-crowns.webp",
+    "spec-gold-vein": "/assets/achievements/spec-gold-vein.webp",
+    "spec-zone-myth": "/assets/achievements/spec-zone-myth.webp"
+  };
+
+  const ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  const escHtml = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ESC_MAP[c]);
+  const fmtInt = v => String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+  const ZOOM_ICON_SVG =
+    '<span class="pc-ach-zoom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m15.8 15.8 4.2 4.2M11 8.5v5M8.5 11h5"/></svg></span>';
+
   /* рендер уникальной картинки-значка достижения (HTML-строка) */
-  function badgeHtml(item) {
-    const cls = "pc-ach-badge r-" + item.rarity + " st-" + item.status;
-    if (item.bossImg) {
-      return (
-        '<div class="' +
-        cls +
-        ' has-art" aria-hidden="true">' +
+  function badgeHtml(item, opts) {
+    const cls = "pc-ach-badge pc-ach-badge-img r-" + item.rarity + " st-" + (item.status || "unlocked");
+    const srcImg = item.img || BADGE_IMAGES[item.id] || item.bossImg || "";
+    const zoomable = Boolean(opts && opts.zoomable);
+    if (srcImg) {
+      const imgTag =
         '<img src="' +
-        item.bossImg +
-        '" alt="" width="54" height="54" loading="lazy" decoding="async" referrerpolicy="no-referrer">' +
-        (item.tierMark ? '<span class="pc-ach-tier">' + item.tierMark + "</span>" : "") +
-        "</div>"
-      );
+        escHtml(srcImg) +
+        '" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+      if (zoomable) {
+        return (
+          '<button type="button" class="' +
+          cls +
+          ' is-zoomable" data-ach-zoom="' +
+          escHtml(item.id) +
+          '" aria-label="Увеличить значок «' +
+          escHtml(item.name || "") +
+          '»" title="Нажмите, чтобы рассмотреть значок поближе">' +
+          imgTag +
+          ZOOM_ICON_SVG +
+          "</button>"
+        );
+      }
+      return '<span class="' + cls + '" aria-hidden="true">' + imgTag + "</span>";
     }
     const glyph = GLYPHS[item.icon] || GLYPHS["lvl-1"];
     return (
-      '<div class="' +
+      '<span class="' +
       cls +
-      '" aria-hidden="true">' +
-      '<svg viewBox="0 0 64 64" width="54" height="54" focusable="false">' +
-      '<path class="pc-ach-plate" d="M10 6h44a4 4 0 0 1 4 4v26c0 12-10.5 20-26 25C16.5 56 6 48 6 36V10a4 4 0 0 1 4-4z"/>' +
-      '<path class="pc-ach-stitch" d="M13 11h38v24c0 9-8 15-19 19.5C21 50 13 44 13 35z"/>' +
-      '<g class="pc-ach-glyph">' +
+      '" aria-hidden="true"><svg viewBox="0 0 64 64" width="54" height="54" focusable="false"><path class="pc-ach-plate" d="M10 6h44a4 4 0 0 1 4 4v26c0 12-10.5 20-26 25C16.5 56 6 48 6 36V10a4 4 0 0 1 4-4z"/><g class="pc-ach-glyph">' +
       glyph +
-      "</g>" +
-      "</svg>" +
-      "</div>"
+      "</g></svg></span>"
     );
+  }
+
+  /* ==================== ОКНО ОСМОТРА ЗНАЧКА (ЛАЙТБОКС 448×448) ==================== */
+  let zoomModalEl = null;
+  let zoomState = null;
+
+  function ensureZoomModal() {
+    if (typeof document === "undefined" || !document.body) return null;
+    if (zoomModalEl && document.body.contains(zoomModalEl)) return zoomModalEl;
+    const el = document.createElement("div");
+    el.id = "achZoomModal";
+    el.className = "achz-backdrop";
+    el.hidden = true;
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-labelledby", "achzTitle");
+    el.innerHTML =
+      '<div class="achz-card">' +
+      '<button type="button" class="achz-close" data-achz-close aria-label="Закрыть осмотр">×</button>' +
+      '<div class="achz-stage">' +
+      '<div class="achz-glow" aria-hidden="true"></div>' +
+      '<img class="achz-img" id="achzImg" src="" alt="" width="448" height="448" decoding="async">' +
+      '<span class="achz-serial" id="achzSerial"></span>' +
+      "</div>" +
+      '<div class="achz-body">' +
+      '<div class="achz-tags" id="achzTags"></div>' +
+      '<h2 class="achz-title" id="achzTitle"></h2>' +
+      '<p class="achz-desc" id="achzDesc"></p>' +
+      '<div class="achz-status" id="achzStatus" hidden></div>' +
+      '<div class="achz-own" id="achzOwn" hidden></div>' +
+      '<div class="achz-nav" id="achzNav" hidden>' +
+      '<button type="button" class="achz-nav-btn" data-achz-dir="-1" aria-label="Предыдущий значок">← Предыдущая</button>' +
+      '<span class="achz-pos" id="achzPos"></span>' +
+      '<button type="button" class="achz-nav-btn" data-achz-dir="1" aria-label="Следующий значок">Следующая →</button>' +
+      "</div>" +
+      "</div>" +
+      "</div>";
+
+    el.addEventListener("click", e => {
+      if (e.target === el || e.target.closest("[data-achz-close]")) {
+        closeBadgeModal();
+        return;
+      }
+      const nav = e.target.closest("[data-achz-dir]");
+      if (nav && zoomState && zoomState.list.length > 1) {
+        const dir = Number(nav.dataset.achzDir) || 0;
+        zoomState.idx = (zoomState.idx + dir + zoomState.list.length) % zoomState.list.length;
+        renderZoomContent();
+      }
+    });
+
+    /* Мягкий 3D-наклон медали при наведении мышью (отключается при prefers-reduced-motion) */
+    const stage = el.querySelector(".achz-stage");
+    const img = el.querySelector("#achzImg");
+    stage.addEventListener("pointermove", e => {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const r = stage.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const dx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      const dy = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      img.style.transform =
+        "perspective(760px) rotateY(" +
+        (dx * 9).toFixed(1) +
+        "deg) rotateX(" +
+        (-dy * 9).toFixed(1) +
+        "deg) scale(1.03)";
+    });
+    stage.addEventListener("pointerleave", () => {
+      img.style.transform = "";
+    });
+
+    document.addEventListener("keydown", e => {
+      if (!zoomModalEl || zoomModalEl.hidden) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeBadgeModal();
+      } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && zoomState && zoomState.list.length > 1) {
+        e.preventDefault();
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        zoomState.idx = (zoomState.idx + dir + zoomState.list.length) % zoomState.list.length;
+        renderZoomContent();
+      }
+    });
+
+    document.body.appendChild(el);
+    zoomModalEl = el;
+    return el;
+  }
+
+  function renderZoomContent() {
+    if (!zoomModalEl || !zoomState) return;
+    const raw = zoomState.list[zoomState.idx];
+    if (!raw) return;
+    const defIdx = DEFINITIONS.findIndex(d => d.id === raw.id);
+    const def = defIdx >= 0 ? DEFINITIONS[defIdx] : raw;
+    const rar = RARITIES[raw.rarity || def.rarity] || RARITIES.common;
+    const cat = CATEGORIES.find(c => c.key === (raw.category || def.category));
+    const card = zoomModalEl.querySelector(".achz-card");
+    const isSpecial = (raw.category || def.category) === "special";
+    card.style.setProperty("--ac", isSpecial ? "#ff9b54" : rar.color);
+    card.style.setProperty("--abg", rar.bg);
+
+    const img = zoomModalEl.querySelector("#achzImg");
+    img.style.transform = "";
+    img.src = raw.img || BADGE_IMAGES[def.id] || def.bossImg || "";
+    img.alt = "Значок достижения «" + (raw.name || def.name || "") + "»";
+    img.className = "achz-img st-" + (raw.status || "unlocked");
+
+    zoomModalEl.querySelector("#achzSerial").textContent =
+      defIdx >= 0 ? "ЗОНА // №" + String(defIdx + 1).padStart(3, "0") + " из " + DEFINITIONS.length : "";
+
+    zoomModalEl.querySelector("#achzTags").innerHTML =
+      '<span class="achz-rar">' +
+      escHtml(rar.label) +
+      "</span>" +
+      (cat ? '<span class="achz-cat">' + escHtml(cat.label) + "</span>" : "") +
+      '<span class="achz-pts">+' +
+      fmtInt(raw.points || def.points) +
+      " очк.</span>";
+
+    zoomModalEl.querySelector("#achzTitle").textContent = raw.name || def.name || "";
+    zoomModalEl.querySelector("#achzDesc").textContent = raw.desc || def.desc || "";
+
+    const stEl = zoomModalEl.querySelector("#achzStatus");
+    const hasPersonal = Boolean(zoomState.playerName) || raw.current !== undefined;
+    if (hasPersonal && raw.status) {
+      const who = zoomState.playerName ? escHtml(zoomState.playerName) + ": " : "";
+      const u = raw.unit ? " " + escHtml(raw.unit) : "";
+      let cls = "is-locked",
+        txt = who + "ещё не получено";
+      if (raw.status === "unlocked") {
+        cls = "is-done";
+        txt = "✓ " + who + "достижение открыто";
+      } else if (raw.status === "in_progress") {
+        cls = "is-prog";
+        txt =
+          who +
+          "в процессе" +
+          (raw.kind === "numeric" && raw.target
+            ? " · " + fmtInt(raw.current) + " / " + fmtInt(raw.target) + u + " (" + (raw.pct || 0) + "%)"
+            : "");
+      }
+      stEl.className = "achz-status " + cls;
+      stEl.textContent = txt;
+      stEl.hidden = false;
+    } else {
+      stEl.hidden = true;
+    }
+
+    const ownEl = zoomModalEl.querySelector("#achzOwn");
+    const board = zoomState.board;
+    if (board && board.stats && board.totalPlayers > 0) {
+      const cnt = Number(board.stats[def.id]) || 0;
+      const own = formatOwnership(cnt, board.totalPlayers);
+      ownEl.innerHTML = cnt
+        ? '<div class="achz-own-row"><span>Есть у <b>' +
+          escHtml(own.label) +
+          "</b></span><span>из " +
+          fmtInt(board.totalPlayers) +
+          '</span></div><div class="achz-own-bar"><i style="width:' +
+          Math.max(1.2, own.pct).toFixed(2) +
+          '%"></i></div>'
+        : '<div class="achz-own-row"><span>Пока никто в Зоне не открыл эту награду</span><span>0%</span></div>';
+      ownEl.hidden = false;
+    } else {
+      ownEl.hidden = true;
+    }
+
+    const navEl = zoomModalEl.querySelector("#achzNav");
+    if (zoomState.list.length > 1) {
+      navEl.hidden = false;
+      zoomModalEl.querySelector("#achzPos").textContent = zoomState.idx + 1 + " / " + zoomState.list.length;
+    } else {
+      navEl.hidden = true;
+    }
+  }
+
+  function openBadgeModal(itemOrId, opts) {
+    const el = ensureZoomModal();
+    if (!el) return;
+    const o = opts || {};
+    const targetId = typeof itemOrId === "string" ? itemOrId : itemOrId && itemOrId.id;
+    let list = Array.isArray(o.list) && o.list.length ? o.list : null;
+    if (!list) {
+      const one = typeof itemOrId === "object" && itemOrId ? itemOrId : DEFINITIONS.find(d => d.id === targetId);
+      if (!one) return;
+      list = [one];
+    }
+    let idx = list.findIndex(x => x && x.id === targetId);
+    if (idx < 0) idx = 0;
+    zoomState = {
+      list,
+      idx,
+      board: o.board || null,
+      playerName: o.playerName || "",
+      trigger: o.trigger || null
+    };
+    renderZoomContent();
+    el.hidden = false;
+    requestAnimationFrame(() => el.classList.add("is-open"));
+    const closeBtn = el.querySelector("[data-achz-close]");
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+
+  function closeBadgeModal() {
+    if (!zoomModalEl || zoomModalEl.hidden) return;
+    zoomModalEl.classList.remove("is-open");
+    zoomModalEl.hidden = true;
+    const tr = zoomState && zoomState.trigger;
+    zoomState = null;
+    if (tr && typeof tr.focus === "function" && document.contains(tr)) tr.focus({ preventScroll: true });
   }
 
   /* форматирование распространённости достижения: «4,8% игроков (141)» */
@@ -2443,6 +3742,9 @@
     RARITIES,
     DEFINITIONS,
     GLYPHS,
+    BADGE_IMAGES,
+    openBadgeModal,
+    closeBadgeModal,
     parseZoneDays,
     analyzeFactions,
     extractStats,

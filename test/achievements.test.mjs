@@ -25,10 +25,11 @@ test("каталог достижений: уникальные id, картин
     assert.ok(def.icon && !icons.has(def.icon), "у каждого достижения своя картинка/иконка: " + def.id);
     icons.add(def.icon);
 
+    const imgPath = ZA.BADGE_IMAGES[def.id];
+    assert.ok(imgPath, "у каждого достижения должен быть путь к изображению значка: " + def.id);
+    assert.ok(fs.existsSync(path.join(ROOT, imgPath.slice(1))), "файл значка должен существовать: " + imgPath);
     if (def.bossImg) {
       assert.ok(fs.existsSync(path.join(ROOT, def.bossImg.slice(1))), "файл босса должен существовать: " + def.bossImg);
-    } else {
-      assert.ok(ZA.GLYPHS[def.icon], "должен быть SVG-глиф для " + def.icon);
     }
 
     if (def.series) {
@@ -187,9 +188,9 @@ test("evaluate: разделение на unlocked / in_progress / locked, це�
   const bossUnlocked = ZA.filterItems(res.items, "unlocked", "bosses");
   assert.ok(bossUnlocked.every(x => x.status === "unlocked" && x.category === "bosses"));
 
-  /* badgeHtml рендерит и SVG, и портреты боссов */
-  assert.match(ZA.badgeHtml(byId["lvl-5"]), /<svg /);
-  assert.match(ZA.badgeHtml(byId["rat-50"]), /<img src="\/assets\/bosses\/rat-cut\.webp"/);
+  /* badgeHtml рендерит WebP-медальон и кнопку увеличения при zoomable: true */
+  assert.match(ZA.badgeHtml(byId["lvl-5"]), /<img src="\/assets\/achievements\/lvl-5\.webp"/);
+  assert.match(ZA.badgeHtml(byId["rat-50"], { zoomable: true }), /<button type="button"[^>]+data-ach-zoom="rat-50"/);
 });
 
 test("Ритм: учитывается рост, но не уровень, пропуск, снижение или первое наблюдение", () => {
@@ -252,8 +253,8 @@ test("Звания: расширение каталога не понижает 
   assert.notEqual(ZA.formatOwnership(4155, 4156).pctText, "100%");
 });
 
-test("Новые достижения: 120 записей, одиночка, возвращение в группировку и суточные рекорды", () => {
-  assert.equal(ZA.DEFINITIONS.length, 120);
+test("Новые достижения: 184 записей, одиночка, возвращение, суточные рекорды и особые испытания", () => {
+  assert.equal(ZA.DEFINITIONS.length, 184);
   const d = 864e5;
   const t0 = Date.UTC(2026, 9, 1);
   const dates = [t0, t0 + d, t0 + 2 * d, t0 + 3 * d];
@@ -321,4 +322,36 @@ test("Новые достижения: 120 записей, одиночка, в�
   assert.equal(burstById["day-boss-20"].status, "unlocked");
   assert.equal(burstById["day-boss-35"].status, "unlocked");
   assert.equal(burstById["day-stash-60"].status, "unlocked");
+  assert.equal(burstById["spec-storm-day"].status, "unlocked");
+
+  /* особые многосоставные испытания: Титаноборец, Мастер равновесия, Двойная корона, Миф Зоны */
+  const mythPlayer = {
+    n: "Легенда",
+    g: "Долг",
+    z: "1 год",
+    l: 42,
+    v: [135, 160, 180, 110, 12000, 560000, 5400],
+    b: [400, 60, 300, 15, 1000, 30],
+    r: [1, 12, 8, 15, 2, 1, 5],
+    gh: [[0, "Долг"]],
+    nh: [],
+    s: [
+      [0, 42, 130, 155, 175, 105, 11900, 555000, 5380],
+      [1, 42, 135, 158, 178, 110, 11965, 558000, 5395]
+    ]
+  };
+  const mythById = Object.fromEntries(
+    ZA.evaluate(mythPlayer, { metrics: METRICS, bosses: BOSSES, dates }).items.map(x => [x.id, x])
+  );
+  assert.equal(mythById["spec-silent-hunter"].status, "unlocked");
+  assert.equal(mythById["spec-clean-record"].status, "unlocked");
+  assert.equal(mythById["spec-balance-master"].status, "unlocked");
+  assert.equal(mythById["spec-titan-slayer"].status, "unlocked");
+  assert.equal(mythById["spec-double-crown"].status, "unlocked");
+  assert.equal(mythById["spec-seven-crowns"].status, "unlocked");
+  assert.equal(mythById["spec-tri-elements"].status, "unlocked");
+  assert.equal(mythById["spec-zone-myth"].status, "unlocked");
+  assert.equal(mythById["tal-135"].status, "unlocked");
+  assert.equal(mythById["rep-500k"].status, "unlocked");
+  assert.equal(mythById["lvl-40"].status, "unlocked");
 });
