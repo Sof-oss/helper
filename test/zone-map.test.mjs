@@ -167,3 +167,86 @@ test("zone-map-core: обрывы рельефа, выходы гекса, BFS-�
   assert.equal(parsed.route.length, 3);
   assert.equal(Core.parseMapHash("#tour"), null);
 });
+
+test("zone-map-core: 63 изолированных обрывами гекса и 3D-клик по склону террасы (Di)", () => {
+  assert.equal(DATA.blockedCount, 46);
+  assert.equal(DATA.isolatedCount, 63);
+  assert.equal(DATA.reachableSet.size, 2185);
+  assert.equal(DATA.blockedCount + DATA.isolatedCount + DATA.reachableSet.size, DATA.tiles.length);
+
+  /* (18, -4) под склоном Вышки не blocked, но полностью отрезан обрывами */
+  const isoTile = DATA.tilesByKey.get(Core.hexKey(18, -4));
+  assert.ok(isoTile);
+  assert.equal(isoTile.blocked, false);
+  assert.equal(isoTile.isolated, true);
+  const isoRoute = Core.findRouteSegment({ q: 14, r: -17 }, { q: 18, r: -4 }, DATA.tilesByKey);
+  assert.equal(isoRoute.reachable, false);
+  assert.equal(isoRoute.reason, "destination_isolated");
+
+  /* 3D-склон Вышки (19, -4, высота 13): клик чуть ниже нижней грани верхнего гекса всё равно выбирает (19, -4) */
+  const towerHit = DATA.hitTiles.find(h => h.tile.q === 19 && h.tile.r === -4);
+  assert.ok(towerHit && towerHit.left > 10);
+  const skirtPick = Core.pickHexAtPixel(towerHit.x - 24, towerHit.y + 24, DATA.hitTiles);
+  assert.ok(skirtPick);
+  assert.equal(skirtPick.tile.q, 19);
+  assert.equal(skirtPick.tile.r, -4);
+});
+
+test("zone-map-core: запас ходов (Fi), зона без ожидания и подход на соседний гекс (Ri)", () => {
+  /* Формула Fi: 17 гексов при запасе 15 = 15 без ожидания + 20 мин */
+  const t17 = Core.estimateTravel(17, 15);
+  assert.equal(t17.instantSteps, 15);
+  assert.equal(t17.waitSteps, 2);
+  assert.equal(t17.waitMinutes, 20);
+  assert.equal(t17.reserveLeft, 0);
+  assert.equal(t17.noWait, false);
+
+  const t10 = Core.estimateTravel(10, 15);
+  assert.equal(t10.instantSteps, 10);
+  assert.equal(t10.waitMinutes, 0);
+  assert.equal(t10.reserveLeft, 5);
+  assert.equal(t10.noWait, true);
+  assert.equal(Core.formatWaitMinutes(0), "Без ожидания");
+  assert.equal(Core.formatArrivalTime(0), "сразу");
+
+  /* Срез у обрыва к тайнику (12, -5): с нижнего соседа (13, -5) в игре 0 шагов вместо 13 */
+  const exactStash = Core.findRouteSegment({ q: 13, r: -5 }, { q: 12, r: -5 }, DATA.tilesByKey);
+  assert.equal(exactStash.reachable, true);
+  assert.equal(exactStash.steps, 13);
+
+  const adjStash = Core.findRouteSegment({ q: 13, r: -5 }, { q: 12, r: -5 }, DATA.tilesByKey, { stopAdjacent: true });
+  assert.equal(adjStash.reachable, true);
+  assert.equal(adjStash.steps, 0);
+  assert.equal(adjStash.alreadyAdjacent, true);
+  assert.equal(adjStash.cliffSavedSteps, 12);
+
+  /* Подъём на Вышку (19, -4, точка группировок) с Фермы с остановкой на соседнем гексе и запасом 15 */
+  const towerAdj = Core.computeRoute(
+    [
+      { q: 14, r: -17 },
+      { q: 19, r: -4 }
+    ],
+    DATA.tilesByKey,
+    { stopAdjacentToActivity: true, activitiesByKey: DATA.activitiesByKey, stepReserve: 15 }
+  );
+  assert.equal(towerAdj.allReachable, true);
+  assert.equal(towerAdj.totalSteps, 29);
+  assert.equal(Core.hexDistance(towerAdj.legs[0].stopCell, { q: 19, r: -4 }), 1);
+  assert.equal(towerAdj.travel.instantSteps, 15);
+  assert.equal(towerAdj.travel.waitMinutes, 140);
+
+  /* Контур зоны досягаемости («Зона без ожидания») за 15 ходов из Деревни */
+  const distVillage = Core.computeDistanceField({ q: -26, r: 25 }, DATA.tilesByKey);
+  const zone = Core.buildReachableZoneBoundary(distVillage, 15, DATA.tilesByKey);
+  assert.ok(zone.tiles.length > 100);
+  assert.ok(zone.edges.length > 40);
+  assert.ok(zone.tiles.every(t => !t.blocked && !t.isolated));
+
+  /* Сеть дорог и ж/д из Oi, доп. ориентиры и параметр steps в URL-хэше */
+  assert.equal(DATA.network.roads.length, 7);
+  assert.equal(DATA.network.railways.length, 1);
+  assert.equal(DATA.extraPois.length, 5);
+  const hashWithSteps = Core.formatMapHash({ hex: { q: 19, r: -4 }, stepReserve: 15 });
+  assert.equal(hashWithSteps, "#hex=19,-4&steps=15");
+  assert.equal(Core.parseMapHash(hashWithSteps).stepReserve, 15);
+});

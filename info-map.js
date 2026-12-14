@@ -97,7 +97,7 @@
   var ROUTE_PRESETS = [
     {
       name: "Подъём на Вышку",
-      desc: "Ферма → Вышка (+13 ур.)",
+      desc: "Ферма → Вышка (+13 ур., соседний гекс)",
       points: [
         { q: 14, r: -17 },
         { q: 19, r: -4 }
@@ -119,6 +119,14 @@
         { q: -31, r: 30 },
         { q: -29, r: 22 },
         { q: -6, r: 12 }
+      ]
+    },
+    {
+      name: "Срез у обрыва",
+      desc: "Вышка → Тайник (11, 11) · ровно 15 ходов",
+      points: [
+        { q: 19, r: -4 },
+        { q: 11, r: 11 }
       ]
     }
   ];
@@ -329,13 +337,14 @@
       '<span class="zm-led" aria-hidden="true"></span>' +
       '<span class="zm-notice-tag">СВОДКА ПДА</span>' +
       '<span class="zm-notice-chips">' +
-      '<span class="zm-nchip">3 случайных тайника</span>' +
-      '<span class="zm-nchip">≤ 2 босса · респавн ~1 ч</span>' +
-      '<span class="zm-nchip">10 мин / гекс</span>' +
+      '<span class="zm-nchip">Запас до 15 ходов (1/10 мин)</span>' +
+      '<span class="zm-nchip">Подход на соседний гекс</span>' +
+      '<span class="zm-nchip">Захваты: раз в 3 дня · 21:00 МСК</span>' +
+      '<span class="zm-nchip">≤ 2 босса · 3 тайника</span>' +
       "</span></span>" +
       '<svg class="zm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
       "</summary>" +
-      '<p class="zm-notice-body">Точки активностей могут меняться. У игроков на карте отображаются не все тайники, а только 3 случайных. Одновременно на карте находится не более двух боссов: после смерти предыдущего новый появляется примерно через 1 час в случайной точке. Время пути рассчитывается по 10 мин за гекс с учётом рельефа и преград (перепад высоты за шаг не более 1 уровня).</p>' +
+      '<p class="zm-notice-body">Аномалии (16) и точки группировок (3) статичны на карте; боссы (не более двух одновременно, респавн ~1 ч) и тайники (3 случайных у игрока из 20 точек) появляются динамически с сервера. В текущей сборке игры при клике на аномалии и тайники отображается «Скоро». Стоя на месте, сталкер копит до 15 ходов (1 ход / 10 мин, в том числе оффлайн) и проходит их без ожидания; сверх запаса - 10 мин за гекс с учётом обрывов |Δh| ≤ 1. Подход к активности ведёт на соседний гекс (G ≤ 1), а запись на захват поста (раз в 3 дня в 21:00 МСК) доступна на посту или соседней клетке (после записи перемещение блокируется).</p>' +
       "</details>" +
       '<div class="zm-shell" id="zmShell">' +
       '<div class="zm-pda-top">' +
@@ -351,7 +360,7 @@
       '<div class="zm-bar" role="toolbar" aria-label="Управление картой">' +
       '<div class="zm-search-box" id="zmSearchBox">' +
       '<svg class="zm-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
-      '<input type="search" class="zm-search" id="zmSearch" autocomplete="off" placeholder="Поиск: (19, -4), Вышка, Трамплин..." aria-label="Поиск по координатам, ориентиру или активности">' +
+      '<input type="search" class="zm-search" id="zmSearch" autocomplete="off" placeholder="Поиск: (19, -4), Вышка, Трактор..." aria-label="Поиск по координатам, ориентиру или активности">' +
       '<button type="button" class="zm-search-clear" id="zmSearchClear" aria-label="Очистить поиск" hidden>&times;</button>' +
       '<div class="zm-search-drop" id="zmSearchDrop" role="listbox" hidden></div>' +
       "</div>" +
@@ -362,15 +371,18 @@
       '<button type="button" class="zm-btn active" id="zmBtnLandmarks" aria-pressed="true" title="Подписи 12 ключевых ориентиров (клавиша L)">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h11l-2.5 4.5L17 12H6"/></svg>' +
       "<span>Ориентиры</span></button>" +
-      '<button type="button" class="zm-btn" id="zmBtnRelief" aria-pressed="false" title="Карта высот, непроходимые обрывы |Δh|>1 и преграды (клавиша T)">' +
+      '<button type="button" class="zm-btn" id="zmBtnRelief" aria-pressed="false" title="Карта высот, обрывы |Δh|>1, преграды и 63 изолированных гекса (клавиша T)">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 18 6-9 4 5 3-4 5 8Z"/></svg>' +
       "<span>Рельеф</span></button>" +
+      '<button type="button" class="zm-btn" id="zmBtnRoads" aria-pressed="false" title="Дороги и железная дорога (коридоры без обрывов, клавиша R)">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20 10 4M18 20 14 4M12 6v3M12 12v3M12 18v2"/></svg>' +
+      "<span>Дороги</span></button>" +
       '<button type="button" class="zm-btn zm-btn-sq" id="zmExpand" aria-pressed="false" aria-label="Развернуть карту" title="На весь экран (клавиша F)">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>' +
       "</button>" +
       "</div>" +
       "</div>" +
-      '<div class="zm-canvas-box" id="zmCanvasBox" data-mode="inspect" data-hovered-hex="" data-selected-hex="19,-4" data-route-steps="0" data-route-minutes="0" data-visible-activities="' +
+      '<div class="zm-canvas-box" id="zmCanvasBox" data-mode="inspect" data-hovered-hex="" data-selected-hex="19,-4" data-route-steps="0" data-route-minutes="0" data-route-wait-minutes="0" data-step-reserve="0" data-visible-activities="' +
       totalAct +
       '" data-map-loaded="0">' +
       '<canvas id="zmCanvas" data-testid="zone-map-canvas" aria-label="Интерактивная карта Зоны"></canvas>' +
@@ -380,9 +392,13 @@
       '<div class="zm-compass-txt"><b>С ↑</b><span>1 гекс = 10 м</span></div>' +
       "</div>" +
       '<div class="zm-relief-legend" id="zmReliefLegend" hidden>' +
-      '<div class="zm-rl-title">Рельеф и обрывы</div>' +
+      '<div class="zm-rl-title">Рельеф и проходимость</div>' +
       '<div class="zm-rl-scale"><span>-8</span><i class="zm-rl-bar"></i><span>+13</span></div>' +
-      '<div class="zm-rl-keys"><span><i class="zm-rl-cliff"></i>Обрыв |Δh|&gt;1</span><span><i class="zm-rl-block"></i>Преграда</span></div>' +
+      '<div class="zm-rl-keys"><span><i class="zm-rl-cliff"></i>Обрыв |Δh|&gt;1</span><span><i class="zm-rl-block"></i>Преграда (' +
+      DATA.blockedCount +
+      ')</span><span><i class="zm-rl-iso"></i>Изолирован (' +
+      DATA.isolatedCount +
+      ")</span></div>" +
       "</div>" +
       '<div class="zm-pick-hud" id="zmPickHud" hidden></div>' +
       '<div class="zm-toast" id="zmToast" role="status" aria-live="polite" hidden></div>' +
@@ -425,6 +441,23 @@
       '<div class="zm-filter-grid" id="zmFilterGrid">' +
       filterButtons +
       "</div>" +
+      '<div class="zm-steps-bar" aria-label="Запас ходов без ожидания">' +
+      '<div class="zm-steps-top">' +
+      '<span class="zm-steps-lbl" title="Восстанавливается 1 ход за 10 мин стоя на месте (до 15, включая оффлайн)">Запас ходов</span>' +
+      '<div class="zm-steps-ctrl">' +
+      '<button type="button" class="zm-step-pm" id="zmStepsDec" aria-label="Уменьшить запас ходов">−</button>' +
+      '<span class="zm-steps-val" id="zmStepsVal">0 / 15</span>' +
+      '<button type="button" class="zm-step-pm" id="zmStepsInc" aria-label="Увеличить запас ходов">+</button>' +
+      "</div>" +
+      '<button type="button" class="zm-zone-btn" id="zmBtnReachZone" aria-pressed="true" title="Подсветить на карте зону досягаемости за текущий запас ходов (клавиша Z)">Зона</button>' +
+      "</div>" +
+      '<div class="zm-steps-presets">' +
+      '<button type="button" class="zm-step-chip active" data-zm-steps="0">0</button>' +
+      '<button type="button" class="zm-step-chip" data-zm-steps="5">5</button>' +
+      '<button type="button" class="zm-step-chip" data-zm-steps="10">10</button>' +
+      '<button type="button" class="zm-step-chip" data-zm-steps="15">15 (полный)</button>' +
+      "</div>" +
+      "</div>" +
       '<div class="zm-checked-bar" id="zmCheckedBar" hidden>' +
       '<button type="button" class="zm-check-toggle" id="zmHideChecked" aria-pressed="false">Скрыть проверенные (<span id="zmCheckedCnt">0</span>)</button>' +
       '<button type="button" class="zm-link-btn" id="zmResetChecked">Сбросить</button>' +
@@ -465,7 +498,18 @@
     typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function loadPersisted() {
-    var out = { checked: [], pins: [], hideChecked: false, showGrid: true, showLandmarks: true, showRelief: false };
+    var out = {
+      checked: [],
+      pins: [],
+      hideChecked: false,
+      showGrid: true,
+      showLandmarks: true,
+      showRelief: false,
+      showRoads: false,
+      stepReserve: 0,
+      showReachZone: true,
+      stopAdjacent: true
+    };
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return out;
@@ -477,6 +521,10 @@
         if (typeof parsed.showGrid === "boolean") out.showGrid = parsed.showGrid;
         if (typeof parsed.showLandmarks === "boolean") out.showLandmarks = parsed.showLandmarks;
         if (typeof parsed.showRelief === "boolean") out.showRelief = parsed.showRelief;
+        if (typeof parsed.showRoads === "boolean") out.showRoads = parsed.showRoads;
+        if (Number.isInteger(parsed.stepReserve)) out.stepReserve = C.clampStepReserve(parsed.stepReserve);
+        if (typeof parsed.showReachZone === "boolean") out.showReachZone = parsed.showReachZone;
+        if (typeof parsed.stopAdjacent === "boolean") out.stopAdjacent = parsed.stopAdjacent;
       }
     } catch {}
     return out;
@@ -496,6 +544,10 @@
     showGrid: saved.showGrid,
     showLandmarks: saved.showLandmarks,
     showRelief: saved.showRelief,
+    showRoads: saved.showRoads,
+    stepReserve: saved.stepReserve,
+    showReachZone: saved.showReachZone,
+    stopAdjacent: saved.stopAdjacent,
     showMinimap: true,
     showActivities: true,
     hideChecked: saved.hideChecked,
@@ -521,7 +573,11 @@
     imgError: false,
     expanded: false,
     distCacheKey: "",
-    distCache: null
+    distCache: null,
+    reachOriginKey: "",
+    reachOriginDist: null,
+    reachCacheKey: "",
+    reachCache: null
   };
 
   function persistState() {
@@ -534,7 +590,11 @@
           hideChecked: state.hideChecked,
           showGrid: state.showGrid,
           showLandmarks: state.showLandmarks,
-          showRelief: state.showRelief
+          showRelief: state.showRelief,
+          showRoads: state.showRoads,
+          stepReserve: state.stepReserve,
+          showReachZone: state.showReachZone,
+          stopAdjacent: state.stopAdjacent
         })
       );
     } catch {}
@@ -583,7 +643,12 @@
   var btnGrid = document.getElementById("zmBtnGrid");
   var btnLandmarks = document.getElementById("zmBtnLandmarks");
   var btnRelief = document.getElementById("zmBtnRelief");
+  var btnRoads = document.getElementById("zmBtnRoads");
   var btnExpand = document.getElementById("zmExpand");
+  var stepsValEl = document.getElementById("zmStepsVal");
+  var btnStepsDec = document.getElementById("zmStepsDec");
+  var btnStepsInc = document.getElementById("zmStepsInc");
+  var btnReachZone = document.getElementById("zmBtnReachZone");
   var paneHexEl = document.getElementById("zmPaneHex");
   var panePlacesEl = document.getElementById("zmPanePlaces");
   var paneRouteEl = document.getElementById("zmPaneRoute");
@@ -661,8 +726,53 @@
       distMap: state.distCache,
       excludeSelf: true,
       skipChecked: state.hideChecked,
-      checkedSet: checkedSet
+      checkedSet: checkedSet,
+      stopAdjacent: state.stopAdjacent,
+      stepReserve: state.stepReserve
     });
+  }
+
+  function getReachZoneOrigin() {
+    if (state.activeTab === "route" && state.waypoints[0]) {
+      var wt = DATA.tilesByKey.get(C.hexKey(state.waypoints[0].q, state.waypoints[0].r));
+      if (wt && !wt.blocked && !wt.isolated) return state.waypoints[0];
+    }
+    if (state.selected) {
+      var st = DATA.tilesByKey.get(C.hexKey(state.selected.q, state.selected.r));
+      if (st && !st.blocked && !st.isolated) return state.selected;
+    }
+    return null;
+  }
+
+  function getReachZoneData() {
+    if (!state.showReachZone || state.stepReserve <= 0) return null;
+    var origin = getReachZoneOrigin();
+    if (!origin) return null;
+    var oKey = C.hexKey(origin.q, origin.r);
+    var cKey = oKey + ":" + state.stepReserve;
+    if (state.reachCacheKey === cKey && state.reachCache) return state.reachCache;
+    var distMap;
+    if (state.distCacheKey === oKey && state.distCache) {
+      distMap = state.distCache;
+    } else if (state.reachOriginKey === oKey && state.reachOriginDist) {
+      distMap = state.reachOriginDist;
+    } else {
+      distMap = C.computeDistanceField(origin, DATA.tilesByKey);
+      state.reachOriginKey = oKey;
+      state.reachOriginDist = distMap;
+    }
+    state.reachCacheKey = cKey;
+    state.reachCache = C.buildReachableZoneBoundary(distMap, state.stepReserve, DATA.tilesByKey);
+    return state.reachCache;
+  }
+
+  function setStepReserve(val) {
+    var next = C.clampStepReserve(val);
+    if (next === state.stepReserve) return;
+    state.stepReserve = next;
+    persistState();
+    recomputeRoute();
+    renderPlacesPane();
   }
 
   function getVisibleActivities() {
@@ -767,6 +877,8 @@
       var t = DATA.tiles[i];
       if (t.blocked) {
         bctx.fillStyle = "rgba(215, 76, 72, 0.55)";
+      } else if (t.isolated) {
+        bctx.fillStyle = "rgba(164, 118, 214, 0.55)";
       } else if (t.terrain === "asphalt") {
         bctx.fillStyle = "rgba(128, 140, 148, 0.65)";
       } else if (t.heightLevel >= 5) {
@@ -931,6 +1043,7 @@
     if (paneHexEl) paneHexEl.hidden = tab !== "hex";
     if (panePlacesEl) panePlacesEl.hidden = tab !== "places";
     if (paneRouteEl) paneRouteEl.hidden = tab !== "route";
+    if (state.showReachZone && state.stepReserve > 0) requestDraw();
   }
 
   function closeContextMenu() {
@@ -941,9 +1054,17 @@
     }
   }
 
+  function computeCurrentRoute(wps) {
+    return C.computeRoute(wps, DATA.tilesByKey, {
+      stopAdjacentToActivity: state.stopAdjacent,
+      activitiesByKey: DATA.activitiesByKey,
+      stepReserve: state.stepReserve
+    });
+  }
+
   function recomputeRoute() {
     var wps = validWaypoints();
-    state.route = wps.length >= 2 ? C.computeRoute(wps, DATA.tilesByKey) : null;
+    state.route = wps.length >= 2 ? computeCurrentRoute(wps) : null;
     state.routeHoverStep = null;
     renderRoutePane();
     renderHexPane();
@@ -952,14 +1073,27 @@
     requestDraw();
   }
 
+  function isTileWalkable(tile) {
+    return Boolean(tile && !tile.blocked && !tile.isolated);
+  }
+
+  function unwalkableMessage(tile) {
+    if (!tile) return "Гекс вне карты";
+    if (tile.blocked) return "Гекс (" + tile.q + ", " + tile.r + ") непроходим - выберите другой";
+    if (tile.isolated) return "Гекс (" + tile.q + ", " + tile.r + ") изолирован обрывами - выберите другой";
+    return "";
+  }
+
   function assignWaypoint(slotIdx, q, r, opts) {
     var o = opts || {};
     var tile = DATA.tilesByKey.get(C.hexKey(q, r));
     if (!tile) return false;
-    if (tile.blocked) {
-      state.pickWarn = "Гекс (" + q + ", " + r + ") непроходим - выберите другой";
+    var isAct = DATA.activitiesByKey.has(C.hexKey(q, r));
+    if (!isTileWalkable(tile) && !(state.stopAdjacent && isAct && slotIdx > 0)) {
+      var msg = unwalkableMessage(tile);
+      state.pickWarn = msg;
       updateControlsUi();
-      showToast("Гекс (" + q + ", " + r + ") непроходим");
+      showToast(msg.split(" - ")[0]);
       return false;
     }
     state.pickWarn = "";
@@ -1000,8 +1134,8 @@
   function routeFromSelectedTo(q, r) {
     if (!state.selected) return;
     var sTile = DATA.tilesByKey.get(C.hexKey(state.selected.q, state.selected.r));
-    if (!sTile || sTile.blocked) {
-      showToast("Выбранный стартовый гекс непроходим");
+    if (!isTileWalkable(sTile)) {
+      showToast(unwalkableMessage(sTile).split(" - ")[0] || "Стартовый гекс недоступен");
       return;
     }
     state.waypoints = [
@@ -1104,7 +1238,8 @@
   function buildShareUrl(includeRoute) {
     var hash = C.formatMapHash({
       hex: state.selected,
-      route: includeRoute ? validWaypoints() : []
+      route: includeRoute ? validWaypoints() : [],
+      stepReserve: state.stepReserve
     });
     return window.location.origin + "/info-map" + hash;
   }
@@ -1113,17 +1248,20 @@
     if (typeof window.location === "undefined") return;
     var parsed = C.parseMapHash(window.location.hash);
     if (!parsed) return;
+    if (parsed.stepReserve !== null) {
+      state.stepReserve = C.clampStepReserve(parsed.stepReserve);
+    }
     if (parsed.hex && DATA.tilesByKey.has(C.hexKey(parsed.hex.q, parsed.hex.r))) {
       state.selected = { q: parsed.hex.q, r: parsed.hex.r };
     }
     if (parsed.route && parsed.route.length >= 2) {
       var clean = parsed.route.filter(function (p) {
         var t = DATA.tilesByKey.get(C.hexKey(p.q, p.r));
-        return Boolean(t && !t.blocked);
+        return isTileWalkable(t);
       });
       if (clean.length >= 2) {
         state.waypoints = clean;
-        state.route = C.computeRoute(clean, DATA.tilesByKey);
+        state.route = computeCurrentRoute(clean);
         state.activeTab = "route";
       }
     }
@@ -1134,6 +1272,7 @@
     canvasBox.setAttribute("data-pick-target", state.pickTarget !== null ? C.waypointLetter(state.pickTarget) : "");
     canvasBox.setAttribute("data-hovered-hex", state.hovered ? state.hovered.q + "," + state.hovered.r : "");
     canvasBox.setAttribute("data-selected-hex", state.selected ? state.selected.q + "," + state.selected.r : "");
+    canvasBox.setAttribute("data-step-reserve", String(state.stepReserve));
     canvasBox.setAttribute(
       "data-route-steps",
       state.route && state.route.allReachable ? String(state.route.totalSteps) : "0"
@@ -1141,6 +1280,10 @@
     canvasBox.setAttribute(
       "data-route-minutes",
       state.route && state.route.allReachable ? String(state.route.totalMinutes) : "0"
+    );
+    canvasBox.setAttribute(
+      "data-route-wait-minutes",
+      state.route && state.route.allReachable && state.route.travel ? String(state.route.travel.waitMinutes) : "0"
     );
     canvasBox.setAttribute("data-visible-activities", String(getVisibleActivities().length));
   }
@@ -1180,6 +1323,8 @@
           ];
           if (tile.blocked) {
             parts.push('<span class="zm-sep">·</span><span class="zm-state-bad">Непроходим</span>');
+          } else if (tile.isolated) {
+            parts.push('<span class="zm-sep">·</span><span class="zm-state-iso">Изолирован обрывами</span>');
           }
           if (act && state.showActivities && state.kinds[act.kind] !== false) {
             var m = C.ACTIVITY_META[act.kind];
@@ -1285,11 +1430,46 @@
 
     var passNote = tile.blocked
       ? "Непроходимая преграда"
-      : nb.passable +
-        " из " +
-        nb.totalNeighbors +
-        " выходов" +
-        (nb.cliffNeighbors ? " · обрыв ×" + nb.cliffNeighbors : "");
+      : tile.isolated
+        ? "Окружён обрывами |Δh| > 1 - нет входа с карты"
+        : nb.passable +
+          " из " +
+          nb.totalNeighbors +
+          " выходов" +
+          (nb.cliffNeighbors ? " · обрыв ×" + nb.cliffNeighbors : "");
+
+    var statusCls = tile.blocked ? "is-bad" : tile.isolated ? "is-iso" : "is-ok";
+    var statusTxt = tile.blocked ? "ПРЕГРАДА" : tile.isolated ? "ИЗОЛИРОВАН" : "ПРОХОДИМ";
+    var walkable = isTileWalkable(tile);
+
+    var actIntelHtml = "";
+    if (act) {
+      var actMeta = C.ACTIVITY_META[act.kind];
+      var iNbs = C.getInteractionNeighbors(tile, DATA.tilesByKey);
+      var reachNbs = iNbs.filter(function (n) {
+        return n.reachable;
+      });
+      var cliffShortcutNbs = reachNbs.filter(function (n) {
+        return n.acrossCliff;
+      });
+      actIntelHtml =
+        '<div class="zm-act-intel" style="--fk:' +
+        (actMeta ? actMeta.color : "#8fe69c") +
+        '">' +
+        '<div class="zm-act-badges">' +
+        '<span class="zm-ibadge">' +
+        esc(actMeta ? actMeta.spawnLabel : "Активность") +
+        "</span>" +
+        (actMeta && actMeta.inGameStatus === "soon" ? '<span class="zm-ibadge is-soon">В игре: Скоро</span>' : "") +
+        '<span class="zm-ibadge is-range">Подход G ≤ 1: ' +
+        reachNbs.length +
+        " г.</span>" +
+        (cliffShortcutNbs.length ? '<span class="zm-ibadge is-cut">Срез у обрыва</span>' : "") +
+        "</div>" +
+        '<p class="zm-act-rule">' +
+        esc(actMeta ? actMeta.ruleHint : "") +
+        "</p></div>";
+    }
 
     var headerHtml =
       '<div class="zm-dossier">' +
@@ -1301,9 +1481,9 @@
       tile.r +
       ")</span>" +
       '<span class="zm-status-pill ' +
-      (tile.blocked ? "is-bad" : "is-ok") +
+      statusCls +
       '">' +
-      (tile.blocked ? "ПРЕГРАДА" : "ПРОХОДИМ") +
+      statusTxt +
       "</span>" +
       "</div>" +
       '<div class="zm-dossier-icons">' +
@@ -1338,7 +1518,7 @@
       '"></i><span>' +
       esc(C.terrainLabel(tile.terrain)) +
       "</span></div>" +
-      '<span class="zm-tel-sub">10 мин / гекс</span></div>' +
+      '<span class="zm-tel-sub">10 мин / гекс (сверх запаса)</span></div>' +
       '<div class="zm-tel-card">' +
       '<span class="zm-tel-lbl">Объект</span>' +
       '<div class="zm-tel-val">' +
@@ -1350,20 +1530,21 @@
       lmHtml +
       "</div></div>" +
       "</div>" +
+      actIntelHtml +
       '<div class="zm-dossier-actions">' +
       '<button type="button" class="zm-act-btn is-a" data-zm-set-a="' +
       tile.q +
       "," +
       tile.r +
       '"' +
-      (tile.blocked ? " disabled" : "") +
+      (walkable ? "" : " disabled") +
       ">Старт А</button>" +
       '<button type="button" class="zm-act-btn is-b" data-zm-add-wp="' +
       tile.q +
       "," +
       tile.r +
       '"' +
-      (tile.blocked ? " disabled" : "") +
+      (walkable || (act && state.stopAdjacent) ? "" : " disabled") +
       ">" +
       (state.waypoints[0] && state.waypoints[1] ? "+ Точка" : "Финиш Б") +
       "</button>" +
@@ -1388,9 +1569,9 @@
           "</button>") +
       "</div></div>";
 
-    /* Ближайшие цели по реальному пути BFS */
+    /* Ближайшие цели по реальному пути BFS (с учётом соседнего гекса и запаса ходов) */
     var nearHtml = "";
-    if (!tile.blocked) {
+    if (walkable) {
       var nearInfo = getNearestInfoForSelected();
       var rows = C.ACTIVITY_KINDS.map(function (k) {
         var item = nearInfo && nearInfo.byKind[k];
@@ -1400,8 +1581,12 @@
         var ot = C.objectTypeLabel(a.objectType);
         var title = ot || (m ? m.label : k);
         var sub = (a.nearestLandmark ? a.nearestLandmark + " · " : "") + "(" + a.q + ", " + a.r + ")";
-        var timeTxt = item.reachable ? C.formatMinutes(item.minutes) : "нет пути";
-        var stepTxt = item.reachable ? C.pluralHexes(item.steps) : "обрыв";
+        var timeTxt = !item.reachable ? "нет пути" : item.noWait ? "Без ож." : C.formatMinutes(item.waitMinutes);
+        var stepTxt = !item.reachable
+          ? "обрыв"
+          : item.alreadyAdjacent
+            ? "рядом · G=1"
+            : C.pluralHexes(item.steps) + (item.savedByCliff > 0 ? " · срез" : "");
         return (
           '<div class="zm-near-row">' +
           '<button type="button" class="zm-near-main" data-zm-jump="' +
@@ -1415,7 +1600,9 @@
           "</b><small>" +
           esc(sub) +
           "</small></span>" +
-          '<span class="zm-near-dist"><b>' +
+          '<span class="zm-near-dist' +
+          (item.noWait ? " is-instant" : "") +
+          '"><b>' +
           esc(timeTxt) +
           "</b><small>" +
           esc(stepTxt) +
@@ -1433,15 +1620,24 @@
           "</div>"
         );
       }).join("");
+      var nearSub =
+        (state.stopAdjacent ? "соседний гекс" : "на клетку") +
+        (state.stepReserve > 0 ? " · запас " + state.stepReserve : "");
       nearHtml =
         '<div class="zm-subsec">' +
-        '<div class="zm-subsec-head"><h4>Ближайшие цели отсюда</h4><span>с учётом рельефа</span></div>' +
+        '<div class="zm-subsec-head"><h4>Ближайшие цели отсюда</h4><span>' +
+        esc(nearSub) +
+        "</span></div>" +
         '<div class="zm-near-list">' +
         (rows || '<p class="zm-muted-note">Нет доступных активностей.</p>') +
         "</div></div>";
     } else {
       nearHtml =
-        '<div class="zm-subsec"><p class="zm-muted-note">Этот гекс непроходим - выберите соседнюю свободную клетку, чтобы увидеть время хода до ближайших целей.</p></div>';
+        '<div class="zm-subsec"><p class="zm-muted-note">' +
+        (tile.isolated
+          ? "Эта клетка со всех сторон отрезана обрывами |Δh| > 1 - выберите проходимый гекс, чтобы рассчитать путь до ближайших целей."
+          : "Этот гекс непроходим - выберите соседнюю свободную клетку, чтобы увидеть время хода до ближайших целей.") +
+        "</p></div>";
     }
 
     paneHexEl.innerHTML = headerHtml + nearHtml;
@@ -1510,7 +1706,7 @@
         var m = C.ACTIVITY_META[a.kind];
         var ot = C.objectTypeLabel(a.objectType);
         var title = ot || (m ? m.label : a.kind);
-        var timeLabel = entry.reachable ? C.formatMinutes(entry.minutes) : "—";
+        var timeLabel = !entry.reachable ? "-" : entry.noWait ? "Без ож." : C.formatMinutes(entry.waitMinutes);
         return (
           '<div class="zm-cat-row' +
           (checked ? " is-checked" : "") +
@@ -1526,7 +1722,9 @@
           "</b><small>" +
           esc((a.nearestLandmark || "Сектор") + " (" + a.q + ", " + a.r + ")") +
           "</small></span>" +
-          '<span class="zm-cat-time">' +
+          '<span class="zm-cat-time' +
+          (entry.noWait ? " is-instant" : "") +
+          '">' +
           esc(timeLabel) +
           "</span></button>" +
           '<button type="button" class="zm-cat-chk' +
@@ -1540,6 +1738,27 @@
           '" aria-label="Проверено">' +
           (checked ? "✓" : "○") +
           "</button></div>"
+        );
+      })
+      .join("");
+
+    var extraPoiButtons = (DATA.extraPois || [])
+      .map(function (poi) {
+        var active = sel && sel.q === poi.q && sel.r === poi.r;
+        return (
+          '<button type="button" class="zm-poi-pill' +
+          (active ? " is-active" : "") +
+          '" data-zm-jump="' +
+          poi.q +
+          "," +
+          poi.r +
+          '"><span>' +
+          esc(poi.name) +
+          "</span><small>(" +
+          poi.q +
+          "," +
+          poi.r +
+          ")</small></button>"
         );
       })
       .join("");
@@ -1585,6 +1804,11 @@
       '<div class="zm-lm-grid">' +
       lmButtons +
       "</div></div>" +
+      (extraPoiButtons
+        ? '<div class="zm-subsec"><div class="zm-subsec-head"><h4>Приметные объекты</h4><span>из карты v7</span></div><div class="zm-poi-list">' +
+          extraPoiButtons +
+          "</div></div>"
+        : "") +
       pinsHtml +
       '<div class="zm-subsec">' +
       '<div class="zm-subsec-head"><h4>Каталог точек</h4><span>от выбранного гекса</span></div>' +
@@ -1742,7 +1966,16 @@
       '<button type="button" class="zm-mini-btn is-danger" id="zmClearRoute"' +
       (anyPt ? "" : " disabled") +
       ">Сбросить</button>" +
-      "</div>";
+      "</div>" +
+      '<button type="button" class="zm-adj-toggle' +
+      (state.stopAdjacent ? " active" : "") +
+      '" id="zmToggleStopAdj" aria-pressed="' +
+      String(state.stopAdjacent) +
+      '" title="В клиенте игры подход к активности останавливается на ближайшем соседнем гексе (G = 1), экономя от 1 до 14 ходов">' +
+      '<span class="zm-adj-dot" aria-hidden="true"></span>' +
+      "<span>Подход к активности: <b>" +
+      (state.stopAdjacent ? "на соседний гекс" : "на саму клетку") +
+      "</b></span></button>";
 
     var validIdx = 0;
     var slotParts = [];
@@ -1754,7 +1987,10 @@
       var badgeCls = isFirst ? "is-a" : isLast ? "is-b" : "is-mid";
       var picking = state.pickTarget === i;
       var sameAsSel = Boolean(pt && selTile && pt.q === selTile.q && pt.r === selTile.r);
-      var canUseSel = Boolean(selTile && !selTile.blocked && !sameAsSel);
+      var selIsAct = Boolean(selTile && DATA.activitiesByKey.has(C.hexKey(selTile.q, selTile.r)));
+      var canUseSel = Boolean(
+        selTile && !sameAsSel && (isTileWalkable(selTile) || (state.stopAdjacent && selIsAct && i > 0))
+      );
 
       var mainHtml;
       if (pt) {
@@ -1849,21 +2085,26 @@
       if (pt) {
         if (r && r.legs && r.legs[validIdx] && i < state.waypoints.length - 1) {
           var leg = r.legs[validIdx];
-          slotParts.push(
-            '<div class="zm-leg-pill' +
-              (leg.reachable ? "" : " is-err") +
-              '">' +
-              (leg.reachable
-                ? "↓ " +
-                  esc(C.pluralHexes(leg.steps)) +
-                  " · " +
-                  esc(C.formatMinutes(leg.minutes)) +
-                  (leg.elevationGain || leg.elevationDrop
-                    ? " · ↗+" + leg.elevationGain + " ↘-" + leg.elevationDrop
-                    : "")
-                : "✕ Участок непроходим") +
-              "</div>"
-          );
+          var legTxt = "";
+          if (leg.reachable) {
+            legTxt =
+              "↓ " +
+              esc(C.pluralHexes(leg.steps)) +
+              " · " +
+              esc(leg.steps === 0 ? "уже рядом" : C.formatMinutes(leg.minutes));
+            if (leg.elevationGain || leg.elevationDrop) {
+              legTxt += " · ↗+" + leg.elevationGain + " ↘-" + leg.elevationDrop;
+            }
+            if (leg.stoppedAdjacent && leg.stopCell) {
+              legTxt += " · стоп (" + leg.stopCell.q + "," + leg.stopCell.r + ")";
+            }
+            if (leg.cliffSavedSteps > 0) {
+              legTxt += ' <b class="zm-leg-cut">срез -' + leg.cliffSavedSteps + " г.</b>";
+            }
+          } else {
+            legTxt = "✕ Участок непроходим";
+          }
+          slotParts.push('<div class="zm-leg-pill' + (leg.reachable ? "" : " is-err") + '">' + legTxt + "</div>");
         }
         validIdx++;
       }
@@ -1872,19 +2113,54 @@
     var summaryHtml = "";
     if (r) {
       if (r.allReachable) {
+        var tr = r.travel || C.estimateTravel(r.totalSteps, state.stepReserve);
         var metaBits = ["по прямой " + r.straightDistance];
         if (r.detourSteps > 0) metaBits.push("обход +" + r.detourSteps);
         if (r.elevationGain || r.elevationDrop) metaBits.push("↗+" + r.elevationGain + " / ↘-" + r.elevationDrop);
+        if (state.stepReserve > 0 && tr.instantSteps > 0)
+          metaBits.push("без запаса " + C.formatMinutes(r.totalMinutes));
+
+        var mainTimeTxt = state.stepReserve > 0 ? C.formatWaitMinutes(tr.waitMinutes) : C.formatMinutes(r.totalMinutes);
+        var travelChips = [];
+        if (state.stepReserve > 0) {
+          travelChips.push('<span class="zm-tchip is-ok">Без ож.: ' + tr.instantSteps + " г.</span>");
+          if (tr.waitSteps > 0) travelChips.push('<span class="zm-tchip">Ждать: ' + tr.waitSteps + " г.</span>");
+          travelChips.push('<span class="zm-tchip">Остаток: ' + tr.reserveLeft + "/15</span>");
+        }
+        travelChips.push(
+          '<span class="zm-tchip is-eta">Прибытие: ' + esc(C.formatArrivalTime(tr.waitMinutes)) + "</span>"
+        );
+
+        var lastLeg = r.legs && r.legs.length ? r.legs[r.legs.length - 1] : null;
+        var stopNote =
+          lastLeg && lastLeg.stoppedAdjacent && lastLeg.stopCell
+            ? '<div class="zm-route-stop">Клетка остановки: <span class="zm-coord">(' +
+              lastLeg.stopCell.q +
+              ", " +
+              lastLeg.stopCell.r +
+              ")</span>" +
+              (lastLeg.cliffSavedSteps > 0
+                ? ' · <b class="zm-leg-cut">срез у обрыва -' + lastLeg.cliffSavedSteps + " гекс.</b>"
+                : " · соседний гекс активности") +
+              "</div>"
+            : "";
+
         summaryHtml =
           '<div class="zm-route-summary" data-testid="route-summary">' +
           '<div class="zm-route-main">' +
-          '<span class="zm-route-time">' +
-          esc(C.formatMinutes(r.totalMinutes)) +
+          '<span class="zm-route-time' +
+          (state.stepReserve > 0 && tr.noWait ? " is-instant" : "") +
+          '">' +
+          esc(mainTimeTxt) +
           "</span>" +
           '<span class="zm-route-steps">' +
           esc(C.pluralHexes(r.totalSteps)) +
           "</span>" +
           "</div>" +
+          '<div class="zm-travel-chips">' +
+          travelChips.join("") +
+          "</div>" +
+          stopNote +
           '<div class="zm-route-sub">' +
           esc(metaBits.join(" · ")) +
           "</div>" +
@@ -1975,6 +2251,29 @@
       });
     });
 
+    if (q.length > 0 && DATA.extraPois) {
+      DATA.extraPois.forEach(function (poi) {
+        var match =
+          poi.name.toLowerCase().indexOf(q) >= 0 ||
+          (poi.tag && poi.tag.toLowerCase().indexOf(q) >= 0) ||
+          (directCoord && poi.q === directCoord.q && poi.r === directCoord.r) ||
+          (poi.q + ", " + poi.r).indexOf(q) >= 0;
+        if (!match) return;
+        items.push({
+          q: poi.q,
+          r: poi.r,
+          html:
+            '<span class="zm-drop-main"><i class="zm-drop-dot" style="--fk:#5bc2e7"></i><span class="zm-drop-label">' +
+            esc(poi.name) +
+            '</span></span><span class="zm-coord">(' +
+            poi.q +
+            ", " +
+            poi.r +
+            ")</span>"
+        });
+      });
+    }
+
     if (state.showActivities && q.length > 0) {
       var matchedActs = C.filterActivities(DATA.activities, {
         showActivities: state.showActivities,
@@ -2046,6 +2345,25 @@
       btnRelief.classList.toggle("active", state.showRelief);
       btnRelief.setAttribute("aria-pressed", String(state.showRelief));
     }
+    if (btnRoads) {
+      btnRoads.classList.toggle("active", state.showRoads);
+      btnRoads.setAttribute("aria-pressed", String(state.showRoads));
+    }
+    if (stepsValEl) {
+      stepsValEl.textContent = state.stepReserve + " / " + C.MAX_STEP_RESERVE;
+    }
+    if (btnStepsDec) btnStepsDec.disabled = state.stepReserve <= 0;
+    if (btnStepsInc) btnStepsInc.disabled = state.stepReserve >= C.MAX_STEP_RESERVE;
+    if (btnReachZone) {
+      var zoneOn = state.showReachZone && state.stepReserve > 0;
+      btnReachZone.classList.toggle("active", zoneOn);
+      btnReachZone.classList.toggle("is-idle", state.stepReserve === 0);
+      btnReachZone.setAttribute("aria-pressed", String(state.showReachZone));
+    }
+    shell.querySelectorAll("[data-zm-steps]").forEach(function (b) {
+      var v = Number(b.dataset.zmSteps);
+      b.classList.toggle("active", v === state.stepReserve);
+    });
     if (reliefLegendEl) {
       reliefLegendEl.hidden = !state.showRelief;
     }
@@ -2061,7 +2379,13 @@
     if (routeBadgeEl) {
       if (state.route && state.route.allReachable) {
         routeBadgeEl.hidden = false;
-        routeBadgeEl.textContent = formatCompactMinutes(state.route.totalMinutes);
+        var bTr = state.route.travel;
+        routeBadgeEl.textContent =
+          state.stepReserve > 0 && bTr
+            ? bTr.noWait
+              ? "0 м"
+              : formatCompactMinutes(bTr.waitMinutes)
+            : formatCompactMinutes(state.route.totalMinutes);
       } else if (wps.length > 0) {
         routeBadgeEl.hidden = false;
         routeBadgeEl.textContent = wps.length + " т.";
@@ -2255,6 +2579,16 @@
     var sx = mw / C.MAP_WIDTH;
     var sy = mh / C.MAP_HEIGHT;
 
+    /* Зона досягаемости на мини-карте */
+    var rzMini = getReachZoneData();
+    if (rzMini && rzMini.tiles.length) {
+      mctx.fillStyle = "rgba(94, 212, 125, 0.24)";
+      for (var rzi = 0; rzi < rzMini.tiles.length; rzi++) {
+        var rzt = rzMini.tiles[rzi];
+        mctx.fillRect(rzt.x * sx - 1.8, rzt.y * sy - 1.8, 3.6, 3.6);
+      }
+    }
+
     /* Видимые активности точками */
     var visActs = getVisibleActivities();
     for (var i = 0; i < visActs.length; i++) {
@@ -2407,7 +2741,71 @@
       }
     }
 
-    /* 2. Топографический слой высот, преград и 801 обрыва |Δh| > 1 */
+    /* 1.5. Слой дорог и железной дороги из Oi (главные коридоры h=0 без обрывов) */
+    if (state.showRoads && DATA.network) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      for (var rdi = 0; rdi < DATA.network.roads.length; rdi++) {
+        var road = DATA.network.roads[rdi];
+        var pts = road.points;
+        if (pts.length < 2) continue;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (var rpi = 1; rpi < pts.length; rpi++) ctx.lineTo(pts[rpi].x, pts[rpi].y);
+
+        if (road.kind === "asphalt") {
+          ctx.setLineDash([]);
+          ctx.lineWidth = Math.max(10, 5.2 / sc);
+          ctx.strokeStyle = "rgba(8, 12, 10, 0.84)";
+          ctx.stroke();
+          ctx.lineWidth = Math.max(5.8, 3.0 / sc);
+          ctx.strokeStyle = "rgba(168, 190, 204, 0.84)";
+          ctx.stroke();
+          ctx.lineWidth = Math.max(1.5, 0.9 / sc);
+          var cDash = Math.max(12, 6 / sc);
+          ctx.setLineDash([cDash, cDash * 0.8]);
+          ctx.strokeStyle = "rgba(250, 238, 200, 0.72)";
+          ctx.stroke();
+        } else {
+          ctx.setLineDash([]);
+          ctx.lineWidth = Math.max(7, 3.8 / sc);
+          ctx.strokeStyle = "rgba(8, 12, 10, 0.76)";
+          ctx.stroke();
+          ctx.lineWidth = Math.max(3.6, 2.0 / sc);
+          var dDash = Math.max(10, 5 / sc);
+          ctx.setLineDash([dDash, dDash * 0.65]);
+          ctx.strokeStyle = "rgba(232, 188, 112, 0.88)";
+          ctx.stroke();
+        }
+      }
+
+      for (var rli = 0; rli < DATA.network.railways.length; rli++) {
+        var rail = DATA.network.railways[rli];
+        var lpts = rail.points;
+        if (lpts.length < 2) continue;
+        ctx.beginPath();
+        ctx.moveTo(lpts[0].x, lpts[0].y);
+        for (var lpi = 1; lpi < lpts.length; lpi++) ctx.lineTo(lpts[lpi].x, lpts[lpi].y);
+        ctx.setLineDash([]);
+        ctx.lineWidth = Math.max(11, 5.6 / sc);
+        ctx.strokeStyle = "rgba(10, 12, 14, 0.88)";
+        ctx.stroke();
+        ctx.lineWidth = Math.max(8, 4.2 / sc);
+        var sDash = Math.max(3.5, 1.8 / sc);
+        ctx.setLineDash([sDash, sDash * 2.4]);
+        ctx.strokeStyle = "rgba(196, 162, 122, 0.88)";
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineWidth = Math.max(2.6, 1.4 / sc);
+        ctx.strokeStyle = "#e4eff6";
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /* 2. Топографический слой высот, преград (46), изолированных гексов (63) и 801 обрыва |Δh| > 1 */
     if (state.showRelief) {
       var drawHNums = sc >= 0.44;
       if (drawHNums) {
@@ -2418,7 +2816,11 @@
       for (var rt = 0; rt < DATA.tiles.length; rt++) {
         var rtile = DATA.tiles[rt];
         if (rtile.x < viewLeft || rtile.x > viewRight || rtile.y < viewTop || rtile.y > viewBottom) continue;
-        var rfill = rtile.blocked ? "rgba(226, 72, 68, 0.36)" : reliefFillForHeight(rtile.heightLevel);
+        var rfill = rtile.blocked
+          ? "rgba(226, 72, 68, 0.36)"
+          : rtile.isolated
+            ? "rgba(164, 118, 214, 0.34)"
+            : reliefFillForHeight(rtile.heightLevel);
         if (rfill) {
           strokeHex(ctx, rtile.x, rtile.y, 0.5);
           ctx.fillStyle = rfill;
@@ -2427,13 +2829,17 @@
             ctx.lineWidth = Math.max(1.2, 1.8 / Math.sqrt(sc));
             ctx.strokeStyle = "rgba(255, 112, 108, 0.72)";
             ctx.stroke();
+          } else if (rtile.isolated) {
+            ctx.lineWidth = Math.max(1.2, 1.6 / Math.sqrt(sc));
+            ctx.strokeStyle = "rgba(196, 154, 245, 0.72)";
+            ctx.stroke();
           }
         }
         if (drawHNums && !rtile.blocked && rtile.heightLevel !== 0) {
           var htxt = formatHeight(rtile.heightLevel);
           ctx.fillStyle = "rgba(8, 12, 10, 0.78)";
           ctx.fillText(htxt, rtile.x + 1, rtile.y - 12);
-          ctx.fillStyle = rtile.heightLevel > 0 ? "#ffe2b0" : "#9fe3f0";
+          ctx.fillStyle = rtile.isolated ? "#e2c8ff" : rtile.heightLevel > 0 ? "#ffe2b0" : "#9fe3f0";
           ctx.fillText(htxt, rtile.x, rtile.y - 13);
         }
       }
@@ -2460,6 +2866,37 @@
       ctx.restore();
     }
 
+    /* 2.5. Зона «Без ожидания» - все гексы, достижимые за текущий запас ходов (1..15) */
+    var reachZone = getReachZoneData();
+    if (reachZone && reachZone.tiles.length > 0) {
+      ctx.save();
+      ctx.fillStyle = "rgba(94, 212, 125, 0.22)";
+      for (var rz = 0; rz < reachZone.tiles.length; rz++) {
+        var zt = reachZone.tiles[rz];
+        if (zt.x < viewLeft || zt.x > viewRight || zt.y < viewTop || zt.y > viewBottom) continue;
+        strokeHex(ctx, zt.x, zt.y, 0.6);
+        ctx.fill();
+      }
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (var re = 0; re < reachZone.edges.length; re++) {
+        var ed = reachZone.edges[re];
+        if (ed.x1 < viewLeft && ed.x2 < viewLeft) continue;
+        if (ed.x1 > viewRight && ed.x2 > viewRight) continue;
+        if (ed.y1 < viewTop && ed.y2 < viewTop) continue;
+        if (ed.y1 > viewBottom && ed.y2 > viewBottom) continue;
+        ctx.moveTo(ed.x1, ed.y1);
+        ctx.lineTo(ed.x2, ed.y2);
+      }
+      ctx.lineWidth = Math.max(6, 4.4 / sc);
+      ctx.strokeStyle = "rgba(4, 10, 6, 0.88)";
+      ctx.stroke();
+      ctx.lineWidth = Math.max(3.2, 2.2 / sc);
+      ctx.strokeStyle = "#6dff98";
+      ctx.stroke();
+      ctx.restore();
+    }
+
     /* 3. Гексагональная сетка и подписи координат при приближении */
     if (state.showGrid) {
       ctx.lineWidth = Math.max(0.7, 1.0 / Math.sqrt(sc));
@@ -2479,6 +2916,8 @@
             ctx.fill();
           }
           ctx.strokeStyle = "rgba(245, 108, 104, 0.42)";
+        } else if (tile.isolated) {
+          ctx.strokeStyle = sc >= 0.44 ? "rgba(192, 146, 240, 0.34)" : "rgba(192, 146, 240, 0.14)";
         } else {
           ctx.strokeStyle = sc >= 0.44 ? "rgba(164, 224, 174, 0.24)" : "rgba(164, 224, 174, 0.1)";
         }
@@ -2488,27 +2927,59 @@
           var txt = tile.q + "," + tile.r;
           ctx.fillStyle = "rgba(6, 11, 8, 0.78)";
           ctx.fillText(txt, tile.x + 1, tile.y + 18);
-          ctx.fillStyle = tile.blocked ? "rgba(255, 174, 172, 0.86)" : "rgba(214, 238, 220, 0.72)";
+          ctx.fillStyle = tile.blocked
+            ? "rgba(255, 174, 172, 0.86)"
+            : tile.isolated
+              ? "rgba(218, 186, 255, 0.84)"
+              : "rgba(214, 238, 220, 0.72)";
           ctx.fillText(txt, tile.x, tile.y + 17);
         }
       }
     }
 
-    /* 4. Многоточечный маршрут с анимированным пунктиром и стрелками направления */
+    /* 3.5. Подсветка зоны взаимодействия (G <= 1) для выбранной активности */
+    if (state.selected) {
+      var selAct = DATA.activitiesByKey.get(C.hexKey(state.selected.q, state.selected.r));
+      if (selAct) {
+        var selMeta = C.ACTIVITY_META[selAct.kind] || C.ACTIVITY_META.faction;
+        var inbs = C.getInteractionNeighbors(selAct, DATA.tilesByKey);
+        ctx.save();
+        for (var ii = 0; ii < inbs.length; ii++) {
+          var inb = inbs[ii];
+          if (!inb.reachable) continue;
+          var nt = inb.tile;
+          strokeHex(ctx, nt.x, nt.y, 1.8);
+          ctx.fillStyle = inb.acrossCliff ? "rgba(245, 184, 76, 0.16)" : "rgba(91, 194, 231, 0.11)";
+          ctx.fill();
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = Math.max(1.8, 1.4 / sc);
+          ctx.strokeStyle = inb.acrossCliff ? "#f5b84c" : selMeta.color;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    /* 4. Многоточечный маршрут: зелёный (без ожидания) + янтарный (10 мин/гекс) + коннектор соседней клетки */
     var route = state.route;
     if (hasActiveRoute) {
       var rPts = route.combinedPath.map(function (c) {
         return C.hexToPixel(c.q, c.r, DATA.tilesByKey);
       });
+      var instSteps = route.travel ? route.travel.instantSteps : 0;
+      var splitIdx = state.stepReserve > 0 ? Math.min(rPts.length - 1, instSteps) : 0;
+
       for (var rp = 0; rp < rPts.length; rp++) {
+        var isInstCell = splitIdx > 0 && rp <= splitIdx;
         strokeHex(ctx, rPts[rp].x, rPts[rp].y, 2);
-        ctx.fillStyle = "rgba(245, 184, 76, 0.18)";
+        ctx.fillStyle = isInstCell ? "rgba(94, 212, 125, 0.2)" : "rgba(245, 184, 76, 0.18)";
         ctx.fill();
         ctx.lineWidth = 1.6;
-        ctx.strokeStyle = "rgba(245, 184, 76, 0.48)";
+        ctx.strokeStyle = isInstCell ? "rgba(94, 212, 125, 0.56)" : "rgba(245, 184, 76, 0.48)";
         ctx.stroke();
       }
 
+      /* Общая тёмная подложка всей линии маршрута */
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(rPts[0].x, rPts[0].y);
@@ -2519,23 +2990,36 @@
       ctx.strokeStyle = "rgba(8, 12, 10, 0.88)";
       ctx.stroke();
 
-      ctx.lineWidth = Math.max(4, 2.8 / sc);
       var dashLen = Math.max(12, 8 / sc);
+      var dashOff = reducedMotion ? 0 : -((ts / 36) % (dashLen * 1.65));
+      ctx.lineWidth = Math.max(4, 2.8 / sc);
       ctx.setLineDash([dashLen, dashLen * 0.65]);
-      if (!reducedMotion) {
-        ctx.lineDashOffset = -((ts / 36) % (dashLen * 1.65));
+      ctx.lineDashOffset = dashOff;
+
+      if (splitIdx > 0) {
+        ctx.beginPath();
+        ctx.moveTo(rPts[0].x, rPts[0].y);
+        for (var ki = 1; ki <= splitIdx; ki++) ctx.lineTo(rPts[ki].x, rPts[ki].y);
+        ctx.strokeStyle = "#5ed47d";
+        ctx.stroke();
       }
-      ctx.strokeStyle = "#f5b84c";
-      ctx.stroke();
+      if (splitIdx < rPts.length - 1) {
+        ctx.beginPath();
+        ctx.moveTo(rPts[splitIdx].x, rPts[splitIdx].y);
+        for (var kw = splitIdx + 1; kw < rPts.length; kw++) ctx.lineTo(rPts[kw].x, rPts[kw].y);
+        ctx.strokeStyle = "#f5b84c";
+        ctx.stroke();
+      }
       ctx.restore();
 
       /* Точки шагов вдоль маршрута */
       for (var d = 1; d < rPts.length - 1; d++) {
+        var isSplitPt = splitIdx > 0 && d === splitIdx && splitIdx < rPts.length - 1;
         ctx.beginPath();
-        ctx.arc(rPts[d].x, rPts[d].y, Math.max(3.6, 2.4 / sc), 0, Math.PI * 2);
-        ctx.fillStyle = "#fff1cc";
+        ctx.arc(rPts[d].x, rPts[d].y, isSplitPt ? Math.max(6.2, 4.2 / sc) : Math.max(3.6, 2.4 / sc), 0, Math.PI * 2);
+        ctx.fillStyle = isSplitPt ? "#5ed47d" : splitIdx > 0 && d < splitIdx ? "#d8ffe2" : "#fff1cc";
         ctx.fill();
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = isSplitPt ? 2.2 : 1.4;
         ctx.strokeStyle = "#0b100d";
         ctx.stroke();
       }
@@ -2557,6 +3041,26 @@
         ctx.fill();
         ctx.restore();
       }
+    }
+
+    /* Пунктирный коннектор от клетки остановки до активности (если подход на соседний гекс) */
+    if (route && route.allReachable && route.legs) {
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = Math.max(2.2, 1.8 / sc);
+      ctx.strokeStyle = "#5bc2e7";
+      for (var li2 = 0; li2 < route.legs.length; li2++) {
+        var lg = route.legs[li2];
+        if (!lg.stoppedAdjacent || !lg.stopCell || !lg.targetCell) continue;
+        if (lg.stopCell.q === lg.targetCell.q && lg.stopCell.r === lg.targetCell.r) continue;
+        var spStop = C.hexToPixel(lg.stopCell.q, lg.stopCell.r, DATA.tilesByKey);
+        var spTgt = C.hexToPixel(lg.targetCell.q, lg.targetCell.r, DATA.tilesByKey);
+        ctx.beginPath();
+        ctx.moveTo(spStop.x, spStop.y);
+        ctx.lineTo(spTgt.x, spTgt.y);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     /* 5. Экранно-адаптивные маркеры активностей (чёткие и на 15%, и на 200%) */
@@ -2643,11 +3147,16 @@
       var hTile = DATA.tilesByKey.get(C.hexKey(state.hovered.q, state.hovered.r));
       ctx.save();
       strokeHex(ctx, hp.x, hp.y, 0.5);
-      ctx.fillStyle = hTile && hTile.blocked ? "rgba(235, 86, 82, 0.22)" : "rgba(245, 224, 174, 0.14)";
+      ctx.fillStyle =
+        hTile && hTile.blocked
+          ? "rgba(235, 86, 82, 0.22)"
+          : hTile && hTile.isolated
+            ? "rgba(164, 118, 214, 0.24)"
+            : "rgba(245, 224, 174, 0.14)";
       ctx.fill();
       ctx.setLineDash([6, 4]);
       ctx.lineWidth = Math.max(2.2, 1.5 / sc);
-      ctx.strokeStyle = hTile && hTile.blocked ? "#ff6b6f" : "#f7e5bc";
+      ctx.strokeStyle = hTile && hTile.blocked ? "#ff6b6f" : hTile && hTile.isolated ? "#c49af5" : "#f7e5bc";
       ctx.stroke();
       ctx.restore();
     }
@@ -2770,20 +3279,31 @@
       ctx.textBaseline = "middle";
       ctx.fillText(badge, 0, -23.5);
 
-      if (isLastWp && route && route.allReachable && route.totalSteps > 0) {
-        var rLabel = C.pluralHexes(route.totalSteps) + " · " + C.formatMinutes(route.totalMinutes);
+      if (isLastWp && route && route.allReachable) {
+        var trEnd = route.travel || C.estimateTravel(route.totalSteps, state.stepReserve);
+        var timeEnd =
+          state.stepReserve > 0
+            ? C.formatWaitMinutes(trEnd.waitMinutes)
+            : route.totalSteps === 0
+              ? "Уже рядом"
+              : C.formatMinutes(route.totalMinutes);
+        var rLabel = C.pluralHexes(route.totalSteps) + " · " + timeEnd;
         ctx.font = '700 11.5px "ZoneMono", ui-monospace, monospace';
         var rw = ctx.measureText(rLabel).width + 18;
+        var pinScreenX = wPos.x * sc + state.cam.x;
         var pinScreenY = wPos.y * sc + state.cam.y;
+        var boxX = -rw / 2;
+        if (pinScreenX + rw / 2 > w - 64) boxX -= pinScreenX + rw / 2 - (w - 64);
+        if (pinScreenX + boxX < 12) boxX = 12 - pinScreenX;
         var boxY = pinScreenY < 86 ? 12 : -64;
         ctx.fillStyle = "rgba(10, 15, 12, 0.95)";
-        ctx.strokeStyle = "#f5b84c";
+        ctx.strokeStyle = state.stepReserve > 0 && trEnd.noWait ? "#5ed47d" : "#f5b84c";
         ctx.lineWidth = 1.4;
-        drawRoundedRect(ctx, -rw / 2, boxY, rw, 23, 4);
+        drawRoundedRect(ctx, boxX, boxY, rw, 23, 4);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = "#ffe3a8";
-        ctx.fillText(rLabel, 0, boxY + 11.5);
+        ctx.fillStyle = state.stepReserve > 0 && trEnd.noWait ? "#b8ffd0" : "#ffe3a8";
+        ctx.fillText(rLabel, boxX + rw / 2, boxY + 11.5);
       }
       ctx.restore();
     }
@@ -2819,27 +3339,28 @@
     var isChk = checkedSet.has(k);
     var hasPin = pinsMap.has(k);
 
+    var walkable = isTileWalkable(tile);
     ctxMenuEl.innerHTML =
       '<div class="zm-ctx-head"><span>(' +
       tile.q +
       ", " +
       tile.r +
-      ")</span><small>Выс. " +
-      formatHeight(tile.heightLevel) +
+      ")</span><small>" +
+      (tile.blocked ? "Преграда" : tile.isolated ? "Изолирован" : "Выс. " + formatHeight(tile.heightLevel)) +
       "</small></div>" +
       '<button type="button" class="zm-ctx-item" data-zm-ctx-a="' +
       tile.q +
       "," +
       tile.r +
       '"' +
-      (tile.blocked ? " disabled" : "") +
+      (walkable ? "" : " disabled") +
       ">Старт маршрута (А)</button>" +
       '<button type="button" class="zm-ctx-item" data-zm-ctx-add="' +
       tile.q +
       "," +
       tile.r +
       '"' +
-      (tile.blocked ? " disabled" : "") +
+      (walkable || (act && state.stopAdjacent) ? "" : " disabled") +
       ">Добавить точку / Финиш</button>" +
       (act
         ? '<button type="button" class="zm-ctx-item" data-zm-ctx-chk="' +
@@ -3040,6 +3561,10 @@
       assignWaypoint(state.pickTarget, tile.q, tile.r, { fromMapClick: true, openRouteTab: true });
     } else if (e.shiftKey) {
       if (!state.waypoints[0] || (state.waypoints[0] && state.waypoints[1])) {
+        if (!isTileWalkable(tile)) {
+          showToast(unwalkableMessage(tile).split(" - ")[0]);
+          return;
+        }
         state.waypoints = [{ q: tile.q, r: tile.r }, null];
         setActiveTab("route");
         recomputeRoute();
@@ -3337,6 +3862,12 @@
       return;
     }
 
+    var stepPresetBtn = e.target.closest("[data-zm-steps]");
+    if (stepPresetBtn) {
+      setStepReserve(Number(stepPresetBtn.dataset.zmSteps));
+      return;
+    }
+
     var btnEl = e.target.closest("button");
     var id = btnEl ? btnEl.id : e.target.id;
     if (!id) return;
@@ -3356,6 +3887,31 @@
       persistState();
       updateControlsUi();
       requestDraw();
+    } else if (id === "zmBtnRoads") {
+      state.showRoads = !state.showRoads;
+      persistState();
+      updateControlsUi();
+      requestDraw();
+    } else if (id === "zmStepsDec") {
+      setStepReserve(state.stepReserve - 1);
+    } else if (id === "zmStepsInc") {
+      setStepReserve(state.stepReserve + 1);
+    } else if (id === "zmBtnReachZone") {
+      if (state.stepReserve === 0) {
+        state.showReachZone = true;
+        setStepReserve(C.MAX_STEP_RESERVE);
+        showToast("Запас выставлен на 15 ходов - показана зона без ожидания");
+      } else {
+        state.showReachZone = !state.showReachZone;
+        persistState();
+        updateControlsUi();
+        requestDraw();
+      }
+    } else if (id === "zmToggleStopAdj") {
+      state.stopAdjacent = !state.stopAdjacent;
+      persistState();
+      recomputeRoute();
+      renderPlacesPane();
     } else if (id === "zmMinimapToggle") {
       state.showMinimap = !state.showMinimap;
       updateControlsUi();
@@ -3508,6 +4064,21 @@
       persistState();
       updateControlsUi();
       requestDraw();
+    } else if (code === "KeyR") {
+      state.showRoads = !state.showRoads;
+      persistState();
+      updateControlsUi();
+      requestDraw();
+    } else if (code === "KeyZ") {
+      if (state.stepReserve === 0) {
+        state.showReachZone = true;
+        setStepReserve(C.MAX_STEP_RESERVE);
+      } else {
+        state.showReachZone = !state.showReachZone;
+        persistState();
+        updateControlsUi();
+        requestDraw();
+      }
     } else if (code === "KeyF") {
       toggleExpanded();
     }

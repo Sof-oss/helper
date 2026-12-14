@@ -583,6 +583,14 @@ html.zm-no-scroll {
   border: 1px solid #ff706c;
   background: rgba(226, 72, 68, 0.45);
 }
+.zm-rl-iso {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  border: 1px solid #c49af5;
+  background: rgba(164, 118, 214, 0.42);
+}
 
 /* Плашка выбора точки маршрута и тост-подтверждение */
 .zm-pick-hud {
@@ -883,6 +891,10 @@ html.zm-no-scroll {
   color: #f48d89;
   font-weight: 600;
 }
+.zm-state-iso {
+  color: #cfa9fb;
+  font-weight: 600;
+}
 .zm-foot-hint {
   color: var(--zm-dim);
   font-size: 11px;
@@ -1009,6 +1021,124 @@ html.zm-no-scroll {
   justify-content: space-between;
   gap: 8px;
   padding-top: 2px;
+}
+
+/* Полоса запаса ходов (0-15) и тумблер зоны «Без ожидания» */
+.zm-steps-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 9px;
+  border: 1px solid rgba(154, 198, 152, 0.18);
+  border-radius: 5px;
+  background: rgba(7, 12, 9, 0.78);
+}
+.zm-steps-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.zm-steps-lbl {
+  color: #c5d9c9;
+  font: 600 11px/1 var(--zm-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.zm-steps-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid rgba(154, 198, 152, 0.2);
+  border-radius: 4px;
+  background: rgba(12, 18, 14, 0.9);
+}
+.zm-step-pm {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(143, 230, 156, 0.08);
+  color: var(--zm-ink);
+  font: 700 13px/1 var(--zm-mono);
+  cursor: pointer;
+}
+.zm-step-pm:hover:not(:disabled) {
+  background: rgba(143, 230, 156, 0.22);
+  color: #fff;
+}
+.zm-step-pm:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.zm-steps-val {
+  min-width: 44px;
+  text-align: center;
+  color: var(--zm-amber-soft);
+  font: 700 11.5px/1 var(--zm-mono);
+  font-variant-numeric: tabular-nums;
+}
+.zm-zone-btn {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid rgba(154, 198, 152, 0.22);
+  border-radius: 4px;
+  background: rgba(14, 21, 16, 0.9);
+  color: var(--zm-muted);
+  font: 600 10.5px/1 var(--zm-mono);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 0.14s,
+    background 0.14s,
+    color 0.14s;
+}
+.zm-zone-btn:hover {
+  border-color: var(--zm-phosphor);
+  color: #fff;
+}
+.zm-zone-btn.active {
+  border-color: rgba(94, 212, 125, 0.75);
+  background: rgba(94, 212, 125, 0.18);
+  color: #e6ffec;
+}
+.zm-zone-btn.is-idle {
+  opacity: 0.72;
+}
+.zm-steps-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.85fr;
+  gap: 4px;
+}
+.zm-step-chip {
+  height: 23px;
+  padding: 0 6px;
+  border: 1px solid rgba(154, 198, 152, 0.16);
+  border-radius: 3px;
+  background: rgba(12, 18, 14, 0.8);
+  color: var(--zm-muted);
+  font: 600 10.5px/1 var(--zm-mono);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 0.12s,
+    background 0.12s,
+    color 0.12s;
+}
+.zm-step-chip:hover {
+  border-color: rgba(245, 184, 76, 0.5);
+  color: #fff;
+}
+.zm-step-chip.active {
+  border-color: rgba(245, 184, 76, 0.72);
+  background: rgba(245, 184, 76, 0.18);
+  color: var(--zm-amber-soft);
 }
 .zm-checked-bar[hidden] {
   display: none;
@@ -1143,6 +1273,57 @@ html.zm-no-scroll {
   border: 1px solid rgba(226, 85, 78, 0.45);
   background: rgba(226, 85, 78, 0.15);
   color: #f7a29e;
+}
+.zm-status-pill.is-iso {
+  border: 1px solid rgba(196, 154, 245, 0.48);
+  background: rgba(164, 118, 214, 0.18);
+  color: #dfc3ff;
+}
+
+/* Информационная карточка активности в досье */
+.zm-act-intel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px;
+  border: 1px solid color-mix(in srgb, var(--fk, var(--zm-phosphor)) 35%, rgba(154, 198, 152, 0.16));
+  border-left: 3px solid var(--fk, var(--zm-phosphor));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fk, var(--zm-phosphor)) 8%, rgba(8, 13, 10, 0.85));
+}
+.zm-act-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.zm-ibadge {
+  padding: 2px 6px;
+  border: 1px solid rgba(154, 198, 152, 0.24);
+  border-radius: 3px;
+  background: rgba(10, 15, 12, 0.82);
+  color: #cfe0d2;
+  font: 600 10px/1.2 var(--zm-mono);
+  white-space: nowrap;
+}
+.zm-ibadge.is-soon {
+  border-color: rgba(240, 162, 54, 0.5);
+  background: rgba(240, 162, 54, 0.15);
+  color: #ffd58d;
+}
+.zm-ibadge.is-range {
+  border-color: rgba(91, 194, 231, 0.42);
+  color: #a9e3f7;
+}
+.zm-ibadge.is-cut {
+  border-color: rgba(94, 212, 125, 0.52);
+  background: rgba(94, 212, 125, 0.15);
+  color: #aaf5bd;
+}
+.zm-act-rule {
+  margin: 0;
+  color: #b7c8bc;
+  font-size: 11px;
+  line-height: 1.42;
 }
 .zm-dossier-icons {
   display: inline-flex;
@@ -1395,6 +1576,9 @@ html.zm-no-scroll {
   color: var(--zm-amber-soft);
   font: 700 11.5px/1 var(--zm-mono);
 }
+.zm-near-dist.is-instant b {
+  color: var(--zm-phosphor);
+}
 .zm-near-dist small {
   color: var(--zm-dim);
   font: 500 10px/1 var(--zm-mono);
@@ -1542,6 +1726,39 @@ html.zm-no-scroll {
   font: 600 10.5px/1 var(--zm-mono);
   font-variant-numeric: tabular-nums;
 }
+.zm-cat-time.is-instant {
+  color: var(--zm-phosphor);
+}
+.zm-poi-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.zm-poi-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid rgba(91, 194, 231, 0.24);
+  border-radius: 4px;
+  background: rgba(8, 14, 15, 0.78);
+  color: #cfe6ee;
+  font-size: 11px;
+  cursor: pointer;
+  transition:
+    border-color 0.14s,
+    background 0.14s;
+}
+.zm-poi-pill:hover,
+.zm-poi-pill.is-active {
+  border-color: rgba(91, 194, 231, 0.72);
+  background: rgba(91, 194, 231, 0.16);
+  color: #fff;
+}
+.zm-poi-pill small {
+  color: var(--zm-dim);
+  font: 600 10px/1 var(--zm-mono);
+}
 .zm-cat-chk {
   display: inline-grid;
   place-items: center;
@@ -1594,6 +1811,51 @@ html.zm-no-scroll {
 .zm-mini-btn:disabled {
   opacity: 0.36;
   cursor: not-allowed;
+}
+
+.zm-adj-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid rgba(154, 198, 152, 0.18);
+  border-radius: 4px;
+  background: rgba(9, 14, 11, 0.8);
+  color: var(--zm-muted);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.14s,
+    background 0.14s,
+    color 0.14s;
+}
+.zm-adj-toggle:hover {
+  border-color: rgba(143, 230, 156, 0.45);
+  color: #eaf5ec;
+}
+.zm-adj-toggle.active {
+  border-color: rgba(91, 194, 231, 0.48);
+  background: rgba(91, 194, 231, 0.1);
+  color: #d7ecf4;
+}
+.zm-adj-toggle b {
+  color: #fff;
+  font-weight: 600;
+}
+.zm-adj-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--zm-dim);
+  background: transparent;
+}
+.zm-adj-toggle.active .zm-adj-dot {
+  border-color: #5bc2e7;
+  background: #5bc2e7;
+  box-shadow: 0 0 6px rgba(91, 194, 231, 0.65);
 }
 
 .zm-route-track {
@@ -1762,7 +2024,12 @@ html.zm-no-scroll {
   border-radius: 10px;
   background: rgba(245, 184, 76, 0.1);
   color: #d8c298;
-  font: 600 10.5px/1.3 var(--zm-mono);
+  font: 600 10.5px/1.35 var(--zm-mono);
+  text-align: center;
+}
+.zm-leg-cut {
+  color: var(--zm-phosphor);
+  font-weight: 700;
 }
 .zm-leg-pill.is-err {
   background: rgba(226, 85, 78, 0.16);
@@ -1790,10 +2057,42 @@ html.zm-no-scroll {
   color: var(--zm-amber-soft);
   font: 700 20px/1.1 var(--zm-mono);
 }
+.zm-route-time.is-instant {
+  color: var(--zm-phosphor);
+}
 .zm-route-steps {
   color: var(--zm-ink);
   font-size: 13px;
   font-weight: 600;
+}
+.zm-travel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.zm-tchip {
+  padding: 2px 6px;
+  border: 1px solid rgba(154, 198, 152, 0.22);
+  border-radius: 3px;
+  background: rgba(8, 13, 10, 0.78);
+  color: #cfe0d2;
+  font: 600 10.5px/1.25 var(--zm-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.zm-tchip.is-ok {
+  border-color: rgba(94, 212, 125, 0.48);
+  background: rgba(94, 212, 125, 0.14);
+  color: #a9f5bd;
+}
+.zm-tchip.is-eta {
+  border-color: rgba(245, 184, 76, 0.42);
+  color: var(--zm-amber-soft);
+}
+.zm-route-stop {
+  color: #bed6df;
+  font-size: 11px;
+  line-height: 1.35;
 }
 .zm-route-sub {
   color: #c2cdb8;
@@ -1934,18 +2233,22 @@ html.zm-no-scroll {
   }
   .zm-tools {
     width: 100%;
+    flex-wrap: nowrap;
     justify-content: space-between;
-    gap: 5px;
+    gap: 4px;
   }
   .zm-btn {
     flex: 1 1 auto;
-    height: 38px;
-    padding: 0 8px;
-    font-size: 11.5px;
+    height: 36px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  .zm-btn:not(.zm-btn-sq) svg {
+    display: none;
   }
   .zm-btn-sq {
-    flex: 0 0 38px;
-    width: 38px;
+    flex: 0 0 36px;
+    width: 36px;
   }
   .zm-canvas-box {
     height: clamp(360px, 52vh, 480px);
