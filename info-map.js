@@ -60,11 +60,7 @@
       ringCx: 64,
       ringCy: 64,
       ringR: 54,
-      triangles: [
-        "M64 24.5 L48.5 51.3 L79.5 51.3 Z",
-        "M45.5 56.2 L30 83 L61 83 Z",
-        "M82.5 56.2 L67 83 L98 83 Z"
-      ]
+      triangles: ["M64 24.5 L48.5 51.3 L79.5 51.3 Z", "M45.5 56.2 L30 83 L61 83 Z", "M82.5 56.2 L67 83 L98 83 Z"]
     },
     anomaly: {
       outerStar:
@@ -85,18 +81,56 @@
     var s = size || 18;
     var pal = ICON_PALETTE[kind] || ICON_PALETTE.faction;
     var head =
-      '<svg class="zm-act-svg" width="' + s + '" height="' + s + '" viewBox="0 0 128 128" fill="none" aria-hidden="true">';
+      '<svg class="zm-act-svg" width="' +
+      s +
+      '" height="' +
+      s +
+      '" viewBox="0 0 128 128" fill="none" aria-hidden="true">';
     if (kind === "boss") {
       var b = ICON_PATHS.boss;
       return (
         head +
-        '<path d="' + b.skullOuter + '" fill="' + pal.primary + '"/>' +
-        '<path d="' + b.jawBlock + '" fill="' + pal.secondary + '"/>' +
-        '<path d="' + b.skullOuter + '" stroke="' + pal.outline + '" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>' +
-        '<path d="' + b.details + '" stroke="' + pal.outline + '" stroke-width="4.5" stroke-linecap="round"/>' +
-        '<path d="' + b.leftEye + '" fill="' + pal.cavity + '" stroke="' + pal.outline + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<path d="' + b.rightEye + '" fill="' + pal.cavity + '" stroke="' + pal.outline + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<path d="' + b.nose + '" fill="' + pal.cavity + '" stroke="' + pal.outline + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="' +
+        b.skullOuter +
+        '" fill="' +
+        pal.primary +
+        '"/>' +
+        '<path d="' +
+        b.jawBlock +
+        '" fill="' +
+        pal.secondary +
+        '"/>' +
+        '<path d="' +
+        b.skullOuter +
+        '" stroke="' +
+        pal.outline +
+        '" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<path d="' +
+        b.details +
+        '" stroke="' +
+        pal.outline +
+        '" stroke-width="4.5" stroke-linecap="round"/>' +
+        '<path d="' +
+        b.leftEye +
+        '" fill="' +
+        pal.cavity +
+        '" stroke="' +
+        pal.outline +
+        '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="' +
+        b.rightEye +
+        '" fill="' +
+        pal.cavity +
+        '" stroke="' +
+        pal.outline +
+        '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="' +
+        b.nose +
+        '" fill="' +
+        pal.cavity +
+        '" stroke="' +
+        pal.outline +
+        '" stroke-width="5" stroke-linejoin="round"/>' +
         "</svg>"
       );
     }
@@ -117,8 +151,24 @@
         .join("");
       return (
         head +
-        '<circle cx="' + st.ringCx + '" cy="' + st.ringCy + '" r="' + st.ringR + '" stroke="' + pal.outline + '" stroke-width="14"/>' +
-        '<circle cx="' + st.ringCx + '" cy="' + st.ringCy + '" r="' + st.ringR + '" stroke="' + pal.primary + '" stroke-width="7"/>' +
+        '<circle cx="' +
+        st.ringCx +
+        '" cy="' +
+        st.ringCy +
+        '" r="' +
+        st.ringR +
+        '" stroke="' +
+        pal.outline +
+        '" stroke-width="14"/>' +
+        '<circle cx="' +
+        st.ringCx +
+        '" cy="' +
+        st.ringCy +
+        '" r="' +
+        st.ringR +
+        '" stroke="' +
+        pal.primary +
+        '" stroke-width="7"/>' +
         tris +
         "</svg>"
       );
@@ -127,21 +177,63 @@
       var an = ICON_PATHS.anomaly;
       return (
         head +
-        '<path d="' + an.outerStar + " " + an.innerHole + '" fill="' + pal.primary + '" fill-rule="evenodd"/>' +
-        '<path d="' + an.outerStar + '" stroke="' + pal.outline + '" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>' +
-        '<path d="' + an.innerHole + '" stroke="' + pal.outline + '" stroke-width="6.5" stroke-linejoin="round"/>' +
+        '<path d="' +
+        an.outerStar +
+        " " +
+        an.innerHole +
+        '" fill="' +
+        pal.primary +
+        '" fill-rule="evenodd"/>' +
+        '<path d="' +
+        an.outerStar +
+        '" stroke="' +
+        pal.outline +
+        '" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<path d="' +
+        an.innerHole +
+        '" stroke="' +
+        pal.outline +
+        '" stroke-width="6.5" stroke-linejoin="round"/>' +
         "</svg>"
       );
     }
     var fc = ICON_PATHS.faction;
     return (
       head +
-      '<path d="' + fc.shieldInner + '" fill="' + pal.cavity + '"/>' +
-      '<path d="' + fc.shieldOuter + " " + fc.shieldInner + '" fill="' + pal.primary + '" fill-rule="evenodd"/>' +
-      '<path d="' + fc.shieldOuter + '" stroke="' + pal.outline + '" stroke-width="6" stroke-linejoin="round"/>' +
-      '<path d="' + fc.shieldInner + '" stroke="' + pal.outline + '" stroke-width="6" stroke-linejoin="round"/>' +
-      '<path d="' + fc.fistBody + '" fill="' + pal.primary + '" stroke="' + pal.outline + '" stroke-width="10" stroke-linejoin="round" style="paint-order:stroke fill"/>' +
-      '<path d="' + fc.fistDetails + '" stroke="' + pal.outline + '" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' +
+      fc.shieldInner +
+      '" fill="' +
+      pal.cavity +
+      '"/>' +
+      '<path d="' +
+      fc.shieldOuter +
+      " " +
+      fc.shieldInner +
+      '" fill="' +
+      pal.primary +
+      '" fill-rule="evenodd"/>' +
+      '<path d="' +
+      fc.shieldOuter +
+      '" stroke="' +
+      pal.outline +
+      '" stroke-width="6" stroke-linejoin="round"/>' +
+      '<path d="' +
+      fc.shieldInner +
+      '" stroke="' +
+      pal.outline +
+      '" stroke-width="6" stroke-linejoin="round"/>' +
+      '<path d="' +
+      fc.fistBody +
+      '" fill="' +
+      pal.primary +
+      '" stroke="' +
+      pal.outline +
+      '" stroke-width="10" stroke-linejoin="round" style="paint-order:stroke fill"/>' +
+      '<path d="' +
+      fc.fistDetails +
+      '" stroke="' +
+      pal.outline +
+      '" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>' +
       "</svg>"
     );
   }
@@ -469,7 +561,10 @@
     canvasBox.setAttribute("data-pick-target", state.pickTarget || "");
     canvasBox.setAttribute("data-hovered-hex", state.hovered ? state.hovered.q + "," + state.hovered.r : "");
     canvasBox.setAttribute("data-selected-hex", state.selected ? state.selected.q + "," + state.selected.r : "");
-    canvasBox.setAttribute("data-route-steps", state.route && state.route.allReachable ? String(state.route.totalSteps) : "0");
+    canvasBox.setAttribute(
+      "data-route-steps",
+      state.route && state.route.allReachable ? String(state.route.totalSteps) : "0"
+    );
     canvasBox.setAttribute(
       "data-route-minutes",
       state.route && state.route.allReachable ? String(state.route.totalMinutes) : "0"
