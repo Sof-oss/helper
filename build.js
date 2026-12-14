@@ -58,6 +58,7 @@ const SKIP = new Set([
   "build-top100.js",
   "build-players.js",
   "build-shards.js",
+  "top100-players.json", /* полную копию с данными о командирах пишет build-shards.js */
   "build-top100.bat",
   "check.bat",
   "dev.js",
@@ -96,7 +97,7 @@ for (const name of fs.readdirSync(ROOT)) {
 }
 /* Одни и те же баллы для досье, штаба и графика. Историю отдаём только в шардах. */
 const fx = require("./build-factions.js")(ROOT);
-require("./build-shards.js").buildShards(ROOT, OUT, fx.activity);
+require("./build-shards.js").buildShards(ROOT, OUT, fx.activity, fx.cards.leaders);
 
 /* гайды guides/<адрес>/index.md + картинки рядом. */
 const GuideMD = require("./guide-md.js");

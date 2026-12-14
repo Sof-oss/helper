@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   const ZP = window.ZonePlayers;
+  const ZA = window.ZoneAchievements;
   const root = document.getElementById("vsRoot");
   if (!ZP || !root) return;
   const { TABS, esc, fmt } = ZP;
@@ -140,7 +141,7 @@
           (p.g ? esc(p.g) : "Одиночка") +
           "</span>"
       ) +
-      row("Звание", esc(ZP.titleOf(p.l))) +
+      (ZA ? row("Звание", ZA.rankBadgeHtml(ZA.evaluate(p, data).summary.rankTitle)) : "") +
       (p.z ? row("В Зоне", esc(p.z)) : "") +
       "</dl></div></div></header>"
     );

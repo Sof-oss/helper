@@ -40,6 +40,7 @@ test("ZoneAchievements.formatOwnership: корректные проценты и
   const full = ZA.formatOwnership(2917, 2917);
   assert.equal(full.pctText, "100%");
   assert.equal(full.label, "100% игроков (2 917)");
+  assert.notEqual(ZA.formatOwnership(4155, 4156).pctText, "100%");
 });
 
 test("computeAchievementsBoard: сортировка по очкам, статистика владельцев, лидеры и редчайшая награда", () => {
@@ -109,6 +110,9 @@ test("computeAchievementsBoard: сортировка по очкам, стати
 
   /* лидерство выдано только игроку 101 */
   assert.equal(board.stats["fac-leader-now"], 1);
+  const { summary } = ZA.evaluate(playersData.players[101], { ...playersData, leaderInfo: board.leaders[101] });
+  assert.equal(summary.earnedPoints, board.top[0].pts);
+  assert.equal(summary.rankTitle, board.top[0].rk);
   /* уровень 5 есть у всех троих (6, 22, 30) */
   assert.equal(board.stats["lvl-5"], 3);
   /* самое редкое из открытых - ровно 1 владелец */
@@ -131,6 +135,11 @@ test("Место и первые пять владельцев по общему
   const players = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, { n: `<${i}>`, l: 6 + i }]));
   const board = BA.computeAchievementsBoard({ players }, {}, 2);
   assert.equal(board.top.length, 2);
+  assert.equal(
+    Object.values(board.rankDistribution).reduce((sum, n) => sum + n, 0),
+    8
+  );
+  assert.equal(board.rankDistribution["Легенда Зоны"], 0);
   assert.equal(board.ranks["1"], 8);
   assert.deepEqual(board.owners["lvl-5"], ["8", "7", "6", "5", "4"]);
   assert.equal(board.stats["lvl-5"], 8);

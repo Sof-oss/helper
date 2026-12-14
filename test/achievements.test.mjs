@@ -240,17 +240,34 @@ test("Ритм: полночь по Москве, несколько замер�
   assert.equal(ZA.rhythm({ s }, [...dates, 117 * 3600000], METRICS).current, 0);
 });
 
-test("Звания: расширение каталога не понижает старые; до следующего порога остаётся точное число очков", () => {
-  for (let pts = 0; pts <= 3425; pts += 5) {
-    const r = ZA.rankProgress(pts);
-    assert.equal(r.rankTitle, ZA.scoreRank(Math.round((100 * pts) / 3425)));
-    if (r.nextRank) {
-      assert.ok(r.nextRank.remaining > 0);
-      assert.equal(ZA.rankProgress(pts + r.nextRank.remaining).rankTitle, r.nextRank.title);
-    }
+test("Звания: порог включается ровно на нужном числе очков, даже при одинаковом округлённом проценте", () => {
+  assert.equal(ZA.rankProgress(0).rankTitle, "Начинающий сталкер");
+  assert.equal(ZA.rankProgress(2895).rankTitle, "Ветеран Зоны");
+  assert.deepEqual(ZA.rankProgress(8395).nextRank, { title: "Хранитель Зоны", points: 9000, remaining: 605 });
+  assert.deepEqual(ZA.rankProgress(14495).nextRank, { title: "Легенда Зоны", points: 14500, remaining: 5 });
+  assert.deepEqual(ZA.rankProgress(14500), { rankTitle: "Легенда Зоны", nextRank: null });
+  assert.equal(ZA.rankProgress(ZA.TOTAL_POINTS).nextRank, null);
+
+  for (const { title, points } of ZA.MILESTONES) {
+    assert.equal(ZA.rankProgress(points).rankTitle, title);
+    assert.equal(ZA.scoreRank((100 * points) / ZA.TOTAL_POINTS), title);
+    if (points > 0) assert.deepEqual(ZA.rankProgress(points - 1).nextRank, { title, points, remaining: 1 });
   }
-  assert.equal(ZA.rankProgress(3595).nextRank, null);
-  assert.notEqual(ZA.formatOwnership(4155, 4156).pctText, "100%");
+});
+
+test("Легендой Зоны можно стать и в одиночку, и в одном отряде без командования и смены позывного", () => {
+  const dates = Array.from({ length: 366 }, (_, i) => i * 864e5);
+  const v = [135, 1000, 1000, 200, 50000, 1000000, 10000];
+  /* Год ежедневного прироста репутации и один день с рекордами по всем показателям. */
+  const s = dates.map((_, i) => [i, 50, 130, 996, 996, 195, 49910, 989000 + i, 9950]);
+  s[365] = [365, 50, ...v];
+  const player = { l: 50, z: "2 года", v, s, b: [2000, 500, 1200, 50, 6000, 250], r: [3, 4, 5, 6, 7, 8, 9] };
+  for (const g of ["", "Долг"]) {
+    const { summary } = ZA.evaluate({ ...player, g, gh: [[0, g]] }, { metrics: METRICS, bosses: BOSSES, dates });
+    assert.ok(summary.unlocked < summary.total);
+    assert.equal(summary.rankTitle, "Легенда Зоны");
+    assert.equal(summary.nextRank, null);
+  }
 });
 
 test("Новые достижения: 184 записей, одиночка, возвращение, суточные рекорды и особые испытания", () => {

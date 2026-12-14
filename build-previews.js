@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const ZA = require("./achievements.js");
 
 const ROOT = __dirname;
 const OUT = path.join(ROOT, "dist");
@@ -41,15 +42,6 @@ const FACTION_KEY = Object.fromEntries(
 /* защита от тихой поломки: если формат исходников поменялся и разбор ничего не нашёл - сборка падает */
 if (!TABS.length || Object.keys(GLYPHS).length < 11 || Object.keys(FACTION_KEY).length < 11)
   throw new Error("build-previews: не удалось прочитать вкладки (top100-common.js) или эмблемы группировок (ui.js)");
-/* звания - как в player-card.js */
-const TITLES = [
-  [30, "Легенда"],
-  [25, "Мастер"],
-  [20, "Ветеран"],
-  [10, "Опытный"],
-  [0, "Новичок"]
-];
-const titleOf = l => TITLES.find(t => (l || 0) >= t[0])[1];
 
 function shield(color, ch) {
   const c = esc(color);
@@ -97,9 +89,11 @@ function cardData(data, id) {
     .sort((a, b) => a.r - b.r || TABS.findIndex(t => t.key === a.k) - TABS.findIndex(t => t.key === b.k));
   const tab = k => TABS.find(t => t.key === k);
   const best = places[0];
+  const { rankTitle } = ZA.evaluate(p, data).summary;
   return {
     num: String(id).padStart(6, "0"),
     nick: p.n,
+    rankTitle,
     color,
     off: !!p.off,
     bg: key ? "../assets/bg-" + key + "-1280.webp" : null,
@@ -109,7 +103,7 @@ function cardData(data, id) {
         : shield(color, ((p.g || p.n).replace(/[^\p{L}\p{N}]/gu, "")[0] || "?").toUpperCase()),
     rows: [
       ["Группировка", p.g || "Одиночка", true],
-      ["Звание", titleOf(p.l)],
+      ["Звание", rankTitle],
       ["Уровень", String(p.l)],
       ...(p.z ? [["В Зоне", p.z]] : [])
     ],
@@ -175,12 +169,14 @@ async function main() {
     console.error("Сначала node build.js");
     process.exit(1);
   }
-  const data = JSON.parse(fs.readFileSync(path.join(ROOT, "top100-players.json"), "utf8"));
+  const profiles = fs.readFileSync(path.join(OUT, "top100-players.json"), "utf8");
+  const data = JSON.parse(profiles);
   const ids = Object.keys(data.players);
 
-  const vh = crypto.createHash("sha1").update(String(data.updated));
+  const vh = crypto.createHash("sha1").update(profiles);
   for (const f of [
     "build-previews.js",
+    "achievements.js",
     "ui.js",
     "top100-common.js",
     "top100/factions.json",
@@ -227,7 +223,7 @@ async function main() {
     const target = "/top100#p=" + encodeURIComponent(id);
     const title = p.n + " - личное дело сталкера";
     const desc = [
-      (p.g || "Одиночка") + " · " + titleOf(p.l) + ", " + p.l + " ур.",
+      (p.g || "Одиночка") + " · " + d.rankTitle + ", " + p.l + " ур.",
       ...d.places.slice(0, 3).map(x => TABS.find(t => t.key === x.k).label + " " + fmt(p.v[x.i]) + " (#" + x.r + ")")
     ].join(" · ");
     const img = withImg.has(id) ? SITE + "/og/p/" + id + ".jpg?v=" + ver : SITE + "/" + GENERIC + "?v=" + genericVer;

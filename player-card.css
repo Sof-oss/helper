@@ -2240,6 +2240,50 @@ html body .pc-dialog .pc-periods .top100-tab.active {
 }
 
 /* ── Достижения в «Личном деле» ── */
+/* Цвета званий общие для досье, сравнения, рейтинга и шкалы достижений. */
+.rk-novice {
+  --rc: #a2b3c1;
+}
+.rk-walker {
+  --rc: #abccc0;
+}
+.rk-seeker {
+  --rc: #a8d79a;
+}
+.rk-scout {
+  --rc: #6ee292;
+}
+.rk-guide {
+  --rc: #52dcb4;
+}
+.rk-veteran {
+  --rc: #5fcfe6;
+}
+.rk-master {
+  --rc: #76afff;
+}
+.rk-guard {
+  --rc: #a69bff;
+}
+.rk-hero {
+  --rc: #cf94ff;
+}
+.rk-keeper {
+  --rc: #ff98bb;
+}
+.rk-conqueror {
+  --rc: #ffa576;
+}
+.rk-legend {
+  --rc: #f5c657;
+}
+.achp-rk-pill {
+  color: color-mix(in srgb, var(--rc) 68%, white);
+}
+.pc-dossier .achp-rk-pill {
+  white-space: normal;
+  text-wrap: balance;
+}
 .pc-dossier-ach {
   all: unset;
   display: inline-flex;

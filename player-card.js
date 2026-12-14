@@ -22,15 +22,6 @@
     { key: "all", label: "За всё время" }
   ];
   const TAB = Object.fromEntries(TOP100_TABS.map(t => [t.key, t]));
-  /* звание по уровню - как в классическом «Сталкере» */
-  const TITLES = [
-    [30, "Легенда"],
-    [25, "Мастер"],
-    [20, "Ветеран"],
-    [10, "Опытный"],
-    [0, "Новичок"]
-  ];
-  const titleOf = l => TITLES.find(t => (l || 0) >= t[0])[1];
   /* нашивка группировки: каноничная эмблема из ui.js, для остальных - щиток в цвете группировки с буквой */
   function patchSvg(g, color, nick) {
     const e = g && window.__factionEmblem && window.__factionEmblem(g);
@@ -1081,7 +1072,7 @@
       sum.pctCount +
       "%) · " +
       sum.pctPoints +
-      "% от максимума</p>" +
+      "% очков каталога</p>" +
       '<a class="pc-ach-board-link" href="/achievements">Рейтинг по очкам →</a>' +
       "</div>" +
       spotlight(achEval) +
@@ -1437,7 +1428,7 @@
     }
 
     const ZA = window.ZoneAchievements;
-    const leaderInfo = actData && actData.leaders ? actData.leaders[String(cur)] : null;
+    const leaderInfo = p.leaderInfo ?? actData?.leaders?.[cur];
     const achEval = ZA
       ? ZA.evaluate(p, { metrics: data.metrics, bosses: data.bosses, dates: data.dates, leaderInfo })
       : null;
@@ -1518,7 +1509,7 @@
               (window.__factionPatch ? window.__factionPatch("", color, "pc-fac-emb") : "") +
               "Одиночка</span>"
       ) +
-      row("Звание", esc(titleOf(p.l))) +
+      (achEval ? row("Звание", ZA.rankBadgeHtml(achEval.summary.rankTitle)) : "") +
       row("Уровень", "<b>" + p.l + "</b>") +
       (p.z ? row("В Зоне", esc(p.z)) : "") +
       actChip +

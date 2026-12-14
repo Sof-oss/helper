@@ -264,15 +264,6 @@
       "</text></svg>"
     );
   }
-  /* звание по уровню - как в player-card.js */
-  const TITLES = [
-    [30, "Легенда"],
-    [25, "Мастер"],
-    [20, "Ветеран"],
-    [10, "Опытный"],
-    [0, "Новичок"]
-  ];
-  const titleOf = l => TITLES.find(t => (l || 0) >= t[0])[1];
 
   window.ZonePlayers = {
     TABS,
@@ -287,7 +278,6 @@
     picker,
     factionColor,
     patchSvg,
-    titleOf,
     data: () => data
   };
 })();

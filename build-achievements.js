@@ -13,15 +13,6 @@ const esc = s =>
     .replace(/"/g, "&quot;");
 const fmt = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
-const RANK_TIER_CLASS = {
-  "Легенда Зоны": "rk-legend",
-  "Хранитель Зоны": "rk-keeper",
-  "Мастер достижений": "rk-master",
-  "Опытный следопыт": "rk-scout",
-  "Искатель Зоны": "rk-seeker",
-  "Начинающий сталкер": "rk-novice"
-};
-
 function factionColor(name, factionsMap) {
   if (!name) return "";
   if (factionsMap) {
@@ -50,14 +41,12 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit) {
   for (const m of ZA.MILESTONES) rankDistribution[m.title] = 0;
 
   const rows = [];
-  let maxPoints = 0;
 
   for (const id of ids) {
     const p = players[id];
     if (!p) continue;
     const leaderInfo = leadersMap ? leadersMap[String(id)] || null : null;
     const ev = ZA.evaluate(p, { metrics, bosses, dates, leaderInfo });
-    if (!maxPoints) maxPoints = ev.summary.totalPoints;
 
     const awards = ev.items.filter(it => it.status === "unlocked").map(it => it.id);
     for (const key of awards) counts[key]++;
@@ -145,9 +134,11 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit) {
     updated: (playersData && playersData.updated) || "",
     totalPlayers,
     totalAchievements: ZA.DEFINITIONS.length,
-    maxPoints: maxPoints || ZA.DEFINITIONS.reduce((s, d) => s + d.points, 0),
+    maxPoints: ZA.TOTAL_POINTS,
     stats: counts,
     rankDistribution,
+    /* Для «Это я» нужны те же сведения о командирах, что и для общего зачёта. */
+    leaders: leadersMap || {},
     owners,
     ownerNames,
     rarest,
@@ -312,7 +303,6 @@ function renderTopRows(board) {
       const facCell = row.g
         ? '<span class="achp-fac"' + dotStyle + "><i></i>" + esc(row.g) + "</span>"
         : '<span class="achp-fac none">Одиночка</span>';
-      const rkCls = RANK_TIER_CLASS[row.rk] || "rk-novice";
       return (
         '<tr class="' +
         (row.r <= 3 ? "is-top" + row.r : "") +
@@ -349,11 +339,9 @@ function renderTopRows(board) {
         '%</span></div><span class="achp-cnt-bar" aria-hidden="true"><i style="width:' +
         pct +
         '%"></i></span></td>' +
-        '<td class="c-rk"><span class="achp-rk-pill ' +
-        rkCls +
-        '">' +
-        esc(row.rk) +
-        "</span></td>" +
+        '<td class="c-rk">' +
+        ZA.rankBadgeHtml(row.rk) +
+        "</td>" +
         '<td class="c-pts"><b>' +
         fmt(row.pts) +
         "</b></td>" +

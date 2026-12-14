@@ -25,34 +25,51 @@
     legendary: { key: "legendary", label: "Легендарное", color: "#f6c453", bg: "#2e220d", order: 4 }
   };
 
-  /* Базовая шкала званий до расширения каталога. Для очков используем rankProgress. */
-  const SCORE_RANKS = [
-    [85, "Легенда Зоны"],
-    [65, "Хранитель Зоны"],
-    [45, "Мастер достижений"],
-    [25, "Опытный следопыт"],
-    [10, "Искатель Зоны"],
-    [0, "Начинающий сталкер"]
+  /* Фиксированные пороги по убыванию. Верхняя ступень достижима и для одиночки,
+     и для бойца группировки, хотя получить все награды каталога одновременно нельзя. */
+  const MILESTONES = [
+    { points: 14500, title: "Легенда Зоны", cls: "rk-legend", desc: "Об этом сталкере рассказывают у каждого костра." },
+    { points: 11500, title: "Покоритель Зоны", cls: "rk-conqueror", desc: "За плечами самые трудные испытания Зоны." },
+    { points: 9000, title: "Хранитель Зоны", cls: "rk-keeper", desc: "Берегёт секреты Зоны и передаёт их новичкам." },
+    { points: 7000, title: "Герой Зоны", cls: "rk-hero", desc: "Его позывной знают по обе стороны периметра." },
+    {
+      points: 5000,
+      title: "Страж периметра",
+      cls: "rk-guard",
+      desc: "Первым замечает опасность и выводит отряд из беды."
+    },
+    {
+      points: 3500,
+      title: "Мастер достижений",
+      cls: "rk-master",
+      desc: "Собрал внушительную коллекцию редких трофеев."
+    },
+    { points: 2500, title: "Ветеран Зоны", cls: "rk-veteran", desc: "Не раз возвращался оттуда, где пропадает связь." },
+    { points: 1500, title: "Проводник", cls: "rk-guide", desc: "Проведёт отряд по забытой тропе даже в темноте." },
+    { points: 750, title: "Опытный следопыт", cls: "rk-scout", desc: "Читает следы и находит обходы аномалий." },
+    { points: 300, title: "Искатель Зоны", cls: "rk-seeker", desc: "Заходит всё дальше в поисках редких находок." },
+    { points: 100, title: "Ходок", cls: "rk-walker", desc: "Освоил первые маршруты и возвращается с добычей." },
+    { points: 0, title: "Начинающий сталкер", cls: "rk-novice", desc: "Делает первые шаги за периметром." }
   ];
 
-  function scoreRank(pct) {
-    for (const [min, title] of SCORE_RANKS) {
-      if (pct >= min) return title;
-    }
-    return SCORE_RANKS[SCORE_RANKS.length - 1][1];
-  }
-
-  /* Звания не должны обесцениваться при расширении каталога. Зафиксированы первые
-     достижимые баллы прежних порогов (округление процента, максимум 3425, шаг 5). */
-  const MILESTONES = SCORE_RANKS.map(([pct, title]) => ({
-    title,
-    points: Math.max(0, Math.ceil(((pct - 0.5) * 3425) / 500) * 5)
-  }));
   function rankProgress(points) {
     points = Math.max(0, Number(points) || 0);
     const index = MILESTONES.findIndex(x => points >= x.points);
     const next = MILESTONES[index - 1];
-    return { rankTitle: MILESTONES[index].title, nextRank: next ? { ...next, remaining: next.points - points } : null };
+    return {
+      rankTitle: MILESTONES[index].title,
+      nextRank: next ? { title: next.title, points: next.points, remaining: next.points - points } : null
+    };
+  }
+
+  /* Для вызовов с точной долей каталога. В досье и рейтинге сравниваем сами очки до округления процентов. */
+  function scoreRank(pct) {
+    return rankProgress(Math.round((pct * TOTAL_POINTS) / 100)).rankTitle;
+  }
+
+  function rankBadgeHtml(title) {
+    const rank = MILESTONES.find(m => m.title === title);
+    return '<span class="achp-rk-pill ' + (rank?.cls || "rk-novice") + '">' + escHtml(title) + "</span>";
   }
 
   /* В s хранятся только изменения. Сравниваем последние состояния двух соседних
@@ -353,7 +370,7 @@
       x => x > 0
     ).length;
 
-    const fac = analyzeFactions(player, dates, ctx && ctx.leaderInfo);
+    const fac = analyzeFactions(player, dates, ctx?.leaderInfo ?? player.leaderInfo);
 
     return {
       rhythm: rhythm(player, dates, metrics),
@@ -2878,6 +2895,8 @@
     }
   ];
 
+  const TOTAL_POINTS = DEFINITIONS.reduce((sum, def) => sum + def.points, 0);
+
   /* расчёт всех достижений игрока: статусы unlocked / in_progress / locked, очки, сводка */
   function evaluate(player, ctx) {
     const stats = extractStats(player || {}, ctx || {});
@@ -2914,14 +2933,12 @@
     }
 
     let earnedPoints = 0;
-    let totalPoints = 0;
     let unlockedCount = 0;
     let inProgressCount = 0;
     let lockedCount = 0;
 
     const items = raw.map(item => {
       const { def, current, unlocked, pct } = item;
-      totalPoints += def.points;
       let status = "locked";
 
       if (unlocked) {
@@ -2978,7 +2995,7 @@
       };
     });
 
-    const pctPoints = totalPoints ? Math.round((earnedPoints / totalPoints) * 100) : 0;
+    const pctPoints = TOTAL_POINTS ? Math.round((earnedPoints / TOTAL_POINTS) * 100) : 0;
     const pctCount = items.length ? Math.round((unlockedCount / items.length) * 100) : 0;
 
     return {
@@ -2986,7 +3003,7 @@
       stats,
       summary: {
         earnedPoints,
-        totalPoints,
+        totalPoints: TOTAL_POINTS,
         pctPoints,
         pctCount,
         ...rankProgress(earnedPoints),
@@ -3714,12 +3731,13 @@
     };
   }
 
-  /* Рейтинг и карточка используют один запрос; при ошибке можно повторить. */
+  /* Пороги могут поменяться между выгрузками при том же числе наград. */
+  const rankVersion = MILESTONES.map(m => m.points).join("-");
   let boardPromise;
   function loadBoard(version) {
     if (!boardPromise)
       boardPromise = fetch(
-        "/achievements-data.json?v=" + encodeURIComponent(version || "") + "&catalog=" + DEFINITIONS.length
+        `/achievements-data.json?v=${encodeURIComponent(version || "")}&catalog=${DEFINITIONS.length}&ranks=${rankVersion}`
       )
         .then(r => {
           if (!r.ok) throw new Error(r.status);
@@ -3741,6 +3759,7 @@
     CATEGORIES,
     RARITIES,
     DEFINITIONS,
+    TOTAL_POINTS,
     GLYPHS,
     BADGE_IMAGES,
     openBadgeModal,
@@ -3753,6 +3772,7 @@
     badgeHtml,
     scoreRank,
     rankProgress,
+    rankBadgeHtml,
     MILESTONES,
     rhythm,
     dailyBursts,

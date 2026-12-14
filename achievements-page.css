@@ -1146,46 +1146,16 @@
   background: linear-gradient(90deg, #e59f2c, #ffe082);
 }
 
-/* Цветные пилюли званий */
-.achp-rk-pill {
+.achp-table .achp-rk-pill {
   display: inline-flex;
   align-items: center;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  border: 1px solid transparent;
-}
-.achp-rk-pill.rk-legend {
-  background: rgba(245, 185, 66, 0.16);
-  border-color: rgba(245, 185, 66, 0.45);
-  color: #ffd97d;
-}
-.achp-rk-pill.rk-keeper {
-  background: rgba(185, 134, 248, 0.16);
-  border-color: rgba(185, 134, 248, 0.44);
-  color: #dec1ff;
-}
-.achp-rk-pill.rk-master {
-  background: rgba(75, 195, 200, 0.16);
-  border-color: rgba(75, 195, 200, 0.42);
-  color: #96eef0;
-}
-.achp-rk-pill.rk-scout {
-  background: rgba(110, 226, 146, 0.14);
-  border-color: rgba(110, 226, 146, 0.36);
-  color: #a9f4c1;
-}
-.achp-rk-pill.rk-seeker {
-  background: rgba(142, 168, 190, 0.15);
-  border-color: rgba(142, 168, 190, 0.34);
-  color: #c5d9e8;
-}
-.achp-rk-pill.rk-novice {
-  background: rgba(142, 168, 190, 0.08);
-  border-color: rgba(142, 168, 190, 0.2);
-  color: rgba(196, 212, 206, 0.72);
+  border: 1px solid color-mix(in srgb, var(--rc) 40%, transparent);
+  background: color-mix(in srgb, var(--rc) 14%, transparent);
 }
 
 .achp-table td.c-pts b {
@@ -1204,7 +1174,7 @@
   font-size: 14px;
 }
 
-/* ==================== ВИТРИНА КАТАЛОГА (120 НАГРАД) ==================== */
+/* ==================== ВИТРИНА КАТАЛОГА ==================== */
 .achp-cat-deck {
   display: flex;
   flex-direction: column;
@@ -1701,7 +1671,6 @@
   gap: 12px;
 }
 .achp-rank-step {
-  --rc: #8ea8be;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1712,30 +1681,13 @@
     radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--rc) 14%, transparent), transparent 64%),
     rgba(11, 17, 15, 0.9);
 }
-.achp-rank-step.rk-novice {
-  --rc: #8ea8be;
-}
-.achp-rank-step.rk-seeker {
-  --rc: #9bbad4;
-}
-.achp-rank-step.rk-scout {
-  --rc: #6ee292;
-}
-.achp-rank-step.rk-master {
-  --rc: #4bc3c8;
-}
-.achp-rank-step.rk-keeper {
-  --rc: #b986f8;
-}
-.achp-rank-step.rk-legend {
-  --rc: #f5b942;
-}
 .achp-rank-step.is-mine {
   border-color: var(--ap-pda-green);
   box-shadow: 0 0 0 1px rgba(110, 226, 146, 0.35);
 }
 .achp-rank-step-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -1766,7 +1718,7 @@
   border-radius: 999px;
   background: rgba(110, 226, 146, 0.18);
   color: #9bf2b7;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .achp-rank-step h3 {

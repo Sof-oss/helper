@@ -1,4 +1,4 @@
-/* Интерактивный «Зал славы и достижений» (/achievements): рейтинг Топ-100, витрина 120 наград и шкала званий. */
+/* Интерактивный «Зал славы и достижений» (/achievements): рейтинг Топ-100, каталог наград и шкала званий. */
 (function () {
   "use strict";
   const main = document.getElementById("main");
@@ -36,23 +36,8 @@
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>';
 
-  const RANK_TIER_CLASS = {
-    "Легенда Зоны": "rk-legend",
-    "Хранитель Зоны": "rk-keeper",
-    "Мастер достижений": "rk-master",
-    "Опытный следопыт": "rk-scout",
-    "Искатель Зоны": "rk-seeker",
-    "Начинающий сталкер": "rk-novice"
-  };
-
-  const RANK_DESC = {
-    "Начинающий сталкер": "Первые шаги за периметром и знакомство с Зоной.",
-    "Искатель Зоны": "Уверенный старт: первые боссы, схроны и задания.",
-    "Опытный следопыт": "Крепкий боец с серьёзным боевым и полевым опытом.",
-    "Мастер достижений": "Глубокое освоение большинства направлений Зоны.",
-    "Хранитель Зоны": "Элитный статус: редкие трофеи и сильные серии.",
-    "Легенда Зоны": "Вершина Зала славы - имя, известное каждому сталкеру."
-  };
+  const plural = new Intl.PluralRules("ru");
+  const stalkers = n => fmt(n) + " " + ({ one: "сталкер", few: "сталкера" }[plural.select(n)] || "сталкеров");
 
   const CAT_ICONS = {
     all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
@@ -247,7 +232,6 @@
         const facCell = row.g
           ? '<span class="achp-fac">' + patchMarkup(row.g, row.col) + esc(row.g) + "</span>"
           : '<span class="achp-fac none">Одиночка</span>';
-        const rkCls = RANK_TIER_CLASS[row.rk] || "rk-novice";
         return (
           '<tr class="' +
           (row.r <= 3 ? "is-top" + row.r : "") +
@@ -284,11 +268,9 @@
           '%</span></div><span class="achp-cnt-bar" aria-hidden="true"><i style="width:' +
           pct +
           '%"></i></span></td>' +
-          '<td class="c-rk"><span class="achp-rk-pill ' +
-          rkCls +
-          '">' +
-          esc(row.rk) +
-          "</span></td>" +
+          '<td class="c-rk">' +
+          ZA.rankBadgeHtml(row.rk) +
+          "</td>" +
           '<td class="c-pts"><b>' +
           fmt(row.pts) +
           "</b></td>" +
@@ -669,18 +651,24 @@
     if (!box || !ZA) return;
     const dist = (board && board.rankDistribution) || {};
     const total = (board && board.totalPlayers) || 0;
-    const myRankTitle = meEval ? meEval.summary.rankTitle : null;
+    const mine = meEval?.summary;
     const list = ZA.MILESTONES.slice().reverse();
 
     box.innerHTML = list
       .map((r, idx) => {
-        const cls = RANK_TIER_CLASS[r.title] || "rk-novice";
         const cnt = Number(dist[r.title]) || 0;
-        const isMine = myRankTitle === r.title;
+        const isMine = mine?.rankTitle === r.title;
         const share = total > 0 ? ZA.formatOwnership(cnt, total).pctText : "";
+        let description = r.desc;
+        if (isMine) {
+          const next = mine.nextRank;
+          description =
+            `У вас ${fmt(mine.earnedPoints)} очк. ` +
+            (next ? `До звания «${next.title}» ещё ${fmt(next.remaining)} очк.` : "Вы достигли высшего звания.");
+        }
         return (
           '<div class="achp-rank-step ' +
-          cls +
+          r.cls +
           (isMine ? " is-mine" : "") +
           '">' +
           '<div class="achp-rank-step-top">' +
@@ -696,10 +684,14 @@
           esc(r.title) +
           "</h3>" +
           "<p>" +
-          esc(RANK_DESC[r.title] || "") +
+          esc(description) +
           "</p>" +
           (total > 0
-            ? '<div class="achp-rank-foot"><span>' + fmt(cnt) + " сталкеров</span><b>" + esc(share) + "</b></div>"
+            ? '<div class="achp-rank-foot"><span>' +
+              (cnt ? stalkers(cnt) : "Пока никто не достиг") +
+              "</span><b>" +
+              esc(share) +
+              "</b></div>"
             : "") +
           "</div>"
         );
@@ -883,7 +875,7 @@
           metrics: allData.metrics,
           bosses: allData.bosses,
           dates: allData.dates,
-          leaderInfo: null
+          leaderInfo: board.leaders?.[me.id]
         });
         meEval = ev;
         meById = Object.fromEntries(ev.items.map(it => [it.id, it]));
@@ -902,12 +894,12 @@
     btn.hidden = !pos;
     if (heroFind) heroFind.hidden = !!pos;
     for (const row of tbody.rows) row.classList.toggle("achp-mine", !!pos && row.dataset.achpId === me.id);
-    if (!pos) {
+    if (!pos || meEvalId !== me.id) {
       meEval = null;
       meEvalId = null;
       meById = null;
-      return;
     }
+    if (!pos) return;
     btn.dataset.pcOpen = me.id;
     const extra = meEval
       ? " · " + fmt(meEval.summary.earnedPoints) + " очк. · " + meEval.summary.unlocked + "/" + meEval.summary.total
@@ -922,7 +914,11 @@
       '</small></span><span class="achp-me-go" aria-hidden="true">›</span>';
     loadMeDetails(me);
   }
-  document.addEventListener("zone:me", markMe);
+  document.addEventListener("zone:me", () => {
+    markMe();
+    if (view === "guide") renderRankLadder();
+    else if (view === "catalog") renderCatalog();
+  });
 
   async function load() {
     const retry = $("achpRetry");
@@ -933,12 +929,12 @@
       totalCntEl.textContent = board.totalAchievements;
       const date = ver ? new Date(+ver).toLocaleDateString("ru-RU", { timeZone: "Europe/Moscow" }) : "";
       $("achpMeta").textContent =
-        fmt(board.totalPlayers) +
-        " сталкеров · " +
+        stalkers(board.totalPlayers) +
+        " · " +
         board.totalAchievements +
-        " наград · макс. " +
+        " награды · " +
         fmt(board.maxPoints) +
-        " очк." +
+        " очк. в каталоге" +
         (date ? " · " + date : "");
       renderFactions();
       renderTable();

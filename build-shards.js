@@ -13,7 +13,7 @@ function shardOf(id) {
   return h % SHARD_COUNT;
 }
 
-function buildShards(rootDir, outDir, activity = {}) {
+function buildShards(rootDir, outDir, activity = {}, leaders = {}) {
   const srcFile = path.join(rootDir, "top100-players.json");
   if (!fs.existsSync(srcFile)) return null;
 
@@ -32,9 +32,13 @@ function buildShards(rootDir, outDir, activity = {}) {
       v: p.v,
       r: p.r
     };
+    /* Звание учитывает командование с первого показа, ещё до загрузки недельной активности. */
+    if (leaders[id]) p.leaderInfo = leaders[id];
     shards[shardOf(id)][id] = p;
   }
 
+  /* Резервный файл и превью используют те же полные профили, что и шарды. */
+  fs.writeFileSync(path.join(outDir, "top100-players.json"), JSON.stringify(raw));
   const indexData = {
     updated: raw.updated,
     metrics: raw.metrics,
