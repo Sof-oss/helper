@@ -915,7 +915,7 @@
       { key: "all", label: "Все", count: sum.total },
       { key: "unlocked", label: "Получены", count: sum.unlocked },
       { key: "in_progress", label: "В процессе", count: sum.inProgress },
-      { key: "locked", label: "Закрыты", count: sum.locked }
+      { key: "locked", label: "Не получены", count: sum.locked }
     ];
     const catCounts = {};
     for (const c of ZA.CATEGORIES) catCounts[c.key] = { u: 0, t: 0 };

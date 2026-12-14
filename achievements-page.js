@@ -391,7 +391,7 @@
       { k: "all", lbl: "Все", n: s.total },
       { k: "unlocked", lbl: "Мои ✓", n: s.unlocked },
       { k: "in_progress", lbl: "В процессе", n: s.inProgress },
-      { k: "locked", lbl: "Не открыты", n: s.locked }
+      { k: "locked", lbl: "Не получены", n: s.locked }
     ];
     myPillsEl.hidden = false;
     myPillsEl.innerHTML = defs
@@ -595,10 +595,7 @@
       !find.value && rare.value === "all" && catFilter === "all" && myFilter === "all" && catSort === "default";
 
     if (catSort === "rare" && board) {
-      items.sort(
-        (a, b) =>
-          Number(!a.ownCount) - Number(!b.ownCount) || a.ownCount - b.ownCount || b.points - a.points || a.idx - b.idx
-      );
+      items.sort((a, b) => a.ownCount - b.ownCount || b.points - a.points || a.idx - b.idx);
     } else if (catSort === "common") {
       items.sort((a, b) => b.ownCount - a.ownCount || b.points - a.points || a.idx - b.idx);
     } else if (catSort === "points") {
