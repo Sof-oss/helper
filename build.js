@@ -453,8 +453,7 @@ function plural(n, one, few, many) {
 function homeLive(html) {
   const bosses = (fs.readFileSync(path.join(ROOT, "info-bosses.js"), "utf8").match(/^ {6}key: "/gm) || []).length;
   if (bosses) {
-    const b = plural(bosses, "босс", "босса", "боссов");
-    html = fill(html, "hcInfo", b + " · задания · уровни", ' data-short="' + b + ' · задания"');
+    html = fill(html, "hcInfo", "Боссы, задания, карта Зоны", ' data-short="Боссы · карта Зоны"');
   }
   const upd = /TOP100_UPDATED="(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d)/.exec(
     fs.readFileSync(path.join(ROOT, "top100-data.js"), "utf8")

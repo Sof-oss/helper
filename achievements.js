@@ -12,7 +12,8 @@
     { key: "factions", label: "Группировки" },
     { key: "bosses", label: "Боссы" },
     { key: "activities", label: "Активности" },
-    { key: "rhythm", label: "Ритм Зоны" }
+    { key: "rhythm", label: "Ритм Зоны" },
+    { key: "bursts", label: "Рекорды дня" }
   ];
 
   /* уровни сложности (редкости): цвет рамки, подпись, порядок */
@@ -88,6 +89,80 @@
     return { best, breadth, current };
   }
 
+  /* Дневные рекорды и число результативных дней по тем же московским суткам, что и rhythm. */
+  function dailyBursts(player, dates, metrics) {
+    const rows = Array.isArray(player.s) ? player.s : [];
+    const day = i => Math.floor((dates[i] + 3 * 3600000) / DAY_MS);
+    const idxOf = k => {
+      const idx = metrics.indexOf(k);
+      return idx >= 0 ? idx + 2 : -1;
+    };
+    const iRep = idxOf("reputation");
+    const iBoss = idxOf("bosses");
+    const iStash = idxOf("stashes");
+    const iExp = idxOf("expeditions");
+    const iDef = idxOf("defense");
+    const iTal = idxOf("talents");
+    const iCol = idxOf("collections");
+    const gainAt = (start, row, idx) =>
+      idx >= 0 && Number.isFinite(start[idx]) && Number.isFinite(row[idx]) ? Math.max(0, row[idx] - start[idx]) : 0;
+
+    let activeDays = 0,
+      maxDayRep = 0,
+      maxDayBosses = 0,
+      maxDayStashes = 0,
+      maxDayExpeditions = 0,
+      maxDayDefense = 0,
+      maxDayTalents = 0,
+      maxDayCollections = 0;
+
+    for (let j = 1; j < rows.length; j++) {
+      const i = rows[j][0];
+      if (!Number.isFinite(dates[i])) continue;
+      const currentDay = day(i);
+      const start = rows[j - 1];
+      while (j + 1 < rows.length && day(rows[j + 1][0]) === currentDay) j++;
+      const row = rows[j];
+      let prev = i - 1;
+      while (prev >= 0 && day(prev) === currentDay) prev--;
+      if (prev < 0 || day(prev) !== currentDay - 1 || start[0] > prev) continue;
+      let anyGain = false;
+      for (let k = 2; k < metrics.length + 2; k++) {
+        if (Number.isFinite(start[k]) && Number.isFinite(row[k]) && row[k] > start[k]) {
+          anyGain = true;
+          break;
+        }
+      }
+      if (!anyGain) continue;
+      activeDays++;
+      const gr = gainAt(start, row, iRep);
+      const gb = gainAt(start, row, iBoss);
+      const gs = gainAt(start, row, iStash);
+      const ge = gainAt(start, row, iExp);
+      const gd = gainAt(start, row, iDef);
+      const gt = gainAt(start, row, iTal);
+      const gc = gainAt(start, row, iCol);
+      if (gr > maxDayRep) maxDayRep = gr;
+      if (gb > maxDayBosses) maxDayBosses = gb;
+      if (gs > maxDayStashes) maxDayStashes = gs;
+      if (ge > maxDayExpeditions) maxDayExpeditions = ge;
+      if (gd > maxDayDefense) maxDayDefense = gd;
+      if (gt > maxDayTalents) maxDayTalents = gt;
+      if (gc > maxDayCollections) maxDayCollections = gc;
+    }
+
+    return {
+      activeDays,
+      maxDayRep,
+      maxDayBosses,
+      maxDayStashes,
+      maxDayExpeditions,
+      maxDayDefense,
+      maxDayTalents,
+      maxDayCollections
+    };
+  }
+
   /* разбор строки времени в игре (p.z: «0 дней», «14 дней», «6 месяцев», «1 год» и т. п.) -> дни */
   function parseZoneDays(text) {
     if (!text) return 0;
@@ -161,6 +236,22 @@
       if (r - l + 1 > maxSwitchesIn30d) maxSwitchesIn30d = r - l + 1;
     }
 
+    /* число уникальных группировок и возвращение в прежнюю после ухода */
+    const visitedFactions = new Set();
+    let returnedToOldFaction = false;
+    let prevStepGroup = "";
+    for (let i = 0; i < gh.length; i++) {
+      const g = cleanName(gh[i][1]);
+      if (g) {
+        if (i > 0 && g !== prevStepGroup && visitedFactions.has(g)) {
+          returnedToOldFaction = true;
+        }
+        visitedFactions.add(g);
+      }
+      prevStepGroup = g;
+    }
+    if (curGroup) visitedFactions.add(curGroup);
+
     /* лидерство: leaderInfo может быть [isCurrent (0|1), ...factions] или объектом { current, ever } */
     let isCurrentLeader = false;
     let everLeader = false;
@@ -180,6 +271,8 @@
       factionChanges,
       maxSwitchesIn30d,
       maxStayDays: Math.floor(maxStayDays),
+      distinctFactions: visitedFactions.size,
+      returnedToOldFaction,
       isCurrentLeader,
       everLeader
     };
@@ -206,35 +299,60 @@
     const validRanks = ranks.filter(r => typeof r === "number" && r > 0);
     const bestRank = validRanks.length ? Math.min(...validRanks) : null;
     const top100Count = validRanks.filter(r => r <= 100).length;
+    const top10Count = validRanks.filter(r => r <= 10).length;
+    const top3Count = validRanks.filter(r => r <= 3).length;
     const bossesTypesDefeated = bosses.length
       ? bosses.reduce((acc, _, i) => acc + ((Number(bossVals[i]) || 0) > 0 ? 1 : 0), 0)
       : bossVals.filter(x => x > 0).length;
+
+    const bossMap = {
+      rat: bossOf("Крыса"),
+      alpha: bossOf("Альфа-пёс"),
+      boar: bossOf("Боров"),
+      swamp: bossOf("Болотная тварь"),
+      ghoul: bossOf("Упырь"),
+      izlom: bossOf("Излом")
+    };
+    const bossList = [bossMap.rat, bossMap.alpha, bossMap.boar, bossMap.swamp, bossMap.ghoul, bossMap.izlom];
+    const bossesAtLeast5 = bossList.filter(x => x >= 5).length;
+    const bossesAtLeast10 = bossList.filter(x => x >= 10).length;
+
+    const reputation = metricOf("reputation");
+    const bossesTotal = metricOf("bosses");
+    const stashes = metricOf("stashes");
+    const talents = metricOf("talents");
+    const collections = metricOf("collections");
+    const expeditions = metricOf("expeditions");
+    const defense = metricOf("defense");
+    const allMetricsActive = [reputation, bossesTotal, stashes, talents, collections, expeditions, defense].filter(
+      x => x > 0
+    ).length;
 
     const fac = analyzeFactions(player, dates, ctx && ctx.leaderInfo);
 
     return {
       rhythm: rhythm(player, dates, metrics),
+      bursts: dailyBursts(player, dates, metrics),
       level: Number(player.l) || 0,
       zoneDays: parseZoneDays(player.z),
-      reputation: metricOf("reputation"),
-      bossesTotal: metricOf("bosses"),
-      stashes: metricOf("stashes"),
-      talents: metricOf("talents"),
-      collections: metricOf("collections"),
-      expeditions: metricOf("expeditions"),
-      defense: metricOf("defense"),
-      bosses: {
-        rat: bossOf("Крыса"),
-        alpha: bossOf("Альфа-пёс"),
-        boar: bossOf("Боров"),
-        swamp: bossOf("Болотная тварь"),
-        ghoul: bossOf("Упырь"),
-        izlom: bossOf("Излом")
-      },
+      reputation,
+      bossesTotal,
+      stashes,
+      talents,
+      collections,
+      expeditions,
+      defense,
+      fieldOps: expeditions + defense,
+      allMetricsActive,
+      bosses: bossMap,
       bossesTypesTotal: bosses.length || 6,
       bossesTypesDefeated,
+      bossesAtLeast5,
+      bossesAtLeast10,
       bestRank,
       top100Count,
+      top10Count,
+      top3Count,
       nickChanges: Array.isArray(player.nh) ? player.nh.length : 0,
       factions: fac
     };
@@ -312,6 +430,80 @@
       unit: "ур.",
       icon: "lvl-5",
       value: s => s.level
+    },
+    {
+      id: "lvl-35",
+      category: "path",
+      series: "level",
+      tier: 6,
+      rarity: "legendary",
+      points: 140,
+      name: "Повелитель периметра",
+      desc: "Достичь 35 уровня",
+      target: 35,
+      unit: "ур.",
+      icon: "lvl-6",
+      value: s => s.level
+    },
+    {
+      id: "path-first-blood",
+      category: "path",
+      rarity: "common",
+      points: 10,
+      name: "Пропуск в Зону",
+      desc: "Провести хотя бы 1 день в Зоне и достичь 2 уровня",
+      kind: "boolean",
+      target: 1,
+      icon: "zone-pass",
+      value: s => (s.zoneDays >= 1 && s.level >= 2 ? 1 : 0)
+    },
+    {
+      id: "time-60",
+      category: "path",
+      rarity: "rare",
+      points: 25,
+      name: "Два месяца под выбросами",
+      desc: "Провести 2 месяца (60 дней) в Зоне",
+      target: 60,
+      unit: "дн.",
+      icon: "time-60",
+      value: s => s.zoneDays
+    },
+    {
+      id: "time-210",
+      category: "path",
+      rarity: "epic",
+      points: 75,
+      name: "Семь лун Зоны",
+      desc: "Провести 7 месяцев (210 дней) в Зоне",
+      target: 210,
+      unit: "дн.",
+      icon: "time-210",
+      value: s => s.zoneDays
+    },
+    {
+      id: "path-all-fronts",
+      category: "path",
+      rarity: "rare",
+      points: 30,
+      name: "Сталкер на все руки",
+      desc: "Открыть счёт во всех 7 основных показателях Зоны",
+      target: 7,
+      unit: "напр.",
+      icon: "all-fronts",
+      value: s => s.allMetricsActive
+    },
+    {
+      id: "path-iron-will",
+      category: "path",
+      rarity: "epic",
+      points: 50,
+      name: "Без единой маски",
+      desc: "Достичь 20 уровня, ни разу не сменив позывной",
+      target: 20,
+      unit: "ур.",
+      icon: "iron-will",
+      value: s => (s.nickChanges === 0 ? s.level : 0)
     },
 
     /* ── Путь сталкера: время в игре ── */
@@ -453,6 +645,58 @@
       value: s => s.reputation
     },
     {
+      id: "rep-350k",
+      category: "reputation",
+      series: "rep",
+      tier: 6,
+      rarity: "legendary",
+      points: 150,
+      name: "Живая легенда",
+      desc: "Набрать 350 000 репутации",
+      target: 350000,
+      icon: "rep-6",
+      value: s => s.reputation
+    },
+    {
+      id: "rank-50",
+      category: "reputation",
+      rarity: "rare",
+      points: 35,
+      name: "Первая полусотня",
+      desc: "Войти в Топ-50 любого рейтинга",
+      kind: "rank",
+      target: 50,
+      icon: "rank-50",
+      value: s => (s.bestRank && s.bestRank <= 50 ? 1 : 0),
+      rankCheck: s => s.bestRank !== null && s.bestRank <= 50
+    },
+    {
+      id: "rank-25",
+      category: "reputation",
+      rarity: "rare",
+      points: 45,
+      name: "Гвардия Зоны",
+      desc: "Войти в Топ-25 любого рейтинга",
+      kind: "rank",
+      target: 25,
+      icon: "rank-25",
+      value: s => (s.bestRank && s.bestRank <= 25 ? 1 : 0),
+      rankCheck: s => s.bestRank !== null && s.bestRank <= 25
+    },
+    {
+      id: "rank-3",
+      category: "reputation",
+      rarity: "legendary",
+      points: 95,
+      name: "На пьедестале",
+      desc: "Войти в тройку лучших любого рейтинга",
+      kind: "rank",
+      target: 3,
+      icon: "rank-3",
+      value: s => (s.bestRank && s.bestRank <= 3 ? 1 : 0),
+      rankCheck: s => s.bestRank !== null && s.bestRank <= 3
+    },
+    {
       id: "rank-100",
       category: "reputation",
       series: "rank-best",
@@ -536,6 +780,74 @@
       target: 1,
       icon: "dogtag",
       value: s => (s.nickChanges > 0 ? 1 : 0)
+    },
+    {
+      id: "multi-5",
+      category: "reputation",
+      rarity: "epic",
+      points: 85,
+      name: "Пятикратный мастер",
+      desc: "Войти в Топ-100 сразу в 5 рейтингах",
+      target: 5,
+      unit: "рейт.",
+      icon: "multi-5",
+      value: s => s.top100Count
+    },
+    {
+      id: "elite-3",
+      category: "reputation",
+      series: "rank-elite",
+      tier: 1,
+      rarity: "legendary",
+      points: 110,
+      name: "Тройная корона",
+      desc: "Войти в Топ-10 сразу в 3 рейтингах",
+      target: 3,
+      unit: "рейт.",
+      icon: "elite-3",
+      value: s => s.top10Count
+    },
+    {
+      id: "elite-5",
+      category: "reputation",
+      series: "rank-elite",
+      tier: 2,
+      rarity: "legendary",
+      points: 150,
+      name: "Совет Зоны",
+      desc: "Войти в Топ-10 сразу в 5 рейтингах",
+      target: 5,
+      unit: "рейт.",
+      icon: "elite-5",
+      value: s => s.top10Count
+    },
+    {
+      id: "nick-3",
+      category: "reputation",
+      series: "nick-master",
+      tier: 1,
+      rarity: "rare",
+      points: 30,
+      name: "Многоликий",
+      desc: "Сменить позывной 3 раза",
+      target: 3,
+      unit: "раз",
+      icon: "nick-3",
+      value: s => s.nickChanges
+    },
+    {
+      id: "nick-5",
+      category: "reputation",
+      series: "nick-master",
+      tier: 2,
+      rarity: "epic",
+      points: 55,
+      name: "Призрак без лица",
+      desc: "Сменить позывной 5 раз",
+      target: 5,
+      unit: "раз",
+      icon: "nick-5",
+      value: s => s.nickChanges
     },
 
     /* ── Группировки ── */
@@ -681,6 +993,109 @@
       icon: "stay-5",
       value: s => s.factions.maxStayDays
     },
+    {
+      id: "fac-lone-15",
+      category: "factions",
+      series: "lone-wolf",
+      tier: 1,
+      rarity: "rare",
+      points: 35,
+      name: "Волк-одиночка",
+      desc: "Достичь 15 уровня, никогда не вступая в группировку",
+      target: 15,
+      unit: "ур.",
+      icon: "lone-1",
+      value: s => (s.factions.everInFaction ? 0 : s.level)
+    },
+    {
+      id: "fac-lone-20",
+      category: "factions",
+      series: "lone-wolf",
+      tier: 2,
+      rarity: "epic",
+      points: 75,
+      name: "Свободный сталкер",
+      desc: "Достичь 20 уровня, никогда не вступая в группировку",
+      target: 20,
+      unit: "ур.",
+      icon: "lone-2",
+      value: s => (s.factions.everInFaction ? 0 : s.level)
+    },
+    {
+      id: "fac-lone-top",
+      category: "factions",
+      rarity: "epic",
+      points: 80,
+      name: "Соло в Топ-100",
+      desc: "Войти в Топ-100 без вступления в группировку",
+      kind: "boolean",
+      target: 1,
+      icon: "lone-top",
+      value: s => (!s.factions.everInFaction && s.top100Count > 0 ? 1 : 0)
+    },
+    {
+      id: "fac-lone-rep",
+      category: "factions",
+      rarity: "epic",
+      points: 70,
+      name: "Авторитет без нашивки",
+      desc: "Набрать 50 000 репутации, никогда не состоя в группировке",
+      target: 50000,
+      icon: "lone-rep",
+      value: s => (s.factions.everInFaction ? 0 : s.reputation)
+    },
+    {
+      id: "fac-boomerang",
+      category: "factions",
+      rarity: "rare",
+      points: 40,
+      name: "Возвращение домой",
+      desc: "Покинуть группировку и позже вернуться в неё снова",
+      kind: "boolean",
+      target: 1,
+      icon: "fac-return",
+      value: s => (s.factions.returnedToOldFaction ? 1 : 0)
+    },
+    {
+      id: "fac-tri-flags",
+      category: "factions",
+      series: "fac-flags",
+      tier: 1,
+      rarity: "rare",
+      points: 45,
+      name: "Под тремя знамёнами",
+      desc: "Побывать в 3 разных группировках",
+      target: 3,
+      unit: "отр.",
+      icon: "fac-flags-3",
+      value: s => s.factions.distinctFactions
+    },
+    {
+      id: "fac-quad-flags",
+      category: "factions",
+      series: "fac-flags",
+      tier: 2,
+      rarity: "epic",
+      points: 80,
+      name: "Четыре штандарта",
+      desc: "Побывать в 4 разных группировках",
+      target: 4,
+      unit: "отр.",
+      icon: "fac-flags-4",
+      value: s => s.factions.distinctFactions
+    },
+    {
+      id: "fac-veteran-5",
+      category: "factions",
+      rarity: "epic",
+      points: 70,
+      name: "Ветеран переходов",
+      desc: "Сменить группировку 5 раз за всё время",
+      target: 5,
+      unit: "раз",
+      icon: "fac-vet-5",
+      value: s => s.factions.factionChanges
+    },
 
     /* ── Боссы: общие победы ── */
     {
@@ -736,6 +1151,17 @@
       value: s => s.bossesTotal
     },
     {
+      id: "boss-first",
+      category: "bosses",
+      rarity: "common",
+      points: 5,
+      name: "Боевое крещение",
+      desc: "Одержать первую победу над любым боссом",
+      target: 1,
+      icon: "boss-0",
+      value: s => s.bossesTotal
+    },
+    {
       id: "boss-2500",
       category: "bosses",
       series: "boss-total",
@@ -746,6 +1172,19 @@
       desc: "Победить 2 500 любых боссов",
       target: 2500,
       icon: "boss-5",
+      value: s => s.bossesTotal
+    },
+    {
+      id: "boss-3000",
+      category: "bosses",
+      series: "boss-total",
+      tier: 6,
+      rarity: "legendary",
+      points: 150,
+      name: "Абсолютный хищник",
+      desc: "Победить 3 000 любых боссов",
+      target: 3000,
+      icon: "boss-6",
       value: s => s.bossesTotal
     },
 
@@ -941,6 +1380,124 @@
       unit: "боссов",
       icon: "bestiary",
       value: s => s.bossesTypesDefeated
+    },
+    {
+      id: "rat-1000",
+      category: "bosses",
+      series: "boss-rat",
+      tier: 3,
+      rarity: "epic",
+      points: 80,
+      name: "Бич подземелий",
+      desc: "Победить 1 000 Крыс",
+      target: 1000,
+      bossImg: "/assets/bosses/rat-cut.webp",
+      tierMark: "III",
+      icon: "boss-rat-3",
+      value: s => s.bosses.rat
+    },
+    {
+      id: "alpha-750",
+      category: "bosses",
+      series: "boss-alpha",
+      tier: 3,
+      rarity: "legendary",
+      points: 100,
+      name: "Альфа-охотник",
+      desc: "Победить 750 Альфа-псов",
+      target: 750,
+      bossImg: "/assets/bosses/alpha-cut.webp",
+      tierMark: "III",
+      icon: "boss-alpha-3",
+      value: s => s.bosses.alpha
+    },
+    {
+      id: "boar-400",
+      category: "bosses",
+      series: "boss-boar",
+      tier: 3,
+      rarity: "legendary",
+      points: 105,
+      name: "Потрошитель свалки",
+      desc: "Победить 400 Боровов",
+      target: 400,
+      bossImg: "/assets/bosses/boar-cut.webp",
+      tierMark: "III",
+      icon: "boss-boar-3",
+      value: s => s.bosses.boar
+    },
+    {
+      id: "swamp-150",
+      category: "bosses",
+      series: "boss-swamp",
+      tier: 3,
+      rarity: "legendary",
+      points: 115,
+      name: "Властитель болот",
+      desc: "Победить 150 Болотных тварей",
+      target: 150,
+      bossImg: "/assets/bosses/swamp-cut.webp",
+      tierMark: "III",
+      icon: "boss-swamp-3",
+      value: s => s.bosses.swamp
+    },
+    {
+      id: "ghoul-50",
+      category: "bosses",
+      series: "boss-ghoul",
+      tier: 3,
+      rarity: "legendary",
+      points: 130,
+      name: "Рассветный страж",
+      desc: "Победить 50 Упырей",
+      target: 50,
+      bossImg: "/assets/bosses/ghoul-cut.webp",
+      tierMark: "III",
+      icon: "boss-ghoul-3",
+      value: s => s.bosses.ghoul
+    },
+    {
+      id: "izlom-15",
+      category: "bosses",
+      series: "boss-izlom",
+      tier: 3,
+      rarity: "legendary",
+      points: 145,
+      name: "Сокрушитель аномалии",
+      desc: "Победить 15 Изломов",
+      target: 15,
+      bossImg: "/assets/bosses/izlom-cut.webp",
+      tierMark: "III",
+      icon: "boss-izlom-3",
+      value: s => s.bosses.izlom
+    },
+    {
+      id: "boss-all-5",
+      category: "bosses",
+      series: "boss-mastery",
+      tier: 1,
+      rarity: "epic",
+      points: 80,
+      name: "Опытный бестиарий",
+      desc: "Победить каждого из 6 боссов не менее 5 раз",
+      target: 6,
+      unit: "боссов",
+      icon: "bestiary-5",
+      value: s => s.bossesAtLeast5
+    },
+    {
+      id: "boss-all-10",
+      category: "bosses",
+      series: "boss-mastery",
+      tier: 2,
+      rarity: "legendary",
+      points: 125,
+      name: "Энциклопедия мутантов",
+      desc: "Победить каждого из 6 боссов не менее 10 раз",
+      target: 6,
+      unit: "боссов",
+      icon: "bestiary-10",
+      value: s => s.bossesAtLeast10
     },
 
     /* ── Активности Зоны ── */
@@ -1140,6 +1697,108 @@
       value: s => s.defense
     },
     {
+      id: "stash-10",
+      category: "activities",
+      rarity: "common",
+      points: 5,
+      name: "Первый схрон",
+      desc: "Найти 10 тайников",
+      target: 10,
+      icon: "stash-0",
+      value: s => s.stashes
+    },
+    {
+      id: "stash-10000",
+      category: "activities",
+      series: "stashes",
+      tier: 4,
+      rarity: "legendary",
+      points: 130,
+      name: "Владыка тайников",
+      desc: "Найти 10 000 тайников",
+      target: 10000,
+      icon: "stash-4",
+      value: s => s.stashes
+    },
+    {
+      id: "tal-120",
+      category: "activities",
+      series: "talents",
+      tier: 4,
+      rarity: "legendary",
+      points: 130,
+      name: "Архитектор билдов",
+      desc: "Изучить 120 талантов",
+      target: 120,
+      icon: "tal-4",
+      value: s => s.talents
+    },
+    {
+      id: "col-150",
+      category: "activities",
+      series: "collections",
+      tier: 4,
+      rarity: "legendary",
+      points: 130,
+      name: "Музей Зоны",
+      desc: "Собрать 150 коллекций",
+      target: 150,
+      icon: "col-4",
+      value: s => s.collections
+    },
+    {
+      id: "exp-300",
+      category: "activities",
+      series: "expeditions",
+      tier: 4,
+      rarity: "legendary",
+      points: 125,
+      name: "Легенда рейдов",
+      desc: "Совершить 300 вылазок",
+      target: 300,
+      icon: "exp-4",
+      value: s => s.expeditions
+    },
+    {
+      id: "def-300",
+      category: "activities",
+      series: "defense",
+      tier: 4,
+      rarity: "legendary",
+      points: 125,
+      name: "Бастион лагеря",
+      desc: "Провести 300 защит лагеря",
+      target: 300,
+      icon: "def-4",
+      value: s => s.defense
+    },
+    {
+      id: "field-100",
+      category: "activities",
+      series: "field-ops",
+      tier: 1,
+      rarity: "rare",
+      points: 30,
+      name: "Полевой оперативник",
+      desc: "Провести 100 вылазок и защит лагеря в сумме",
+      target: 100,
+      icon: "field-1",
+      value: s => s.fieldOps
+    },
+    {
+      id: "field-500",
+      category: "activities",
+      series: "field-ops",
+      tier: 2,
+      rarity: "legendary",
+      points: 110,
+      name: "Бессменный караул",
+      desc: "Провести 500 вылазок и защит лагеря в сумме",
+      target: 500,
+      icon: "field-2",
+      value: s => s.fieldOps
+    },
+    {
       id: "trail-3",
       name: "На связи",
       desc: "Увеличить хотя бы один показатель 3 дня подряд",
@@ -1208,6 +1867,127 @@
       icon: "pulse-7",
       unit: "показ.",
       value: s => s.rhythm.breadth
+    },
+    {
+      id: "trail-45",
+      name: "Железная дисциплина",
+      desc: "Увеличивать хотя бы один показатель 45 дней подряд",
+      category: "rhythm",
+      rarity: "epic",
+      points: 85,
+      target: 45,
+      series: "trail",
+      tier: 4,
+      icon: "trail-45",
+      unit: "дн.",
+      value: s => s.rhythm.best
+    },
+    {
+      id: "trail-60",
+      name: "Непрерывный дозор",
+      desc: "Увеличивать хотя бы один показатель 60 дней подряд",
+      category: "rhythm",
+      rarity: "legendary",
+      points: 120,
+      target: 60,
+      series: "trail",
+      tier: 5,
+      icon: "trail-60",
+      unit: "дн.",
+      value: s => s.rhythm.best
+    },
+    {
+      id: "active-30",
+      name: "Месяц на ходу",
+      desc: "Отметиться ростом показателей в 30 разных дней по истории",
+      category: "rhythm",
+      rarity: "rare",
+      points: 30,
+      target: 30,
+      series: "active-days",
+      tier: 1,
+      icon: "active-30",
+      unit: "дн.",
+      value: s => s.bursts.activeDays
+    },
+    {
+      id: "active-60",
+      name: "Два месяца на ногах",
+      desc: "Отметиться ростом показателей в 60 разных дней по истории",
+      category: "rhythm",
+      rarity: "epic",
+      points: 70,
+      target: 60,
+      series: "active-days",
+      tier: 2,
+      icon: "active-60",
+      unit: "дн.",
+      value: s => s.bursts.activeDays
+    },
+
+    /* ── Рекорды дня (суточные рывки по снимкам МСК) ── */
+    {
+      id: "day-rep-2k",
+      name: "Ударная смена",
+      desc: "Набрать 2 000 репутации за одни сутки",
+      category: "bursts",
+      rarity: "rare",
+      points: 30,
+      target: 2000,
+      series: "day-rep",
+      tier: 1,
+      icon: "day-rep-1",
+      value: s => s.bursts.maxDayRep
+    },
+    {
+      id: "day-rep-5k",
+      name: "Легендарный рейд",
+      desc: "Набрать 5 000 репутации за одни сутки",
+      category: "bursts",
+      rarity: "epic",
+      points: 75,
+      target: 5000,
+      series: "day-rep",
+      tier: 2,
+      icon: "day-rep-2",
+      value: s => s.bursts.maxDayRep
+    },
+    {
+      id: "day-boss-20",
+      name: "День охоты",
+      desc: "Победить 20 боссов за одни сутки",
+      category: "bursts",
+      rarity: "rare",
+      points: 30,
+      target: 20,
+      series: "day-boss",
+      tier: 1,
+      icon: "day-boss-1",
+      value: s => s.bursts.maxDayBosses
+    },
+    {
+      id: "day-boss-35",
+      name: "Зачистка сектора",
+      desc: "Победить 35 боссов за одни сутки",
+      category: "bursts",
+      rarity: "epic",
+      points: 75,
+      target: 35,
+      series: "day-boss",
+      tier: 2,
+      icon: "day-boss-2",
+      value: s => s.bursts.maxDayBosses
+    },
+    {
+      id: "day-stash-60",
+      name: "Лихорадка схронов",
+      desc: "Найти 60 тайников за одни сутки",
+      category: "bursts",
+      rarity: "rare",
+      points: 40,
+      target: 60,
+      icon: "day-stash-1",
+      value: s => s.bursts.maxDayStashes
     }
   ];
 
@@ -1487,7 +2267,96 @@
     "def-2":
       '<path d="M18 46V24h6v5h5v-5h6v5h5v-5h6v22z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M28 46v-9h8v9" stroke="currentColor" stroke-width="2.4"/>',
     "def-3":
-      '<path d="M32 12l16 6v14c0 10-6.5 16.5-16 20-9.5-3.5-16-10-16-20V18z" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="2.8"/><path d="M24 27l8-5 8 5v7c0 5-3.3 8.5-8 10-4.7-1.5-8-5-8-10z" fill="currentColor"/>'
+      '<path d="M32 12l16 6v14c0 10-6.5 16.5-16 20-9.5-3.5-16-10-16-20V18z" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="2.8"/><path d="M24 27l8-5 8 5v7c0 5-3.3 8.5-8 10-4.7-1.5-8-5-8-10z" fill="currentColor"/>',
+
+    /* Новые уникальные нашивки (50 новых достижений -> 44 векторных символа + 6 III ступеней боссов) */
+    "lvl-6":
+      '<path d="M14 25l6 14h24l6-14-9 6-9-14-9 14z" fill="currentColor"/><path d="M18 43h28M22 48h20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><polygon points="32,12 35,17 32,20 29,17" fill="#fff"/>',
+    "zone-pass":
+      '<rect x="16" y="18" width="32" height="28" rx="4" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2.6"/><circle cx="25" cy="30" r="4" fill="currentColor"/><path d="M20 39c1-3 3-4.5 5-4.5s4 1.5 5 4.5M34 27h9M34 33h9M34 39h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/>',
+    "time-60":
+      '<circle cx="32" cy="32" r="15" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2.6"/><text x="32" y="37" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="14" font-weight="700" fill="currentColor">60</text><path d="M32 13v4M32 47v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+    "time-210":
+      '<path d="M38 17a15 15 0 1 0 0 30 11 11 0 1 1 0-30z" fill="currentColor" opacity=".88"/><circle cx="43" cy="24" r="2.2" fill="currentColor"/><circle cx="46" cy="33" r="1.8" fill="currentColor"/><circle cx="41" cy="41" r="2" fill="currentColor"/>',
+    "all-fronts":
+      '<polygon points="32,14 45,20 48,34 39,46 25,46 16,34 19,20" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.4"/><path d="M32 14v18M45 20L32 32M48 34l-16-2M39 46l-7-14M25 46l7-14M16 34l16-2M19 20l13 12" stroke="currentColor" stroke-width="1.8" opacity=".75"/><circle cx="32" cy="32" r="4" fill="currentColor"/>',
+    "iron-will":
+      '<path d="M20 20h24v15c0 8-5.5 13-12 15-6.5-2-12-7-12-15z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6"/><circle cx="27" cy="30" r="2.6" fill="currentColor"/><circle cx="37" cy="30" r="2.6" fill="currentColor"/><path d="M26 39h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+    "rep-6":
+      '<circle cx="32" cy="32" r="17" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><path d="M32 13l4.8 10.5 11.4 1.6-8.3 8 2 11.4L32 39l-9.9 5.5 2-11.4-8.3-8 11.4-1.6z" fill="currentColor"/><circle cx="32" cy="31" r="3.5" fill="#171106"/>',
+    "rank-50":
+      '<path d="M22 15h20l-4 11H26z" fill="currentColor" opacity=".6"/><circle cx="32" cy="36" r="13" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6"/><text x="32" y="40.5" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="13.5" font-weight="700" fill="currentColor">50</text>',
+    "rank-25":
+      '<path d="M21 15h22l-4 11H25z" fill="currentColor" opacity=".7"/><circle cx="32" cy="36" r="13" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="2.7"/><text x="32" y="40.5" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="13.5" font-weight="700" fill="currentColor">25</text>',
+    "rank-3":
+      '<rect x="15" y="34" width="10" height="14" rx="1.5" fill="currentColor" opacity=".6"/><rect x="27" y="25" width="10" height="23" rx="1.5" fill="currentColor"/><rect x="39" y="38" width="10" height="10" rx="1.5" fill="currentColor" opacity=".5"/><path d="M32 14l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.3-4.5 2.3.9-5-3.6-3.5 5-.7z" fill="currentColor"/>',
+    "multi-5":
+      '<polygon points="32,13 48,25 42,45 22,45 16,25" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><text x="32" y="37" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="17" font-weight="700" fill="currentColor">5</text>',
+    "elite-3":
+      '<path d="M16 40l4-16 12 8 12-8 4 16z" fill="currentColor" opacity=".88"/><circle cx="20" cy="20" r="3" fill="currentColor"/><circle cx="32" cy="15" r="3.4" fill="currentColor"/><circle cx="44" cy="20" r="3" fill="currentColor"/><rect x="18" y="43" width="28" height="4" rx="2" fill="currentColor"/>',
+    "elite-5":
+      '<circle cx="32" cy="32" r="17" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2.6"/><path d="M32 15l3 8 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="currentColor"/><path d="M18 47h28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+    "nick-3":
+      '<rect x="16" y="18" width="18" height="26" rx="4" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.4"/><rect x="30" y="22" width="18" height="26" rx="4" fill="currentColor" opacity=".32" stroke="currentColor" stroke-width="2.4"/><text x="39" y="39" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="12" font-weight="700" fill="currentColor">×3</text>',
+    "nick-5":
+      '<path d="M20 26c0-7 5-12 12-12s12 5 12 12v18l-4-3-4 3-4-3-4 3-4-3-4 3z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><circle cx="27" cy="27" r="2.5" fill="currentColor"/><circle cx="37" cy="27" r="2.5" fill="currentColor"/>',
+    "lone-1":
+      '<path d="M19 42l4-18 6 7 3-4 3 4 6-7 4 18-13 6z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><circle cx="27" cy="34" r="2.2" fill="currentColor"/><circle cx="37" cy="34" r="2.2" fill="currentColor"/>',
+    "lone-2":
+      '<circle cx="32" cy="23" r="8" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M17 44c2-8 8-12 15-12s13 4 15 12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="M24 14l8-4 8 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+    "lone-top":
+      '<path d="M32 13l5 10 11 1.5-8 7.5 2 11-10-5.2L22 43l2-11-8-7.5 11-1.5z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="32" cy="30" r="4.5" fill="currentColor"/>',
+    "lone-rep":
+      '<path d="M32 14l15 7v12c0 9-6 14-15 17-9-3-15-8-15-17V21z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3"/><path d="M32 22l3 6 6.5 1-4.7 4.5 1.1 6.5L32 37l-5.9 3 1.1-6.5-4.7-4.5 6.5-1z" fill="currentColor"/>',
+    "fac-return":
+      '<path d="M22 24a13 13 0 1 1-1 16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M16 20l5 6 6-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="4" fill="currentColor"/>',
+    "fac-flags-3":
+      '<path d="M18 18v28M32 16v30M46 18v28" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M18 19h10l-2 5 2 5H18zM32 17h10l-2 5 2 5H32zM46 19h8l-2 4 2 4h-8z" fill="currentColor"/>',
+    "fac-flags-4":
+      '<rect x="17" y="17" width="13" height="13" rx="2" fill="currentColor" opacity=".88"/><rect x="34" y="17" width="13" height="13" rx="2" fill="currentColor" opacity=".52"/><rect x="17" y="34" width="13" height="13" rx="2" fill="currentColor" opacity=".52"/><rect x="34" y="34" width="13" height="13" rx="2" fill="currentColor" opacity=".88"/><circle cx="32" cy="32" r="4.5" fill="#121820" stroke="currentColor" stroke-width="2"/>',
+    "fac-vet-5":
+      '<path d="M16 24h26M36 18l6 6-6 6M48 40H22M28 34l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    "boss-0":
+      '<path d="M22 44L42 18M34 18h8v8M20 38l6 6" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+    "boss-6":
+      '<path d="M18 22l7 6 7-13 7 13 7-6-3 22H21z" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M25 32l4 4-4 4M39 32l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
+    "bestiary-5":
+      '<polygon points="32,14 47,23 47,41 32,50 17,41 17,23" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6"/><text x="32" y="37" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="14" font-weight="700" fill="currentColor">6×5</text>',
+    "bestiary-10":
+      '<polygon points="32,12 49,22 49,42 32,52 15,42 15,22" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="2.8"/><text x="32" y="37" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="12.5" font-weight="700" fill="currentColor">6×10</text>',
+    "stash-0":
+      '<rect x="20" y="26" width="24" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M26 26v-4a6 6 0 0 1 12 0v4M32 33v4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/>',
+    "stash-4":
+      '<path d="M14 27l5-9h26l5 9v18a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="2.6"/><path d="M24 23l8-7 8 7-8 14z" fill="currentColor"/>',
+    "tal-4":
+      '<circle cx="32" cy="32" r="16" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M32 16v32M16 32h32M21 21l22 22M43 21L21 43" stroke="currentColor" stroke-width="2" opacity=".6"/><circle cx="32" cy="32" r="6" fill="currentColor"/>',
+    "col-4":
+      '<path d="M17 44h30M21 44V26M28 44V26M36 44V26M43 44V26M16 26l16-10 16 10z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
+    "exp-4":
+      '<circle cx="32" cy="32" r="16" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2.6"/><path d="M32 16l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="currentColor"/>',
+    "def-4":
+      '<path d="M16 46V22h7v6h6v-8h6v8h6v-6h7v24z" fill="currentColor" opacity=".3" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M26 46v-10h12v10M32 14v5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+    "field-1":
+      '<path d="M20 42l12-24 12 24H20z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M32 25v12M26 33h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+    "field-2":
+      '<path d="M32 13l15 6v13c0 9-6 15-15 18-9-3-15-9-15-18V19z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="2.6"/><path d="M23 36l6-11 5 6 7-10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    "trail-45":
+      '<path d="M15 38c6-12 11-12 17 0s11 12 17 0" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="32" cy="20" r="5" fill="currentColor"/><path d="M22 46h20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+    "trail-60":
+      '<circle cx="32" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M32 14v6M32 44v6M14 32h6M44 32h6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M25 34l5 5 10-12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    "active-30":
+      '<rect x="16" y="18" width="32" height="28" rx="4" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2.5"/><path d="M22 26h4v4h-4zM30 26h4v4h-4zM38 26h4v4h-4zM22 34h4v4h-4zM30 34h4v4h-4zM38 34h4v4h-4z" fill="currentColor"/>',
+    "active-60":
+      '<rect x="15" y="17" width="34" height="30" rx="4" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="2.6"/><path d="M21 37l6-8 6 5 10-12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    "day-rep-1": '<path d="M35 14L20 34h11l-2 16 15-20H33z" fill="currentColor" opacity=".88"/>',
+    "day-rep-2":
+      '<circle cx="32" cy="32" r="16" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2.4"/><path d="M35 15L22 33h9l-2 15 13-18h-9z" fill="currentColor"/>',
+    "day-boss-1":
+      '<path d="M18 45L45 18M23 18h22v22" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="39" r="4" fill="currentColor"/>',
+    "day-boss-2":
+      '<circle cx="32" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M23 23l18 18M41 23L23 41" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="32" cy="32" r="5" fill="currentColor"/>',
+    "day-stash-1":
+      '<rect x="16" y="27" width="32" height="19" rx="3" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="2.6"/><path d="M34 15l-7 12h6l-2 11 8-13h-6z" fill="currentColor"/>'
   };
 
   /* рендер уникальной картинки-значка достижения (HTML-строка) */
@@ -1584,6 +2453,7 @@
     rankProgress,
     MILESTONES,
     rhythm,
+    dailyBursts,
     formatOwnership
   };
 

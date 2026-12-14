@@ -865,6 +865,7 @@
       const left = (data.bosses || []).filter((_, i) => !p.b?.[i]);
       if (left.length) return "Остались: " + left.join(", ");
     }
+    if (it.category === "bursts") return `Рекорд за сутки: ${fmt(it.current)} из ${fmt(it.target)}`;
     if (it.series === "pulse" || it.series === "fac-stay" || it.id === "fac-frequent")
       return `Рекорд: ${it.current} из ${it.target}`;
     return `Не хватает: ${fmt(it.target - it.current)}${it.unit ? " " + it.unit : ""}`;
@@ -918,12 +919,17 @@
     }
     const filtered = ZA.filterItems(achEval.items, achStatus, achCat);
     const { current, best, breadth } = achEval.stats.rhythm;
+    const bursts = achEval.stats.bursts || { activeDays: 0, maxDayRep: 0, maxDayBosses: 0, maxDayStashes: 0 };
     const rhythmNote =
       achCat === "rhythm"
         ? `<div class="pc-ach-rhythm">
-      <div><span>Серия сейчас</span><b>${current} дн.</b></div><div><span>Лучшая серия</span><b>${best} дн.</b></div><div><span>Рост за день</span><b>${breadth} из 7</b></div>
+      <div><span>Серия сейчас</span><b>${current} дн.</b></div><div><span>Лучшая серия</span><b>${best} дн.</b></div><div><span>Рост за день</span><b>${breadth} из 7</b></div><div><span>Дней с ростом</span><b>${bursts.activeDays} дн.</b></div>
       <p>Считаем дни с ростом хотя бы одного из семи показателей по последним снимкам суток (МСК). Пропуск прерывает серию, но рекорд сохраняется в пределах доступной истории.</p></div>`
-        : "";
+        : achCat === "bursts"
+          ? `<div class="pc-ach-rhythm">
+      <div><span>Репутация / сутки</span><b>+${fmt(bursts.maxDayRep)}</b></div><div><span>Боссы / сутки</span><b>+${fmt(bursts.maxDayBosses)}</b></div><div><span>Тайники / сутки</span><b>+${fmt(bursts.maxDayStashes)}</b></div>
+      <p>Личные суточные рекорды считаются по приросту между последними снимками соседних дней (МСК). В зачёт идёт лучший рывок за всю доступную историю.</p></div>`
+          : "";
 
     const statusLine = it => {
       const u = it.unit ? " " + it.unit : "";

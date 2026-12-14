@@ -251,3 +251,74 @@ test("Звания: расширение каталога не понижает 
   assert.equal(ZA.rankProgress(3595).nextRank, null);
   assert.notEqual(ZA.formatOwnership(4155, 4156).pctText, "100%");
 });
+
+test("Новые достижения: 120 записей, одиночка, возвращение в группировку и суточные рекорды", () => {
+  assert.equal(ZA.DEFINITIONS.length, 120);
+  const d = 864e5;
+  const t0 = Date.UTC(2026, 9, 1);
+  const dates = [t0, t0 + d, t0 + 2 * d, t0 + 3 * d];
+
+  /* одиночка без группировки, 22 ур., репутация 55k, полгода в Зоне без смены позывного, в Топ-100 */
+  const lone = {
+    n: "Волк",
+    g: "",
+    z: "6 месяцев",
+    l: 22,
+    v: [10, 50, 60, 12, 500, 55000, 400],
+    b: [10, 6, 8, 5, 100, 7],
+    r: [80, 90, 95, 120, 88, 64, 72],
+    gh: [],
+    nh: []
+  };
+  const loneRes = ZA.evaluate(lone, { metrics: METRICS, bosses: BOSSES, dates });
+  const loneById = Object.fromEntries(loneRes.items.map(x => [x.id, x]));
+  assert.equal(loneById["fac-lone-15"].status, "unlocked");
+  assert.equal(loneById["fac-lone-20"].status, "unlocked");
+  assert.equal(loneById["fac-lone-top"].status, "unlocked");
+  assert.equal(loneById["fac-lone-rep"].status, "unlocked");
+  assert.equal(loneById["path-all-fronts"].status, "unlocked");
+  assert.equal(loneById["path-iron-will"].status, "unlocked");
+  assert.equal(loneById["boss-all-5"].status, "unlocked");
+  assert.equal(loneById["field-100"].status, "unlocked");
+
+  /* возвращение в прежнюю группировку и 3 разных знамени */
+  const retPlayer = {
+    g: "Долг",
+    gh: [
+      [0, "Долг"],
+      [1, "Свобода"],
+      [2, "Наёмники"],
+      [3, "Долг"]
+    ]
+  };
+  const retFac = ZA.analyzeFactions(retPlayer, dates, null);
+  assert.equal(retFac.distinctFactions, 3);
+  assert.equal(retFac.returnedToOldFaction, true);
+  const retById = Object.fromEntries(
+    ZA.evaluate(retPlayer, { metrics: METRICS, bosses: BOSSES, dates }).items.map(x => [x.id, x])
+  );
+  assert.equal(retById["fac-boomerang"].status, "unlocked");
+  assert.equal(retById["fac-tri-flags"].status, "unlocked");
+
+  /* суточные рекорды по приросту за 1 день (индексы METRICS: 4=stashes, 5=reputation, 6=bosses) */
+  const burstPlayer = {
+    s: [
+      [0, 10, 5, 5, 5, 5, 100, 10000, 50],
+      [1, 10, 5, 5, 5, 5, 175, 15500, 90],
+      [2, 10, 5, 5, 5, 5, 180, 16000, 95]
+    ]
+  };
+  const br = ZA.dailyBursts(burstPlayer, dates, METRICS);
+  assert.equal(br.activeDays, 2);
+  assert.equal(br.maxDayRep, 5500);
+  assert.equal(br.maxDayBosses, 40);
+  assert.equal(br.maxDayStashes, 75);
+  const burstById = Object.fromEntries(
+    ZA.evaluate(burstPlayer, { metrics: METRICS, bosses: BOSSES, dates }).items.map(x => [x.id, x])
+  );
+  assert.equal(burstById["day-rep-2k"].status, "unlocked");
+  assert.equal(burstById["day-rep-5k"].status, "unlocked");
+  assert.equal(burstById["day-boss-20"].status, "unlocked");
+  assert.equal(burstById["day-boss-35"].status, "unlocked");
+  assert.equal(burstById["day-stash-60"].status, "unlocked");
+});

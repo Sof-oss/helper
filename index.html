@@ -7,7 +7,7 @@
 <script>/* тема до первой отрисовки, чтобы не мигало; кнопку «Тур по сайту» тому, кто его уже прошёл, прячем сразу - иначе разделы подскакивают, когда её скрывает tour.js */(function(){try{var t=localStorage.getItem("zoneTheme");if(t)document.documentElement.dataset.theme=t;if(localStorage.getItem("zoneTourSeen")==="1")document.documentElement.classList.add("tour-seen")}catch(e){}})();</script>
 <script>/* адрес без .html: /calculator.html -> /calculator, /index.html -> / (на GitHub Pages нет серверных переадресаций, канонический адрес указан в rel=canonical) */(function(){var p=location.pathname;if(/\.html$/.test(p))history.replaceState(null,"",p.replace(/(^|\/)index\.html$/,"$1").replace(/\.html$/,"")+location.search+location.hash)})();</script>
 <title>Сердце Зоны - сайт-помощник</title>
-<meta name="description" content="Неофициальный помощник для игры «Сердце Зоны»: калькулятор урона, Топ-100 по семи рейтингам, справочник, бестиарий и гайды игроков.">
+<meta name="description" content="Неофициальный помощник для игры «Сердце Зоны»: калькулятор урона, Топ-100 по семи рейтингам, справочник, бестиарий, карта Зоны и гайды игроков.">
 <link rel="canonical" href="https://heart-of-the-zone.ru/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Сердце Зоны">
@@ -59,8 +59,8 @@
       <div class="home-card-body">
         <div class="home-card-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="2.5" width="13" height="19" rx="2.2"/><rect class="ic-screen" x="8" y="5.4" width="8" height="7.6" rx=".8"/><path class="ic-chart" pathLength="10" d="m9.5 10.9 1.7-2.1 1.4 1.3 1.9-2.5"/><path class="ic-btn" d="M8.8 16.4h.01" stroke-width="2.3"/><path class="ic-btn ic-b2" d="M12 16.4h.01" stroke-width="2.3"/><path class="ic-btn ic-b3" d="M15.2 16.4h.01" stroke-width="2.3"/><path d="M9 19h6"/></g></svg></div>
         <b>Информация</b>
-        <small>Справочник сталкера и бестиарий</small>
-        <span class="hc-live"><i aria-hidden="true"></i><span id="hcInfo">Уровни · задания · боссы</span></span>
+        <small>Справочник, бестиарий и карта Зоны</small>
+        <span class="hc-live"><i aria-hidden="true"></i><span id="hcInfo">Боссы, задания, карта Зоны</span></span>
         <span class="home-card-cta">Открыть<span class="sr-only"> раздел «Информация»</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4l8 8-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </div>
     </a>
