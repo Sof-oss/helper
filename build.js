@@ -58,7 +58,7 @@ const SKIP = new Set([
   "build-top100.js",
   "build-players.js",
   "build-shards.js",
-  "top100-players.json", /* полную копию с данными о командирах пишет build-shards.js */
+  "top100-players.json" /* полную копию с данными о командирах пишет build-shards.js */,
   "build-top100.bat",
   "check.bat",
   "dev.js",
