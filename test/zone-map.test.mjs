@@ -117,4 +117,53 @@ test("zone-map-core: фильтрация и скрытие активносте
   });
   assert.equal(byCoord.length, 1);
   assert.equal(byCoord[0].kind, "faction");
+
+  const hiddenOne = Core.filterActivities(DATA.activities, {
+    showActivities: true,
+    hideChecked: true,
+    checkedSet: new Set(["19,-4"])
+  });
+  assert.equal(hiddenOne.length, DATA.activities.length - 1);
+});
+
+test("zone-map-core: обрывы рельефа, выходы гекса, BFS-поиск ближайших целей и URL-хэш", () => {
+  assert.equal(DATA.cliffEdges.length, 801);
+  assert.ok(DATA.cliffEdges.every(e => e.dh > 1));
+  assert.equal(DATA.heightRange.min, -8);
+  assert.equal(DATA.heightRange.max, 13);
+
+  /* У вершины Вышки (19, -4, высота 13) часть соседей отрезана обрывом */
+  const tower = DATA.tilesByKey.get(Core.hexKey(19, -4));
+  const nb = Core.countPassableNeighbors(tower, DATA.tilesByKey);
+  assert.ok(nb.totalNeighbors > 0);
+  assert.ok(nb.passable >= 1);
+
+  /* BFS-поле расстояний от Фермы (14, -17) совпадает с A* */
+  const near = Core.findNearestActivities({ q: 14, r: -17 }, DATA.activities, DATA.tilesByKey, { excludeSelf: true });
+  assert.ok(near.byKind.boss && near.byKind.boss.reachable);
+  assert.ok(near.byKind.stash && near.byKind.stash.reachable);
+  assert.ok(near.byKind.anomaly && near.byKind.anomaly.reachable);
+  assert.ok(near.byKind.faction && near.byKind.faction.reachable);
+  const astarCheck = Core.findRouteSegment(
+    { q: 14, r: -17 },
+    { q: near.byKind.boss.activity.q, r: near.byKind.boss.activity.r },
+    DATA.tilesByKey
+  );
+  assert.equal(near.byKind.boss.steps, astarCheck.steps);
+  assert.equal(near.byKind.boss.minutes, astarCheck.minutes);
+
+  /* Кодирование и разбор URL-хэша карты */
+  const hash = Core.formatMapHash({
+    hex: { q: 19, r: -4 },
+    route: [
+      { q: 14, r: -17 },
+      { q: 19, r: -4 },
+      { q: -2, r: 4 }
+    ]
+  });
+  assert.equal(hash, "#hex=19,-4&route=14,-17;19,-4;-2,4");
+  const parsed = Core.parseMapHash(hash);
+  assert.deepEqual(parsed.hex, { q: 19, r: -4 });
+  assert.equal(parsed.route.length, 3);
+  assert.equal(Core.parseMapHash("#tour"), null);
 });
