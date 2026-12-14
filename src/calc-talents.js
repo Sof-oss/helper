@@ -123,7 +123,11 @@ export function setup(c) {
       : '<div class="td-req none">Нет требований</div>';
     return (
       '<div class="talent-detail"><div class="td-head"><span class="td-art" aria-hidden="true">' +
-      (TALENT_ASSETS[t[0]] ? '<img src="assets/' + TALENT_ASSETS[t[0]] + '" alt="" width="200" height="200">' : "") +
+      (TALENT_ASSETS[t[0]]
+        ? '<img src="assets/' +
+          TALENT_ASSETS[t[0]] +
+          '" alt="" width="200" height="200" loading="lazy" decoding="async">'
+        : "") +
       "</span><h3>" +
       t[2] +
       '</h3><button type="button" class="td-close" data-close-talent-detail aria-label="Закрыть">×</button></div><div class="td-rank"><div class="td-pips">' +

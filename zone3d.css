@@ -1,86 +1,4 @@
-/* карты глубины фото тем для живого фона (build-depth.py): белое - близко; на телефоне своя - под вертикальное фото */
-:root {
-  --depth-img: url("assets/depth-merc.webp");
-}
-:root[data-theme="merc"] {
-  --depth-img: url("assets/depth-merc.webp");
-}
-:root[data-theme="dolg"] {
-  --depth-img: url("assets/depth-dolg.webp");
-}
-:root[data-theme="svoboda"] {
-  --depth-img: url("assets/depth-svoboda.webp");
-}
-:root[data-theme="science"] {
-  --depth-img: url("assets/depth-science.webp");
-}
-:root[data-theme="monolith"] {
-  --depth-img: url("assets/depth-monolith.webp");
-}
-:root[data-theme="rassvet"] {
-  --depth-img: url("assets/depth-rassvet.webp");
-}
-:root[data-theme="loners"] {
-  --depth-img: url("assets/depth-loners.webp");
-}
-:root[data-theme="traders"] {
-  --depth-img: url("assets/depth-traders.webp");
-}
-:root[data-theme="renegades"] {
-  --depth-img: url("assets/depth-renegades.webp");
-}
-:root[data-theme="clearsky"] {
-  --depth-img: url("assets/depth-clearsky.webp");
-}
-:root[data-theme="bandits"] {
-  --depth-img: url("assets/depth-bandits.webp");
-}
-:root[data-theme="military"] {
-  --depth-img: url("assets/depth-military.webp");
-}
-@media (max-width: 1024px) and (max-aspect-ratio: 1/1) {
-  :root {
-    --depth-img: url("assets/depth-merc-m.webp");
-  }
-  :root[data-theme="merc"] {
-    --depth-img: url("assets/depth-merc-m.webp");
-  }
-  :root[data-theme="dolg"] {
-    --depth-img: url("assets/depth-dolg-m.webp");
-  }
-  :root[data-theme="svoboda"] {
-    --depth-img: url("assets/depth-svoboda-m.webp");
-  }
-  :root[data-theme="science"] {
-    --depth-img: url("assets/depth-science-m.webp");
-  }
-  :root[data-theme="monolith"] {
-    --depth-img: url("assets/depth-monolith-m.webp");
-  }
-  :root[data-theme="rassvet"] {
-    --depth-img: url("assets/depth-rassvet-m.webp");
-  }
-  :root[data-theme="loners"] {
-    --depth-img: url("assets/depth-loners-m.webp");
-  }
-  :root[data-theme="traders"] {
-    --depth-img: url("assets/depth-traders-m.webp");
-  }
-  :root[data-theme="renegades"] {
-    --depth-img: url("assets/depth-renegades-m.webp");
-  }
-  :root[data-theme="clearsky"] {
-    --depth-img: url("assets/depth-clearsky-m.webp");
-  }
-  :root[data-theme="bandits"] {
-    --depth-img: url("assets/depth-bandits-m.webp");
-  }
-  :root[data-theme="military"] {
-    --depth-img: url("assets/depth-military-m.webp");
-  }
-}
-
-/* Все слои остаются за контентом. Высоту задаёт lvh, а не скачущий при скролле innerHeight. */
+/* Живой фон: слои с движением и миганием объектов поверх статичного фото, без карт глубины и параллакса. */
 .zone-bg {
   position: fixed;
   z-index: -1;
@@ -116,9 +34,7 @@
   background-image: var(--zone-shade);
 }
 .zone-plane {
-  transform: scale(1.055);
   overflow: hidden;
-  will-change: transform;
 }
 .zone-land {
   position: absolute;
@@ -161,23 +77,9 @@
     opacity: 0.84;
   }
 }
-.zone-drift body::before {
-  animation: zone-wander 14s ease-in-out infinite alternate;
-}
-@keyframes zone-wander {
-  from {
-    transform: scale(1.04) translate(-1%, 0.5%);
-  }
-  to {
-    transform: scale(1.04) translate(1%, -0.5%);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .zone-bg {
     display: none;
-  }
-  .zone-drift body::before {
-    animation: none;
   }
 }
 .zone-tools {

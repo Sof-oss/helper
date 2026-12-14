@@ -897,6 +897,8 @@
 
   /* запуск / остановка */
   var raf = 0;
+  var scrollTimer = 0;
+  var lastLayoutSig = "";
   function relayout() {
     if (raf) return;
     raf = requestAnimationFrame(function () {
@@ -905,7 +907,18 @@
       placeEgg();
       crows.forEach(place);
       placePumpkins();
+      lastLayoutSig = d.documentElement.scrollHeight + "x" + window.innerWidth;
     });
+  }
+  function onScroll() {
+    if (scrollTimer) return;
+    scrollTimer = setTimeout(
+      function () {
+        scrollTimer = 0;
+        relayout();
+      },
+      narrow.matches ? 220 : 140
+    );
   }
   var ro;
   function start() {
@@ -938,7 +951,7 @@
     d.addEventListener("pointermove", onMove, { passive: true });
     d.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("resize", relayout);
-    window.addEventListener("scroll", relayout, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     if (window.ResizeObserver) {
       ro = new ResizeObserver(relayout);
       ro.observe(d.body);
@@ -948,10 +961,17 @@
     later(relayout, 2500);
     /* блоки могут сворачиваться и прятаться (вкладки, «Все новости») - регулярно сверяем жёрдочки */
     (function watch() {
-      /* содержимое блока могло дорисоваться поверх тыквы-пасхалки - тогда она перепрятывается */
-      if (eggSpot && egg && egg.classList.contains("free") && !eggFits(eggSpot, true)) eggSpot = null;
-      relayout();
-      later(watch, 1500);
+      if (!d.hidden) {
+        var moved = false;
+        /* содержимое блока могло дорисоваться поверх тыквы-пасхалки - тогда она перепрятывается */
+        if (eggSpot && egg && egg.classList.contains("free") && !eggFits(eggSpot, true)) {
+          eggSpot = null;
+          moved = true;
+        }
+        var sig = d.documentElement.scrollHeight + "x" + window.innerWidth;
+        if (moved || sig !== lastLayoutSig) relayout();
+      }
+      later(watch, narrow.matches ? 4800 : 2000);
     })();
   }
   function stop() {
@@ -973,7 +993,9 @@
     d.removeEventListener("pointermove", onMove);
     d.removeEventListener("pointerdown", onDown);
     window.removeEventListener("resize", relayout);
-    window.removeEventListener("scroll", relayout);
+    window.removeEventListener("scroll", onScroll);
+    clearTimeout(scrollTimer);
+    scrollTimer = 0;
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     if (ro) ro.disconnect();

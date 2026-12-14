@@ -1,11 +1,11 @@
-/* Одна фотография + одна сглаженная карта. Без накопления кадров и смешивания глубины разных сцен. */
+/* Одна фотография без карты глубины и параллакса: только движение и мигание объектов сцены. */
 import { packSceneUniforms } from "./zone-scenes.js";
 
 const VERT = "attribute vec2 a;varying vec2 vUv;void main(){vUv=a*.5+.5;gl_Position=vec4(a,0.,1.);}";
 const FRAG = /* glsl */ `
 precision highp float;
-uniform sampler2D uPhoto,uDepth;
-uniform vec2 uCam,uCrop;
+uniform sampler2D uPhoto;
+uniform vec2 uCrop;
 uniform float uT,uSceneVis,uRatio;
 uniform vec3 uAcc,uAcc2;
 uniform vec4 uFrame;
@@ -17,7 +17,6 @@ float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<2;i++){v+=a*noise(p);p=p*2.03+vec2(17.1,9.2);a*=.5;}return v;}
-
 
 float fade(float outside,float inside,float v){return 1.-smoothstep(inside,outside,v);}
 float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
@@ -33,14 +32,9 @@ vec2 motes(vec2 s,float sc,float fall,float wind,float sd,float sz){
   return vec2(k*step(.74,h)*step(h,.976),k*step(.976,h));
 }
 
-
 void main(){
-  // Отступ 2.6% по краям больше предельного смещения. Шаг в долях ЭКРАНА, а не ширины текстуры.
   vec2 s=vUv;
-  vec2 uv=uFrame.xy + ((s-.5)/1.055+.5)*uFrame.zw;
-  float d=texture2D(uDepth,uv).r;
-  float nearWeight=mix(d,smoothstep(.015,.88,d),.42);
-  vec2 p=uv+uFrame.zw*uCam*(nearWeight-.30);
+  vec2 p=uFrame.xy + s*uFrame.zw;
   vec2 sp=toScene(p);
   float sv=uSceneVis;
 
@@ -64,8 +58,7 @@ void main(){
     }
   }
 
-
-  // Рябь в отражениях вместо движения контура земли.
+  /* Рябь в отражениях воды */
   float wet=fade(uWater.x,uWater.x-.12,sp.y)*uWater.y;
   float ripple=0.;
   if(wet>.01){
@@ -74,15 +67,17 @@ void main(){
   }
   sp=toScene(p);
   vec3 c=texture2D(uPhoto,p).rgb*(1.+flagShade);
-  c*=1.+wet*ripple*.09*smoothstep(.08,.32,lum(c));
+  float baseLum=lum(c);
+  c*=1.+wet*ripple*.09*smoothstep(.08,.32,baseLum);
 
-  // Медленные тени облаков в небе, без второго сдвинутого силуэта зданий.
-  float sky=fade(.19,.02,d)*smoothstep(uSky.z-.06,uSky.z+.12,sp.y)*uSky.x;
+  /* Медленные тени облаков по светлым участкам неба выше горизонта */
+  float sky=smoothstep(uSky.z-.04,uSky.z+.18,sp.y)*smoothstep(.14,.38,baseLum)*uSky.x;
   if(sky>.005){
     vec2 wind=uSky.w>.5 ? vec2(.55-sp.y,sp.x-.5) : vec2(1.,0.);
     float cloud=fbm(sp*vec2(5.,8.)-wind*uSky.y*uT*1.65);
-    c*=1.+(cloud-.375)*.36*sky;
+    c*=1.+(cloud-.375)*.34*sky;
   }
+
   /* Живые костры и горящие бочки: языки пламени, пульсирующий свет и летящие искры */
   for(int i=0;i<3;i++){
     vec4 f=uFires[i];
@@ -209,7 +204,7 @@ void main(){
       float nb=smoothstep(0.,.05,nc)*(1.-smoothstep(.08,.22,nc));
       c+=vec3(1.,.18,.1)*exp(-dot(nd,nd)/.000045)*1.2*nb*sv;
     }else if(stype<2.5){
-      /* Учёные: живая аномалия «Электра» — пульсирующее ядро и трещащие молнии */
+      /* Учёные: живая аномалия «Электра» - пульсирующее ядро и трещащие молнии */
       vec2 ed=(sp-uSpecial.xy)*vec2(1.78,1.);
       float er=length(ed);
       if(er<uSpecial.z*1.7){
@@ -270,7 +265,7 @@ void main(){
           float flap=sin(uT*(5.5+fb*1.4)+fb*2.)*.0045;
           float wy=abs(bd.y-(abs(bd.x)*(.28+flap*22.)-bd.x*bd.x*8.));
           float bird=fade(.0024,.0007,wy)*fade(.022,.004,abs(bd.x));
-          c=mix(c,vec3(.08,.1,.14),bird*fade(.24,.03,d)*.56*sv);
+          c=mix(c,vec3(.08,.1,.14),bird*smoothstep(.18,.4,baseLum)*.56*sv);
         }
       }
     }
@@ -284,45 +279,18 @@ void main(){
     c+=mix(vec3(1.,.82,.5),uAcc2,.25)*colW*shim*.22*sv;
   }
 
-
-  // Стелющаяся дымка в среднем плане. В помещении вместо неё остаются пылинки в свете ламп.
-  float band=smoothstep(.12,.38,p.y)*fade(.66,.34,p.y)*fade(.8,.1,d);
+  /* Стелющаяся дымка в среднем плане. В помещении вместо неё остаются пылинки в свете ламп. */
+  float band=smoothstep(.12,.38,p.y)*fade(.66,.34,p.y);
   if(band>.01){
-    float mist=fbm(sp*vec2(5.,9.)+vec2(-uT*.047,uT*.011)+uCam*3.);
+    float mist=fbm(sp*vec2(5.,9.)+vec2(-uT*.047,uT*.011));
     vec3 tint=mix(vec3(.52,.56,.61),uAcc,.28);
-    c=mix(c,tint,band*mist*.32*uAtmos.x*(1.-uAtmos.z));
+    c=mix(c,tint,band*mist*.24*uAtmos.x*(1.-uAtmos.z));
   }
-  vec2 dust=motes(s+uCam*.98,11.,-.07,.10,1.,.031);
+  vec2 dust=motes(s,11.,-.07,.10,1.,.031);
   c+=mix(vec3(1.,.82,.63),uAcc2,.3)*dust.x*uAtmos.y*.53;
   c+=vec3(1.,.54,.23)*dust.y*uAtmos.y*.66;
   gl_FragColor=vec4(c,1.);
 }`;
-
-/* Сглаживаем карту один раз при загрузке вместо многократной выборки в каждом пикселе.
-   На резкой границе глубины переход в несколько пикселей снижает растяжение кромок. */
-function soften(image) {
-  const c = document.createElement("canvas");
-  c.height = 64;
-  c.width = Math.round((c.height * image.naturalWidth) / image.naturalHeight);
-  const ctx = c.getContext("2d");
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(image, 0, 0, c.width, c.height);
-  // Два коротких прохода 1:2:1, в том числе в Safari без CanvasFilter. Карта монохромная.
-  const { width: w, height: h } = c;
-  const pixels = ctx.getImageData(0, 0, w, h);
-  const data = pixels.data;
-  const rows = new Uint8Array(w * h);
-  for (let i = 0; i < rows.length; i++) {
-    const j = i * 4;
-    rows[i] = (data[i % w ? j - 4 : j] + 2 * data[j] + data[(i + 1) % w ? j + 4 : j]) >> 2;
-  }
-  for (let i = 0; i < rows.length; i++) {
-    const value = (rows[i < w ? i : i - w] + 2 * rows[i] + rows[i + w < rows.length ? i + w : i]) >> 2;
-    data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = value;
-  }
-  ctx.putImageData(pixels, 0, 0);
-  return c;
-}
 
 export function createRenderer(canvas) {
   const gl = canvas.getContext("webgl", {
@@ -363,32 +331,27 @@ export function createRenderer(canvas) {
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    for (const [unit, name] of ["uPhoto", "uDepth"].entries()) {
-      const texture = gl.createTexture();
-      textures.push(texture);
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.uniform1i(location(name), unit);
-    }
+    const texture = gl.createTexture();
+    textures.push(texture);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(location("uPhoto"), 0);
   } catch (e) {
     dispose();
     throw e;
   }
   const time = location("uT"),
-    camera = location("uCam"),
     strength = location("uSceneVis");
   let first = true;
   return {
     dispose,
-    setScene(theme, photo, depth, portrait) {
-      for (const [unit, image] of [photo, soften(depth)].entries()) {
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-      }
+    setScene(theme, photo, portrait) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo);
       gl.uniform3fv(location("uAcc"), theme.accent);
       gl.uniform3fv(location("uAcc2"), theme.accent2);
       const { crop, ...scene } = packSceneUniforms(theme.key, portrait);
@@ -407,9 +370,8 @@ export function createRenderer(canvas) {
       gl.uniform4fv(location("uFrame"), frame);
       first = true;
     },
-    draw(t, x, y, intensity) {
+    draw(t, intensity) {
       gl.uniform1f(time, t);
-      gl.uniform2f(camera, x, y);
       gl.uniform1f(strength, intensity);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (first && gl.getError() !== gl.NO_ERROR) throw new Error("WebGL: первый кадр");

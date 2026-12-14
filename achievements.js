@@ -3547,6 +3547,7 @@
     const stage = el.querySelector(".achz-stage");
     const img = el.querySelector("#achzImg");
     stage.addEventListener("pointermove", e => {
+      if (e.pointerType === "touch") return;
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const r = stage.getBoundingClientRect();
       if (!r.width || !r.height) return;

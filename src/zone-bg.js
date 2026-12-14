@@ -1,8 +1,7 @@
-/* Фон не перехватывает жесты. Один контроллер камеры и один кадр cover для CSS и WebGL. */
+/* Живой фон без параллакса и карт глубины: только движение и мигание объектов сцены. */
 import { readTheme } from "./zone-theme.js";
 import { getScene, packSceneUniforms } from "./zone-scenes.js";
 
-const clamp = v => Math.max(-1, Math.min(1, v));
 const element = (name, parent, tag = "div") => {
   const el = document.createElement(tag);
   el.className = name;
@@ -27,7 +26,7 @@ export function cover(width, height, aspect, x) {
   return [(1 - w) * x, (1 - h) * 0.5, w, h];
 }
 
-/* В лёгком режиме огни закреплены на фото, а слой тумана движется независимо. */
+/* В лёгком режиме огни закреплены на фото, а слой тумана движется независимо - без JS-цикла и параллакса. */
 function decorate(land, key, portrait) {
   land.replaceChildren();
   const scene = getScene(key);
@@ -46,81 +45,7 @@ function decorate(land, key, portrait) {
   }
 }
 
-/* Наклон - дополнительный канал: не запрашиваем разрешение на iOS и не ждём датчика.
-   Поворот телефона меняет оси и сбрасывает нулевую точку. */
-function camera(listen) {
-  let px = 0,
-    py = 0,
-    tx = 0,
-    ty = 0,
-    x = 0,
-    y = 0,
-    scroll = 0,
-    zero,
-    drag;
-  let lastY = scrollY,
-    lastInput = -Infinity;
-  function point(cx, cy) {
-    px = clamp((cx / innerWidth) * 2 - 1);
-    py = clamp((cy / innerHeight) * 2 - 1);
-    lastInput = performance.now();
-  }
-  listen(window, "pointermove", e => {
-    if (e.pointerType !== "touch") point(e.clientX, e.clientY);
-  });
-  listen(window, "pointerout", e => {
-    if (!e.relatedTarget && e.pointerType === "mouse") px = py = 0;
-  });
-  listen(window, "touchstart", e => {
-    drag = e.touches.length === 1 ? e.touches[0] : null;
-    if (drag) point(drag.clientX, drag.clientY);
-  });
-  listen(window, "touchend", () => {
-    drag = null;
-  });
-  listen(window, "touchcancel", () => {
-    drag = null;
-  });
-  listen(window, "touchmove", e => {
-    if (!drag || e.touches.length !== 1) return;
-    const p = e.touches[0];
-    point(p.clientX, p.clientY);
-    px = clamp(px + (p.clientX - drag.clientX) / innerWidth);
-    py = clamp(py + (p.clientY - drag.clientY) / innerHeight);
-  });
-  listen(window, "scroll", () => {
-    scroll = clamp(scroll + (scrollY - lastY) / Math.max(160, innerHeight * 0.36));
-    lastY = scrollY;
-  });
-  listen(window, "orientationchange", () => {
-    zero = null;
-    tx = ty = 0;
-  });
-  listen(window, "deviceorientation", e => {
-    if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
-    const angle = ((screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI) / 180;
-    if (!zero || angle !== zero.angle || Math.abs(e.beta - zero.b) > 60 || Math.abs(e.gamma - zero.g) > 60) {
-      zero = { angle, b: e.beta, g: e.gamma };
-    }
-    const dx = (e.gamma - zero.g) / 17,
-      dy = (e.beta - zero.b) / 18;
-    tx = clamp(dx * Math.cos(angle) + dy * Math.sin(angle));
-    ty = clamp(dy * Math.cos(angle) - dx * Math.sin(angle));
-  });
-  return (now, dt, t) => {
-    const age = drag ? 0 : (now - lastInput) / 1000;
-    const input = Math.exp(-Math.max(0, age - 1.6) * 1.35);
-    const ease = 1 - Math.exp(-dt * 6.2);
-    const pan = 0.35 * Math.sin(t * 0.54) + 0.13 * Math.sin(t * 0.21);
-    const sway = 0.26 * Math.sin(t * 0.42) + 0.11 * Math.sin(t * 0.86);
-    x += (clamp(pan * (1 - input * 0.72) + px * input + tx * (0.8 - 0.54 * input)) - x) * ease;
-    y += (clamp(sway * (1 - input * 0.72) + py * input + ty * (0.8 - 0.54 * input) - scroll * 0.78) - y) * ease;
-    scroll *= Math.exp(-dt * 2.6);
-    return [x, y];
-  };
-}
-
-export function startBackground({ home, save }) {
+export function startBackground({ home, save, profile }) {
   const root = document.documentElement;
   const layer = element("zone-bg", document.body);
   layer.setAttribute("aria-hidden", "true");
@@ -132,8 +57,27 @@ export function startBackground({ home, save }) {
     target.addEventListener(type, fn, { passive: true });
     off.push(() => target.removeEventListener(type, fn));
   }
-  const sample = camera(listen);
-  const compact = matchMedia("(pointer:coarse)").matches || (navigator.hardwareConcurrency || 8) <= 4;
+  const compact =
+    matchMedia("(pointer:coarse), (max-width: 760px)").matches || (navigator.hardwareConcurrency || 8) <= 4;
+  const getProfile =
+    typeof profile === "function"
+      ? profile
+      : ({ compact: c, full: f, loaded: l }) => ({
+          budget: c ? 450000 : 1750000,
+          maxDpr: c ? 1.25 : 1.12,
+          fps: l ? (f ? (c ? 24 : 30) : c ? 15 : 18) : f ? (c ? 18 : 24) : c ? 12 : 15
+        });
+  let scrolling = false,
+    scrollPause = 0;
+  if (compact) {
+    listen(window, "scroll", () => {
+      scrolling = true;
+      clearTimeout(scrollPause);
+      scrollPause = setTimeout(() => {
+        scrolling = false;
+      }, 150);
+    });
+  }
   let lightweight = save || (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
   let renderer,
     canvas,
@@ -153,9 +97,18 @@ export function startBackground({ home, save }) {
     time = 0,
     hidden = document.hidden;
 
+  function stopLoop() {
+    cancelAnimationFrame(raf);
+    raf = previous = next = 0;
+  }
+  function startLoop() {
+    if (stopped || hidden || !loaded || !renderer || raf) return;
+    raf = requestAnimationFrame(tick);
+  }
   function fallback() {
     lightweight = true;
     loaded = false;
+    stopLoop();
     plane.hidden = false;
     mist.hidden = !!getScene(scene?.key).atmos.indoor;
     canvas?.remove();
@@ -173,15 +126,15 @@ export function startBackground({ home, save }) {
       top: (-100 * y) / h + "%"
     });
     if (!renderer) return;
-    const budget = compact ? 690000 : 1750000;
-    const scale =
-      quality * Math.min(devicePixelRatio || 1, compact ? 1.55 : 1.12, Math.sqrt(budget / (width * height)));
+    const { budget, maxDpr } = getProfile({ compact, full: home, loaded });
+    const scale = quality * Math.min(devicePixelRatio || 1, maxDpr, Math.sqrt(budget / (width * height)));
     renderer.resize(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)), frame);
   }
   async function switchTo(theme) {
     const id = ++revision;
     scene = theme;
     loaded = false;
+    stopLoop();
     plane.hidden = mist.hidden = false;
     if (canvas) {
       canvas.hidden = true;
@@ -199,7 +152,7 @@ export function startBackground({ home, save }) {
       aspect = photo.naturalWidth / photo.naturalHeight;
       resize();
       layer.classList.add("on");
-      if (lightweight || !theme.depth) return;
+      if (lightweight) return;
       if (!renderer) {
         const { createRenderer } = await import("./zone-render.js");
         if (id !== revision) return;
@@ -214,12 +167,12 @@ export function startBackground({ home, save }) {
         renderer = createRenderer(canvas);
         if (!renderer) return fallback();
       }
-      const depth = await loadImage(theme.depth);
       if (id !== revision || !renderer) return;
-      renderer.setScene(theme, photo, depth, portrait);
+      renderer.setScene(theme, photo, portrait);
       resize();
       loaded = true;
       frames = slow = 0;
+      startLoop();
     } catch {
       if (id === revision) fallback();
     }
@@ -231,38 +184,31 @@ export function startBackground({ home, save }) {
     const resized = width !== w || height !== h;
     width = w;
     height = h;
-    if (theme.bg !== scene?.bg || theme.key !== scene?.key || theme.depth !== scene?.depth) switchTo(theme);
+    if (theme.bg !== scene?.bg || theme.key !== scene?.key) switchTo(theme);
     else if (resized) resize();
   }
   function tick(now) {
-    if (stopped || hidden) return;
+    raf = 0;
+    if (stopped || hidden || !loaded || !renderer) return;
     raf = requestAnimationFrame(tick);
-    if (now + 0.5 < next) return;
+    if (scrolling || now + 0.5 < next) return;
     const preview = root.classList.contains("zone-preview");
     const full = home || preview;
-    const fps = loaded ? (full ? 30 : 18) : full ? 24 : 15;
+    const { fps } = getProfile({ compact, full, loaded });
     const step = 1000 / fps;
     next = Math.max(next + step, now + step * 0.6);
     const elapsed = previous ? now - previous : step;
     previous = now;
     const dt = Math.min(0.09, elapsed / 1000);
     time += dt * (full ? 1 : 0.75);
-    const [px, py] = sample(now, dt, time);
-    const gain = preview ? 1 : home ? 0.9 : 0.6;
-    const x = px * gain * Math.min(0.034, 40 / width),
-      y = py * gain * Math.min(0.026, 23 / height);
-    if (!loaded || !renderer) {
-      plane.style.transform = `translate3d(${-x * 65}%,${-y * 55}%,0) scale(1.055)`;
-      return;
-    }
     try {
-      renderer.draw(time, x, -y, full ? 0.88 : 0.6);
+      renderer.draw(time, full ? 0.88 : 0.6);
       if (!frames) {
         canvas.hidden = false;
         canvas.classList.add("on");
       }
       if (frames === 14) plane.hidden = mist.hidden = true;
-      // Долгие кадры подряд, а не один дорогой запуск компилятора, определяют качество.
+      /* Долгие кадры подряд, а не один дорогой запуск компилятора, определяют качество. */
       if (frames > 8 && elapsed > step * 1.65) slow++;
       if (++frames >= 52) {
         if (slow >= 21) {
@@ -279,11 +225,10 @@ export function startBackground({ home, save }) {
   }
   function visibility() {
     hidden = document.hidden;
-    cancelAnimationFrame(raf);
-    previous = next = 0;
+    stopLoop();
     if (!hidden) {
       sync();
-      raf = requestAnimationFrame(tick);
+      startLoop();
     }
   }
   listen(window, "resize", sync);
@@ -297,7 +242,8 @@ export function startBackground({ home, save }) {
   return () => {
     stopped = true;
     revision++;
-    cancelAnimationFrame(raf);
+    clearTimeout(scrollPause);
+    stopLoop();
     observer.disconnect();
     size?.disconnect();
     off.forEach(remove => remove());

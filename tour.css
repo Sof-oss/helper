@@ -368,6 +368,13 @@
     font-size: var(--fs-sm);
   }
 }
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  .tour-start {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--accent) 14%, rgba(7, 13, 24, 0.9));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .tour-start,
   .tour-spot::after,

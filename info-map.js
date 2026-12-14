@@ -496,6 +496,18 @@
 
   var reducedMotion =
     typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var isCompact = function () {
+    return (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 760px), (pointer: coarse) and (max-width: 1024px)").matches
+    );
+  };
+  var mapPanel = document.getElementById("infoPanelMap");
+  var isMapVisible = function () {
+    return !document.hidden && (!mapPanel || !mapPanel.hidden);
+  };
+  var lastRoutePulse = 0;
+  var panelsRendered = false;
 
   function loadPersisted() {
     var out = {
@@ -2637,8 +2649,12 @@
 
   function drawFrame(now) {
     rafId = 0;
+    if (!isMapVisible()) return;
     var keepAnimating = false;
     var ts = typeof now === "number" ? now : typeof performance !== "undefined" ? performance.now() : Date.now();
+    var interactiveMove = Boolean(
+      state.camAnim || state.inertia || (drag && drag.active) || (pointers && pointers.size > 0)
+    );
 
     /* Плавный перелёт камеры */
     if (state.camAnim) {
@@ -2671,6 +2687,14 @@
     var hasActiveRoute = Boolean(state.route && state.route.combinedPath && state.route.combinedPath.length > 1);
     if (hasActiveRoute && !reducedMotion) {
       keepAnimating = true;
+      /* В покое на мобильном снижаем частоту пульсации маршрута до ~20 FPS, не трогая 60 FPS при перетаскивании */
+      if (!needsDraw && !interactiveMove && isCompact() && ts - lastRoutePulse < 50) {
+        if (typeof window.requestAnimationFrame === "function") {
+          rafId = window.requestAnimationFrame(drawFrame);
+        }
+        return;
+      }
+      lastRoutePulse = ts;
       needsDraw = true;
     }
 
@@ -2680,7 +2704,7 @@
     var rect = canvasBox.getBoundingClientRect();
     var w = Math.max(1, Math.floor(rect.width));
     var h = Math.max(1, Math.floor(rect.height));
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, isCompact() ? 1.5 : 2);
 
     if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
       canvas.width = w * dpr;
@@ -4105,23 +4129,32 @@
     }).observe(canvasBox);
   }
 
+  function activateMap() {
+    if (!panelsRendered) {
+      panelsRendered = true;
+      setActiveTab(state.activeTab);
+      renderAllPanels();
+    }
+    ensureMapLoaded();
+  }
+
   window.addEventListener("zone:info-section", function (e) {
     if (e.detail === "map") {
-      ensureMapLoaded();
+      activateMap();
       window.setTimeout(function () {
         if (!state.fittedOnce) fitToView(false);
         else requestDraw();
       }, 25);
     }
   });
+  document.addEventListener("visibilitychange", function () {
+    if (isMapVisible() && panelsRendered) requestDraw();
+  });
 
   applyHashFromLocation();
-  setActiveTab(state.activeTab);
-  renderAllPanels();
 
-  var panel = document.getElementById("infoPanelMap");
-  if (!panel || !panel.hidden) {
-    ensureMapLoaded();
+  if (!mapPanel || !mapPanel.hidden) {
+    activateMap();
     fitToView(false);
     if (state.route && state.route.allReachable) {
       window.setTimeout(fitRouteInView, 80);

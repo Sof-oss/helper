@@ -506,14 +506,39 @@
       openEventPreview();
     });
   }
-  /* анимация из игры играет, только пока карточка на экране; при «уменьшить движение» остаётся кадр-заставка.
-     Играет каждое видимое видео (четверть карточки и больше), скрытые - на паузе: preload="none" не даёт
-     браузеру тянуть mp4/webm невидимых карточек, так что трафик - только за то, что реально на экране. */
-  const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* анимация из игры играет, только пока карточка на экране; при «уменьшить движение» или экономии трафика остаётся заставка.
+     На мобильном одновременно играет только одна наиболее видимая карточка, чтобы не грузить несколько видеодекодеров. */
+  const still =
+    (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ||
+    Boolean(typeof navigator !== "undefined" && navigator.connection && navigator.connection.saveData);
   if (root && !still && typeof IntersectionObserver === "function") {
     const vids = [...root.querySelectorAll(".boss-video")],
       ratio = new Map();
+    const isMobile = () =>
+      Boolean(window.matchMedia && matchMedia("(max-width: 760px), (pointer: coarse) and (max-width: 1024px)").matches);
     const sync = () => {
+      if (document.hidden) {
+        vids.forEach(v => v.pause());
+        return;
+      }
+      if (isMobile()) {
+        let best = null,
+          bestR = 0.45;
+        vids.forEach(v => {
+          const r = ratio.get(v) || 0;
+          if (r >= bestR) {
+            bestR = r;
+            best = v;
+          }
+        });
+        vids.forEach(v => {
+          if (v === best) {
+            const p = v.play();
+            if (p && p.catch) p.catch(() => {});
+          } else v.pause();
+        });
+        return;
+      }
       vids.forEach(v => {
         if ((ratio.get(v) || 0) >= 0.25) {
           const p = v.play();
@@ -526,8 +551,9 @@
         es.forEach(e => ratio.set(e.target, e.isIntersecting ? e.intersectionRatio : 0));
         sync();
       },
-      { threshold: [0, 0.25, 0.5, 0.75] }
+      { threshold: [0, 0.25, 0.45, 0.65, 0.85] }
     );
     vids.forEach(v => io.observe(v));
+    document.addEventListener("visibilitychange", sync);
   }
 })();

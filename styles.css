@@ -29,7 +29,7 @@ body {
   display: flex;
   flex-direction: column;
 }
-/* Выбор кадра совпадает с preload в build.js и картой глубины в zone3d.css. */
+/* Выбор кадра совпадает с preload в build.js. */
 :root {
   --bg-img: url("assets/bg-merc.webp");
 }
@@ -5946,5 +5946,69 @@ html.ecg-paused .ny-garland :is(.ny-bulb, i)::after {
   .ny-garland,
   .ny-bulb-svg {
     transition: none;
+  }
+}
+
+/* Оптимизация рендера на мобильных: убираем тяжёлые GPU-проходы (feTurbulence, backdrop-filter, анимированный filter),
+   сохраняя цвета, контраст и плавность анимаций на композиторе. */
+@keyframes heart-beat-mob {
+  0%,
+  4.447% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  4.833% {
+    transform: scale(0.95);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  5.5% {
+    transform: scale(1.13);
+    animation-timing-function: ease-in-out;
+  }
+  6.487% {
+    transform: scale(0.99);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  7.327% {
+    transform: scale(1.06);
+    animation-timing-function: ease-out;
+  }
+  9.967%,
+  100% {
+    transform: none;
+  }
+}
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  body::before {
+    transition: none;
+  }
+  /* Без SVG feTurbulence и сканлайнов на весь экран: оставляем мягкую цветовую дымку темы */
+  body::after {
+    background: radial-gradient(1100px 520px at 50% -10%, var(--wash), transparent 70%);
+  }
+  .site-header {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgba(8, 12, 18, 0.88);
+  }
+  .site-header.scrolled {
+    background-color: rgba(8, 12, 18, 0.94);
+  }
+  .result-panel,
+  .home-news,
+  .theme-list,
+  .scroll-top-btn {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .rad-logo {
+    filter: none;
+  }
+  .rad-logo img {
+    animation-name: heart-beat-mob;
+  }
+  .ecg-new svg,
+  .ecg-old svg {
+    filter: none;
   }
 }

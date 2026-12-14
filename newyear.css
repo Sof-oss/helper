@@ -1888,6 +1888,20 @@ html.ny .nf-code {
   .ny-pc-dialog {
     padding: 16px 14px 16px;
   }
+  .ny-snow i {
+    box-shadow: none;
+  }
+  .ny-warm {
+    mix-blend-mode: normal;
+  }
+  .ny-greet-overlay,
+  .ny-pc-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+html.ecg-paused .ny-snow i {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {

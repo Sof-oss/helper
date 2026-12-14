@@ -141,7 +141,7 @@
 
   /* 1. Снег в три плана, тёплый отсвет бункера и салют (1-7 и 13-14 января) */
   function buildSnow(box) {
-    var n = narrow.matches ? 45 : 120;
+    var n = narrow.matches ? 24 : 120;
     if (rm.matches) n = Math.round(n * 0.45);
     for (var i = 0; i < n; i++) {
       var f = el("i");
@@ -170,11 +170,12 @@
 
     var w = 0,
       h = 0,
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = narrow.matches ? 1 : Math.min(2, window.devicePixelRatio || 1);
     function resizeFw() {
       if (!fwCanvas) return;
       w = window.innerWidth;
       h = window.innerHeight;
+      dpr = narrow.matches ? 1 : Math.min(2, window.devicePixelRatio || 1);
       fwCanvas.width = Math.max(1, Math.round(w * dpr));
       fwCanvas.height = Math.max(1, Math.round(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -231,10 +232,13 @@
     }
     fwNextBurst = performance.now() + 900;
 
+    var fwLast = 0;
     function tick(now) {
       if (!running || !fwCanvas) return;
       fwRaf = requestAnimationFrame(tick);
       if (document.hidden) return;
+      if (narrow.matches && now - fwLast < 32) return;
+      fwLast = now;
       if (w !== window.innerWidth || h !== window.innerHeight) resizeFw();
 
       ctx.globalCompositeOperation = "destination-out";
@@ -1997,13 +2001,17 @@
 
   /* запуск / остановка */
   var scrollTimer = 0;
+  var lastLayoutSig = "";
   /* На длинных страницах обход всех кнопок и ссылок слишком дорог для каждого кадра. */
   function onScroll() {
     if (scrollTimer) return;
-    scrollTimer = setTimeout(function () {
-      scrollTimer = 0;
-      relayout();
-    }, 100);
+    scrollTimer = setTimeout(
+      function () {
+        scrollTimer = 0;
+        relayout();
+      },
+      narrow.matches ? 220 : 100
+    );
   }
   function relayout() {
     if (relayoutRaf) return;
@@ -2013,6 +2021,7 @@
       refreshObstacles();
       placeFrost();
       placeEgg();
+      lastLayoutSig = d.documentElement.scrollHeight + "x" + window.innerWidth;
     });
   }
   function start() {
@@ -2054,9 +2063,16 @@
     later(relayout, 800);
     later(relayout, 2400);
     (function watch() {
-      if (eggSpot && egg && egg.classList.contains("free") && !eggFits(eggSpot, true)) eggSpot = null;
-      relayout();
-      later(watch, 1600);
+      if (!d.hidden) {
+        var moved = false;
+        if (eggSpot && egg && egg.classList.contains("free") && !eggFits(eggSpot, true)) {
+          eggSpot = null;
+          moved = true;
+        }
+        var sig = d.documentElement.scrollHeight + "x" + window.innerWidth;
+        if (moved || sig !== lastLayoutSig) relayout();
+      }
+      later(watch, narrow.matches ? 4800 : 2000);
     })();
   }
   function stop() {

@@ -1,12 +1,21 @@
 /* Общая точка входа: сначала CSS-фото, затем движение. Движок не нужен при статичном фоне. */
+import { MOBILE_BG_QUERY, backgroundProfile, shouldEnableLiveBackground } from "./zone-motion.js";
+
 const root = document.documentElement;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const mobile = matchMedia(MOBILE_BG_QUERY);
 const save = navigator.connection?.saveData === true;
 const key = "zoneBackgroundMotion";
-let enabled = true;
-try {
-  enabled = localStorage.getItem(key) !== "off";
-} catch {}
+let pref = null;
+function readPref() {
+  try {
+    const v = localStorage.getItem(key);
+    return v === "on" || v === "off" ? v : null;
+  } catch {
+    return null;
+  }
+}
+pref = readPref();
 const home = !!document.querySelector(".home-content");
 
 const motion = document.createElement("button");
@@ -14,11 +23,26 @@ let ready = false,
   pending = false,
   stop;
 
+function isEnabled() {
+  return shouldEnableLiveBackground({
+    storedPref: pref,
+    reducedMotion: reduce.matches,
+    saveData: save,
+    isMobile: mobile.matches,
+    deviceMemory: navigator.deviceMemory || null,
+    hardwareConcurrency: navigator.hardwareConcurrency || null
+  });
+}
+
 function update() {
-  const active = enabled && !reduce.matches;
+  const active = isEnabled();
   motion.disabled = reduce.matches;
   motion.setAttribute("aria-pressed", String(active));
-  motion.title = reduce.matches ? "Анимация отключена в настройках устройства" : "Включить или отключить движение фона";
+  motion.title = reduce.matches
+    ? "Анимация отключена в настройках устройства"
+    : !active && pref === null && mobile.matches
+      ? "Живой фон отключён на мобильном по умолчанию для плавности и экономии заряда. Нажмите, чтобы включить"
+      : "Включить или отключить движение фона";
   if (!active) {
     stop?.();
     stop = null;
@@ -28,13 +52,11 @@ function update() {
   pending = true;
   import("./zone-bg.js")
     .then(({ startBackground }) => {
-      if (enabled && !reduce.matches && !document.hidden) stop = startBackground({ home, save });
+      if (isEnabled() && !document.hidden) stop = startBackground({ home, save, profile: backgroundProfile });
     })
     .catch(() => {
-      // Нет сети и этот чанк ещё не закэширован: оставляем анимированное CSS-фото.
-      root.classList.add("zone-drift");
-      stop = () => root.classList.remove("zone-drift");
-      if (!enabled || reduce.matches) update();
+      // Нет сети и этот чанк ещё не закэширован: оставляем статичное фото без движения камеры.
+      stop = null;
     })
     .finally(() => {
       pending = false;
@@ -49,9 +71,10 @@ function attachMenu() {
   motion.type = "button";
   motion.textContent = "Живой фон";
   motion.addEventListener("click", () => {
-    enabled = !enabled;
+    const next = !isEnabled();
+    pref = next ? "on" : "off";
     try {
-      localStorage.setItem(key, enabled ? "on" : "off");
+      localStorage.setItem(key, pref);
     } catch {}
     update();
   });
@@ -111,10 +134,12 @@ document.addEventListener("visibilitychange", update);
 addEventListener("pageshow", update);
 addEventListener("storage", e => {
   if (e.key === key) {
-    enabled = e.newValue !== "off";
+    pref = e.newValue === "on" || e.newValue === "off" ? e.newValue : null;
     update();
   }
 });
 if (reduce.addEventListener) reduce.addEventListener("change", update);
 else reduce.addListener(update);
+if (mobile.addEventListener) mobile.addEventListener("change", update);
+else mobile.addListener(update);
 update();

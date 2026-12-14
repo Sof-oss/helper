@@ -1319,3 +1319,18 @@
     top: var(--t100-head, 65px);
   }
 }
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  .t100-hero,
+  .t100-tools,
+  .top100-panel .mp-bar,
+  .t100-head,
+  .t100-empty,
+  .t100-mtab {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgba(10, 16, 24, 0.9);
+  }
+  .t100-head {
+    background-color: rgba(7, 12, 19, 0.96);
+  }
+}

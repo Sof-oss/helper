@@ -754,3 +754,9 @@
 html:not(.ny) .ny-pc-btn {
   display: none;
 }
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  .home-me {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

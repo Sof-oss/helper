@@ -1368,4 +1368,15 @@
     width: 40px;
     height: 40px;
   }
+  .guide-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 320px;
+  }
+}
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  .guides-head,
+  .guides-empty {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }

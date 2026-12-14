@@ -561,3 +561,12 @@ html.hw .zn-event {
 html:not(.hw) .hw-egg-slot {
   display: none;
 }
+/* Мобильные: убираем постоянную перерисовку background-position и полноэкранный blend у тумана */
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  .hw-fog {
+    animation: none;
+  }
+  .hw-fog::before {
+    mix-blend-mode: normal;
+  }
+}

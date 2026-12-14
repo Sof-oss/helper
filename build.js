@@ -21,7 +21,14 @@ const OUT = process.env.BUILD_OUT ? path.resolve(process.env.BUILD_OUT) : path.j
 
 /* модули: файл в dist -> точка входа и все исходники (по ним же считается дата страницы в sitemap). */
 const MODULES = {
-  "home-3d.js": ["src/home-3d.js", "src/zone-bg.js", "src/zone-render.js", "src/zone-scenes.js", "src/zone-theme.js"],
+  "home-3d.js": [
+    "src/home-3d.js",
+    "src/zone-motion.js",
+    "src/zone-bg.js",
+    "src/zone-render.js",
+    "src/zone-scenes.js",
+    "src/zone-theme.js"
+  ],
   "calculator.js": [
     "src/calculator.js",
     "src/calc-core.js",
@@ -70,6 +77,7 @@ const SKIP = new Set([
   "build-previews.js",
   "build-logo.js",
   "build-changelog.js",
+  "build-depth.py",
   "site-news.json",
   "build-guide-images.js",
   "build-guide-video.js",
@@ -93,7 +101,10 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT);
 for (const name of fs.readdirSync(ROOT)) {
   if (SKIP.has(name)) continue;
-  fs.cpSync(path.join(ROOT, name), path.join(OUT, name), { recursive: true });
+  fs.cpSync(path.join(ROOT, name), path.join(OUT, name), {
+    recursive: true,
+    filter: src => !/[\\/]assets[\\/]depth-[^\\/]+\.webp$/i.test(src)
+  });
 }
 /* Одни и те же баллы для досье, штаба и графика. Историю отдаём только в шардах. */
 const fx = require("./build-factions.js")(ROOT);
@@ -641,7 +652,13 @@ const LAZY_JS = {
   "my-place.js": ["top100-data.js"],
   "season.js": ["halloween.js"],
   "season-ny.js": ["newyear.js"],
-  "home-3d.js": ["src/zone-bg.js", "src/zone-render.js", "src/zone-scenes.js", "src/zone-theme.js"],
+  "home-3d.js": [
+    "src/zone-motion.js",
+    "src/zone-bg.js",
+    "src/zone-render.js",
+    "src/zone-scenes.js",
+    "src/zone-theme.js"
+  ],
   "calculator.js": ["src/calc-talents.js", "src/calc-tokens.js", "src/calc-compare.js"]
 };
 const EVERY_PAGE_JS = ["season.js", "season-ny.js", "intro.js", "sw-register.js"];
@@ -1383,6 +1400,8 @@ function addCsp(file) {
       const u = m[1].startsWith("/") ? m[1] : "/" + m[1];
       /* данные Топ-100 и достижений меняются каждый день - их место в DATA-кэше (network-first), а не в версии оболочки */
       if (/^\/(?:top100-(?:data\.js|players\.json)|achievements-data\.json)(?:\?|$)/.test(u)) continue;
+      /* медиаконтент новостей и обложки гайдов кэшируются по мере просмотра (cacheFirst), не грузим их заранее на телефоне */
+      if (/^\/(?:guide-img\/|assets\/(?:news\/|event-))/.test(u)) continue;
       urls.add(u);
     }
     /* тур грузит загрузчик (lazyTour) - адреса нет в <script src>, но офлайн тур тоже должен открываться */

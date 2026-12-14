@@ -1,27 +1,28 @@
-/* Живой 3D-фон главной: карты глубины для всех тем и корректность сцен-анимаций (src/zone-scenes.js). */
+/* Живой фон: сцены анимации объектов для всех тем без карт глубины и параллакса (src/zone-scenes.js, src/zone-motion.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SCENES, getScene, packSceneUniforms } from "../src/zone-scenes.js";
+import { MOBILE_BG_QUERY, backgroundProfile, shouldEnableLiveBackground } from "../src/zone-motion.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const css = fs.readFileSync(path.join(ROOT, "zone3d.css"), "utf8");
+const renderSrc = fs.readFileSync(path.join(ROOT, "src", "zone-render.js"), "utf8");
+const bgSrc = fs.readFileSync(path.join(ROOT, "src", "zone-bg.js"), "utf8");
 
-test("zone3d.css: карты глубины всех тем существуют", () => {
-  const urls = [...css.matchAll(/--depth-img:\s*url\(["']?([^"')]+)["']?\)/g)].map(m => m[1]);
-  assert.ok(urls.length >= 24, "карт глубины в zone3d.css: " + urls.length);
-  for (const u of urls) assert.ok(fs.existsSync(path.join(ROOT, u)), "нет файла " + u);
+test("живой фон работает без карт глубины и параллакса", () => {
+  assert.doesNotMatch(css, /--depth-img|depth-.*webp|zone-drift|scale\(1\.055\)/);
+  assert.doesNotMatch(renderSrc, /uDepth|uCam|soften\(/);
+  assert.doesNotMatch(bgSrc, /deviceorientation|pointermove|touchmove|theme\.depth/);
 });
 
-test("zone3d.css: у каждой темы с фото есть карта глубины и сцена анимаций", () => {
+test("у каждой темы с фото есть сцена анимации объектов", () => {
   const styles = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
   const photos = new Set([...styles.matchAll(/assets\/bg-([a-z]+)\.webp/g)].map(m => m[1]));
-  const depth = new Set([...css.matchAll(/assets\/depth-([a-z]+)\.webp/g)].map(m => m[1]));
   assert.ok(photos.size >= 12);
   for (const t of photos) {
-    assert.ok(depth.has(t), "нет карты глубины для темы " + t);
     assert.ok(SCENES[t], "нет сцены анимаций в src/zone-scenes.js для темы " + t);
   }
 });
@@ -50,4 +51,21 @@ test("zone-scenes.js: все координаты и параметры 12 те�
     assert.equal(desk.lights.length, 16);
   }
   assert.equal(getScene("unknown_theme"), SCENES.merc);
+});
+
+test("zone-motion.js: по умолчанию живой фон отключён на мобильных, но включается вручную", () => {
+  assert.match(MOBILE_BG_QUERY, /max-width:\s*760px/);
+  assert.equal(shouldEnableLiveBackground({ isMobile: false }), true);
+  assert.equal(shouldEnableLiveBackground({ isMobile: true }), false);
+  assert.equal(shouldEnableLiveBackground({ isMobile: true, storedPref: "on" }), true);
+  assert.equal(shouldEnableLiveBackground({ isMobile: false, storedPref: "off" }), false);
+  assert.equal(shouldEnableLiveBackground({ isMobile: false, saveData: true }), false);
+  assert.equal(shouldEnableLiveBackground({ isMobile: true, storedPref: "on", reducedMotion: true }), false);
+  assert.equal(shouldEnableLiveBackground({ isMobile: false, deviceMemory: 2 }), false);
+  assert.equal(shouldEnableLiveBackground({ isMobile: false, hardwareConcurrency: 2 }), false);
+
+  const mob = backgroundProfile({ compact: true, full: true, loaded: true });
+  const desk = backgroundProfile({ compact: false, full: true, loaded: true });
+  assert.ok(mob.budget < desk.budget);
+  assert.ok(mob.fps <= desk.fps);
 });

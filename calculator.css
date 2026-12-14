@@ -4581,6 +4581,16 @@ html body .talent-game-header {
     transform: translateY(8px);
   }
 }
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  html body .sidebar,
+  .placeholder-panel,
+  .talent-backdrop,
+  .talent-detail-backdrop,
+  .calc-dock:not([hidden]) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .calc-dock:not([hidden]) {
     animation: none;

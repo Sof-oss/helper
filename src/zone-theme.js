@@ -20,8 +20,6 @@ export function readTheme() {
     accent: hexToRgb(cs.getPropertyValue("--accent")),
     accent2: hexToRgb(cs.getPropertyValue("--accent-2")),
     x: (parseFloat(cs.getPropertyValue("--bg-x")) || 50) / 100,
-    bg: cssUrl(cs.getPropertyValue("--bg-img")),
-    /* карта глубины фото (zone3d.css, build-depth.py) */
-    depth: cssUrl(cs.getPropertyValue("--depth-img"))
+    bg: cssUrl(cs.getPropertyValue("--bg-img"))
   };
 }

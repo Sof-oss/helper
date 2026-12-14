@@ -1391,11 +1391,13 @@
           ? "Топ-10<small>Зоны</small>"
           : "";
     const emb = p.g && window.__factionEmblem ? window.__factionEmblem(p.g) : null;
+    const bgSuffix = window.matchMedia && matchMedia("(max-width: 760px)").matches ? "-m" : "-1280";
+    const bgUrl = emb ? "/assets/bg-" + emb.key + bgSuffix + ".webp" : "";
     const bg = emb
-      ? ' style="--f:' + escAttr(color) + ";--bg:url(/assets/bg-" + emb.key + '-1280.webp)"'
+      ? ' style="--f:' + escAttr(color) + ";--bg:url(" + bgUrl + ')"'
       : ' style="--f:' + escAttr(color) + '"';
     const row = (k, v) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>";
-    skin(color, emb ? "url(/assets/bg-" + emb.key + "-1280.webp)" : "");
+    skin(color, bgUrl ? "url(" + bgUrl + ")" : "");
 
     /* активность за неделю - та же, что в штабе группировки (faction-card.js): build-factions.js считает
        её для всех игроков выгрузки и кладёт в factions-cards.json (players). Капсула появляется, когда

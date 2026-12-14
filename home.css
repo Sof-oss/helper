@@ -1473,3 +1473,11 @@ html.tour-seen .home-hero .tour-start {
     animation: none;
   }
 }
+/* Мобильные: пропускаем раскладку длинных лент новостей вне экрана */
+@media (max-width: 760px) {
+  .zn-item,
+  .news-entry {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 240px;
+  }
+}

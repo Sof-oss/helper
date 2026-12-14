@@ -1345,3 +1345,30 @@ a.fx-leader:focus-visible span {
     padding: 8px 0;
   }
 }
+/* Мобильные: убираем многослойное размытие стекла и пропускаем раскладку карточек вне экрана */
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  .fx-hero,
+  .fx-rank,
+  .fx-card,
+  .fx-search input,
+  .fx-chip,
+  .fx-rank-modal-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .fx-hero,
+  .fx-rank,
+  .fx-card {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
+      color-mix(in srgb, var(--fx, var(--accent)) 8%, rgba(10, 16, 24, 0.9));
+  }
+  .fx-search input,
+  .fx-chip {
+    background-color: rgba(8, 13, 20, 0.92);
+  }
+  .fx-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 310px;
+  }
+}

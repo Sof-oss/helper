@@ -370,13 +370,28 @@ window.__trapTab = function (box, e) {
   });
   d.body.appendChild(scrollTopBtn);
 
-  var onScroll = function () {
+  var scrollRaf = 0,
+    wasScrolled = null,
+    wasScrollTop = null;
+  var syncScroll = function () {
+    scrollRaf = 0;
     var y = window.scrollY || 0;
-    if (siteHeader) siteHeader.classList.toggle("scrolled", y > 8);
-    scrollTopBtn.classList.toggle("show", y > 520);
+    var sc = y > 8;
+    if (siteHeader && sc !== wasScrolled) {
+      wasScrolled = sc;
+      siteHeader.classList.toggle("scrolled", sc);
+    }
+    var st = y > 520;
+    if (st !== wasScrollTop) {
+      wasScrollTop = st;
+      scrollTopBtn.classList.toggle("show", st);
+    }
+  };
+  var onScroll = function () {
+    if (!scrollRaf) scrollRaf = requestAnimationFrame(syncScroll);
   };
   window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+  syncScroll();
 
   /* кардиограмма в логотипе пишется только на видимой вкладке: вернувшись на фоновую страницу, браузер «догоняет»
      часы анимации, а с паузой она просто стоит столько, сколько страница была скрыта */

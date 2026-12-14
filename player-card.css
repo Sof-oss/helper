@@ -3564,3 +3564,48 @@ html body .pc-dialog .pc-periods .top100-tab.active {
   grid-column: 1/-1;
   margin: 0;
 }
+/* Мобильные: убираем множественный backdrop-filter внутри прокручиваемого досье и виртуализируем сетку достижений */
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  .pc-overlay,
+  .pc-dialog .pc-bar,
+  .pc-dialog .pc-head,
+  .pc-dialog .pc-tile,
+  .pc-dialog .pc-section,
+  .pc-dialog .pc-award,
+  .pc-dialog .pc-dossier > div,
+  .pc-dialog .pc-periods,
+  .pc-dialog .mp-btn,
+  .pc-dialog .pc-head-strip > span,
+  .pc-dialog .pc-search input,
+  .pc-dialog .pc-icon-btn,
+  .pc-dialog .pc-patch-chip,
+  .pc-dialog .pc-card-tabs,
+  .achz-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .pc-overlay,
+  .achz-backdrop {
+    background: rgba(3, 6, 10, 0.86);
+  }
+  .pc-dialog .pc-bar {
+    background: rgba(7, 10, 14, 0.92);
+  }
+  .pc-dialog .pc-tile,
+  .pc-dialog .pc-section {
+    background: color-mix(in srgb, var(--g) 8%, rgba(10, 16, 24, 0.88));
+  }
+  .pc-dialog .pc-head-strip > span,
+  .pc-dialog .pc-dossier > div,
+  .pc-dialog .pc-periods,
+  .pc-dialog .mp-btn,
+  .pc-dialog .pc-search input,
+  .pc-dialog .pc-icon-btn,
+  .pc-dialog .pc-card-tabs {
+    background-color: rgba(8, 13, 20, 0.78);
+  }
+  .pc-ach-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 96px;
+  }
+}

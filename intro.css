@@ -1017,3 +1017,11 @@ html.intro body > :not(.pda-intro) {
     transition: none !important;
   }
 }
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  .pda-intro {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transition: opacity 0.45s ease;
+    background: radial-gradient(ellipse at 50% 45%, rgba(4, 10, 8, 0.52), rgba(2, 5, 6, 0.92) 75%), rgba(3, 7, 9, 0.65);
+  }
+}

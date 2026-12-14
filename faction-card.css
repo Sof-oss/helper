@@ -989,8 +989,9 @@ th.fc-sorted .fc-sort::after {
     gap: 10px;
   }
   .fc-glass {
-    -webkit-backdrop-filter: blur(8px) saturate(180%) brightness(1.05);
-    backdrop-filter: blur(8px) saturate(180%) brightness(1.05);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--c) 10%, rgba(10, 16, 24, 0.84));
     border-radius: 20px;
   }
   .fc-chev {
@@ -1028,5 +1029,18 @@ th.fc-sorted .fc-sort::after {
   .fc-kv .fc-contact {
     min-height: 38px;
     padding-right: 12px;
+  }
+}
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  .fc-overlay,
+  .fc-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .fc-overlay {
+    background: rgba(3, 5, 8, 0.86);
+  }
+  .fc-glass {
+    background: color-mix(in srgb, var(--c) 10%, rgba(10, 16, 24, 0.84));
   }
 }

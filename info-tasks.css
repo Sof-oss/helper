@@ -1820,3 +1820,9 @@
 .ich-line {
   stroke: color-mix(in srgb, var(--ich, #54bfff) 55%, #54728a);
 }
+@media (max-width: 760px) {
+  .boss-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 460px;
+  }
+}
