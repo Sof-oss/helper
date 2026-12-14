@@ -117,8 +117,11 @@
     if (!svg) {
       svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.id = "achpEmblems";
-      svg.setAttribute("hidden", "");
+      svg.setAttribute("width", "0");
+      svg.setAttribute("height", "0");
+      svg.setAttribute("style", "position:absolute;pointer-events:none");
       svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("focusable", "false");
       document.body.appendChild(svg);
     }
     svg.innerHTML =

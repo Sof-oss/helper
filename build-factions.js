@@ -315,7 +315,10 @@ function factionsMarkup(ROOT) {
   symbols.push(
     '<symbol id="fxe-crown" viewBox="0 0 24 24"><path fill="currentColor" d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 11H5z"/></symbol>'
   );
-  const emblemsSprite = '<svg id="fxEmblems" hidden aria-hidden="true"><defs>' + symbols.join("") + "</defs></svg>";
+  const emblemsSprite =
+    '<svg id="fxEmblems" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true" focusable="false"><defs>' +
+    symbols.join("") +
+    "</defs></svg>";
   const rankRows = ranked
     .map((f, i) => {
       const attrs = activeMetrics.map(m => " data-" + m.key + '="' + Math.round(f.totals[m.key]) + '"').join("");
