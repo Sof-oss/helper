@@ -16,14 +16,20 @@
     return m ? m[2].toLowerCase().replace(/^www\./, "") : "";
   }
 
+  const emphasis = s =>
+    s.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, "$1<i>$2</i>");
+
   /* строчная разметка; текст сначала экранируется, поэтому вставить свой HTML нельзя */
   function inline(text, opt) {
     const codes = [],
-      pics = [];
-    let s = String(text).replace(/`([^`\n]+)`/g, (m, c) => {
-      codes.push(c);
-      return "\u0000" + (codes.length - 1) + "\u0000";
-    });
+      pics = [],
+      links = [];
+    let s = String(text)
+      .replace(/[\u0000-\u0002]/g, "")
+      .replace(/`([^`\n]+)`/g, (m, c) => {
+        codes.push(c);
+        return "\u0000" + (codes.length - 1) + "\u0000";
+      });
     /* картинка внутри строки (эмодзи в заголовке или тексте) - до ссылок, иначе [alt](src) съест ссылочный разбор */
     s = s.replace(/!\[([^\]\n]*)\]\(([^)\s]+)\)/g, (m, alt, src) => {
       let img = opt && opt.image ? opt.image(src) : safeUrl(src);
@@ -43,11 +49,19 @@
       const u = safeUrl(url.replace(/&amp;/g, "&"));
       if (!u) return label;
       const ext = /^https?:/i.test(u) && !(opt && opt.siteHost && hostOf(u) === opt.siteHost);
-      return (
-        '<a href="' + esc(u) + '"' + (ext ? ' target="_blank" rel="noopener nofollow ugc"' : "") + ">" + label + "</a>"
+      links.push(
+        '<a href="' +
+          esc(u) +
+          '"' +
+          (ext ? ' target="_blank" rel="noopener nofollow ugc"' : "") +
+          ">" +
+          emphasis(label) +
+          "</a>"
       );
+      return "\u0002" + (links.length - 1) + "\u0002";
     });
-    s = s.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, "$1<i>$2</i>");
+    s = emphasis(s);
+    s = s.replace(/\u0002(\d+)\u0002/g, (m, i) => links[+i]);
     s = s.replace(/\u0000(\d+)\u0000/g, (m, i) => "<code>" + esc(codes[+i]) + "</code>");
     s = s.replace(/\u0001(\d+)\u0001/g, (m, i) => pics[+i]);
     return s;

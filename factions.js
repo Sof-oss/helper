@@ -127,7 +127,9 @@
       rankOpen = rank.querySelector("[data-open-rank]"),
       rankTrigger = null,
       histEl = document.getElementById("fxRankHistory"),
-      hist = null;
+      hist = null,
+      histLoading = null,
+      histVer = (main && main.dataset && main.dataset.history) || "";
     try {
       hist = histEl ? JSON.parse(histEl.textContent) : null;
     } catch (e) {
@@ -135,14 +137,43 @@
     }
     var histDates = hist && Array.isArray(hist.dates) ? hist.dates : [],
       histMetrics = hist && Array.isArray(hist.metrics) ? hist.metrics : [],
-      firstDate = histDates[0] || "",
-      lastDate = histDates[histDates.length - 1] || "",
+      firstDate = histDates[0] || (rankFroms[0] && rankFroms[0].min) || "",
+      lastDate = histDates[histDates.length - 1] || (rankTos[0] && rankTos[0].max) || "",
       state = {
         metric: "activity",
         period: "all",
-        from: histDates.length ? histDates[Math.max(0, histDates.length - 8)] : "",
-        to: lastDate
+        from:
+          (rankFroms[0] && rankFroms[0].value) ||
+          (histDates.length ? histDates[Math.max(0, histDates.length - 8)] : ""),
+        to: (rankTos[0] && rankTos[0].value) || lastDate
       };
+    var ensureHistory = function () {
+      if (hist) return Promise.resolve(hist);
+      if (histLoading) return histLoading;
+      if (typeof window.fetch !== "function") return Promise.reject(new Error("no fetch"));
+      var url = "/factions-rank-history.json" + (histVer ? "?v=" + encodeURIComponent(histVer) : "");
+      histLoading = fetch(url)
+        .then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          return r.json();
+        })
+        .then(function (d) {
+          hist = d;
+          histDates = d && Array.isArray(d.dates) ? d.dates : [];
+          histMetrics = d && Array.isArray(d.metrics) ? d.metrics : [];
+          firstDate = histDates[0] || firstDate;
+          lastDate = histDates[histDates.length - 1] || lastDate;
+          if (!state.from && histDates.length) state.from = histDates[Math.max(0, histDates.length - 8)];
+          if (!state.to) state.to = lastDate;
+          syncCustom();
+          return d;
+        })
+        .catch(function (e) {
+          histLoading = null;
+          throw e;
+        });
+      return histLoading;
+    };
     var fmtRank = function (n) {
         return Number(n || 0)
           .toLocaleString("ru-RU")
@@ -173,6 +204,7 @@
       },
       periodInfo = function () {
         if (state.period === "all") return null;
+        if (!hist && histLoading) return { loading: true };
         if (!histDates.length) return { error: "История пока недоступна" };
         var toIdx = histDates.length - 1,
           fromIdx = 0,
@@ -258,6 +290,10 @@
       },
       updateRank = function () {
         var info = periodInfo();
+        if (info && info.loading) {
+          setHints("Загружаем историю…");
+          return;
+        }
         if (info && info.error) {
           setHints(info.error);
           return;
@@ -419,11 +455,35 @@
         updatePeriodButtons();
         showCustom(state.period === "custom");
         syncCustom();
+        if (state.period !== "all" && !hist) {
+          setHints("Загружаем историю…");
+          ensureHistory().then(
+            function () {
+              updateRank();
+            },
+            function () {
+              setHints("Не удалось загрузить историю. Проверьте соединение и попробуйте ещё раз.");
+            }
+          );
+          return;
+        }
         updateRank();
       });
     });
     rankApplies.forEach(function (btn) {
       btn.addEventListener("click", function () {
+        if (!hist) {
+          setHints("Загружаем историю…");
+          ensureHistory().then(
+            function () {
+              btn.click();
+            },
+            function () {
+              setHints("Не удалось загрузить историю. Проверьте соединение и попробуйте ещё раз.");
+            }
+          );
+          return;
+        }
         if (!firstDate || !lastDate) return setHints("История пока недоступна");
         var panel = btn.closest("[data-rank-custom]"),
           from = panel.querySelector("[data-rank-from]").value,

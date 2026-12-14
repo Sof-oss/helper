@@ -192,7 +192,10 @@ if (fs.existsSync(GUIDES_DIR)) {
     }
     /* картинка/видео -> адрес и размеры; уменьшенная копия <файл>-800w.webp (её делает build-guide-images.js) идёт в srcset */
     const image = src => {
-      if (/^https?:\/\//i.test(src)) return src;
+      if (/^https?:\/\//i.test(src)) {
+        console.warn("Предупреждение: guides/" + slug + ": внешняя картинка " + src + " (заблокируется CSP img-src)");
+        return src;
+      }
       const f = src.replace(/^\.\//, "");
       if (videos.includes(f)) {
         const stem = f.replace(/\.\w+$/, "");
@@ -573,6 +576,7 @@ const PRERENDER = {
     const f = fx;
     html = html.replace('id="main" data-history=""', 'id="main" data-history="' + f.history + '"');
     writeFactionCards(f.cards);
+    fs.writeFileSync(path.join(OUT, "factions-rank-history.json"), JSON.stringify(f.rankHistory));
     return fill(fill(fill(html, "factionsStats", f.stats), "factionsRank", f.rank), "factionsList", f.list);
   },
   /* «Достижения»: рейтинг по очкам и статистика редкости по всем игрокам выгрузки */

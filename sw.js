@@ -153,7 +153,7 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (
-    /^\/(?:top100-(?:data\.js|players\.json|index\.json)|top100-shards\/\d+\.json|factions-cards\.json)$/.test(
+    /^\/(?:top100-(?:data\.js|players\.json|index\.json)|top100-shards\/\d+\.json|factions-(?:cards|rank-history)\.json|achievements-data\.json)$/.test(
       url.pathname
     )
   ) {

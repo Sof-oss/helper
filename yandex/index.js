@@ -13,22 +13,29 @@ const LIM = {
 };
 const IMG_NAME = /^img-[1-9]\.(webp|jpg|png)$/;
 
-/* Защита проверки «дошёл ли гайд» (GET ?check=…). */
+/* Защита проверки «дошёл ли гайд» (GET ?check=…) и отправки (POST). */
 const CHECK_CACHE_MS = 5000,
   CHECK_PER_IP = 20,
-  CHECK_WINDOW_MS = 10 * 60 * 1000;
+  CHECK_WINDOW_MS = 10 * 60 * 1000,
+  POST_PER_IP = 5,
+  POST_WINDOW_MS = 10 * 60 * 1000,
+  MAX_OPEN_GUIDES = 20,
+  FETCH_TIMEOUT_MS = 12000;
+const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 let refsCache = null; /* { at, refs: Promise<[...]> } */
 const checkHits = new Map(); /* ip -> { from, n } */
-function checkAllowed(ip) {
+const postHits = new Map(); /* ip -> { from, n } */
+function rateAllowed(hits, ip, max, windowMs) {
   const now = Date.now();
-  if (checkHits.size > 5000) for (const [k, v] of checkHits) if (now - v.from > CHECK_WINDOW_MS) checkHits.delete(k);
-  const h = checkHits.get(ip);
-  if (!h || now - h.from > CHECK_WINDOW_MS) {
-    checkHits.set(ip, { from: now, n: 1 });
+  if (hits.size > 5000) for (const [k, v] of hits) if (now - v.from > windowMs) hits.delete(k);
+  const h = hits.get(ip);
+  if (!h || now - h.from > windowMs) {
+    hits.set(ip, { from: now, n: 1 });
     return true;
   }
-  return ++h.n <= CHECK_PER_IP;
+  return ++h.n <= max;
 }
+const escMd = s => String(s || "").replace(/[\\`*_{}[\]()#+\-.!|<>@]/g, "\\$&");
 
 module.exports.handler = async function (event) {
   const env = process.env;
@@ -64,7 +71,8 @@ module.exports.handler = async function (event) {
   const check = query.check;
   if (method === "GET" && check) {
     if (!/^[a-z0-9]{8,20}$/.test(check)) return bad("Неправильный номер");
-    if (!checkAllowed(ip || "?")) return bad("Слишком много проверок, попробуйте через несколько минут", 429);
+    if (!rateAllowed(checkHits, ip || "?", CHECK_PER_IP, CHECK_WINDOW_MS))
+      return bad("Слишком много проверок, попробуйте через несколько минут", 429);
     try {
       return reply(200, { ok: true, slug: await findGuideBranch(env, check.slice(0, 6), true) });
     } catch (e) {
@@ -73,6 +81,8 @@ module.exports.handler = async function (event) {
   }
   if (method !== "POST") return bad("Нужен POST", 405);
   if (!origins.includes(origin)) return bad("Отправка возможна только с сайта", 403);
+  if (!rateAllowed(postHits, ip || "?", POST_PER_IP, POST_WINDOW_MS))
+    return bad("Слишком много отправок, попробуйте через несколько минут", 429);
 
   let d;
   try {
@@ -80,6 +90,7 @@ module.exports.handler = async function (event) {
   } catch (e) {
     return bad("Не получилось прочитать данные формы");
   }
+  if (!d || typeof d !== "object" || Array.isArray(d)) return bad("Неправильный формат данных формы");
   if (d.website) return reply(200, { ok: true }); /* скрытое поле заполняют только боты */
 
   /* защита от ботов: форма сообщает, какая капча стояла на странице (captcha: "yandex" | "turnstile"). */
@@ -89,14 +100,18 @@ module.exports.handler = async function (event) {
   if (!token) human = false;
   else if (useYandex) {
     const q = new URLSearchParams({ secret: env.SMARTCAPTCHA_SERVER_KEY || "", token, ip });
-    const sc = await fetch("https://smartcaptcha.yandexcloud.net/validate?" + q, { method: "GET" })
+    const sc = await fetch("https://smartcaptcha.yandexcloud.net/validate?" + q, {
+      method: "GET",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+    })
       .then(r => r.json())
       .catch(() => ({}));
     human = sc.status === "ok";
   } else {
     const ts = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
-      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET || "", response: token, remoteip: ip })
+      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET || "", response: token, remoteip: ip }),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
     })
       .then(r => r.json())
       .catch(() => ({}));
@@ -138,24 +153,19 @@ module.exports.handler = async function (event) {
     if (!im || !IMG_NAME.test(im.name) || names.has(im.name) || typeof im.data !== "string")
       return bad("Неправильная картинка");
     names.add(im.name);
-    /* целиком картинку не раскодируем: размер считается по длине base64, тип - по первым байтам файла (а не по имени) */
-    const size = Math.floor((im.data.length * 3) / 4);
-    if (size > LIM.imgBytes) return bad(im.name + ": картинка больше 1 МБ");
-    total += size;
-    let sig;
-    try {
-      sig = atob(im.data.slice(0, 16));
-    } catch (e) {
-      return bad(im.name + ": повреждённый файл");
-    }
-    const kind = sig.startsWith("\x89PNG")
-      ? "png"
-      : sig.startsWith("\xff\xd8\xff")
-        ? "jpg"
-        : sig.startsWith("RIFF") && sig.slice(8, 12) === "WEBP"
-          ? "webp"
-          : "";
+    const clean = im.data.replace(/\s+/g, "");
+    if (!clean || clean.length % 4 !== 0 || !BASE64_RE.test(clean)) return bad(im.name + ": повреждённый файл");
+    const estSize = Math.floor((clean.length * 3) / 4);
+    if (estSize > LIM.imgBytes + 4) return bad(im.name + ": картинка больше 1 МБ");
+    const buf = Buffer.from(clean, "base64");
+    if (buf.length < 12 || buf.length > LIM.imgBytes) return bad(im.name + ": картинка больше 1 МБ");
+    total += buf.length;
+    const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+    const isJpg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    const isWebp = buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP";
+    const kind = isPng ? "png" : isJpg ? "jpg" : isWebp ? "webp" : "";
     if (kind !== im.name.split(".").pop()) return bad(im.name + ": это не картинка PNG, JPG или WebP");
+    im.data = clean;
   }
   if (total > LIM.total) return bad("Картинки вместе больше 2,4 МБ");
 
@@ -177,8 +187,10 @@ module.exports.handler = async function (event) {
     "\n";
 
   try {
-    const dup = await findGuideBranch(env, sid.slice(0, 6));
-    if (dup) return reply(200, { ok: true, slug: dup, duplicate: true });
+    const refs = await getGuideRefs(env, false);
+    const hit = refs.find(r => r.ref.endsWith("-" + sid.slice(0, 6)));
+    if (hit) return reply(200, { ok: true, slug: hit.ref.replace("refs/heads/guide/", ""), duplicate: true });
+    if (refs.length >= MAX_OPEN_GUIDES) return bad("Очередь проверки гайдов сейчас заполнена, попробуйте позже", 503);
     const pr = await openPullRequest(env, slug, title, author, md, imgs);
     refsCache = null; /* новая ветка: следующая проверка спросит GitHub заново */
     return reply(200, { ok: true, slug, pr: pr.number });
@@ -200,7 +212,8 @@ function github(env) {
         "User-Agent": "heart-of-the-zone-guides",
         "Content-Type": "application/json"
       },
-      body: body ? JSON.stringify(body) : undefined
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(method + " " + url + " -> " + r.status + " " + (j.message || ""));
@@ -208,8 +221,7 @@ function github(env) {
   };
 }
 
-/* проверяет, есть ли уже ветка гайда; cached - брать список веток из кэша */
-async function findGuideBranch(env, tail, cached) {
+async function getGuideRefs(env, cached) {
   const now = Date.now();
   if (!cached || !refsCache || now - refsCache.at > CHECK_CACHE_MS) {
     const refs = github(env)("GET", "/git/matching-refs/heads/guide/");
@@ -219,7 +231,13 @@ async function findGuideBranch(env, tail, cached) {
     }); /* ошибку не кэшируем */
   }
   const refs = await refsCache.refs;
-  const hit = (Array.isArray(refs) ? refs : []).find(r => r.ref.endsWith("-" + tail));
+  return Array.isArray(refs) ? refs : [];
+}
+
+/* проверяет, есть ли уже ветка гайда; cached - брать список веток из кэша */
+async function findGuideBranch(env, tail, cached) {
+  const refs = await getGuideRefs(env, cached);
+  const hit = refs.find(r => r.ref.endsWith("-" + tail));
   return hit ? hit.ref.replace("refs/heads/guide/", "") : null;
 }
 
@@ -249,7 +267,8 @@ async function openPullRequest(env, slug, title, author, md, imgs) {
     body: [
       "Новый гайд из формы на сайте.",
       "",
-      "**Автор:** " + author + "  ",
+      "**Автор:** " + escMd(author) + "  ",
+      "**Заголовок:** " + escMd(title) + "  ",
       "**Адрес после публикации:** https://heart-of-the-zone.ru/guide/" + slug,
       "",
       "### Как проверить и опубликовать",

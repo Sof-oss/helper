@@ -104,6 +104,14 @@ test("ссылка с именем сайта в параметрах остаё
   assert.doesNotMatch(own, /nofollow/);
 });
 
+test("ссылка со звёздочками в URL не портится разметкой курсива/жирного и нулевые байты безопасны", () => {
+  const html = render("[**клик**](https://example.com/a*b*c/**d**)");
+  assert.match(html, /href="https:\/\/example\.com\/a\*b\*c\/\*\*d\*\*"/);
+  assert.match(html, /><b>клик<\/b><\/a>/);
+  const ctrl = render("текст \u00000\u0000 и \u00010\u0001 и \u00020\u0002");
+  assert.ok(!ctrl.includes("undefined"), ctrl);
+});
+
 test("видео: рендерится в <video> с постером и не становится обложкой гайда", () => {
   const html = render("![Мульт-разбор](clip.mp4)", {
     image: () => ({ src: "/guide-img/x/clip.mp4", video: true, poster: "/guide-img/x/clip.webp" })

@@ -294,27 +294,33 @@ function factionsMarkup(ROOT) {
           : m.label + ": суммарно по всем бойцам группировки с прогрессом"
     }))
   ];
+  const symbols = [];
   const visuals = new Map(
-    list.map(f => {
+    list.map((f, idx) => {
       const key = keyOf(f.c.name),
-        color = colorOf(f.c.name);
+        color = colorOf(f.c.name),
+        inner = key && GLYPHS[key] ? GLYPHS[key] : shield(f.c.name, color),
+        symId = "fxe-" + idx;
+      symbols.push('<symbol id="' + symId + '" viewBox="0 0 64 72">' + inner + "</symbol>");
       return [
         f.c.name,
         {
           color,
-          emblem:
-            '<svg viewBox="0 0 64 72" aria-hidden="true">' +
-            (key && GLYPHS[key] ? GLYPHS[key] : shield(f.c.name, color)) +
-            "</svg>"
+          emblem: '<svg viewBox="0 0 64 72" aria-hidden="true">' + inner + "</svg>",
+          use: '<svg viewBox="0 0 64 72" aria-hidden="true"><use href="#' + symId + '"/></svg>'
         }
       ];
     })
   );
+  symbols.push(
+    '<symbol id="fxe-crown" viewBox="0 0 24 24"><path fill="currentColor" d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 11H5z"/></symbol>'
+  );
+  const emblemsSprite = '<svg id="fxEmblems" hidden aria-hidden="true"><defs>' + symbols.join("") + "</defs></svg>";
   const rankRows = ranked
     .map((f, i) => {
       const attrs = activeMetrics.map(m => " data-" + m.key + '="' + Math.round(f.totals[m.key]) + '"').join("");
       const members = f.members || 0,
-        v = visuals.get(f.c.name) || { color: "#8fa3b4", emblem: "" };
+        v = visuals.get(f.c.name) || { color: "#8fa3b4", use: "" };
       return (
         '<li class="fx-rank-row" data-activity="' +
         f.activity +
@@ -325,7 +331,7 @@ function factionsMarkup(ROOT) {
         '"><span class="fx-rank-place" aria-hidden="true">' +
         (i + 1) +
         '</span><span class="fx-rank-emblem" aria-hidden="true">' +
-        v.emblem +
+        v.use +
         '</span><a class="fx-rank-name" href="/f/' +
         esc(slugOf(f.c.name)) +
         '" data-fc-open="' +
@@ -400,7 +406,6 @@ function factionsMarkup(ROOT) {
         for (let i = 1; i < arr.length; i++) arr[i] += arr[i - 1];
       }
   }
-  const historyJson = JSON.stringify(rankHistory).replace(/</g, "\\u003c");
   const firstDate = histDates[0] || "",
     lastDate = histDates[histDates.length - 1] || "",
     defaultFrom = histDates.length ? histDates[Math.max(0, histDates.length - 8)] : "";
@@ -463,7 +468,7 @@ function factionsMarkup(ROOT) {
   const compactCards = ranked
     .slice(0, 5)
     .map((f, i) => {
-      const v = visuals.get(f.c.name) || { color: "#8fa3b4", emblem: "" };
+      const v = visuals.get(f.c.name) || { color: "#8fa3b4", use: "" };
       return (
         '<a class="fx-rank-card" href="/f/' +
         esc(slugOf(f.c.name)) +
@@ -474,7 +479,7 @@ function factionsMarkup(ROOT) {
         '"><span class="fx-rank-card-medal" aria-hidden="true">' +
         (i + 1) +
         '</span><span class="fx-rank-card-emblem" aria-hidden="true">' +
-        v.emblem +
+        v.use +
         "</span><b>" +
         esc(f.c.name) +
         "</b><small>" +
@@ -520,12 +525,7 @@ function factionsMarkup(ROOT) {
     rankRows +
     '</ol><p class="fx-rank-note">Всё время - текущие суммы по составу, за период - прирост, который боец сделал, пока числился в группировке. Активность - среднее по семи показателям, лучший результат по каждому принят за 100.</p></div></section></div>';
   const rank =
-    '<div class="fx-rank-wrap" data-fx-rank style="--m:var(--accent)"><script type="application/json" id="fxRankHistory">' +
-    historyJson +
-    "</script>" +
-    compact +
-    modal +
-    "</div>";
+    emblemsSprite + '<div class="fx-rank-wrap" data-fx-rank style="--m:var(--accent)">' + compact + modal + "</div>";
 
   /* данные для карточек группировок (faction-card.js): состав, показатели и история.
      Вступления и уходы - из истории группировок игроков (gh в top100-players.json, по ежедневным выгрузкам),
@@ -665,10 +665,10 @@ function factionsMarkup(ROOT) {
   /* карточки на странице: фото базы, эмблема, уровень, место в рейтинге, девиз, заполненность и лидер.
      Вся карточка открывает штаб группировки (faction-card.js), подробности - там.
      Ники бойцов лежат в data-players, чтобы поиск «Группировка или игрок» находил группировку по бойцу */
-  const CROWN =
-    '<svg class="fx-crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 11H5z"/></svg>';
+  const CROWN = '<svg class="fx-crown" viewBox="0 0 24 24" aria-hidden="true"><use href="#fxe-crown"/></svg>';
   const cards = ranked.map(f => {
     const d = cardsData[list.indexOf(f)],
+      v = visuals.get(d.n) || { use: d.e },
       name = d.n,
       slug = esc(d.s),
       open = '" href="/f/' + slug + '" data-fc-open="' + slug + '"';
@@ -717,7 +717,7 @@ function factionsMarkup(ROOT) {
       ' aria-hidden="true"></span><a class="fx-emblem' +
       open +
       ' tabindex="-1" aria-hidden="true">' +
-      d.e +
+      v.use +
       "</a>" +
       (d.recruit ? '<span class="fx-tag">Набор открыт</span>' : "") +
       '<div class="fx-title"><h2><a class="fx-name' +
@@ -770,6 +770,7 @@ function factionsMarkup(ROOT) {
     stats,
     activity,
     rank,
+    rankHistory,
     list: cards.join("\n"),
     cards: {
       updated,

@@ -67,29 +67,41 @@
 
   function load() {
     if (data) return Promise.resolve(data);
-    if (!loading)
-      loading = fetch(URL_INDEX)
-        .then(r => (r.ok ? r : fetch(URL_FALLBACK)))
-        .then(r => {
-          if (!r.ok) throw new Error(r.status);
-          return r.json();
-        })
+    if (!loading) {
+      const zp = window.ZonePlayers;
+      const req =
+        zp && typeof zp.load === "function"
+          ? zp.load()
+          : fetch(URL_INDEX)
+              .then(r => (r.ok ? r : fetch(URL_FALLBACK)))
+              .then(r => {
+                if (!r.ok) throw new Error(r.status);
+                return r.json();
+              });
+      loading = req
         .then(d => {
           data = d;
-          idByNick = {};
-          searchList = [];
-          for (const id of Object.keys(d.players)) {
-            const p = d.players[id];
-            idByNick[p.n] = id;
-            searchList.push({ id: id, n: p.n, q: norm(p.n), rep: p.v[d.metrics.indexOf("reputation")] || 0 });
+          if (d.activity) Object.assign(activity, d.activity);
+          if (d.idByNick && Array.isArray(d.list)) {
+            idByNick = d.idByNick;
+            searchList = d.list;
+          } else {
+            idByNick = {};
+            searchList = [];
+            for (const id of Object.keys(d.players)) {
+              const p = d.players[id];
+              idByNick[p.n] = id;
+              searchList.push({ id: id, n: p.n, q: norm(p.n), rep: p.v[d.metrics.indexOf("reputation")] || 0 });
+            }
+            searchList.sort((a, b) => b.rep - a.rep);
           }
-          searchList.sort((a, b) => b.rep - a.rep);
           return d;
         })
         .catch(e => {
           loading = null;
           throw e;
         });
+    }
     return loading;
   }
   function loadShard(id) {
@@ -97,9 +109,15 @@
     const p = data.players[id];
     const full = p && Array.isArray(p.s) && Array.isArray(data.dates);
     if (full && activity[id]) return Promise.resolve();
+    const zp = window.ZonePlayers;
+    if (zp && typeof zp.loadShard === "function") {
+      return zp.loadShard(id).then(() => {
+        if (data.activity) Object.assign(activity, data.activity);
+      });
+    }
     const sh = shardOf(id);
     if (!shardCache[sh]) {
-      shardCache[sh] = fetch("/top100-shards/" + sh + ".json" + VER_QS + (ver ? "&" : "?") + "act=1")
+      shardCache[sh] = fetch("/top100-shards/" + sh + ".json" + VER_QS)
         .then(r => {
           if (!r.ok) throw new Error(r.status);
           return r.json();

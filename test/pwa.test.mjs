@@ -32,4 +32,6 @@ test("sw.js: метки версии и статической оболочки,
   assert.match(sw, /includeUncontrolled/);
   assert.match(sw, /top100-\(\?:data\\\.js\|players\\\.json\|index\\\.json\)/);
   assert.match(sw, /top100-shards/);
+  assert.match(sw, /achievements-data\\\.json/);
+  assert.match(sw, /factions-\(\?:cards\|rank-history\)\\\.json/);
 });

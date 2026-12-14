@@ -129,12 +129,13 @@
     });
   };
   enhance(document);
-  /* предпросмотр в форме «Отправить гайд» перерисовывается на каждый ввод, поэтому разметку обновляем по факту */
-  if (typeof MutationObserver === "function")
+  /* предпросмотр в форме «Отправить гайд» перерисовывается на каждый ввод: наблюдаем только форму, а не весь body */
+  const formRoot = document.getElementById("guideForm");
+  if (formRoot && typeof MutationObserver === "function")
     new MutationObserver(mrs => {
       mrs.forEach(m => {
         const body = m.target.closest && m.target.closest(".guide-body");
         if (body) enhance(body);
       });
-    }).observe(document.body, { childList: true, subtree: true });
+    }).observe(formRoot, { childList: true, subtree: true });
 })();

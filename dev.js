@@ -161,7 +161,7 @@ function resolve(urlPath) {
     return null;
   }
   const file = path.normalize(path.join(OUT, p));
-  if (!file.startsWith(OUT)) return null;
+  if (file !== OUT && !file.startsWith(OUT + path.sep)) return null;
   const tries = [file];
   if (p.endsWith("/")) tries.unshift(path.join(file, "index.html"));
   else tries.push(file + ".html", path.join(file, "index.html"));

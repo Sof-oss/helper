@@ -210,11 +210,11 @@ window.__trapTab = function (box, e) {
       if (nm) nm.textContent = t.label;
       tgl.setAttribute("title", "Тема и фон сайта: " + t.label + " (нажмите, чтобы сменить)");
       tgl.setAttribute("aria-label", "Тема интерфейса: " + t.label + ". Нажмите, чтобы выбрать другую");
-      /* встроенный скрипт шапки (partials/header.html) на следующей странице рисует значок отсюда ещё до отрисовки */
+      /* встроенный скрипт шапки (partials/header.html) на следующей странице ставит цвета и подпись до отрисовки */
       try {
         localStorage.setItem(
           "zoneThemeBadge",
-          JSON.stringify({ k: t.key, c: t.color, c2: t.color2 || t.color, l: t.label, s: emblem(t.key) })
+          JSON.stringify({ k: t.key, c: t.color, c2: t.color2 || t.color, l: t.label })
         );
       } catch (e) {}
     }

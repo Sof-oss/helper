@@ -167,6 +167,12 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     assert.match(sitemap, /https:\/\/heart-of-the-zone\.ru\/info-map/);
     assert.doesNotMatch(sitemap, /\/build<\/loc>/);
     assert.doesNotMatch(sitemap, /\/p\/\d+<\/loc>/);
+
+    const facHtml = read("factions.html");
+    assert.match(facHtml, /<svg id="fxEmblems"/);
+    assert.doesNotMatch(facHtml, /id="fxRankHistory"/);
+    const facHist = JSON.parse(read("factions-rank-history.json"));
+    assert.ok(Array.isArray(facHist.dates) && facHist.dates.length > 0);
   } finally {
     fs.rmSync(out, { recursive: true, force: true });
   }

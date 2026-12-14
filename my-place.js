@@ -390,8 +390,13 @@
   /* карточка игрока (player-card.js): «Это я» и «Сравнить» под шапкой «Личного дела» */
   function initCard() {
     const curId = () => {
-      const m = location.pathname.match(/^\/p\/([^/]+)/) || location.hash.match(/^#p=(.+)$/);
-      return m ? decodeURIComponent(m[1]) : null;
+      const m = location.pathname.match(/^\/p\/([^/]+)/) || location.hash.match(/^#p=([^&]+)/);
+      if (!m) return null;
+      try {
+        return decodeURIComponent(m[1]);
+      } catch {
+        return null;
+      }
     };
     function decorate(body) {
       const head = body.querySelector(".pc-head");

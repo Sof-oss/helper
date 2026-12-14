@@ -15,7 +15,8 @@
     text: 30000,
     minText: 200,
     images: 5,
-    imgBytes: 2 * 1024 * 1024,
+    imgBytes: 1024 * 1024,
+    totalBytes: 2.4 * 1024 * 1024,
     side: 1600
   };
   const DRAFT = "guideDraft";
@@ -314,7 +315,12 @@
           setStatus("Сжимаю " + f.name + "…");
           const blob = await shrink(f);
           if (blob.size > LIM.imgBytes) {
-            setStatus(f.name + ": даже после сжатия больше 2 МБ", true);
+            setStatus(f.name + ": даже после сжатия больше 1 МБ", true);
+            continue;
+          }
+          const sumBytes = images.reduce((acc, im) => acc + im.blob.size, 0) + blob.size;
+          if (sumBytes > LIM.totalBytes) {
+            setStatus(f.name + ": все картинки вместе больше 2,4 МБ", true);
             continue;
           }
           let n = 1;
@@ -464,11 +470,11 @@
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       const blobOf = (type, q) => new Promise(ok => c.toBlob(ok, type, q));
       let best = null;
-      for (const q of [0.86, 0.75, 0.6]) {
+      for (const q of [0.86, 0.75, 0.62, 0.5]) {
         let b = await blobOf("image/webp", q);
         if (!b || b.type !== "image/webp") b = await blobOf("image/jpeg", q);
         best = b;
-        if (b.size <= LIM.imgBytes * 0.6) break;
+        if (b.size <= LIM.imgBytes * 0.75) break;
       }
       return best.size < file.size || file.size > LIM.imgBytes ? best : file;
     } finally {

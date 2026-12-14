@@ -158,9 +158,10 @@ test("история периодов: прирост засчитывается
     });
 
     const res = factions(tmp);
-    const m = res.rank.match(/<script type="application\/json" id="fxRankHistory">([\s\S]*?)<\/script>/);
-    assert.ok(m, "история должна попасть в разметку");
-    const hist = JSON.parse(m[1]);
+    assert.ok(!res.rank.includes('id="fxRankHistory"'), "история должна выноситься в отдельный JSON, а не в HTML");
+    assert.match(res.rank, /<svg id="fxEmblems"/, "спрайт эмблем должен быть в HTML");
+    const hist = res.rankHistory;
+    assert.ok(hist, "rankHistory должен возвращаться для записи в factions-rank-history.json");
 
     assert.deepEqual(hist.factions["f-evil"].reputation, [0, 150, 150, 300]);
   } finally {

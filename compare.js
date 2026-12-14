@@ -108,9 +108,10 @@
   /* шапка «Личного дела» (разметка и стили - как в карточке игрока) */
   function headMarkup(id, p, mine) {
     const color = ZP.factionColor(p.g),
-      emb = p.g && window.__factionEmblem ? window.__factionEmblem(p.g) : null;
+      emb = p.g && window.__factionEmblem ? window.__factionEmblem(p.g) : null,
+      bgSuffix = window.matchMedia && matchMedia("(max-width: 760px)").matches ? "-m" : "-1280";
     const style = emb
-      ? ' style="--f:' + esc(color) + ";--bg:url(/assets/bg-" + emb.key + '-1280.webp)"'
+      ? ' style="--f:' + esc(color) + ";--bg:url(/assets/bg-" + emb.key + bgSuffix + '.webp)"'
       : ' style="--f:' + esc(color) + '"';
     const row = (k, v) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>";
     return (

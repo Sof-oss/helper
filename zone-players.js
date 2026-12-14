@@ -50,7 +50,9 @@
     return h % 16;
   }
   function verQuery() {
-    const v = window.TOP100_HISTORY && window.TOP100_HISTORY.id;
+    const main = document.getElementById("main");
+    const v =
+      (window.TOP100_HISTORY && window.TOP100_HISTORY.id) || (main && main.dataset && main.dataset.history) || "";
     return v ? "?v=" + encodeURIComponent(v) : "";
   }
   function load() {
@@ -67,6 +69,7 @@
         .then(d => {
           const repI = d.metrics.indexOf("reputation");
           d.idByNick = {};
+          d.activity = d.activity || {};
           d.list = Object.keys(d.players).map(id => {
             const p = d.players[id];
             d.idByNick[p.n] = id;
@@ -83,11 +86,12 @@
     }
     return loading;
   }
-  function loadPlayer(id) {
+  function loadShard(id) {
     if (!id) return Promise.resolve(null);
     return load().then(d => {
       const existing = d.players[id];
-      if (existing && Array.isArray(existing.s) && Array.isArray(d.dates)) return existing;
+      const full = existing && Array.isArray(existing.s) && Array.isArray(d.dates);
+      if (full && d.activity && d.activity[id]) return existing;
       const sh = shardOf(id);
       if (!shardCache[sh]) {
         const q = verQuery(),
@@ -99,7 +103,11 @@
           })
           .then(sd => {
             if (sd.dates && !d.dates) d.dates = sd.dates;
-            if (sd.players) Object.assign(d.players, sd.players);
+            if (sd.activity && sd.updated === d.updated) {
+              d.activity = d.activity || {};
+              Object.assign(d.activity, sd.activity);
+            }
+            if (sd.players && (!full || sd.updated === d.updated)) Object.assign(d.players, sd.players);
             return sd;
           })
           .catch(err => {
@@ -107,7 +115,16 @@
             throw err;
           });
       }
-      return shardCache[sh].then(() => d.players[id] || null);
+      const p = shardCache[sh].then(() => d.players[id] || null);
+      return full ? p.catch(() => existing) : p;
+    });
+  }
+  function loadPlayer(id) {
+    if (!id) return Promise.resolve(null);
+    return load().then(d => {
+      const existing = d.players[id];
+      if (existing && Array.isArray(existing.s) && Array.isArray(d.dates)) return existing;
+      return loadShard(id);
     });
   }
   function factionColor(g) {
@@ -274,6 +291,7 @@
     setMe,
     load,
     loadPlayer,
+    loadShard,
     search,
     picker,
     factionColor,
