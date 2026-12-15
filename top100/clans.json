@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-15T02:58:04+03:00",
+  "updated": "2026-12-16T02:59:40+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
       "name": "Наёмники",
       "level": 4,
-      "members": 23,
+      "members": 24,
       "leader": {
         "id": 133,
         "name": "🦅          Ымгыр"
@@ -32,7 +32,7 @@
     {
       "name": "Учёные",
       "level": 2,
-      "members": 24,
+      "members": 25,
       "leader": {
         "id": 1223,
         "name": "\"Учёные\"  СаХаРоК"
@@ -68,7 +68,7 @@
     {
       "name": "Варта",
       "level": 1,
-      "members": 10,
+      "members": 11,
       "leader": {
         "id": 11413,
         "name": "𝐃.𝐅𝐥𝐞𝐗〖𝐖𝐚𝐫𝐓𝐚〗"
@@ -86,7 +86,7 @@
     {
       "name": "Mercs",
       "level": 1,
-      "members": 16,
+      "members": 14,
       "leader": {
         "id": 224,
         "name": "[Mercs] Ымгыр"
@@ -104,7 +104,7 @@
     {
       "name": "Night Shift",
       "level": 1,
-      "members": 11,
+      "members": 12,
       "leader": {
         "id": 8299,
         "name": "💀NS CITIZEN X"
@@ -149,7 +149,7 @@
     {
       "name": "Военные Сталкеры",
       "level": 1,
-      "members": 16,
+      "members": 11,
       "leader": {
         "id": 3037,
         "name": "[Военстал] Крот"
@@ -158,7 +158,7 @@
     {
       "name": "МОНОЛИТ",
       "level": 1,
-      "members": 17,
+      "members": 18,
       "leader": {
         "id": 4817,
         "name": "❤️МОНОЛИТ❤️ХАРОН"
@@ -176,7 +176,7 @@
     {
       "name": "Last Way",
       "level": 1,
-      "members": 14,
+      "members": 13,
       "leader": {
         "id": 6225,
         "name": "Анатолий Бунаков"
@@ -261,15 +261,6 @@
       "leader": {
         "id": 269,
         "name": "Ассасин Дмитрий Василенков"
-      }
-    },
-    {
-      "name": "Winx club",
-      "level": 1,
-      "members": 1,
-      "leader": {
-        "id": 904,
-        "name": "Связист"
       }
     },
     {
