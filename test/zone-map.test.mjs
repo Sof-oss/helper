@@ -68,7 +68,7 @@ test("zone-map-core: маршрут 10 мин/гекс учитывает обр
   assert.ok(flatSeg.steps >= flatSeg.straightDistance);
   assert.equal(flatSeg.minutes, flatSeg.steps * 10);
 
-  /* Подъём на Вышку (19, -4, высота 13) с Фермы (14, -17, высота 0): обход крутых склонов |Δh| > 1 */
+  /* Подъём на Вышку (19, -4, высота 13) с Фермы (14, -17, высота 0): обход крутых склонов */
   const hillSeg = Core.findRouteSegment({ q: 14, r: -17 }, { q: 19, r: -4 }, DATA.tilesByKey);
   assert.equal(hillSeg.reachable, true);
   assert.ok(hillSeg.steps > hillSeg.straightDistance, "рельеф должен требовать обход длиннее прямой");
@@ -77,7 +77,10 @@ test("zone-map-core: маршрут 10 мин/гекс учитывает обр
   for (let i = 1; i < hillSeg.path.length; i++) {
     const prev = hillSeg.path[i - 1];
     const curr = hillSeg.path[i];
-    assert.ok(Math.abs(curr.heightLevel - prev.heightLevel) <= 1, "каждый шаг должен соблюдать |Δh| <= 1");
+    assert.ok(
+      Math.abs(curr.heightLevel - prev.heightLevel) <= 1,
+      "каждый шаг должен идти не более чем на 1 уровень высоты"
+    );
   }
 
   /* Непроходимая клетка (река/препятствие) блокирует маршрут */

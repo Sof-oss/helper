@@ -344,7 +344,7 @@
       "</span></span>" +
       '<svg class="zm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
       "</summary>" +
-      '<p class="zm-notice-body">Аномалии (16) и точки группировок (3) статичны на карте; боссы (не более двух одновременно, респавн ~1 ч) и тайники (3 случайных у игрока из 20 точек) появляются динамически с сервера. В текущей сборке игры при клике на аномалии и тайники отображается «Скоро». Стоя на месте, сталкер копит до 15 ходов (1 ход / 10 мин, в том числе оффлайн) и проходит их без ожидания; сверх запаса - 10 мин за гекс с учётом обрывов |Δh| ≤ 1. Подход к активности ведёт на соседний гекс (G ≤ 1), а запись на захват поста (раз в 3 дня в 21:00 МСК) доступна на посту или соседней клетке (после записи перемещение блокируется).</p>' +
+      '<p class="zm-notice-body">Аномалии (16) и точки группировок (3) статичны на карте; боссы (не более двух одновременно, респавн ~1 ч) и тайники (3 случайных у игрока из 20 точек). Стоя на месте, сталкер копит до 15 ходов (1 ход / 10 мин, в том числе оффлайн) и проходит их без ожидания; сверх запаса - 10 мин за гекс с учётом обрывов. Подход к активности ведёт на соседний гекс, а запись на захват поста (раз в 3 дня в 21:00 МСК) доступна на посту или соседней клетке (после записи перемещение блокируется).</p>' +
       "</details>" +
       '<div class="zm-shell" id="zmShell">' +
       '<div class="zm-pda-top">' +
@@ -371,7 +371,7 @@
       '<button type="button" class="zm-btn active" id="zmBtnLandmarks" aria-pressed="true" title="Подписи 12 ключевых ориентиров (клавиша L)">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h11l-2.5 4.5L17 12H6"/></svg>' +
       "<span>Ориентиры</span></button>" +
-      '<button type="button" class="zm-btn" id="zmBtnRelief" aria-pressed="false" title="Карта высот, обрывы |Δh|>1, преграды и 63 изолированных гекса (клавиша T)">' +
+      '<button type="button" class="zm-btn" id="zmBtnRelief" aria-pressed="false" title="Карта высот, обрывы, преграды и 63 изолированных гекса (клавиша T)">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 18 6-9 4 5 3-4 5 8Z"/></svg>' +
       "<span>Рельеф</span></button>" +
       '<button type="button" class="zm-btn" id="zmBtnRoads" aria-pressed="false" title="Дороги и железная дорога (коридоры без обрывов, клавиша R)">' +
@@ -394,7 +394,7 @@
       '<div class="zm-relief-legend" id="zmReliefLegend" hidden>' +
       '<div class="zm-rl-title">Рельеф и проходимость</div>' +
       '<div class="zm-rl-scale"><span>-8</span><i class="zm-rl-bar"></i><span>+13</span></div>' +
-      '<div class="zm-rl-keys"><span><i class="zm-rl-cliff"></i>Обрыв |Δh|&gt;1</span><span><i class="zm-rl-block"></i>Преграда (' +
+      '<div class="zm-rl-keys"><span><i class="zm-rl-cliff"></i>Обрыв</span><span><i class="zm-rl-block"></i>Преграда (' +
       DATA.blockedCount +
       ')</span><span><i class="zm-rl-iso"></i>Изолирован (' +
       DATA.isolatedCount +
@@ -1443,7 +1443,7 @@
     var passNote = tile.blocked
       ? "Непроходимая преграда"
       : tile.isolated
-        ? "Окружён обрывами |Δh| > 1 - нет входа с карты"
+        ? "Окружён обрывами - нет входа с карты"
         : nb.passable +
           " из " +
           nb.totalNeighbors +
@@ -1472,8 +1472,7 @@
         '<span class="zm-ibadge">' +
         esc(actMeta ? actMeta.spawnLabel : "Активность") +
         "</span>" +
-        (actMeta && actMeta.inGameStatus === "soon" ? '<span class="zm-ibadge is-soon">В игре: Скоро</span>' : "") +
-        '<span class="zm-ibadge is-range">Подход G ≤ 1: ' +
+        '<span class="zm-ibadge is-range">Подход: ' +
         reachNbs.length +
         " г.</span>" +
         (cliffShortcutNbs.length ? '<span class="zm-ibadge is-cut">Срез у обрыва</span>' : "") +
@@ -1597,7 +1596,7 @@
         var stepTxt = !item.reachable
           ? "обрыв"
           : item.alreadyAdjacent
-            ? "рядом · G=1"
+            ? "рядом"
             : C.pluralHexes(item.steps) + (item.savedByCliff > 0 ? " · срез" : "");
         return (
           '<div class="zm-near-row">' +
@@ -1647,7 +1646,7 @@
       nearHtml =
         '<div class="zm-subsec"><p class="zm-muted-note">' +
         (tile.isolated
-          ? "Эта клетка со всех сторон отрезана обрывами |Δh| > 1 - выберите проходимый гекс, чтобы рассчитать путь до ближайших целей."
+          ? "Эта клетка со всех сторон отрезана обрывами - выберите проходимый гекс, чтобы рассчитать путь до ближайших целей."
           : "Этот гекс непроходим - выберите соседнюю свободную клетку, чтобы увидеть время хода до ближайших целей.") +
         "</p></div>";
     }
@@ -1983,7 +1982,7 @@
       (state.stopAdjacent ? " active" : "") +
       '" id="zmToggleStopAdj" aria-pressed="' +
       String(state.stopAdjacent) +
-      '" title="В клиенте игры подход к активности останавливается на ближайшем соседнем гексе (G = 1), экономя от 1 до 14 ходов">' +
+      '" title="В клиенте игры подход к активности останавливается на ближайшем соседнем гексе, экономя от 1 до 14 ходов">' +
       '<span class="zm-adj-dot" aria-hidden="true"></span>' +
       "<span>Подход к активности: <b>" +
       (state.stopAdjacent ? "на соседний гекс" : "на саму клетку") +
@@ -2829,7 +2828,7 @@
       ctx.restore();
     }
 
-    /* 2. Топографический слой высот, преград (46), изолированных гексов (63) и 801 обрыва |Δh| > 1 */
+    /* 2. Топографический слой высот, преград (46), изолированных гексов (63) и 801 обрыва */
     if (state.showRelief) {
       var drawHNums = sc >= 0.44;
       if (drawHNums) {
@@ -2868,7 +2867,7 @@
         }
       }
 
-      /* Линии обрывов |Δh| > 1 */
+      /* Линии обрывов */
       ctx.save();
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -2961,7 +2960,7 @@
       }
     }
 
-    /* 3.5. Подсветка зоны взаимодействия (G <= 1) для выбранной активности */
+    /* 3.5. Подсветка зоны взаимодействия для выбранной активности */
     if (state.selected) {
       var selAct = DATA.activitiesByKey.get(C.hexKey(state.selected.q, state.selected.r));
       if (selAct) {

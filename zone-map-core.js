@@ -70,9 +70,8 @@
       fillRgba: "rgba(226, 85, 78, 0.24)",
       spawnMode: "dynamic",
       spawnLabel: "Динамический спавн",
-      inGameStatus: "active",
       ruleHint:
-        "Одновременно на карте до 2 боссов (респавн ~1 ч). Вход с соседнего гекса (G <= 1); у босса ограничено время жизни и общее HP."
+        "Одновременно на карте до 2 боссов (респавн ~1 ч). Вход с соседнего гекса; у босса ограничено время жизни и общее HP."
     },
     stash: {
       key: "stash",
@@ -84,9 +83,7 @@
       fillRgba: "rgba(180, 116, 235, 0.24)",
       spawnMode: "dynamic",
       spawnLabel: "3 случайных из 20",
-      inGameStatus: "soon",
-      ruleHint:
-        "У каждого игрока отображаются 3 случайных тайника из 20 точек, взаимодействие с соседнего гекса. В текущей сборке игры при клике показывается «Скоро»."
+      ruleHint: "У каждого игрока отображаются 3 случайных тайника из 20 точек, взаимодействие с соседнего гекса."
     },
     anomaly: {
       key: "anomaly",
@@ -98,9 +95,7 @@
       fillRgba: "rgba(240, 162, 54, 0.24)",
       spawnMode: "static",
       spawnLabel: "Постоянная точка",
-      inGameStatus: "soon",
-      ruleHint:
-        "Фиксированная точка на карте (Трамплин или Воронка), подход на соседний гекс. В текущей сборке игры при клике показывается «Скоро»."
+      ruleHint: "Фиксированная точка на карте (Трамплин или Воронка), подход на соседний гекс."
     },
     faction: {
       key: "faction",
@@ -112,7 +107,6 @@
       fillRgba: "rgba(91, 194, 231, 0.24)",
       spawnMode: "static",
       spawnLabel: "Постоянный пост",
-      inGameStatus: "active",
       ruleHint:
         "Бои за все посты стартуют раз в 3 дня в 21:00 МСК. Запись на посту или соседнем гексе (нужна группировка, 1 пост на бойца; после записи движение блокируется до отмены или конца боя). Ход в бою - 30 сек."
     }
@@ -639,7 +633,7 @@
     return res;
   }
 
-  /* Соседи взаимодействия (G === 1) для активности, с разделением на обычный шаг и срез через обрыв */
+  /* Соседи взаимодействия для активности, с разделением на обычный шаг и срез через обрыв */
   function getInteractionNeighbors(coord, tilesByKey) {
     var out = [];
     if (!coord || !tilesByKey) return out;
@@ -983,7 +977,7 @@
     return { gain: gain, drop: drop };
   }
 
-  /* Поиск кратчайшего пути до ближайшего соседнего гекса (G === 1) как в Ri клиента игры */
+  /* Поиск кратчайшего пути до ближайшего соседнего гекса как в клиенте игры */
   function findAdjacentRouteSegment(fromCoord, toCoord, tilesByKey) {
     var straight = hexDistance(fromCoord, toCoord);
     var fromKey = hexKey(fromCoord.q, fromCoord.r);
@@ -1037,7 +1031,7 @@
       };
     }
 
-    /* Уже на самой клетке или рядом (G <= 1) - без переходов */
+    /* Уже на самой клетке или рядом - без переходов */
     if (straight <= 1) {
       var exactCheck =
         fromKey === toKey ? { reachable: true, steps: 0 } : findRouteSegment(fromCoord, toCoord, tilesByKey);
@@ -1398,11 +1392,11 @@
       case "start_blocked":
         return "Стартовая клетка непроходима.";
       case "start_isolated":
-        return "Стартовая клетка изолирована обрывами |Δh| > 1.";
+        return "Стартовая клетка изолирована обрывами.";
       case "destination_blocked":
         return "Конечная клетка непроходима.";
       case "destination_isolated":
-        return "Конечная клетка изолирована обрывами |Δh| > 1.";
+        return "Конечная клетка изолирована обрывами.";
       case "no_adjacent_path":
         return "Нет пути к соседним клеткам выбранной активности.";
       case "missing_tile":

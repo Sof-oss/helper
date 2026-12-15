@@ -1305,11 +1305,6 @@ html.zm-no-scroll {
   font: 600 10px/1.2 var(--zm-mono);
   white-space: nowrap;
 }
-.zm-ibadge.is-soon {
-  border-color: rgba(240, 162, 54, 0.5);
-  background: rgba(240, 162, 54, 0.15);
-  color: #ffd58d;
-}
 .zm-ibadge.is-range {
   border-color: rgba(91, 194, 231, 0.42);
   color: #a9e3f7;
