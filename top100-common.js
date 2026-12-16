@@ -38,5 +38,13 @@ const TOP100_TABS = [
     metric: "Защита лагеря",
     data: () => window.TOP100_DEFENSE,
     accent: "#54bfff"
+  },
+  /* «Характеристики» (прокачка арены): в данных только топ-100 игры, поэтому массив может быть пустым */
+  {
+    key: "training",
+    label: "Характеристики",
+    metric: "Характеристики",
+    data: () => window.TOP100_TRAINING || [],
+    accent: "#b7e05a"
   }
 ];

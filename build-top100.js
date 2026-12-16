@@ -48,7 +48,8 @@ const NO_GROUP = new Set(["", "\u2014", "-", "\u2013"]);
 let BOSS_COLS = []; // виды боссов из CSV, заполняет readPlayers
 
 /* разделы рейтинга: колонка общего CSV -> переменная в top100-data.js.
-   alt - прежние названия колонки (в игре «Экспедиции» стали «Вылазками»; ключ expeditions в данных прежний) */
+   alt - прежние названия колонки (в игре «Экспедиции» стали «Вылазками»; ключ expeditions в данных прежний).
+   optional - колонки может не быть в старом CSV (до первого обновления выгрузки): тогда раздел пуст */
 const SOURCES = [
   { column: "Таланты", varName: "TOP100_TALENTS", key: "talents" },
   { column: "Защищено лагерей", varName: "TOP100_DEFENSE", key: "defense" },
@@ -56,7 +57,9 @@ const SOURCES = [
   { column: "Собрано коллекций", varName: "TOP100_COLLECTIONS", key: "collections" },
   { column: "Собрано тайников", varName: "TOP100_STASHES", key: "stashes" },
   { column: "Репутация", varName: "TOP100_REPUTATION", key: "reputation" },
-  { column: "Убито боссов", varName: "TOP100_BOSSES", key: "bosses" }
+  { column: "Убито боссов", varName: "TOP100_BOSSES", key: "bosses" },
+  /* «Характеристики»: сумма прокачки арены, в выгрузке есть только у топ-100 игры (рейтинг ПДА -> Ранги) */
+  { column: "Характеристики", varName: "TOP100_TRAINING", key: "training", optional: true }
 ];
 
 /* общий CSV -> игроки {nick, level, group, inactive, order, values{колонка: число}} */
@@ -86,14 +89,23 @@ function readPlayers(filePath) {
     .filter(([h]) => /^Боссы:\s*/i.test(h))
     .map(([h, i]) => [h.replace(/^Боссы:\s*/i, ""), i]);
   BOSS_COLS = bossIdx.map(b => b[0]);
-  const metricIdx = Object.fromEntries(SOURCES.map(s => [s.column, col(s.column, s.alt)]));
+  const metricIdx = Object.fromEntries(
+    SOURCES.map(s => {
+      try {
+        return [s.column, col(s.column, s.alt)];
+      } catch (e) {
+        if (s.optional) return [s.column, -1];
+        throw e;
+      }
+    })
+  );
   return table
     .slice(1)
     .filter(r => r.length > 1 && String(r[iNick] || "").trim())
     .map((r, i) => {
       const group = String(r[iGroup] || "").trim();
       const values = {};
-      for (const c of Object.keys(metricIdx)) values[c] = toNumber(r[metricIdx[c]]);
+      for (const c of Object.keys(metricIdx)) values[c] = metricIdx[c] >= 0 ? toNumber(r[metricIdx[c]]) : 0;
       const order = toNumber(r[iRank]);
       const bosses = {};
       for (const [b, bi] of bossIdx) bosses[b] = toNumber(r[bi]);

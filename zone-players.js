@@ -4,7 +4,7 @@
   if (typeof window.fetch !== "function" || !document.body || window.ZonePlayers) return;
 
   const ME_KEY = "zoneMyPlayer";
-  /* семь рейтингов: те же ключи, подписи и цвета, что TOP100_TABS в top100.js (data - имя массива в top100-data.js) */
+  /* восемь рейтингов: те же ключи, подписи и цвета, что TOP100_TABS в top100.js (data - имя массива в top100-data.js) */
   const TABS = [
     { key: "reputation", label: "Репутация", accent: "#f48fb1", data: "TOP100_REPUTATION" },
     { key: "bosses", label: "Боссы", accent: "#ff8a65", data: "TOP100_BOSSES" },
@@ -12,7 +12,8 @@
     { key: "talents", label: "Таланты", accent: "#ffb74d", data: "TOP100_TALENTS" },
     { key: "collections", label: "Коллекции", accent: "#c9a6ff", data: "TOP100_COLLECTIONS" },
     { key: "expeditions", label: "Вылазки", accent: "#9fdc9f", data: "TOP100_EXPEDITIONS" },
-    { key: "defense", label: "Защита лагеря", accent: "#54bfff", data: "TOP100_DEFENSE" }
+    { key: "defense", label: "Защита лагеря", accent: "#54bfff", data: "TOP100_DEFENSE" },
+    { key: "training", label: "Характеристики", accent: "#b7e05a", data: "TOP100_TRAINING" }
   ];
   const esc = s =>
     String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
