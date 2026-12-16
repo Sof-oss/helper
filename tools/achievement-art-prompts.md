@@ -465,7 +465,7 @@ Row 3 Right: Forged amethyst-obsidian hexagonal medallion with violet glow (Epic
 | Row 2, Right | `day-boss-35` | Зачистка сектора (35 боссов/сут) | `assets/achievements/day-boss-35.webp` |
 | Row 3, Left | `day-boss-50` | Армагеддон мутантов (50 боссов/сут) | `assets/achievements/day-boss-50.webp` |
 | Row 3, Center | `day-stash-60` | Лихорадка схронов (60 тайников/сут) | `assets/achievements/day-stash-60.webp` |
-| Row 3, Right | `day-stash-90` | Золотая лихорадка (90 тайников/сут) | `assets/achievements/day-stash-90.webp` |
+| Row 3, Right | `day-stash-90` | Золотая лихорадка (60 тайников + 25 боссов/сут) | `assets/achievements/day-stash-90.webp` |
 
 ```text
 A crisp 3x3 grid sprite sheet of 9 distinct game achievement medallions in gritty post-apocalyptic S.T.A.L.K.E.R. Chernobyl Exclusion Zone oil-painted game UI art style, centered evenly inside 9 equal cells with generous margin between badges, on a solid pure #000000 pitch-black background, dramatic rim lighting, metallic relief, strictly NO text, NO letters, NO numbers, NO watermarks, NO grid lines.
@@ -488,7 +488,7 @@ Row 3 Right: Imperial forged gold-and-brass shield crest with sculpted golden la
 | Позиция | ID | Достижение | Файл |
 | --- | --- | --- | --- |
 | Row 1, Left | `day-exp-3` | Тройной рейд (3 вылазки/сут) | `assets/achievements/day-exp-3.webp` |
-| Row 1, Center | `day-exp-4` | Марш без привала (4 вылазки/сут) | `assets/achievements/day-exp-4.webp` |
+| Row 1, Center | `day-exp-4` | Марш без привала (3 вылазки + 3 защиты/сут) | `assets/achievements/day-exp-4.webp` |
 | Row 1, Right | `day-def-3` | Три тревоги (3 защиты/сут) | `assets/achievements/day-def-3.webp` |
 | Row 2, Left | `day-def-4` | Непробиваемая смена (4 защиты/сут) | `assets/achievements/day-def-4.webp` |
 | Row 2, Center | `day-tal-5` | Вспышка озарения (+5 талантов/сут) | `assets/achievements/day-tal-5.webp` |

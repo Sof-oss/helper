@@ -133,6 +133,8 @@
       maxDayDefense = 0,
       maxDayTalents = 0,
       maxDayCollections = 0,
+      maxDayMarch = 0,
+      maxDayGoldRush = 0,
       stormDay = false,
       triElementsDay = false;
 
@@ -146,6 +148,11 @@
       let prev = i - 1;
       while (prev >= 0 && day(prev) === currentDay) prev--;
       if (prev < 0 || day(prev) !== currentDay - 1 || start[0] > prev) continue;
+      /* «за одни сутки» считаем только по честному окну ~24 ч между соседними снимками:
+         2 декабря снимок был в 10:59 (окно 32 ч), 27 ноября - 27 ч, 1 декабря - 22 ч и т. п.
+         В такие окна прирост копился за несколько суток и рекордом дня не является. */
+      const windowH = (dates[row[0]] - dates[prev]) / 3600000;
+      if (windowH < 23 || windowH > 25) continue;
       let anyGain = false;
       for (let k = 2; k < metrics.length + 2; k++) {
         if (Number.isFinite(start[k]) && Number.isFinite(row[k]) && row[k] > start[k]) {
@@ -171,6 +178,11 @@
       if (gc > maxDayCollections) maxDayCollections = gc;
       if (gr >= 2000 && gb >= 15 && gs >= 30) stormDay = true;
       if (gb >= 10 && ge >= 2 && gd >= 2) triElementsDay = true;
+      /* составные суточные достижения: обе части должны сойтись в одни и те же сутки */
+      const march = (ge >= 3 ? 1 : 0) + (gd >= 3 ? 1 : 0);
+      if (march > maxDayMarch) maxDayMarch = march;
+      const goldRush = (gs >= 60 ? 1 : 0) + (gb >= 25 ? 1 : 0);
+      if (goldRush > maxDayGoldRush) maxDayGoldRush = goldRush;
     }
 
     return {
@@ -182,6 +194,8 @@
       maxDayDefense,
       maxDayTalents,
       maxDayCollections,
+      maxDayMarch,
+      maxDayGoldRush,
       stormDay,
       triElementsDay
     };
@@ -2568,15 +2582,16 @@
     {
       id: "day-stash-90",
       name: "Золотая лихорадка",
-      desc: "Найти 90 тайников за одни сутки",
+      desc: "Найти 60 тайников и победить 25 боссов за одни сутки",
       category: "bursts",
       rarity: "legendary",
       points: 115,
-      target: 90,
+      target: 2,
+      unit: "усл.",
       series: "day-stash",
       tier: 2,
       icon: "day-stash-2",
-      value: s => s.bursts.maxDayStashes
+      value: s => s.bursts.maxDayGoldRush
     },
     {
       id: "day-exp-3",
@@ -2594,15 +2609,16 @@
     {
       id: "day-exp-4",
       name: "Марш без привала",
-      desc: "Завершить 4 вылазки за одни сутки",
+      desc: "Завершить 3 вылазки и провести 3 защиты лагеря за одни сутки",
       category: "bursts",
       rarity: "epic",
       points: 75,
-      target: 4,
+      target: 2,
+      unit: "усл.",
       series: "day-exp",
       tier: 2,
       icon: "day-exp-2",
-      value: s => s.bursts.maxDayExpeditions
+      value: s => s.bursts.maxDayMarch
     },
     {
       id: "day-def-3",

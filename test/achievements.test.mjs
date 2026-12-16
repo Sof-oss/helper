@@ -339,7 +339,9 @@ test("Новые достижения: 184 записей, одиночка, в�
   assert.equal(burstById["day-boss-20"].status, "unlocked");
   assert.equal(burstById["day-boss-35"].status, "unlocked");
   assert.equal(burstById["day-stash-60"].status, "unlocked");
+  assert.equal(burstById["day-stash-90"].status, "unlocked");
   assert.equal(burstById["spec-storm-day"].status, "unlocked");
+  assert.equal(burstById["day-exp-4"].status, "locked");
 
   /* особые многосоставные испытания: Титаноборец, Мастер равновесия, Двойная корона, Миф Зоны */
   const mythPlayer = {
@@ -371,4 +373,63 @@ test("Новые достижения: 184 записей, одиночка, в�
   assert.equal(mythById["tal-135"].status, "unlocked");
   assert.equal(mythById["rep-500k"].status, "unlocked");
   assert.equal(mythById["lvl-40"].status, "unlocked");
+});
+
+test("Суточные рекорды: нерегулярные окна снимков и составные условия одного дня", () => {
+  const d = 864e5;
+  const t0 = Date.UTC(2026, 9, 1);
+
+  /* окно 32 ч между снимками (как 2 декабря 10:59) не считается рекордом за сутки */
+  const gapDates = [t0, t0 + 32 * 3600000, t0 + 56 * 3600000];
+  const gapPlayer = {
+    s: [
+      [0, 10, 5, 5, 5, 5, 100, 10000, 50],
+      [1, 10, 5, 5, 5, 5, 175, 15500, 90],
+      [2, 10, 5, 5, 5, 5, 180, 16000, 95]
+    ]
+  };
+  const gap = ZA.dailyBursts(gapPlayer, gapDates, METRICS);
+  assert.equal(gap.activeDays, 1);
+  assert.equal(gap.maxDayRep, 500);
+  assert.equal(gap.maxDayBosses, 5);
+  assert.equal(gap.maxDayStashes, 5);
+
+  /* «Марш без привала»: 3 вылазки и 3 защиты в одни сутки, а не в разные дни */
+  const marchRows = [
+    [0, 10, 5, 0, 0, 5, 0, 100, 0],
+    [1, 10, 5, 3, 0, 5, 0, 100, 0],
+    [2, 10, 5, 3, 3, 5, 0, 100, 0],
+    [3, 10, 5, 6, 6, 5, 0, 100, 0]
+  ];
+  const marchDates = marchRows.map((_, i) => t0 + i * d);
+  const evalAt = (rows, dates) => {
+    const player = { s: rows };
+    return Object.fromEntries(
+      ZA.evaluate(player, { metrics: METRICS, bosses: BOSSES, dates }).items.map(x => [x.id, x])
+    );
+  };
+  const day2 = evalAt(marchRows.slice(0, 3), marchDates.slice(0, 3));
+  assert.equal(day2["day-exp-3"].status, "unlocked");
+  assert.equal(day2["day-exp-4"].status, "in_progress");
+  assert.equal(day2["day-exp-4"].current, 1);
+  assert.equal(day2["day-exp-4"].pct, 50);
+  const day3 = evalAt(marchRows, marchDates);
+  assert.equal(day3["day-exp-4"].status, "unlocked");
+  assert.equal(day3["day-def-4"].status, "in_progress");
+  assert.equal(day3["day-def-4"].current, 3);
+
+  /* «Золотая лихорадка»: 60 тайников и 25 боссов в одни сутки */
+  const goldRows = [
+    [0, 10, 5, 0, 0, 5, 0, 100, 0],
+    [1, 10, 5, 0, 0, 5, 60, 100, 0],
+    [2, 10, 5, 0, 0, 5, 60, 100, 25],
+    [3, 10, 5, 0, 0, 5, 120, 100, 50]
+  ];
+  const goldDates = goldRows.map((_, i) => t0 + i * d);
+  const gold2 = evalAt(goldRows.slice(0, 3), goldDates.slice(0, 3));
+  assert.equal(gold2["day-stash-60"].status, "unlocked");
+  assert.equal(gold2["day-stash-90"].status, "in_progress");
+  assert.equal(gold2["day-stash-90"].current, 1);
+  const gold3 = evalAt(goldRows, goldDates);
+  assert.equal(gold3["day-stash-90"].status, "unlocked");
 });
