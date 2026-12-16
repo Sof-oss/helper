@@ -1,4 +1,4 @@
-/* Сцены живого 3D-фона для всех 12 тем: точные координаты костров, флагов, прожекторов,
+/* Сцены живого 3D-фона для всех 17 тем: точные координаты костров, флагов, прожекторов,
    фонарей, маячков, воды, облаков и уникальных эффектов каждой локации.
    Координаты заданы в интуитивном пространстве десктопного фото (x: 0..1 слева направо,
    y: 0..1 сверху вниз); packSceneUniforms() переводит их в WebGL UV (y снизу вверх) и
@@ -237,6 +237,119 @@ export const SCENES = {
       { x: 0.716, y: 0.433, r: 0.038, mode: 1 }
     ],
     special: { type: 1, x: 0.68, y: 0.173, r: 0.062 }
+  },
+
+  /* Варта: ночная база у химзавода, прожекторы вышек, красные маячки труб, дым из труб */
+  varta: {
+    mobileCropX: 508 / 1920,
+    mobileCropW: 904 / 1920,
+    sky: { strength: 0.85, wind: 0.03, horizonY: 0.46, swirl: 0 },
+    water: { topY: 0.62, strength: 0.55, full: 0, sunX: -1 },
+    atmos: { fog: 0.9, ash: 0.8, indoor: 0 },
+    fires: [],
+    flags: [
+      { x: 0.072, y: 0.178, hw: 0.044, hh: 0.108, anchor: 2, amp: 0.007, freq: 15, speed: 2.8 },
+      { x: 0.948, y: 0.382, hw: 0.038, hh: 0.102, anchor: 2, amp: 0.0065, freq: 16, speed: 2.6 }
+    ],
+    beams: [
+      { x: 0.187, y: 0.06, angle: -0.5, len: 0.3, spread: 0.17, sweep: 0.12, power: 0.6, tint: 0 },
+      { x: 0.855, y: 0.065, angle: -2.6, len: 0.3, spread: 0.17, sweep: 0.12, power: 0.6, tint: 0 }
+    ],
+    lights: [
+      { x: 0.083, y: 0.44, r: 0.048, mode: 1 },
+      { x: 0.465, y: 0.115, r: 0.02, mode: 2 },
+      { x: 0.615, y: 0.068, r: 0.02, mode: 2 },
+      { x: 0.52, y: 0.6, r: 0.05, mode: 1 }
+    ],
+    special: { type: 4, x: 0.465, y: 0.1, r: 0.16 }
+  },
+
+  /* Mercs: академия наёмников в сумерках, прожектор над строем, золото знамён и окон */
+  mercs: {
+    mobileCropX: 508 / 1920,
+    mobileCropW: 904 / 1920,
+    sky: { strength: 0.9, wind: 0.028, horizonY: 0.44, swirl: 0 },
+    water: { topY: 0.6, strength: 0.6, full: 0, sunX: -1 },
+    atmos: { fog: 0.85, ash: 0.8, indoor: 0 },
+    fires: [],
+    flags: [
+      { x: 0.217, y: 0.235, hw: 0.06, hh: 0.165, anchor: 2, amp: 0.008, freq: 14, speed: 2.7 },
+      { x: 0.965, y: 0.32, hw: 0.028, hh: 0.1, anchor: 2, amp: 0.0055, freq: 17, speed: 3.0 }
+    ],
+    beams: [{ x: 0.852, y: 0.175, angle: -1.72, len: 0.36, spread: 0.2, sweep: 0.06, power: 0.5, tint: 1 }],
+    lights: [
+      { x: 0.852, y: 0.175, r: 0.055, mode: 1 },
+      { x: 0.103, y: 0.345, r: 0.045, mode: 1 },
+      { x: 0.285, y: 0.36, r: 0.032, mode: 1 },
+      { x: 0.345, y: 0.335, r: 0.028, mode: 1 }
+    ],
+    special: { type: 0, x: 0.5, y: 0.5, r: 0.1 }
+  },
+
+  /* Военные Сталкеры: рассветный блокпост, прожектор вышки, солнечная дорожка на мокром асфальте */
+  mstalkers: {
+    mobileCropX: 508 / 1920,
+    mobileCropW: 904 / 1920,
+    sky: { strength: 0.85, wind: 0.026, horizonY: 0.42, swirl: 0 },
+    water: { topY: 0.62, strength: 0.62, full: 0, sunX: 0.53 },
+    atmos: { fog: 1.0, ash: 0.7, indoor: 0 },
+    fires: [],
+    flags: [
+      { x: 0.25, y: 0.372, hw: 0.037, hh: 0.078, anchor: 2, amp: 0.005, freq: 17, speed: 2.8 },
+      { x: 0.928, y: 0.252, hw: 0.05, hh: 0.188, anchor: 2, amp: 0.0085, freq: 14, speed: 2.6 }
+    ],
+    beams: [{ x: 0.775, y: 0.245, angle: -2.63, len: 0.3, spread: 0.17, sweep: 0.13, power: 0.6, tint: 1 }],
+    lights: [
+      { x: 0.775, y: 0.245, r: 0.04, mode: 1 },
+      { x: 0.355, y: 0.45, r: 0.04, mode: 1 },
+      { x: 0.26, y: 0.515, r: 0.028, mode: 1 },
+      { x: 0.53, y: 0.365, r: 0.11, mode: 4 }
+    ],
+    special: { type: 0, x: 0.5, y: 0.5, r: 0.1 }
+  },
+
+  /* Авторитеты: ночной двор-клуб, бордовое знамя с короной, красный фонарь и маячок трубы */
+  authority: {
+    mobileCropX: 508 / 1920,
+    mobileCropW: 904 / 1920,
+    sky: { strength: 0.8, wind: 0.026, horizonY: 0.36, swirl: 0 },
+    water: { topY: 0.68, strength: 0.6, full: 0, sunX: -1 },
+    atmos: { fog: 0.9, ash: 0.8, indoor: 0 },
+    fires: [],
+    flags: [
+      { x: 0.845, y: 0.43, hw: 0.07, hh: 0.132, anchor: 2, amp: 0.006, freq: 15, speed: 2.6 },
+      { x: 0.365, y: 0.435, hw: 0.021, hh: 0.065, anchor: 2, amp: 0.004, freq: 18, speed: 2.9 }
+    ],
+    beams: [{ x: 0.212, y: 0.102, angle: -0.32, len: 0.24, spread: 0.15, sweep: 0.1, power: 0.4, tint: 0 }],
+    lights: [
+      { x: 0.235, y: 0.35, r: 0.048, mode: 1 },
+      { x: 0.42, y: 0.38, r: 0.04, mode: 1 },
+      { x: 0.765, y: 0.475, r: 0.05, mode: 1 },
+      { x: 0.64, y: 0.09, r: 0.02, mode: 2 }
+    ],
+    special: { type: 0, x: 0.5, y: 0.5, r: 0.1 }
+  },
+
+  /* ИИГ: бункер-штаб, экраны и фиолетовые лампы, влажный бетон с отблесками */
+  iig: {
+    mobileCropX: 508 / 1920,
+    mobileCropW: 904 / 1920,
+    sky: { strength: 0.55, wind: 0.018, horizonY: 0.32, swirl: 0 },
+    water: { topY: 0.62, strength: 0.5, full: 0, sunX: -1 },
+    atmos: { fog: 0.6, ash: 0.55, indoor: 1 },
+    fires: [],
+    flags: [
+      { x: 0.115, y: 0.145, hw: 0.055, hh: 0.115, anchor: 2, amp: 0.005, freq: 15, speed: 2.6 },
+      { x: 0.755, y: 0.385, hw: 0.04, hh: 0.086, anchor: 2, amp: 0.0055, freq: 16, speed: 2.7 }
+    ],
+    beams: [],
+    lights: [
+      { x: 0.565, y: 0.075, r: 0.045, mode: 3 },
+      { x: 0.075, y: 0.36, r: 0.1, mode: 4 },
+      { x: 0.865, y: 0.15, r: 0.045, mode: 4 },
+      { x: 0.325, y: 0.45, r: 0.05, mode: 3 }
+    ],
+    special: { type: 0, x: 0.5, y: 0.5, r: 0.1 }
   }
 };
 

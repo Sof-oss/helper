@@ -92,7 +92,19 @@ window.__trapTab = function (box, e) {
     { key: "renegades", label: "Ренегаты", color: "#2fa889", color2: "#d8c27a", tint: "#06110d" },
     { key: "clearsky", label: "Чистое небо", color: "#ee8a3c", color2: "#8fb4d8", tint: "#08101a" },
     { key: "bandits", label: "Бандиты", color: "#62dada", color2: "#d8cdb8", tint: "#061213" },
-    { key: "military", label: "Военные", color: "#8be4b0", color2: "#e0a24b", tint: "#06120c" }
+    { key: "military", label: "Военные", color: "#8be4b0", color2: "#e0a24b", tint: "#06120c" },
+    { key: "varta", label: "Варта", color: "#fd9319", color2: "#8fa9d8", tint: "#0d0a07" },
+    {
+      key: "mercs",
+      label: "Mercs",
+      note: "академия Наёмников",
+      color: "#f6bf3f",
+      color2: "#3d84f4",
+      tint: "#0d0b07"
+    },
+    { key: "mstalkers", label: "Военные Сталкеры", color: "#7dacfa", color2: "#eac36a", tint: "#080c12" },
+    { key: "authority", label: "Авторитеты", color: "#ea506a", color2: "#f5bf35", tint: "#12070a" },
+    { key: "iig", label: "ИИГ", color: "#b079fa", color2: "#d6d0e4", tint: "#0a0714" }
   ];
 
   var GLYPHS = {
@@ -117,7 +129,16 @@ window.__trapTab = function (box, e) {
     bandits:
       '<path d="M7 3h50a3 3 0 0 1 3 3v34c0 14-12 24-28 30C16 64 4 54 4 40V6a3 3 0 0 1 3-3z" fill="#cfd6d6" stroke="#62dada" stroke-width="3.5" stroke-linejoin="round"/><path d="M5.8 4.8h52.4V13H5.8z" fill="#62dada"/><path d="M10 8h44v32c0 11-9.5 19-22 24C19.5 59 10 51 10 40z" fill="none" stroke="#183234" stroke-opacity=".42" stroke-width="1.3" stroke-dasharray="3 2.4"/><path d="M23.5 19.5c5.5-1.2 11.5-1.2 17 0 4.8 1.2 8 5.2 8.4 10.6.4 3.8.6 8.2.4 11.2-.2 2.8-2 4.6-4.8 5.2l-1.5.3-.5 4.8c-.3 2.4-2 3.8-4.5 4h-12c-2.5-.2-4.2-1.6-4.5-4l-.5-4.8-1.5-.3c-2.8-.6-4.6-2.4-4.8-5.2-.2-3 0-7.4.4-11.2.4-5.4 3.6-9.4 8.4-10.6z" fill="#101517"/><path d="M18.2 24.4 24.6 29l4.8 3.2 4.6-4.2 5.4-3.8 4.4-4.6" fill="none" stroke="#cfd6d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M25.2 18.8 27.8 24.8 29.4 32.2" fill="none" stroke="#cfd6d6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="34.2" width="10" height="8.6" rx="4.2" fill="#cfd6d6"/><rect x="35" y="34.2" width="10" height="8.6" rx="4.2" fill="#cfd6d6"/><path d="M32 42.2c-1.8 2.2-3 4.4-2.6 6.2.3 1.2 1.4 1.6 2.1.7l.5-1.2.5 1.2c.7.9 1.8.5 2.1-.7.4-1.8-.8-4-2.6-6.2z" fill="#cfd6d6"/>',
     military:
-      '<path d="M7 3h50a3 3 0 0 1 3 3v34c0 14-12 24-28 30C16 64 4 54 4 40V6a3 3 0 0 1 3-3z" fill="#09130e" stroke="#8be4b0" stroke-width="3.5" stroke-linejoin="round"/><path d="M5.8 4.8h52.4V13H5.8z" fill="#8be4b0"/><path d="M10 8h44v32c0 11-9.5 19-22 24C19.5 59 10 51 10 40z" fill="none" stroke="#e0a24b" stroke-opacity=".55" stroke-width="1.3" stroke-dasharray="3 2.4"/><circle cx="32" cy="33" r="14" fill="#12271b" stroke="#3d7356" stroke-width="1.2"/><path d="M32 17v4m0 24v4M16 33h4m24 0h4" stroke="#8be4b0" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round"/><path d="M32 31 12.5 23.5l2.2 3.8 11 4.2-10-1.6 2 3.4 9.2 1.8-7.4-.2 1.6 3L32 36.2l10.9 1.7 1.6-3-7.4.2 9.2-1.8 2-3.4-10 1.6 11-4.2 2.2-3.8z" fill="#8be4b0" stroke="#09130e" stroke-width=".9" stroke-linejoin="round"/><path d="M32 20.5l2.8 6.1 6.7.8-4.9 4.6 1.3 6.6L32 35.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.7-.8z" fill="#e0a24b" stroke="#09130e" stroke-width="1.2" stroke-linejoin="round"/><path d="M32 20.5v14.8l-5.9 3.3 1.3-6.6-4.9-4.6 6.7-.8z" fill="#f5d57a" opacity=".55"/><circle cx="32" cy="30.8" r="2.1" fill="#09130e"/><path d="M19.5 48.5 32 42l12.5 6.5v3.8L32 45.8l-12.5 6.5z" fill="#c7f3d9"/><path d="M22.5 54.5 32 49.5l9.5 5v3.3L32 52.8l-9.5 5z" fill="#e0a24b"/>'
+      '<path d="M7 3h50a3 3 0 0 1 3 3v34c0 14-12 24-28 30C16 64 4 54 4 40V6a3 3 0 0 1 3-3z" fill="#09130e" stroke="#8be4b0" stroke-width="3.5" stroke-linejoin="round"/><path d="M5.8 4.8h52.4V13H5.8z" fill="#8be4b0"/><path d="M10 8h44v32c0 11-9.5 19-22 24C19.5 59 10 51 10 40z" fill="none" stroke="#e0a24b" stroke-opacity=".55" stroke-width="1.3" stroke-dasharray="3 2.4"/><circle cx="32" cy="33" r="14" fill="#12271b" stroke="#3d7356" stroke-width="1.2"/><path d="M32 17v4m0 24v4M16 33h4m24 0h4" stroke="#8be4b0" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round"/><path d="M32 31 12.5 23.5l2.2 3.8 11 4.2-10-1.6 2 3.4 9.2 1.8-7.4-.2 1.6 3L32 36.2l10.9 1.7 1.6-3-7.4.2 9.2-1.8 2-3.4-10 1.6 11-4.2 2.2-3.8z" fill="#8be4b0" stroke="#09130e" stroke-width=".9" stroke-linejoin="round"/><path d="M32 20.5l2.8 6.1 6.7.8-4.9 4.6 1.3 6.6L32 35.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.7-.8z" fill="#e0a24b" stroke="#09130e" stroke-width="1.2" stroke-linejoin="round"/><path d="M32 20.5v14.8l-5.9 3.3 1.3-6.6-4.9-4.6 6.7-.8z" fill="#f5d57a" opacity=".55"/><circle cx="32" cy="30.8" r="2.1" fill="#09130e"/><path d="M19.5 48.5 32 42l12.5 6.5v3.8L32 45.8l-12.5 6.5z" fill="#c7f3d9"/><path d="M22.5 54.5 32 49.5l9.5 5v3.3L32 52.8l-9.5 5z" fill="#e0a24b"/>',
+    varta:
+      '<image href="/assets/emblem-varta.webp" x="0" y="0" width="64" height="72" preserveAspectRatio="xMidYMid slice"/>',
+    mercs:
+      '<image href="/assets/emblem-mercs.webp" x="0" y="0" width="64" height="72" preserveAspectRatio="xMidYMid slice"/>',
+    mstalkers:
+      '<image href="/assets/emblem-mstalkers.webp" x="0" y="0" width="64" height="72" preserveAspectRatio="xMidYMid slice"/>',
+    authority:
+      '<image href="/assets/emblem-authority.webp" x="0" y="0" width="64" height="72" preserveAspectRatio="xMidYMid slice"/>',
+    iig: '<image href="/assets/emblem-iig.webp" x="0" y="0" width="64" height="72" preserveAspectRatio="xMidYMid slice"/>'
   };
   function emblem(key) {
     return GLYPHS[key] || "";
@@ -208,7 +229,10 @@ window.__trapTab = function (box, e) {
       if (badge) badge.innerHTML = emblem(t.key);
       var nm = tgl.querySelector(".tp-name");
       if (nm) nm.textContent = t.label;
-      tgl.setAttribute("title", "Тема и фон сайта: " + t.label + " (нажмите, чтобы сменить)");
+      tgl.setAttribute(
+        "title",
+        "Тема и фон сайта: " + t.label + (t.note ? " (" + t.note + ")" : "") + " (нажмите, чтобы сменить)"
+      );
       tgl.setAttribute("aria-label", "Тема интерфейса: " + t.label + ". Нажмите, чтобы выбрать другую");
       /* встроенный скрипт шапки (partials/header.html) на следующей странице ставит цвета и подпись до отрисовки */
       try {
@@ -273,7 +297,9 @@ window.__trapTab = function (box, e) {
         "</svg></span>" +
         '<span class="ti-text"><b>' +
         t.label +
-        "</b></span>" +
+        "</b>" +
+        (t.note ? "<small>" + t.note + "</small>" : "") +
+        "</span>" +
         '<svg class="ti-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
       choices.appendChild(b);
     });

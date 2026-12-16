@@ -69,6 +69,21 @@ body {
 :root[data-theme="military"] {
   --bg-img: url("assets/bg-military.webp");
 }
+:root[data-theme="varta"] {
+  --bg-img: url("assets/bg-varta.webp");
+}
+:root[data-theme="mercs"] {
+  --bg-img: url("assets/bg-mercs.webp");
+}
+:root[data-theme="mstalkers"] {
+  --bg-img: url("assets/bg-mstalkers.webp");
+}
+:root[data-theme="authority"] {
+  --bg-img: url("assets/bg-authority.webp");
+}
+:root[data-theme="iig"] {
+  --bg-img: url("assets/bg-iig.webp");
+}
 @media (max-width: 1366px) {
   :root {
     --bg-img: url("assets/bg-merc-1280.webp");
@@ -108,6 +123,21 @@ body {
   }
   :root[data-theme="military"] {
     --bg-img: url("assets/bg-military-1280.webp");
+  }
+  :root[data-theme="varta"] {
+    --bg-img: url("assets/bg-varta-1280.webp");
+  }
+  :root[data-theme="mercs"] {
+    --bg-img: url("assets/bg-mercs-1280.webp");
+  }
+  :root[data-theme="mstalkers"] {
+    --bg-img: url("assets/bg-mstalkers-1280.webp");
+  }
+  :root[data-theme="authority"] {
+    --bg-img: url("assets/bg-authority-1280.webp");
+  }
+  :root[data-theme="iig"] {
+    --bg-img: url("assets/bg-iig-1280.webp");
   }
 }
 @media (max-width: 1024px) and (max-aspect-ratio: 1/1) {
@@ -162,6 +192,26 @@ body {
   :root[data-theme="military"] {
     --bg-img: url("assets/bg-military-m.webp");
     --bg-x: 98%;
+  }
+  :root[data-theme="varta"] {
+    --bg-img: url("assets/bg-varta-m.webp");
+    --bg-x: 50%;
+  }
+  :root[data-theme="mercs"] {
+    --bg-img: url("assets/bg-mercs-m.webp");
+    --bg-x: 50%;
+  }
+  :root[data-theme="mstalkers"] {
+    --bg-img: url("assets/bg-mstalkers-m.webp");
+    --bg-x: 50%;
+  }
+  :root[data-theme="authority"] {
+    --bg-img: url("assets/bg-authority-m.webp");
+    --bg-x: 50%;
+  }
+  :root[data-theme="iig"] {
+    --bg-img: url("assets/bg-iig-m.webp");
+    --bg-x: 50%;
   }
 }
 :root {
@@ -1479,6 +1529,76 @@ svg.target-icon {
   --panel-line: #1c3528;
   --bg-dim: 0.18;
 }
+/* Варта: сигнальный оранжевый патча на графите, холодная сталь с фона - второй тон */
+:root[data-theme="varta"] {
+  --accent: #fd9319;
+  --accent-2: #ffc98a;
+  --accent-3: #8fa9d8;
+  --accent-ink: #1a0c02;
+  --glass-line: rgba(255, 170, 90, 0.2);
+  --wash: rgba(253, 147, 25, 0.13);
+  --panel: #13100c;
+  --panel-2: #0c0a07;
+  --panel-line: #33261a;
+  --bg-dim: 0.2;
+  --bg-lq: linear-gradient(160deg, #13100c, #0c0a07);
+}
+/* Mercs: золото рамки и ленты, синий орёл с шеврона, тёплый закат с фона */
+:root[data-theme="mercs"] {
+  --accent: #f6bf3f;
+  --accent-2: #ffe2a3;
+  --accent-3: #3d84f4;
+  --accent-ink: #1a1205;
+  --glass-line: rgba(250, 205, 120, 0.2);
+  --wash: rgba(246, 191, 63, 0.13);
+  --panel: #14110c;
+  --panel-2: #0c0a07;
+  --panel-line: #352c18;
+  --bg-dim: 0.24;
+  --bg-lq: linear-gradient(160deg, #14110c, #0c0a07);
+}
+/* Военные Сталкеры: стальной синий щита, латунь венка и рассветное золото с фона */
+:root[data-theme="mstalkers"] {
+  --accent: #7dacfa;
+  --accent-2: #cfe1ff;
+  --accent-3: #eac36a;
+  --accent-ink: #06101f;
+  --glass-line: rgba(160, 195, 250, 0.2);
+  --wash: rgba(125, 172, 250, 0.13);
+  --panel: #0d1118;
+  --panel-2: #080b11;
+  --panel-line: #243044;
+  --bg-dim: 0.22;
+  --bg-lq: linear-gradient(160deg, #0d1118, #080b11);
+}
+/* Авторитеты: бордовый с малиновым отливом и золото короны, тёмный фон ночного двора */
+:root[data-theme="authority"] {
+  --accent: #ea506a;
+  --accent-2: #f7b3bf;
+  --accent-3: #f5bf35;
+  --accent-ink: #1a060b;
+  --glass-line: rgba(250, 160, 175, 0.2);
+  --wash: rgba(234, 80, 106, 0.15);
+  --panel: #140a0c;
+  --panel-2: #0d0607;
+  --panel-line: #3a1c22;
+  --bg-dim: 0.16;
+  --bg-lq: linear-gradient(160deg, #140a0c, #0d0607);
+}
+/* ИИГ: фиолетовый канта и экранов, серебро вензеля, тёмный бункер */
+:root[data-theme="iig"] {
+  --accent: #b079fa;
+  --accent-2: #e3d4ff;
+  --accent-3: #d6d0e4;
+  --accent-ink: #100620;
+  --glass-line: rgba(185, 145, 255, 0.2);
+  --wash: rgba(176, 121, 250, 0.14);
+  --panel: #100c1c;
+  --panel-2: #0a0713;
+  --panel-line: #2a2148;
+  --bg-dim: 0.14;
+  --bg-lq: linear-gradient(160deg, #100c1c, #0a0713);
+}
 body::after {
   content: "";
   position: fixed;
@@ -1702,6 +1822,15 @@ input[type="number"]:focus {
   min-width: 0;
   line-height: 1.25;
 }
+.ti-text small {
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .theme-item[aria-selected="true"] .ti-text b {
   color: #fff;
 }
@@ -1879,6 +2008,21 @@ input[type="number"]:focus {
 }
 .theme-item[data-theme-btn="military"] .ti-thumb {
   background-image: url("assets/bg-military-thumb.webp");
+}
+.theme-item[data-theme-btn="varta"] .ti-thumb {
+  background-image: url("assets/bg-varta-thumb.webp");
+}
+.theme-item[data-theme-btn="mercs"] .ti-thumb {
+  background-image: url("assets/bg-mercs-thumb.webp");
+}
+.theme-item[data-theme-btn="mstalkers"] .ti-thumb {
+  background-image: url("assets/bg-mstalkers-thumb.webp");
+}
+.theme-item[data-theme-btn="authority"] .ti-thumb {
+  background-image: url("assets/bg-authority-thumb.webp");
+}
+.theme-item[data-theme-btn="iig"] .ti-thumb {
+  background-image: url("assets/bg-iig-thumb.webp");
 }
 .theme-item:hover {
   transform: none;

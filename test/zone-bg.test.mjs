@@ -21,13 +21,13 @@ test("живой фон работает без карт глубины и па�
 test("у каждой темы с фото есть сцена анимации объектов", () => {
   const styles = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
   const photos = new Set([...styles.matchAll(/assets\/bg-([a-z]+)\.webp/g)].map(m => m[1]));
-  assert.ok(photos.size >= 12);
+  assert.ok(photos.size >= 17);
   for (const t of photos) {
     assert.ok(SCENES[t], "нет сцены анимаций в src/zone-scenes.js для темы " + t);
   }
 });
 
-test("zone-scenes.js: все координаты и параметры 12 тем в допустимых пределах", () => {
+test("zone-scenes.js: все координаты и параметры 17 тем в допустимых пределах", () => {
   for (const [key, s] of Object.entries(SCENES)) {
     assert.ok(s.mobileCropX >= 0 && s.mobileCropX <= 0.6, key + ": mobileCropX");
     assert.ok(s.fires.length <= 3, key + ": fires <= 3");

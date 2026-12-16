@@ -131,33 +131,33 @@ description: Группировки на сайте «Сердце Зоны» - 
 карточки /factions, рейтинг, штаб, Топ-100, карточки игроков и превью, а фото - фоном карточки и штаба. Ключ - латиница
 `[a-z]+` (тест `zone-bg` и регулярки рассчитаны на это). Образец полного набора - тема `bandits` (коммит `2ae7cf3`).
 1. `ui.js` → `THEMES`: `{ key, label, color, color2, tint }` (`color`/`color2` - значок и пункт в списке тем, `tint` - тёмный
-   цвет для `<meta name="theme-color">`). Порядок массива = порядок в списке тем.
+   цвет для `<meta name="theme-color">`). Необязательное поле `note` - подпись под названием в списке тем (так у `mercs`
+   стоит «академия Наёмников»). Порядок массива = порядок в списке тем.
 2. `ui.js` → `GLYPHS`: `key: '<svg-элементы в viewBox 0 0 64 72>'` - одна строка в **одинарных** кавычках (внутри только
    двойные), иначе её не прочитают регулярки сборки. Растровая эмблема: `'<image href="/assets/emblem-<key>.webp" x="0" y="0" width="64" height="72" preserveAspectRatio="xMidYMid slice"/>'`
-   + файл `assets/emblem-<key>.webp` (у bandits 160×180).
+   + файл `assets/emblem-<key>.webp` 160×180 с прозрачными углами (так сделаны `varta`, `mercs`, `mstalkers`, `authority`,
+   `iig`; лист с патчами режется `tools/slice-patch-sheets.mjs`, промпты - `tools/theme-bg-prompts.md`).
 3. Регулярки с перечнем ключей - дописать `|<key>`: `build-factions.js` (`GLYPHS = …matchAll(/^\s*(merc|…|military):/`) и
-   `build-previews.js` (то же). Счётчики-предохранители `< 11` поднять до числа тем в `build-factions.js`,
-   `build-previews.js` и `build.js` → `factionEmblem()` (сейчас тем 12, а предохранители всё ещё 11 - исправить при
-   следующей правке тем).
+   `build-previews.js` (то же). Счётчики-предохранители `< N` поднять до числа тем (сейчас 17) в `build-factions.js`,
+   `build-previews.js` и `build.js` → `factionEmblem()`, там же порог в `test/zone-bg.test.mjs`.
 4. `build.js` → массив `THEMES` в блоке «preload фона темы» (ключи для preload фона).
-5. `build-depth.py` → список `THEMES`.
+5. `src/zone-scenes.js` → сцена для ключа в `SCENES` (флаги, прожекторы, фонари, вода, небо, особый эффект; лимиты:
+   `fires` ≤ 3, `flags` ≤ 2, `beams` ≤ 3, `lights` ≤ 4, `mobileCropX` 0..0.6). Карт глубины нет - `build-depth.py` и
+   `--depth-img` удалены, тест `zone-bg` их отсутствие проверяет.
 6. `styles.css`:
    - фон `--bg-img`: блок `:root[data-theme="<key>"]` в начале файла (`bg-<key>.webp`), в `@media (max-width: 1366px)`
-     (`-1280`) и в `@media (max-width: 760px)` (`-m`);
-   - палитра: блок `:root[data-theme="<key>"]` рядом с остальными (после `clearsky`, перед `body::after`) с полным набором
+     (`-1280`) и в `@media (max-width: 1024px) and (max-aspect-ratio: 1/1)` (`-m`, там же `--bg-x`);
+   - палитра: блок `:root[data-theme="<key>"]` рядом с остальными (после `military`, перед `body::after`) с полным набором
      `--accent`, `--accent-2`, `--accent-3`, `--accent-ink`, `--glass-line`, `--wash`, `--panel`, `--panel-2`,
-     `--panel-line`, `--bg-dim` (затемнение фото, 0.34-0.58);
-   - заглушка `--bg-lq`: у старых тем - крошечный размытый webp 32×18 в base64 после блока `@media 760px`; у `bandits` -
-     `--bg-lq: linear-gradient(…)` прямо в палитре. Как делались base64-заглушки - уточнить у владельца; градиент - допустимый вариант;
+     `--panel-line`, `--bg-dim` (затемнение фото, 0.14-0.34);
+   - заглушка `--bg-lq`: у старых тем - крошечный размытый webp 32×18 в base64; у `bandits` и новых тем -
+     `--bg-lq: linear-gradient(…)` прямо в палитре (допустимый вариант);
    - `.theme-item[data-theme-btn="<key>"] .ti-thumb { background-image: url("assets/bg-<key>-thumb.webp"); }`.
-7. `zone3d.css`: `--depth-img` для `:root[data-theme="<key>"]` (`depth-<key>.webp`) и в `@media (max-width: 760px)` (`depth-<key>-m.webp`).
-8. Картинки (webp, кадр одного фото): `assets/bg-<key>.webp` 1920×1072, `bg-<key>-1280.webp` 1280×714, `bg-<key>-m.webp`
-   800×948 (вертикальный кадр для телефона), `bg-<key>-thumb.webp` 336×80 (список тем), `bg-<key>-card.webp` 720×260
-   (карточка на /factions). Ориентир веса: 100-260 / 50-140 / 35-95 / 3-5 / 12-26 КБ.
-9. Карты глубины: `pip install onnxruntime pillow numpy`, `python3 build-depth.py <key>` → `assets/depth-<key>.webp`
-   960×536 и `depth-<key>-m.webp` 480×569. Без них фон работает, но тест `zone-bg` упадёт на ссылку без файла. Перегенерировать и при замене фото темы.
-10. Цвет в `top100/factions.json` для этой группировки привести к `color` темы (у существующих совпадает).
-11. Документация: число и список тем в `DEVELOPMENT.md` («Темы группировок»); новость - скилл site-news.
+7. Картинки (webp, кадр одного фото): `assets/bg-<key>.webp` 1920×1072, `bg-<key>-1280.webp` 1280×714, `bg-<key>-m.webp`
+   800×948 (вертикальный центр-кадр для телефона), `bg-<key>-thumb.webp` 336×80 (список тем), `bg-<key>-card.webp` 720×260
+   (карточка на /factions). Ориентир веса: 100-260 / 50-140 / 35-95 / 3-5 / 12-34 КБ.
+8. Цвет в `top100/factions.json` для этой группировки привести к `color` темы (у существующих совпадает).
+9. Документация: число и список тем в `DEVELOPMENT.md` («Темы группировок») и `README.md`; новость - скилл site-news.
 
 ## Подводные камни
 

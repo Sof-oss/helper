@@ -172,7 +172,7 @@ function factionsMarkup(ROOT) {
   const GLYPHS = Object.fromEntries(
     [
       ...uiSrc.matchAll(
-        /^\s*(merc|dolg|svoboda|science|monolith|rassvet|loners|traders|renegades|clearsky|bandits|military):\s*'(.*)',?\s*$/gm
+        /^\s*(merc|dolg|svoboda|science|monolith|rassvet|loners|traders|renegades|clearsky|bandits|military|varta|mercs|mstalkers|authority|iig):\s*'(.*)',?\s*$/gm
       )
     ].map(m => [m[1], m[2]])
   );
@@ -185,7 +185,7 @@ function factionsMarkup(ROOT) {
         .trim()
         .toLowerCase()
     ];
-  if (Object.keys(GLYPHS).length < 11 || Object.keys(KEY).length < 11)
+  if (Object.keys(GLYPHS).length < 17 || Object.keys(KEY).length < 17)
     throw new Error("build-factions: не удалось прочитать эмблемы группировок из ui.js");
 
   const REP = data.metrics.indexOf("reputation");

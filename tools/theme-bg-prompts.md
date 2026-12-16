@@ -1,0 +1,122 @@
+# Фоны для новых тем оформления: промпты для генерации
+
+Пять новых тем группировок: Варта, Mercs, Военные Сталкеры, Авторитеты, ИИГ. Промпты - на английском,
+для генераторов вроде Midjourney, Flux, Imagen / Nano Banana, GPT-Image.
+
+> Фоны и лист патчей уже сгенерированы и лежат в `tools/bg/` (`bg-<ключ>.png`, `patches.png`), нарезанные
+> эмблемы - в `tools/bg/sliced/` и `assets/emblem-<ключ>.webp`. Промпты ниже пригодятся, если понадобится
+> перегенерировать фон или патчи в том же стиле.
+
+## Как пользоваться
+
+1. Сгенерируйте картинку в формате **16:9** (минимум 1920×1072, лучше больше).
+2. Сохраните файл в папку `tools/bg/` с именем по ключу темы:
+   `bg-varta.png`, `bg-mercs.png`, `bg-mstalkers.png`, `bg-authority.png`, `bg-iig.png`.
+3. Из широкой картинки скриптом нарежутся все размеры сайта: 1920×1072, 1280×714,
+   вертикальная 800×948 (центральная часть кадра) и превью. Поэтому в каждом промпте
+   центр оставлен тёмным и пустым: туда ложится текст интерфейса, а из центра же
+   берётся вертикальный кадр для телефона.
+4. Цветовая схема темы (акцент, второй акцент, фон) снимается с готовой картинки.
+
+## Общие правила для всех промптов
+
+- Стиль: фотореалистичный кинематографичный концепт-арт в духе S.T.A.L.K.E.R., 16:9.
+- Композиция: главные объекты в левой и правой трети, центр - пустая тёмная дорога/коридор в тумане.
+- Без интерфейса, подписей, водяных знаков и лишнего текста: только эмблемы на знамёнах.
+- Если генератор искажает кириллицу на знамёнах - букву можно заменить на чистый знак
+  (рамка, орёл, венок, корона), шеврон на сайте всё равно несёт эмблему.
+
+---
+
+## Промпт для патчей (шевронов) - все пять на одном листе
+
+Патчи генерируются одной картинкой (лист 4:3, сетка 3×2: три патча в верхнем ряду,
+два в нижнем, правая нижняя ячейка пустая) в том же плоском векторном стиле, что и
+остальные 12 патчей сайта: щит с цветной рамкой и полосой сверху, тёмное поле,
+пунктирная строчка внутри, плоская эмблема в центре, без градиентов, теней и объёма.
+
+1. Сгенерируйте лист в формате **4:3** (например, 2048×1536).
+2. Сохраните его как `tools/bg/patches.png` (подойдёт `.png`, `.webp` или `.jpg`).
+3. Запустите из корня репозитория нарезку:
+   ```bash
+   node tools/slice-patch-sheets.mjs
+   ```
+   Скрипт сам найдёт пять патчей на листе (связные области на однотонном фоне),
+   вырежет фон, впишет каждый в `160×180` с прозрачностью и положит
+   `emblem-varta.webp`, `emblem-mercs.webp`, `emblem-mstalkers.webp`,
+   `emblem-authority.webp`, `emblem-iig.webp` и `preview.png` в `tools/bg/sliced/`.
+   После проверки `preview.png` файлы переносятся в `assets/`.
+
+Если генератор не тянет пять патчей на одной картинке - сгенерируйте каждый отдельно
+(1:1 или 8:9) по тому же описанию стиля и одному из блоков-описаний ниже, сохраните
+как `tools/bg/patches-varta.png` и т. д., а нарезку можно будет сделать по одному
+патчу на листе (скрипт берёт самый крупный объект).
+
+```text
+Flat vector icon sheet of five heraldic shield badges for a S.T.A.L.K.E.R.-themed website, 4:3 landscape, 2048x1536, pure flat white background (#ffffff), no shadows, no gradients, no paper texture, no captions, no numbers, no labels outside the badges. Five identical-size shield badges arranged in a 3-column by 2-row grid with generous even spacing: three badges in the top row, two badges in the bottom row aligned under the first two columns, the bottom-right cell completely empty white. Each badge is a clean small UI icon in one matching flat vector style: a classic pointed heraldic shield with slightly rounded top corners, straight vertical sides and lower sides curving inward to a point at bottom center; a thick solid-color outline border around the shield; a very dark near-black tinted field inside; a solid horizontal band of the border color across the top of the shield; a thin dashed stitch line in a light tint of the border color following the shield contour just inside the border; one centered flat emblem in two or three solid colors with crisp dark outlines. Flat solid fills only: no 3D, no bevels, no glow, no fabric texture, no grunge, no drop shadows, no perspective, no tilt, front view.
+
+Top row, left badge (orange): vivid orange border and top band (#ff8a1f), warm near-black field, light-orange dashed stitch line; centered emblem: a thick rounded-square orange outline frame containing a bold geometric orange letter "В" (Cyrillic Ve, same shape as a Latin B), the canonical Ward patch from S.T.A.L.K.E.R. 2.
+
+Top row, center badge (gold and blue): antique gold border and top band (#e0a83a), near-black navy field, pale gold dashed stitch line; centered emblem: a cobalt blue eagle head in profile facing left with a hooked beak, a fierce slanted eye and layered pointed neck feathers; below the eagle a small gold ribbon banner with bold dark uppercase Cyrillic lettering "АКАДЕМИЯ".
+
+Top row, right badge (steel blue and brass): steel blue border and top band (#6a9ee0), very dark navy-charcoal field, pale steel-blue dashed stitch line; centered emblem: a brass-gold laurel wreath of two leafy branches curving up both sides, two crossed swords behind a small blue shield with a brass-gold border, and on the blue shield a bold brass-gold monogram "ВС" (Cyrillic letters).
+
+Bottom row, left badge (burgundy and gold): deep wine-crimson border and top band (#c63c5a), near-black burgundy field, pale rose dashed stitch line; centered emblem: a gold three-pointed crown with small balls on its tips above a bold gold letter "А" (Cyrillic A, same shape as Latin A) enclosed in a thick gold ring, with two tiny gold stars at the sides of the ring.
+
+Bottom row, center badge (violet and silver): electric violet border and top band (#8f6cf0), very dark violet-charcoal field, pale lavender dashed stitch line; centered emblem: a bold silver-white monogram "ИИГ" (Cyrillic letters) inside a thick violet ring, with a small silver diamond shape above the ring.
+
+All five badges share exactly the same shield shape, border thickness, top band height, dashed stitch spacing and flat vector style, so they look like one matching icon set. Clean edges, high contrast, crisp geometry.
+```
+
+---
+
+## 1. Варта - ключ `varta`
+
+- Каноничный референс: патч S.T.A.L.K.E.R. 2 - чёрный скруглённый прямоугольник с оранжевой рамкой и оранжевой буквой «В».
+- Палитра: графит и чёрный, сигнальный оранжевый `#ff8a1f`, холодный бетон и белый свет прожекторов.
+- Шеврон: чёрный щит, оранжевая рамка и крупная оранжевая «В» в скруглённой рамке.
+
+```text
+Photorealistic cinematic game concept art in the style of S.T.A.L.K.E.R., 16:9 landscape, 1920x1072. A fortified government paramilitary base at an industrial chemical plant at blue hour, viewed straight down a wide wet concrete service road. Left and right thirds: heavy concrete perimeter walls topped with coiled razor wire, tall steel watchtowers with cold white searchlights cutting through fog, a row of modern dark-grey armored personnel carriers with white and orange markings parked along the road, disciplined soldiers in black tactical gear and helmets with orange armbands standing guard at sandbag checkpoints. Black cloth banners hanging from poles and walls, each printed with a bold bright-orange emblem: a rounded orange square frame with a thick stylized orange letter "В" (Cyrillic Ve, same shape as a Latin B). Industrial chemical plant in the background: pipelines, storage tanks, distillation columns, steam and chimneys fading into low clouds. Color palette: charcoal black, concrete grey, cold steel, vivid safety orange accents (#ff8a1f) from banners, lamps and armbands, white floodlight beams. Wet asphalt with orange puddle reflections, light fog, cinematic volumetric lighting, high detail, gritty realistic textures. Center of the frame: empty dark road disappearing into fog, uncluttered, slightly underexposed, no characters in the middle, so interface text can be overlaid. No UI, no watermarks, no captions.
+```
+
+## 2. Mercs - ключ `mercs`
+
+- Академия новичков для группировки «Наёмники».
+- Каноничный референс: патч наёмников - чёрный квадрат с золотой рамкой и синей головой орла в профиль влево.
+- Палитра: чёрный и тёмный графит, античное золото `#e0a83a`, кобальт `#4f8fe6`.
+- Шеврон: чёрный щит с золотой рамкой, синяя голова орла в профиль (как в каноне) и золотая лента «АКАДЕМИЯ» - отметка о том, что это академия Наёмников. В списке тем у Mercs будет подпись «академия Наёмников».
+
+```text
+Photorealistic cinematic game concept art in the style of S.T.A.L.K.E.R., 16:9 landscape, 1920x1072. A private military contractor training academy in the Exclusion Zone at dusk, seen from the end of a muddy wet road. Left third: an outdoor firing range with wooden and steel targets, a weathered concrete barracks with warm yellow windows, stacks of olive ammo crates and sandbags, a black banner with a gold border hanging from a pole, bearing a blue eagle head in profile facing left. Right third: a formation of young recruits in dark tactical gear and black helmets with gold armbands standing at attention under a floodlight, a stern instructor in a beret facing them, an old military truck, coiled wire fence. Background: pine forest and concrete watchtower in fog, low grey-violet clouds, cold dusk sky. Color palette: charcoal black, dark olive, antique gold accents (#e0a83a) from banners, lamps and armbands, cobalt blue accent (#4f8fe6) from the eagle emblem and blue paint stripes on gear, warm tungsten lamp pools on wet asphalt. Light fog, cinematic volumetric lighting, gritty realistic textures. Center of the frame: empty dark wet road fading into fog, uncluttered, slightly underexposed, no characters in the middle, so interface text can be overlaid. No UI, no watermarks, no captions.
+```
+
+## 3. Военные Сталкеры - ключ `mstalkers`
+
+- Каноничный референс: патч военных из «Тени Чернобыля» - чёрное поле, золотой лавровый венок, скрещённые клинки и синий щит в центре.
+- Палитра: тёмный оливковый и графит, латунь `#d6ac52`, стальной синий `#6a9ee0`.
+- Шеврон: щит с латунным лавровым венком, скрещёнными клинками и синим щитом с золотым вензелем «ВС» (национальную символику с каноничного патча заменили на нейтральный вензель).
+
+```text
+Photorealistic cinematic game concept art in the style of S.T.A.L.K.E.R., 16:9 landscape, 1920x1072. A fortified outpost of elite military stalkers built around an abandoned Soviet military depot at cold dawn, viewed along a wet cracked asphalt road. Left third: a concrete command bunker with sandbags and camouflage netting, a tall radio antenna mast and rotating radar dish silhouetted against the sky, an olive-green armored off-road vehicle parked with headlights on, crates of weapons. Right third: soldiers in heavy olive-drab exoskeleton armor and steel-blue shoulder patches standing guard at a barricade of concrete blocks and barbed wire, a guard tower with a searchlight, tattered black banners with a brass-gold emblem: a laurel wreath around crossed swords and a blue shield. Background: misty pine forest, distant power lines and cooling towers in haze, heavy grey clouds with a thin cold band of pale gold at the horizon. Color palette: dark olive and graphite, weathered brass-gold accents (#d6ac52), steel-blue highlights (#6a9ee0), cold fog and pale gold dawn light, wet ground reflections. Light fog, cinematic volumetric lighting, gritty realistic textures. Center of the frame: empty dark wet road disappearing into mist, uncluttered, slightly underexposed, no characters in the middle, so interface text can be overlaid. No UI, no watermarks, no captions.
+```
+
+## 4. Авторитеты - ключ `authority`
+
+- Каноничного патча нет - эмблема придумана с нуля в бандитско-воровской стилистике.
+- Палитра: почти чёрный, бордовый и винный `#c63c5a`, античное золото `#e0b04a`.
+- Шеврон: бордовый щит, золотое кольцо с вензелем «А», над кольцом золотая корона.
+
+```text
+Photorealistic cinematic game concept art in the style of S.T.A.L.K.E.R., 16:9 landscape, 1920x1072. A fortified criminal "authorities" clubhouse in a converted truck depot in the Zone at night, seen from across a wet asphalt yard. Left third: two glossy black luxury SUVs with chrome grilles parked under a canopy, guards in black leather jackets and dark tracksuits with thick gold chains and pistols standing by the entrance, a glowing red lantern. Right third: an open garage turned into a lavish den: a poker table under a hanging lamp, wooden crates with bottles and stacks of cash, a safe, velvet armchairs, a huge dark burgundy banner with gold fringe and a gold emblem: a crown above a bold gold letter "А" (Cyrillic A, same shape as Latin A) inside a gold ring. Background: rusted warehouses, concrete fence, distant industrial chimneys in fog, dark burgundy night sky with a deep crimson glow on the horizon. Color palette: near-black, deep burgundy and wine red (#c63c5a), rich antique gold accents (#e0b04a), warm tungsten and crimson light pools reflecting in puddles, cigarette smoke haze. Light fog, cinematic volumetric lighting, gritty realistic textures. Center of the frame: empty dark wet yard fading into haze, uncluttered, slightly underexposed, no characters in the middle, so interface text can be overlaid. No UI, no watermarks, no captions.
+```
+
+## 5. ИИГ - ключ `iig`
+
+- Каноничного патча нет - образ придуман как закрытая техническая группа: штаб-бункер, мониторы, связь.
+- Палитра: графит и почти чёрный, электрический фиолетовый `#8f6cf0`, серебристо-белый `#dfe6f2`.
+- Шеврон: тёмно-фиолетовый щит, светящееся кольцо и белый вензель «ИИГ».
+
+```text
+Photorealistic cinematic game concept art in the style of S.T.A.L.K.E.R., 16:9 landscape, 1920x1072. A secretive high-tech command post of a clandestine research-and-operations group hidden inside a concrete bunker in the Zone at night, viewed down a wide empty concrete corridor opening toward a courtyard. Left third: racks of glowing monitors, radio equipment and radar screens casting violet-indigo light, maps pinned to the wall, a generator with cables snaking across the floor, technicians in dark grey coveralls with violet armbands working at consoles. Right third: armed operatives in matte-black tactical gear with night-vision goggles standing by a steel blast door, crates of electronic equipment, antennas and a satellite dish on the roof, black banners with a white-violet emblem: the bold monogram "ИИГ" (Cyrillic letters) inside a glowing violet ring. Background: ruined industrial buildings and power lines in mist, overcast night sky with a faint violet-blue glow. Color palette: deep graphite and near-black, electric violet-indigo accents (#8f6cf0), cold silver-white highlights (#dfe6f2), soft violet screen glow reflecting on wet concrete, fog. Cinematic volumetric lighting, gritty realistic textures. Center of the frame: empty dark concrete floor and corridor fading into fog, uncluttered, slightly underexposed, no characters in the middle, so interface text can be overlaid. No UI, no watermarks, no captions.
+```
