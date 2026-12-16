@@ -1,4 +1,4 @@
-/* Сравнение двух игроков (compare.html): два «Личных дела» рядом по всем рейтингам и уровню. */
+/* Сравнение двух игроков (compare.html): два «Личных дела» рядом по всем семи рейтингам и уровню. */
 (function () {
   "use strict";
   const ZP = window.ZonePlayers;
@@ -98,7 +98,7 @@
     }
     return v;
   }
-  /* показатели: все рейтинги в порядке вкладок Топ-100 и уровень (mi = -1) */
+  /* показатели: семь рейтингов в порядке вкладок Топ-100 и уровень (mi = -1) */
   function rowsMeta() {
     return TABS.filter(t => data.metrics.includes(t.key))
       .map(t => ({ key: t.key, label: t.label, accent: t.accent, mi: data.metrics.indexOf(t.key) }))

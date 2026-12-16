@@ -271,11 +271,7 @@ function top100TableMarkup(tab) {
     : "";
   const body = entries.length
     ? entries.map(e => top100RowMarkup(e.row, e.rank, sorted || deltaSorted, tab.key, hasDelta)).join("")
-    : '<tr role="row" class="t100-empty"><td role="cell" colspan="6">' +
-      (top100Query.trim() || top100Faction
-        ? "Никого не нашли. Попробуй другой ник или сбрось фильтр"
-        : "Данных пока нет. Рейтинг появится после ближайшего обновления") +
-      "</td></tr>";
+    : '<tr role="row" class="t100-empty"><td role="cell" colspan="6">Никого не нашли. Попробуй другой ник или сбрось фильтр</td></tr>';
   return (
     '<div class="t100-board' +
     (hasDelta ? "" : " t100-nodelta") +
@@ -396,8 +392,7 @@ const TAB_ICONS = {
   talents: '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
   collections: '<path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/>',
   expeditions: '<path d="M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zm0 2.2v11.6l6 2V8.2z"/>',
-  defense: '<path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/>',
-  training: '<path d="M4 19h3.4V11H4zm6.3 0h3.4V5h-3.4zm6.3 0H20v-6h-3.4z"/>'
+  defense: '<path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/>'
 };
 let tabsRendered = false;
 function renderTop100Tabs() {

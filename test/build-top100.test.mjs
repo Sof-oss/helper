@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "build-top100.js");
 const DAY = 864e5;
-const KEYS = ["talents", "defense", "expeditions", "collections", "stashes", "reputation", "bosses", "training"];
+const KEYS = ["talents", "defense", "expeditions", "collections", "stashes", "reputation", "bosses"];
 const HEAD = [
   "№",
   "Ник",
@@ -24,8 +24,7 @@ const HEAD = [
   "Собрано коллекций",
   "Собрано тайников",
   "Репутация",
-  "Убито боссов",
-  "Характеристики"
+  "Убито боссов"
 ];
 
 /* имя снимка по московскому времени, как его пишет скрипт */
@@ -50,8 +49,7 @@ const row = (n, nick, talents, value, extra = {}) =>
     value,
     value,
     value,
-    value,
-    extra.training ?? value
+    value
   ].join(";");
 
 function setup(csvRows, snaps) {
@@ -162,35 +160,6 @@ test("CSV со старой колонкой «Завершено экспеди
       ["Альфа", 50],
       ["Бета", 40]
     ]
-  );
-  fs.rmSync(dir, { recursive: true });
-});
-
-test("«Характеристики»: рейтинг строится по своей колонке; в старом CSV без неё сборка не падает, рейтинг пуст", () => {
-  const dir = setup([row(1, "Альфа", 100, 50, { training: 30 }), row(2, "Бета", 90, 40, { training: 70 })], {});
-  const { window } = run(dir);
-  assert.deepEqual(
-    window.TOP100_TRAINING.map(r => [r[0], r[2]]),
-    [
-      ["Бета", 70],
-      ["Альфа", 30]
-    ]
-  );
-  const playersJson = JSON.parse(fs.readFileSync(path.join(dir, "top100-players.json"), "utf8"));
-  const mi = playersJson.metrics.indexOf("training");
-  assert.equal(mi, 7);
-  assert.equal(playersJson.players.id1.v[mi], 30);
-  assert.equal(playersJson.players.id1.r[mi], 2);
-  assert.equal(playersJson.players.id2.r[mi], 1);
-  /* старый CSV: колонки «Характеристики» ещё нет - остальные разделы на месте, новый пуст */
-  const csv = path.join(dir, "heart-of-the-zone-top100-all.csv");
-  const lines = fs.readFileSync(csv, "utf8").split("\n");
-  fs.writeFileSync(csv, lines.map(l => l.split(";").slice(0, -1).join(";")).join("\n"));
-  const old = run(dir).window;
-  assert.deepEqual(old.TOP100_TRAINING, []);
-  assert.deepEqual(
-    old.TOP100_TALENTS.map(r => r[0]),
-    ["Альфа", "Бета"]
   );
   fs.rmSync(dir, { recursive: true });
 });

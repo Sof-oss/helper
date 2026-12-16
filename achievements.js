@@ -5,18 +5,6 @@
 
   const DAY_MS = 864e5;
 
-  /* Достижения считаются по семи классическим показателям рейтинга: рейтинг «Характеристики» известен только
-     по топ-100 игры (у остальных в данных 0), поэтому на достижения и их пороги он не влияет. */
-  const ACHIEVEMENT_METRICS = new Set([
-    "reputation",
-    "bosses",
-    "stashes",
-    "talents",
-    "collections",
-    "expeditions",
-    "defense"
-  ]);
-
   /* категории достижений */
   const CATEGORIES = [
     { key: "path", label: "Путь сталкера" },
@@ -89,8 +77,6 @@
   function rhythm(player, dates, metrics) {
     const rows = Array.isArray(player.s) ? player.s : [];
     const day = i => Math.floor((dates[i] + 3 * 3600000) / DAY_MS);
-    const slots = [];
-    for (let k = 0; k < metrics.length; k++) if (ACHIEVEMENT_METRICS.has(metrics[k])) slots.push(k + 2);
     let best = 0,
       streak = 0,
       breadth = 0,
@@ -108,7 +94,7 @@
       while (prev >= 0 && day(prev) === currentDay) prev--;
       if (prev < 0 || day(prev) !== currentDay - 1 || start[0] > prev) continue;
       let gains = 0;
-      for (const k of slots) {
+      for (let k = 2; k < metrics.length + 2; k++) {
         if (Number.isFinite(start[k]) && Number.isFinite(row[k]) && row[k] > start[k]) gains++;
       }
       if (!gains) continue;
@@ -348,7 +334,7 @@
       return i >= 0 ? Number(bossVals[i]) || 0 : 0;
     };
 
-    const validRanks = ranks.filter((r, i) => typeof r === "number" && r > 0 && ACHIEVEMENT_METRICS.has(metrics[i]));
+    const validRanks = ranks.filter(r => typeof r === "number" && r > 0);
     const bestRank = validRanks.length ? Math.min(...validRanks) : null;
     const top100Count = validRanks.filter(r => r <= 100).length;
     const top25Count = validRanks.filter(r => r <= 25).length;

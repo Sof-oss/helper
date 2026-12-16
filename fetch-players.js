@@ -185,31 +185,9 @@ function recordClansHistory(clans, date) {
   console.log();
   const byId = new Map(list.map(u => [u.user_id, u]));
 
-  /* 1б. рейтинг «Характеристики» (ПДА -> Ранги): API отдаёт только топ-100, поэтому значения известны
-     лишь у этих игроков; у остальных в колонке пусто (на сайте это 0 и в рейтинг они не попадают).
-     Сбой или пустой ответ не валит выгрузку - просто не будет нового рейтинга в этот раз. */
-  const training = new Map();
-  try {
-    const rank = await get("/users/rank?metric=training");
-    const items = Array.isArray(rank) ? rank : Array.isArray(rank && rank.items) ? rank.items : [];
-    for (const it of items) {
-      const id = Number(it && (it.user_id ?? it.id)),
-        value = Number(it && (it.metric_value ?? it.training_points ?? it.value));
-      if (!id || !(value > 0)) continue;
-      training.set(id, value);
-      if (!byId.has(id)) byId.set(id, { user_id: id, name: it.name, level: it.level, reputation: 0 });
-    }
-    console.log(`Рейтинг «Характеристики»: ${training.size} игроков из топ-100`);
-  } catch (e) {
-    if (/токен/.test(e.message)) throw e;
-    console.warn(
-      (process.env.GITHUB_ACTIONS ? "::warning::" : "") + "Рейтинг «Характеристики» не получен: " + e.message
-    );
-  }
-
   /* 2. профили игроков с прогрессом */
   let todo = [...byId.values()]
-    .filter(u => (u.reputation || 0) > 0 || (u.level || 1) > 1 || training.has(u.user_id))
+    .filter(u => (u.reputation || 0) > 0 || (u.level || 1) > 1)
     .sort((a, b) => b.reputation - a.reputation);
   if (args.limit) todo = todo.slice(0, Number(args.limit));
   const profiles = new Map();
@@ -251,7 +229,6 @@ function recordClansHistory(clans, date) {
     "Завершено вылазок",
     "Защищено лагерей",
     "Собрано тайников",
-    "Характеристики",
     "Нет сигнала"
   ];
   const rows = todo
@@ -259,13 +236,12 @@ function recordClansHistory(clans, date) {
     .map(u => {
       const p = profiles.get(u.user_id),
         s = byId.get(u.user_id);
-      const id = p.user_id ?? u.user_id;
       const kills = Object.fromEntries((p.boss_kills || []).map(b => [b.name, b.kills]));
       const last = new Date(s.last_login);
       return {
         rep: p.reputation ?? s.reputation ?? 0,
         cells: [
-          id,
+          p.user_id,
           p.name ?? s.name,
           inZone(p.created_at, now),
           (p.clan && p.clan.name) || (s.clan && s.clan.name) || "-",
@@ -278,7 +254,6 @@ function recordClansHistory(clans, date) {
           p.explorations ?? 0,
           p.camp_defenses ?? 0,
           p.stashes ?? 0,
-          training.get(id) ?? "",
           !isNaN(last) && now - last > OFFLINE_DAYS * 864e5 ? "да" : ""
         ]
       };
