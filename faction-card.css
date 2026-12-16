@@ -277,11 +277,7 @@ html body .fc-overlay .fc-dialog:focus-visible {
 .fc-table a:focus-visible {
   border-bottom-color: currentColor;
 }
-/* связь: ники - заметные кнопки на личные страницы ВК */
-.fc-kv .fc-kv-wide {
-  grid-column: 1 / -1;
-  margin-top: -3px;
-}
+/* связь: ники - заметные кнопки на личные страницы ВК, в одной строке с подписью «Связь» */
 .fc-contacts {
   display: flex;
   flex-wrap: wrap;
@@ -398,10 +394,6 @@ html body .fc-overlay .fc-dialog:focus-visible {
     monospace;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-.fc-req {
-  color: #a9bccc;
-  font-size: 12px;
 }
 .fc-rec {
   margin: 0 0 12px;

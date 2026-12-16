@@ -5,8 +5,13 @@
   if (typeof window.fetch !== "function" || !document.body) return;
 
   const main = document.getElementById("main");
+  /* версия данных: хэш содержимого factions-cards.json из data-fcards (меняется при правке объявлений/составов),
+     старые страницы без него - по версии выгрузки Топ-100 */
   const ver =
-    (window.TOP100_HISTORY && window.TOP100_HISTORY.id) || (main && main.dataset && main.dataset.history) || "";
+    (main && main.dataset && main.dataset.fcards) ||
+    (window.TOP100_HISTORY && window.TOP100_HISTORY.id) ||
+    (main && main.dataset && main.dataset.history) ||
+    "";
   const URL_DATA = "/factions-cards.json" + (ver ? "?v=" + encodeURIComponent(ver) : "");
   const SHOW_ROSTER = 10,
     SHOW_EVENTS = 12;
@@ -291,12 +296,8 @@
     ];
     const kv = [];
     if (f.lead) kv.push(["Лидер", '<b class="fc-leader">' + CROWN + " " + who(leadId, f.lead.n) + "</b>"]);
-    if (f.recruit)
-      kv.push([
-        "Набор",
-        '<span class="fc-tag">Открыт</span>' + (f.req ? ' <span class="fc-req">приём ' + esc(f.req) + "</span>" : "")
-      ]);
-    /* связь - компактные «кнопки» с иконкой ВК и стрелкой в строку на всю ширину: видно, что ник ведёт на личную страницу */
+    if (f.recruit) kv.push(["Набор", '<span class="fc-tag">Открыт</span>']);
+    /* связь - компактные «кнопки» с иконкой ВК в той же строке, что и подпись «Связь»: видно, что ник ведёт на личную страницу */
     if (f.contacts.length)
       kv.push([
         "Связь",
@@ -322,8 +323,7 @@
               );
             })
             .join("") +
-          "</span>",
-        "fc-kv-wide"
+          "</span>"
       ]);
     const vk = f.vk
       ? '<a class="fc-vk" href="' +

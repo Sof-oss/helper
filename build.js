@@ -526,6 +526,12 @@ function homeLive(html) {
   return html;
 }
 
+/* версия factions-cards.json - хэш содержимого: меняется при правке factions-info.json и данных группировок,
+   поэтому ссылка в штабе (?v=) всегда новая и браузер/ service worker не отдают старую копию */
+function factionCardsVer(cards) {
+  return crypto.createHash("sha1").update(JSON.stringify(cards)).digest("hex").slice(0, 8);
+}
+
 /* карточки группировок: данные для faction-card.js (factions-cards.json) и страницы-ссылки /f/<slug> с превью
    для мессенджеров - они сразу открывают карточку на «Группировках» (/factions#f=<slug>) */
 function writeFactionCards(cards) {
@@ -586,7 +592,10 @@ const PRERENDER = {
   /* «Группировки»: карточки, лидеры и составы собирает build-factions.js из выгрузки игроков и factions-info.json */
   "factions.html": html => {
     const f = fx;
-    html = html.replace('id="main" data-history=""', 'id="main" data-history="' + f.history + '"');
+    html = html.replace(
+      'id="main" data-history=""',
+      'id="main" data-history="' + f.history + '" data-fcards="' + factionCardsVer(f.cards) + '"'
+    );
     writeFactionCards(f.cards);
     fs.writeFileSync(path.join(OUT, "factions-rank-history.json"), JSON.stringify(f.rankHistory));
     return fill(fill(fill(html, "factionsStats", f.stats), "factionsRank", f.rank), "factionsList", f.list);
@@ -595,7 +604,10 @@ const PRERENDER = {
   "achievements.html": html => {
     const a = require("./build-achievements.js")(ROOT, { leaders: fx.cards.leaders });
     html = html.replaceAll("__ACH_COUNT__", String(a.data.totalAchievements));
-    html = html.replace('id="main" data-history=""', 'id="main" data-history="' + a.history + '"');
+    html = html.replace(
+      'id="main" data-history=""',
+      'id="main" data-history="' + a.history + '" data-fcards="' + factionCardsVer(fx.cards) + '"'
+    );
     fs.writeFileSync(path.join(OUT, "achievements-data.json"), JSON.stringify(a.data));
     return fill(fill(html, "achpStats", a.statsHtml), "achpTbody", a.rowsHtml);
   },
@@ -629,6 +641,11 @@ const PRERENDER = {
   },
   /* у рейтинга в HTML уходит стартовая вкладка; остальные рисует JS по клику */
   "top100.html": (html, els) => {
+    /* версия карточек группировок для штаба: своя у каждого содержимого factions-cards.json */
+    html = html.replace(
+      '<main class="content top100-content" id="main">',
+      '<main class="content top100-content" id="main" data-fcards="' + factionCardsVer(fx.cards) + '">'
+    );
     html = fill(html, "top100Tabs", els.top100Tabs.innerHTML);
     html = fill(html, "top100TableWrap", els.top100TableWrap.innerHTML);
     /* период и отряды тоже сразу в HTML: если их дорисовывать скриптом, таблица под ними сдвигается (CLS) */

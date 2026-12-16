@@ -639,7 +639,8 @@ function factionsMarkup(ROOT) {
           : null,
       motto: add.motto || "",
       recruit: add.recruit || "",
-      req: add.requirement || "",
+      /* условия приёма - в общем тексте объявления (recruit), после плашки «Открыт» ничего не выводится */
+      req: "",
       post,
       vk: vkUrl ? { url: vkUrl, n: add.vk.name || "Группа ВКонтакте" } : null,
       contacts: (add.contacts || [])
