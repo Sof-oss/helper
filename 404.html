@@ -17,27 +17,60 @@
 <link rel="preload" href="/assets/fonts/oswald-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/sector.css">
 <link rel="stylesheet" href="/notfound.css">
 
 </head>
-<body>
+<body class="nf-404">
 <!-- @include header -->
 
 
 <main class="content info-content page-narrow nf-page" id="main">
-<div class="result-title"><svg class="target-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v10M8.5 21h7"/><circle cx="12" cy="9" r="1.6"/><path d="M8.6 5.6a4.8 4.8 0 0 0 0 6.8M15.4 5.6a4.8 4.8 0 0 1 0 6.8M5.8 2.8a8.8 8.8 0 0 0 0 12.4"/><path d="m16.6 2.6 3.8 3.8M20.4 2.6l-3.8 3.8"/></g></svg><h1>Страница не найдена</h1></div>
-<section class="result-panel nf-panel">
-  <div class="nf-code" aria-hidden="true">404</div>
-  <p class="nf-text">Сигнал потерян: такой страницы в Зоне нет. Возможно, ссылка устарела или в адресе опечатка.</p>
-  <div class="nf-links">
-    <a class="side-btn" href="/">На главную</a>
-    <a class="side-btn" href="/calculator">Калькулятор урона</a>
-    <a class="side-btn" href="/info">Информация</a>
-    <a class="side-btn" href="/top100">Топ-100</a>
-    <a class="side-btn" href="/factions">Группировки</a>
-    <a class="side-btn" href="/achievements">Достижения</a>
-    <a class="side-btn" href="/guides">Гайды</a>
+<div class="result-title" data-sector="00" data-zone="Сбой ПДА"><svg class="target-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v10M8.5 21h7"/><circle cx="12" cy="9" r="1.6"/><path d="M8.6 5.6a4.8 4.8 0 0 0 0 6.8M15.4 5.6a4.8 4.8 0 0 1 0 6.8M5.8 2.8a8.8 8.8 0 0 0 0 12.4"/><path d="m16.6 2.6 3.8 3.8M20.4 2.6l-3.8 3.8"/></g></svg><div class="result-title-text"><h1>Страница не найдена</h1></div></div>
+<section class="result-panel nf-panel nf-pda">
+  <!-- экран ПДА: сбой маршрута, глитч на цифрах и сканлайны (notfound.css) -->
+  <div class="nf-screen">
+    <span class="nf-scan" aria-hidden="true"></span>
+    <div class="nf-log" aria-hidden="true">
+      <p class="nf-line">&gt; маршрут не найден<span class="nf-caret">_</span></p>
+      <div class="nf-code" data-text="4Ø4">4Ø4</div>
+      <p class="nf-line nf-line-warn">&gt; аномалия замкнула тропу</p>
+      <p class="nf-line nf-line-ok">&gt; возврат на Кордон <b>[OK]</b></p>
+    </div>
   </div>
+  <p class="nf-text">Сигнал потерян: такой страницы в Зоне нет. Возможно, ссылка устарела или в адресе опечатка. Выберите сектор ниже или вернитесь на Кордон.</p>
+  <nav class="nf-secs" aria-label="Разделы сайта">
+    <a class="nf-sec" href="/" style="--c:#8fe0ad">
+      <span class="nf-sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.6-5.7-6.6-10.6a6.6 6.6 0 1 1 13.2 0C18.6 15.3 12 21 12 21z"/><circle cx="12" cy="10.4" r="2.3"/></g></svg></span>
+      <span class="nf-sec-txt"><b>Кордон</b><small>На главную</small></span>
+      <svg class="nf-sec-arr" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4l8 8-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <a class="nf-sec" href="/info" style="--c:#ffb74d">
+      <span class="nf-sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="2.5" width="13" height="19" rx="2.2"/><rect x="8" y="5.4" width="8" height="7.6" rx=".8"/><path d="m9.5 10.9 1.7-2.1 1.4 1.3 1.9-2.5"/><path d="M8.8 16.4h.01M12 16.4h.01M15.2 16.4h.01" stroke-width="2.3"/><path d="M9 19h6"/></g></svg></span>
+      <span class="nf-sec-txt"><b>Информация</b><small>Справочник и карта Зоны</small></span>
+      <svg class="nf-sec-arr" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4l8 8-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <a class="nf-sec" href="/top100" style="--c:#9fdc9f">
+      <span class="nf-sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 2.8h8.8l-2.9 6h-3z"/><circle cx="12" cy="14.8" r="5.9"/><path d="m12 11.6 1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z" fill="currentColor" stroke="none"/><path d="M19.3 10.6l1.3-.9M4.7 10.6l-1.3-.9M19.9 15.2h1.5M4.1 15.2H2.6M18.6 19.6l1.1.9M5.4 19.6l-1.1.9"/></g></svg></span>
+      <span class="nf-sec-txt"><b>Топ-100</b><small>Рейтинги сталкеров</small></span>
+      <svg class="nf-sec-arr" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4l8 8-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <a class="nf-sec" href="/calculator" style="--c:#54bfff">
+      <span class="nf-sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 8.4V3.8h4.6M15.6 3.8h4.6v4.6M20.2 15.6v4.6h-4.6M8.4 20.2H3.8v-4.6"/><circle cx="12" cy="12" r="4.3"/><path d="M12 6.2v2.4M12 15.4v2.4M6.2 12h2.4M15.4 12h2.4"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></g></svg></span>
+      <span class="nf-sec-txt"><b>Калькулятор урона</b><small>Расчёт урона и билды</small></span>
+      <svg class="nf-sec-arr" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4l8 8-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <a class="nf-sec" href="/guides" style="--c:#c9a6ff">
+      <span class="nf-sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.2 9 4l6 2.2L20.5 4v13.8L15 20l-6-2.2L3.5 20z"/><path d="M9 4v13.8M15 6.2V20"/><path d="m16.7 9.6 2.1 2.1M18.8 9.6l-2.1 2.1"/></g></svg></span>
+      <span class="nf-sec-txt"><b>Гайды</b><small>Советы и прохождения</small></span>
+      <svg class="nf-sec-arr" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4l8 8-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <a class="nf-sec" href="/factions" style="--c:#e0574f">
+      <span class="nf-sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h14v7.6c0 4.6-3.1 7.7-7 9.4-3.9-1.7-7-4.8-7-9.4z"/><path d="M5 7.5h14"/><path d="m12 10.2 1.2 2.3 2.5.4-1.8 1.7.4 2.5-2.3-1.2-2.3 1.2.4-2.5-1.8-1.7 2.5-.4z"/></g></svg></span>
+      <span class="nf-sec-txt"><b>Группировки</b><small>Лидеры и составы</small></span>
+      <svg class="nf-sec-arr" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4l8 8-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </nav>
 </section>
 </main>
 

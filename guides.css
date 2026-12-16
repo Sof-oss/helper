@@ -1380,3 +1380,180 @@
     backdrop-filter: none;
   }
 }
+
+/* оглавление гайда и полоса прогресса чтения (разметку собирает build.js, поведение - guide-toc.js) */
+.guide-progress {
+  position: fixed;
+  top: var(--hdr-h, 76px);
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 39;
+  pointer-events: none;
+  background: rgba(5, 13, 20, 0.35);
+}
+.guide-progress i {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 55%, transparent),
+    var(--accent) 60%,
+    var(--accent-2, var(--accent))
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.guide-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.guide-toc-side {
+  display: none;
+}
+.guide-toc {
+  border: 1px solid var(--panel-line);
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(7, 19, 29, 0.9), rgba(5, 15, 23, 0.94));
+  box-shadow: 0 10px 25px #0005;
+}
+/* телефон и планшет: «Содержание» под лидом, по умолчанию свёрнуто */
+.guide-toc-mob {
+  margin: 0 0 16px;
+  font-size: var(--fs-sm);
+}
+.guide-toc-mob > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  list-style: none;
+  color: #dbe7f1;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.guide-toc-mob > summary::-webkit-details-marker {
+  display: none;
+}
+.guide-toc-mob > summary::before {
+  content: "";
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: rotate(-45deg);
+  transition: transform 0.18s ease;
+}
+.guide-toc-mob[open] > summary::before {
+  transform: rotate(45deg);
+}
+.guide-toc-mob > summary::after {
+  content: "▾";
+  margin-left: auto;
+  color: #7f95a8;
+  font-size: 12px;
+  transition: transform 0.18s ease;
+}
+.guide-toc-mob[open] > summary::after {
+  transform: rotate(180deg);
+}
+.guide-toc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: toc;
+}
+.guide-toc-list li {
+  counter-increment: toc;
+  margin: 0;
+}
+.guide-toc-list a {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 12px;
+  border-left: 2px solid transparent;
+  color: #9fb3c4;
+  font-size: 13px;
+  line-height: 1.35;
+  text-decoration: none;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+.guide-toc-list a::before {
+  content: counter(toc, decimal-leading-zero);
+  flex: 0 0 auto;
+  color: #5d7a90;
+  font-family: "ZoneMono", ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.guide-toc-list a:hover {
+  color: #e6eff7;
+  background: rgba(255, 255, 255, 0.03);
+}
+.guide-toc-list a.active {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: #fff;
+}
+.guide-toc-list a.active::before {
+  color: var(--accent);
+}
+.guide-toc-mob .guide-toc-list {
+  padding: 2px 0 8px;
+  border-top: 1px solid var(--panel-line);
+}
+/* ПК: оглавление - липкая колонка справа, статья остаётся той же ширины */
+@media (min-width: 1060px) {
+  .guide-page:has(.guide-toc-side) {
+    max-width: 1120px;
+  }
+  .guide-page:has(.guide-toc-side) .guide-layout {
+    grid-template-columns: minmax(0, 1fr) 236px;
+    gap: 18px;
+  }
+  .guide-toc-mob {
+    display: none;
+  }
+  .guide-toc-side {
+    display: block;
+    position: sticky;
+    top: calc(var(--hdr-h, 76px) + 14px);
+    max-height: calc(100vh - var(--hdr-h, 76px) - 32px);
+    overflow: auto;
+    padding: 12px 0 10px;
+    scrollbar-width: thin;
+  }
+  .guide-toc-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px 8px;
+    color: #dbe7f1;
+    font-size: 12.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .guide-toc-title::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-toc-mob > summary::before,
+  .guide-toc-mob > summary::after {
+    transition: none;
+  }
+}

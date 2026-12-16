@@ -33,7 +33,9 @@ function infoTableMarkup(rows, headers, reached) {
         if (lvl <= r) cls.push("info-done");
         if (lvl === r) cls.push("info-current");
         return (
-          "<tr" +
+          '<tr data-lvl="' +
+          lvl +
+          '"' +
           (cls.length ? ' class="' + cls.join(" ") + '"' : "") +
           (lvl === r ? ' title="Ваш уровень из калькулятора"' : "") +
           '><td><span class="info-lv">' +
@@ -415,6 +417,9 @@ function renderInfo() {
   const p = readCalcProgress() || { level: 0, talents: 0 };
   const groups = infoGroupsData(p);
   if (currentInfoView === "table") {
+    /* уровни ПДА и мастерства «21» отмечаются по «С уровня» с вкладки «График» - так же, как в графике */
+    const pdaReached = readPlanFrom("pda", PDA_LEVELS.length);
+    const t21Reached = readPlanFrom("t21", T21_LEVELS.length);
     const talentChunks = chunkRows(TALENT_LEVELS, 3)
       .map(rows => infoTableMarkup(rows, ["Уровень", "Урон", "Всего"], p.talents))
       .join("");
@@ -437,7 +442,12 @@ function renderInfo() {
       infoGroupMarkup(
         "Опыт ПДА",
         "#9fdc9f",
-        infoTableMarkup(PDA_LEVELS, ["Уровень", "Опыт", "Всего"]),
+        infoProgressMarkup(
+          PDA_LEVELS,
+          pdaReached,
+          "опыта",
+          "Отмечено: <b>" + pdaReached + "</b> из " + PDA_LEVELS.length
+        ) + infoTableMarkup(PDA_LEVELS, ["Уровень", "Опыт", "Всего"], pdaReached),
         PDA_LEVEL_NOTES,
         "pda"
       ) +
@@ -452,7 +462,12 @@ function renderInfo() {
       infoGroupMarkup(
         "Мастерство «21»",
         "#c792ea",
-        infoTableMarkup(T21_LEVELS, ["Уровень", "Очки", "Всего"]),
+        infoProgressMarkup(
+          T21_LEVELS,
+          t21Reached,
+          "мастерства",
+          "Отмечено: <b>" + t21Reached + "</b> из " + T21_LEVELS.length
+        ) + infoTableMarkup(T21_LEVELS, ["Уровень", "Очки", "Всего"], t21Reached),
         null,
         "t21"
       );
@@ -468,6 +483,82 @@ function renderInfo() {
   renderInfoTabs();
   applyInfoActiveTab();
   applyInfoViewButtons();
+  const jumpBar = $("infoJumpBar");
+  if (jumpBar) jumpBar.hidden = currentInfoView !== "table";
+  if (currentInfoView === "table") renderJumpBar();
+}
+/* «Перейти к уровню» в виде «Таблицы»: блок, номер уровня и кнопка. Талантов 135, у остальных блоков - 50 */
+const INFO_JUMP_MAX = {
+  talents: TALENT_LEVELS.length,
+  pda: PDA_LEVELS.length,
+  char: CHAR_LEVELS.length,
+  t21: T21_LEVELS.length
+};
+/* отмеченный уровень блока: у талантов и персонажа - из калькулятора, у ПДА и «21» - из «С уровня» на вкладке «График» */
+function infoGroupReached(key, p) {
+  if (key === "talents") return p.talents;
+  if (key === "char") return p.level;
+  return readPlanFrom(key, INFO_JUMP_MAX[key]);
+}
+function renderJumpBar() {
+  const p = readCalcProgress() || { level: 0, talents: 0 };
+  const chips = $("infoJumpTabs");
+  if (chips)
+    chips.innerHTML = INFO_TABS.map(
+      t =>
+        '<button type="button" class="info-jump-tab' +
+        (t.key === currentInfoTab ? " active" : "") +
+        '" data-jump-group="' +
+        t.key +
+        '" style="--accent:' +
+        t.accent +
+        '" aria-pressed="' +
+        (t.key === currentInfoTab) +
+        '">' +
+        t.label +
+        "</button>"
+    ).join("");
+  const input = $("infoJumpLevel");
+  if (input) {
+    input.max = INFO_JUMP_MAX[currentInfoTab];
+    input.placeholder = currentInfoTab === "talents" ? "73" : "25";
+  }
+  const hint = $("infoJumpHint");
+  if (!hint) return;
+  const reached = infoGroupReached(currentInfoTab, p);
+  if (reached > 0) {
+    const label =
+      currentInfoTab === "talents" ? "Получено талантов" : currentInfoTab === "char" ? "Ваш уровень" : "Отмечено";
+    hint.innerHTML =
+      '<button type="button" class="info-jump-me" data-jump-me="' +
+      reached +
+      '">' +
+      label +
+      ": <b>" +
+      reached +
+      "</b></button>";
+  } else {
+    hint.innerHTML =
+      currentInfoTab === "pda" || currentInfoTab === "t21"
+        ? '<span class="info-jump-tip">Поставьте «С уровня» на вкладке «График» - пройденные уровни подсветятся в таблице</span>'
+        : '<span class="info-jump-tip">Уровень из <a href="/calculator">калькулятора</a> подсветится в таблице как текущий</span>';
+  }
+}
+/* прокрутка к строке уровня в выбранном блоке и короткая вспышка-рамка */
+function jumpToLevel(n) {
+  const max = INFO_JUMP_MAX[currentInfoTab] || 1;
+  const lvl = Math.max(1, Math.min(max, Math.round(Number(n) || 0)));
+  const input = $("infoJumpLevel");
+  if (input) input.value = lvl;
+  const group = document.querySelector('#infoGroups [data-info-group="' + currentInfoTab + '"]');
+  const row = group && group.querySelector('tr[data-lvl="' + lvl + '"]');
+  if (!row) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  row.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  document.querySelectorAll("#infoGroups tr.info-jump-hit").forEach(r => r.classList.remove("info-jump-hit"));
+  row.classList.add("info-jump-hit");
+  clearTimeout(jumpToLevel._t);
+  jumpToLevel._t = setTimeout(() => row.classList.remove("info-jump-hit"), 2200);
 }
 /* переключатель вида «График / Таблицы» (кнопки в info.html) */
 function applyInfoViewButtons() {
@@ -594,23 +685,53 @@ document.addEventListener("click", e => {
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
     });
 });
+function setInfoTab(key) {
+  if (!INFO_TABS.some(t => t.key === key) || key === currentInfoTab) return;
+  currentInfoTab = key;
+  try {
+    localStorage.setItem(INFO_TAB_KEY, currentInfoTab);
+  } catch {}
+  /* метка вкладки в адресе - чтобы ссылкой можно было поделиться; запись в истории не добавляется */
+  try {
+    history.replaceState(history.state, "", location.pathname + location.search + "#" + currentInfoTab);
+  } catch {}
+  renderInfoTabs();
+  applyInfoActiveTab();
+  renderJumpBar();
+}
 document.addEventListener("click", e => {
   const btn = e.target.closest("[data-info-tab]");
   if (!btn) return;
   /* смена вкладки проходит через View Transition, если браузер умеет */
-  const swap = () => {
-    currentInfoTab = btn.dataset.infoTab;
-    try {
-      localStorage.setItem(INFO_TAB_KEY, currentInfoTab);
-    } catch {}
-    /* метка вкладки в адресе - чтобы ссылкой можно было поделиться; запись в истории не добавляется */
-    try {
-      history.replaceState(history.state, "", location.pathname + location.search + "#" + currentInfoTab);
-    } catch {}
-    renderInfoTabs();
-    applyInfoActiveTab();
-  };
+  const swap = () => setInfoTab(btn.dataset.infoTab);
   window.__vt ? window.__vt(swap) : swap();
+});
+/* переход к уровню: кнопка блока, кнопка «Ваш уровень» и отправка поля */
+document.addEventListener("click", e => {
+  const grp = e.target.closest("[data-jump-group]");
+  if (grp) {
+    setInfoTab(grp.dataset.jumpGroup);
+    return;
+  }
+  const me = e.target.closest("[data-jump-me]");
+  if (me) {
+    const lvl = Number(me.dataset.jumpMe);
+    const input = $("infoJumpLevel");
+    if (input) input.value = lvl;
+    jumpToLevel(lvl);
+  }
+});
+document.addEventListener("submit", e => {
+  const form = e.target.closest && e.target.closest("#infoJumpForm");
+  if (!form) return;
+  e.preventDefault();
+  const input = $("infoJumpLevel");
+  if (!input) return;
+  if (input.value === "" || Number(input.value) < 1) {
+    input.focus();
+    return;
+  }
+  jumpToLevel(input.value);
 });
 
 renderInfo();

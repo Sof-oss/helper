@@ -358,6 +358,15 @@ window.__trapTab = function (box, e) {
 
   /* тень шапки при прокрутке и кнопка «Наверх» */
   var siteHeader = d.querySelector(".site-header");
+  /* высота липкой шапки в CSS-переменной: по ней прилипают шапки таблиц (.info-table thead th) и оглавления гайдов */
+  var syncHeaderH = function () {
+    if (!siteHeader) return;
+    var h = Math.round(siteHeader.getBoundingClientRect().height);
+    if (h > 0) d.documentElement.style.setProperty("--hdr-h", h + "px");
+  };
+  syncHeaderH();
+  addEventListener("resize", syncHeaderH);
+  if (typeof ResizeObserver === "function" && siteHeader) new ResizeObserver(syncHeaderH).observe(siteHeader);
   var scrollTopBtn = d.createElement("button");
   scrollTopBtn.type = "button";
   scrollTopBtn.className = "scroll-top-btn";
@@ -372,7 +381,8 @@ window.__trapTab = function (box, e) {
 
   var scrollRaf = 0,
     wasScrolled = null,
-    wasScrollTop = null;
+    wasScrollTop = null,
+    lastScrollY = 0;
   var syncScroll = function () {
     scrollRaf = 0;
     var y = window.scrollY || 0;
@@ -381,7 +391,17 @@ window.__trapTab = function (box, e) {
       wasScrolled = sc;
       siteHeader.classList.toggle("scrolled", sc);
     }
-    var st = y > 520;
+    /* кнопка «Наверх»: после двух экранов прокрутки; при листании вниз прячется, при листании вверх возвращается */
+    var past = y > (window.innerHeight || 600) * 2;
+    var dy = y - lastScrollY;
+    lastScrollY = y;
+    var st = past;
+    if (past) {
+      if (dy < -4) st = true;
+      else if (dy > 4) st = false;
+      else if (wasScrollTop === null) st = true;
+      else st = wasScrollTop;
+    }
     if (st !== wasScrollTop) {
       wasScrollTop = st;
       scrollTopBtn.classList.toggle("show", st);

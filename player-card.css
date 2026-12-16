@@ -2195,20 +2195,22 @@ html body .pc-dialog .pc-periods .top100-tab.active {
   .pc-dialog .pc-award small {
     font-size: 12px;
   }
-  /* места - одна лента с прокруткой вбок, край растворяется */
+  /* места - переносим на строки: ни один чип не режется посреди слова */
   .pc-dialog .pc-patches {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    gap: 5px;
     padding: 0 12px 12px;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-  }
-  .pc-dialog .pc-patches::-webkit-scrollbar {
-    display: none;
   }
   .pc-dialog .pc-patch-chip {
-    flex: none;
+    flex: 0 1 auto;
+    max-width: 100%;
+    height: 26px;
+    padding: 0 10px 0 8px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .pc-dialog .pc-patch-chip b {
+    font-size: 12px;
   }
   .pc-dialog .pc-periods {
     display: flex;

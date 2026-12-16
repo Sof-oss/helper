@@ -181,21 +181,22 @@ const CARDS = {
     ["auto", "Автомат", "rifle"]
   ]
 };
-/* составляющие урона: [класс ячейки, подпись, короткая подпись для телефона, начало id] - в том же порядке, что и полоса */
+/* составляющие урона: [класс ячейки, подпись, короткая подпись чипа, начало id] - в том же порядке, что и полоса */
 const BD_PARTS = [
   ["", "База", "", "base"],
-  ["bd-level", "Уровень", "", "level"],
-  ["bd-gear", "Снаряжение", "Вещи", "gear"],
-  ["bd-arena", "Арена", "", "arena"],
-  ["bd-talent", "Таланты", "", "talentOut"]
+  ["bd-level", "Уровень", "ур.", "level"],
+  ["bd-gear", "Снаряжение", "снар.", "gear"],
+  ["bd-arena", "Арена", "арена", "arena"],
+  ["bd-talent", "Таланты", "тал.", "talentOut"]
 ];
 function cardMarkup([k, name, icon], withCrit) {
   const K = cap(k),
+    /* база - крупным числом слева, бонусы - чипами «+1 ур.», «+0 снар.», ... */
     cellHtml = ([cls, label, short, id]) =>
-      '<div class="bd-cell ' +
-      cls +
+      '<div class="bd-cell' +
+      (cls ? " " + cls : " bd-base") +
       '"><small>' +
-      (short ? '<span class="bd-long">' + label + '</span><span class="bd-short">' + short + "</span>" : label) +
+      (cls ? short : label) +
       '</small><em id="' +
       id +
       K +
@@ -214,6 +215,7 @@ function cardMarkup([k, name, icon], withCrit) {
     K +
     '" aria-hidden="true"><i class="s0"></i><i class="s1"></i><i class="s2"></i><i class="s-arena"></i><i class="s3"></i></div><div class="breakdown">' +
     BD_PARTS.map(cellHtml).join("") +
+    '<span class="bd-nobonus">без бонусов</span>' +
     "</div>" +
     (withCrit
       ? '<span class="crit-chip"><span class="crit-chip-label">Крит</span><em id="crit' +

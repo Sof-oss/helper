@@ -71,6 +71,43 @@
 .vs-body {
   margin-top: 14px;
 }
+/* демо-сравнение лидеров: плашка «Пример» и кнопка «Сравнить других» */
+.vs-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, rgba(255, 255, 255, 0.12));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 7%, rgba(5, 9, 13, 0.55));
+}
+.vs-demo-tag {
+  flex: 0 0 auto;
+  padding: 4px 8px 3px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: color-mix(in srgb, var(--accent) 55%, #fff);
+  font:
+    700 10px/1.2 "ZoneMono",
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.vs-demo-text {
+  flex: 1 1 220px;
+  font-size: 13px;
+  color: #b8c6d2;
+}
+.vs-demo .mp-btn {
+  flex: 0 0 auto;
+  height: 32px;
+  margin-left: auto;
+}
 .vs-empty {
   display: flex;
   align-items: center;
@@ -398,6 +435,13 @@
   }
   .vs-tools .mp-btn {
     flex: 1 1 auto;
+  }
+  .vs-demo {
+    padding: 8px 9px;
+  }
+  .vs-demo .mp-btn {
+    flex: 1 1 auto;
+    margin-left: 0;
   }
   .vs-score {
     gap: 2px 8px;

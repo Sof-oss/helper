@@ -241,7 +241,9 @@ test("newyear.css / newyear.js / news: модалки в инее, Сидоро�
   assert.match(css, /\.ny-modal-frost-pin/);
   assert.match(css, /\.ny-fireworks/);
   assert.match(css, /\.ny-chimes-bar/);
-  assert.match(css, /\.ny-sidor[\s\S]*--tabbar-h/);
+  assert.match(css, /\.ny-sidor\s*\{[^}]*position:\s*absolute/);
+  assert.doesNotMatch(css, /\.ny-sidor\s*\{[^}]*position:\s*fixed/);
+  assert.match(js, /querySelector\("\.home-hero"\)/);
   assert.match(css, /\.ny-egg[\s\S]*opacity:\s*0\.88/);
   assert.match(css, /\.ny-walker\.walk[\s\S]*ny-shamble\s+8s/);
   assert.doesNotMatch(
@@ -377,4 +379,6 @@ test("боссы без шапок Деда Мороза, зимнее интр�
   assert.ok(nyJs.includes("nf-text"));
   assert.ok(introJs.includes("pda-ny"));
   assert.match(introCss, /\.pda-ny/);
+  /* снежная шапка на большом значке интро пересчитана в процентах, а не 21px от значка шапки */
+  assert.match(introCss, /html\.ny \.pda-mark \.rad-logo::after\s*\{[^}]*height:\s*40\.4%/);
 });

@@ -342,7 +342,28 @@
       );
     }
     catBtnsEl.innerHTML = html.join("");
+    /* строка категорий прокручивается вбок: активная всегда на виду, края гаснут по мере прокрутки */
+    if (catBtnsEl.scrollWidth > catBtnsEl.clientWidth) {
+      const act = catBtnsEl.querySelector(".achp-cat-btn.active"),
+        pr = catBtnsEl.getBoundingClientRect();
+      if (act && pr.width) {
+        const r = act.getBoundingClientRect();
+        catBtnsEl.scrollLeft += r.left - pr.left - (pr.width - r.width) / 2;
+      }
+    }
+    updateCatFade();
   }
+
+  /* затухание краёв строки категорий: слева - если пролистано вправо, справа - если есть что листать дальше */
+  function updateCatFade() {
+    if (!catBtnsEl || typeof catBtnsEl.scrollWidth !== "number") return;
+    const max = catBtnsEl.scrollWidth - catBtnsEl.clientWidth;
+    catBtnsEl.classList.toggle("fade-l", catBtnsEl.scrollLeft > 2);
+    catBtnsEl.classList.toggle("fade-r", max > 2 && catBtnsEl.scrollLeft < max - 2);
+  }
+  if (catBtnsEl) catBtnsEl.addEventListener("scroll", updateCatFade, { passive: true });
+  window.addEventListener("resize", updateCatFade);
+  window.addEventListener("load", updateCatFade);
 
   function renderRarityPills() {
     if (!ZA || !rarePillsEl) return;

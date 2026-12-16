@@ -1178,30 +1178,55 @@
 .achp-cat-deck {
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  padding: 14px;
+  gap: 9px;
+  padding: 12px 14px;
   border-radius: 12px;
   background: rgba(8, 13, 11, 0.76);
   border: 1px solid rgba(160, 196, 168, 0.13);
   margin-bottom: 14px;
 }
 
+/* категории - одна строка с горизонтальной прокруткой; края гаснут, если есть что листать (классы ставит achievements-page.js) */
 .achp-cat-btns {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  padding: 1px 2px 3px;
+  margin: -1px -2px -3px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 2px;
+  scrollbar-width: none;
+}
+.achp-cat-btns::-webkit-scrollbar {
+  display: none;
+}
+.achp-cat-btns.fade-r {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+}
+.achp-cat-btns.fade-l {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px);
+  mask-image: linear-gradient(90deg, transparent, #000 48px);
+}
+.achp-cat-btns.fade-l.fade-r {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
 }
 .achp-cat-btn {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 11px;
+  padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid rgba(160, 196, 168, 0.16);
   background: rgba(16, 24, 21, 0.8);
   color: rgba(212, 226, 218, 0.85);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
+  scroll-snap-align: start;
   cursor: pointer;
   transition:
     border-color 0.15s ease,
@@ -1239,13 +1264,6 @@
   color: #ffe299;
 }
 
-.achp-cat-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-}
 .achp-rare-pills,
 .achp-my-pills {
   display: flex;
@@ -1256,14 +1274,15 @@
 .achp-mpill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
+  gap: 5px;
+  padding: 4px 9px;
   border-radius: 999px;
   border: 1px solid rgba(160, 196, 168, 0.16);
   background: rgba(15, 22, 19, 0.72);
   color: rgba(210, 224, 216, 0.82);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     border-color 0.15s ease,
@@ -1302,27 +1321,51 @@
   color: #fff;
 }
 
+/* вторая строка витрины: поиск, чипы редкости с цветной точкой и сортировка справа */
 .achp-cat-bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-.achp-cat-sort {
-  display: inline-flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+}
+.achp-cat-bar .achp-search {
+  flex: 1 1 220px;
+  min-width: 150px;
+}
+.achp-cat-bar .achp-rare-pills {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.achp-cat-bar .achp-rare-pills::-webkit-scrollbar {
+  display: none;
+}
+.achp-cat-bar .achp-rpill {
+  flex: 0 0 auto;
+}
+.achp-cat-sort {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  font-size: 12px;
   color: var(--ap-text-dim);
 }
 .achp-cat-sort select {
-  padding: 9px 12px;
+  padding: 8px 10px;
   border-radius: 9px;
   border: 1px solid rgba(160, 196, 168, 0.2);
   background: rgba(7, 12, 10, 0.9);
   color: #eef5f1;
-  font-size: 13px;
+  font-size: 12.5px;
   cursor: pointer;
+}
+.achp-cat-deck .achp-my-pills {
+  margin-top: -1px;
 }
 
 /* Сетка карточек и разделители категорий */
@@ -1784,6 +1827,12 @@
   .achp-rank-ladder {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .achp-cat-bar {
+    flex-wrap: wrap;
+  }
+  .achp-cat-bar .achp-search {
+    flex: 1 1 100%;
+  }
 }
 
 @media (max-width: 760px) {
@@ -1826,6 +1875,15 @@
   }
   .achp-cat-grid {
     grid-template-columns: 1fr;
+  }
+  .achp-cat-deck {
+    padding: 10px 11px;
+  }
+  .achp-cat-sort span {
+    display: none;
+  }
+  .achp-cat-bar .achp-rare-pills {
+    flex: 1 1 auto;
   }
   .achp-rank-ladder,
   .achp-rules-grid {

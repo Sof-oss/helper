@@ -418,6 +418,19 @@ html.intro body > :not(.pda-intro) {
 .pda-mark .rad-logo {
   filter: drop-shadow(0 0 22px rgba(255, 96, 30, 0.4));
 }
+/* Снежная шапка и иней на логотипе (html.ny .rad-logo::before/::after в styles.css) заданы в px под значок шапки 52px.
+   На большом значке интро (180px) шапка оставалась высотой 21px - тонкой белой полоской поверх круга.
+   Пересчитываем те же пропорции в процентах от размера значка. */
+html.ny .pda-mark .rad-logo::before {
+  inset: -4%;
+}
+html.ny .pda-mark .rad-logo::after {
+  left: -4%;
+  right: -4%;
+  top: -11.5%;
+  height: 40.4%;
+  background-size: 100% auto;
+}
 .pda-title {
   font:
     600 32px/1.1 var(--f-display, "Oswald"),

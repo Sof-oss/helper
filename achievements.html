@@ -157,16 +157,12 @@
       <div class="achp-cat-deck">
         <div class="achp-cat-btns" id="achpCatBtns" role="group" aria-label="Категории достижений"></div>
 
-        <div class="achp-cat-controls">
-          <div class="achp-rare-pills" id="achpRarePills" role="group" aria-label="Фильтр по редкости"></div>
-          <div class="achp-my-pills" id="achpMyPills" role="group" aria-label="Личный прогресс" hidden></div>
-        </div>
-
         <div class="achp-cat-bar">
           <label class="achp-search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
             <input type="search" id="achpFind" aria-label="Название или условие награды" placeholder="Найти награду по названию, боссу или условию..." autocomplete="off">
           </label>
+          <div class="achp-rare-pills" id="achpRarePills" role="group" aria-label="Фильтр по редкости"></div>
           <label class="achp-cat-sort">
             <span>Сортировка</span>
             <select id="achpCatSort" aria-label="Сортировка достижений">
@@ -178,6 +174,8 @@
           </label>
           <select id="achpRare" class="sr-only" aria-label="Редкость"><option value="all">Любая</option></select>
         </div>
+
+        <div class="achp-my-pills" id="achpMyPills" role="group" aria-label="Личный прогресс" hidden></div>
       </div>
 
       <div class="achp-filter-foot">

@@ -370,12 +370,13 @@ html.ny :is(.talent-detail-modal, .fx-rank-dialog, .zn-lightbox figure, .tour-pa
   border-color: rgba(128, 212, 255, 0.45);
 }
 
-/* Сидорович в шапке Деда Мороза (только на главной странице; по клику поздравляет и остаётся) */
+/* Сидорович в шапке Деда Мороза: стоит в левом нижнем углу герой-блока на главной (только главная страница),
+   уезжает со скроллом вместе с героем и не перекрывает контент; по клику поздравляет и остаётся */
 .ny-sidor {
-  position: fixed;
+  position: absolute;
   left: 16px;
   bottom: 0;
-  z-index: 44;
+  z-index: 6;
   width: 112px;
   padding: 0;
   border: 0;
@@ -386,7 +387,7 @@ html.ny :is(.talent-detail-modal, .fx-rank-dialog, .zn-lightbox figure, .tour-pa
   transition: transform 0.65s cubic-bezier(0.22, 0.85, 0.32, 1);
 }
 .ny-sidor.up {
-  transform: translateY(4px);
+  transform: translateY(0);
 }
 .ny-sidor img {
   display: block;
@@ -1792,11 +1793,7 @@ html.ny .nf-code {
   }
   .ny-sidor {
     left: 8px;
-    bottom: calc(var(--tabbar-h, 58px) + env(safe-area-inset-bottom, 0px) - 2px);
-    width: 76px;
-  }
-  .ny-sidor.up {
-    transform: translateY(2px);
+    width: 72px;
   }
   .ny-sidor-bubble {
     left: 0;

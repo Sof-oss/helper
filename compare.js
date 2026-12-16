@@ -10,6 +10,10 @@
   const params = new URLSearchParams(location.search);
   const ids = { a: params.get("a") || null, b: params.get("b") || null };
   let data = null;
+  /* демо-сравнение: пока в адресе нет игроков, показываем лидеров рейтинга №1 и №2 с плашкой «Пример» */
+  let demo = false,
+    demoPair = null;
+  const isDemo = () => !!demo && !!demoPair && ids.a === demoPair[0] && ids.b === demoPair[1];
 
   const ICON = {
     swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14.5 4.5 18 8l-3.5 3.5"/><path d="M20 16H6M9.5 12.5 6 16l3.5 3.5"/></svg>',
@@ -48,6 +52,7 @@
     ZP.picker(inp, m => {
       if (!m.id) return;
       ids[s] = m.id;
+      demo = false;
       update();
     });
     inp.addEventListener("focus", () => {
@@ -56,6 +61,7 @@
   });
   document.getElementById("vsSwap").addEventListener("click", () => {
     [ids.a, ids.b] = [ids.b, ids.a];
+    demo = false;
     update();
   });
 
@@ -63,7 +69,9 @@
     const q = new URLSearchParams();
     SIDES.forEach(s => ids[s] && q.set(s, ids[s]));
     const qs = q.toString();
-    history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+    /* пример лидеров живёт без параметров: ссылка на /compare всегда открывает его заново */
+    const query = isDemo() ? "" : qs ? "?" + qs : "";
+    history.replaceState(null, "", location.pathname + query + location.hash);
   }
   /* в поле видно выбранного игрока: по ссылке, после выбора и после обмена местами */
   function syncInputs() {
@@ -150,9 +158,10 @@
   function topPicks(n) {
     if (!data) return [];
     const mi = data.metrics.indexOf("reputation");
+    const rank = p => (p && p.r && p.r[mi] ? p.r[mi] : 1e9);
     return Object.entries(data.players)
       .filter(([, p]) => p && p.v)
-      .sort((a, b) => (b[1].v[mi] || 0) - (a[1].v[mi] || 0))
+      .sort((a, b) => rank(a[1]) - rank(b[1]) || (b[1].v[mi] || 0) - (a[1].v[mi] || 0))
       .slice(0, n)
       .map(([id, p]) => ({ id: id, n: p.n }));
   }
@@ -286,6 +295,13 @@
     const both = P.a && P.b;
     const total = meta.filter(m => m.mi >= 0).length;
     body.innerHTML =
+      (isDemo()
+        ? '<div class="vs-demo" role="note"><span class="vs-demo-tag">Пример: лидеры рейтинга</span>' +
+          '<span class="vs-demo-text">Так выглядит сравнение двух сталкеров - выберите в полях выше своих.</span>' +
+          '<button type="button" class="mp-btn" id="vsOther">' +
+          ICON.swap +
+          "Сравнить других</button></div>"
+        : "") +
       (both
         ? '<div class="vs-score" role="status"><span class="vs-score-n vs-a' +
           (score.a > score.b ? " lead" : "") +
@@ -319,7 +335,9 @@
       (both
         ? '<button type="button" class="mp-btn" id="vsShare">' + ICON.link + "Скопировать ссылку на сравнение</button>"
         : "") +
-      (ids.a || ids.b ? '<button type="button" class="mp-btn ghost" id="vsClear">' + ICON.x + "Очистить</button>" : "");
+      (!isDemo() && (ids.a || ids.b)
+        ? '<button type="button" class="mp-btn ghost" id="vsClear">' + ICON.x + "Очистить</button>"
+        : "");
   }
 
   /* кнопки */
@@ -337,7 +355,9 @@
       update();
       return;
     }
-    if (e.target.closest("#vsClear")) {
+    if (e.target.closest("#vsClear") || e.target.closest("#vsOther")) {
+      demo = false;
+      demoPair = null;
       ids.a = ids.b = null;
       update();
       document.getElementById("vsInputa").focus();
@@ -368,9 +388,19 @@
   ZP.load()
     .then(d => {
       data = d;
-      /* пустое сравнение - сразу подставляем себя первым */
-      const me = ZP.getMe();
-      if (!ids.a && !ids.b && me && me.id && d.players[me.id]) ids.a = me.id;
+      /* без параметров в адресе - сразу показываем пример: лидеры рейтинга №1 и №2 */
+      if (!ids.a && !ids.b) {
+        const top = topPicks(2);
+        if (top.length === 2) {
+          ids.a = top[0].id;
+          ids.b = top[1].id;
+          demo = true;
+          demoPair = [ids.a, ids.b];
+        } else {
+          const me = ZP.getMe();
+          if (me && me.id && d.players[me.id]) ids.a = me.id;
+        }
+      }
       update();
     })
     .catch(() => {

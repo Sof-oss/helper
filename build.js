@@ -49,6 +49,7 @@ const SKIP = new Set([
   ".github",
   ".claude",
   ".qoder",
+  ".workbuddy-ai",
   "CLAUDE.md",
   "AGENTS.md",
   ".gitignore",
@@ -222,13 +223,24 @@ if (fs.existsSync(GUIDES_DIR)) {
     };
     const cover = GuideMD.firstImage(body);
     const coverImg = cover ? image(cover) : null;
+    /* оглавление гайда: у каждого h2 свой якорь, текст заголовка без разметки идёт в список разделов */
+    const toc = [];
+    const bodyHtml = GuideMD.render(body, { image, siteHost: "heart-of-the-zone.ru" }).replace(
+      /<h2>([\s\S]*?)<\/h2>/g,
+      (m, inner) => {
+        const id = "g" + (toc.length + 1);
+        toc.push({ id, text: inner.replace(/<[^>]+>/g, "").trim() });
+        return '<h2 id="' + id + '">' + inner + "</h2>";
+      }
+    );
     guides.push({
       slug,
       title: meta.title,
       author: meta.author || "",
       date: meta.date || "",
       description: meta.description || GuideMD.excerpt(body, 160),
-      html: GuideMD.render(body, { image, siteHost: "heart-of-the-zone.ru" }),
+      html: bodyHtml,
+      toc,
       cover: coverImg && typeof coverImg === "object" ? coverImg.src : coverImg,
       coverSize: coverImg && typeof coverImg === "object" ? coverImg : null,
       /* обложка для соцсетей: og.jpg 1200×630 (build-guide-images.js), VK не показывает превью в WebP */
@@ -1220,9 +1232,26 @@ if (guides.length) {
           '$1<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
         );
     }
+    /* оглавление: на ПК - липкая колонка справа от статьи, на телефоне - сворачиваемый блок под лидом */
+    const tocList =
+      g.toc && g.toc.length > 1
+        ? '<ol class="guide-toc-list">' +
+          g.toc.map(t => '<li><a href="#' + t.id + '" data-toc="' + t.id + '">' + t.text + "</a></li>").join("") +
+          "</ol>"
+        : "";
+    const tocMob = tocList
+      ? '<details class="guide-toc guide-toc-mob"><summary>Содержание</summary>' + tocList + "</details>\n"
+      : "";
+    const tocSide = tocList
+      ? '<aside class="guide-toc guide-toc-side" aria-label="Содержание"><b class="guide-toc-title">Содержание</b>' +
+        tocList +
+        "</aside>\n"
+      : "";
     const main =
       '<main class="content info-content guide-page" id="main">\n' +
+      '<div class="guide-progress" aria-hidden="true"><i></i></div>\n' +
       '<a class="guide-back" href="/guides"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 4l-8 8 8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Все гайды</a>\n' +
+      '<div class="guide-layout">\n' +
       '<article class="result-panel guide-article">\n<h1>' +
       esc(g.title) +
       "</h1>\n" +
@@ -1231,9 +1260,12 @@ if (guides.length) {
       (g.author && g.date ? '<span aria-hidden="true"> · </span>' : "") +
       (g.date ? '<time datetime="' + esc(g.date) + '">' + ruDate(g.date) + "</time>" : "") +
       "</p>\n" +
+      tocMob +
       '<div class="guide-body">\n' +
       g.html.replace(/\/guide-img\/[^"\s,?]+/g, u => version(u, "guide/" + g.slug)) +
       "\n</div>\n</article>\n" +
+      tocSide +
+      "</div>\n" +
       '<p class="guide-write">Знаете, как пройти что-то лучше? <a href="/guides#send">Отправьте свой гайд</a></p>\n</main>';
     html = html.replace(/<main\b[\s\S]*?<\/main>/, () => main);
     fs.writeFileSync(path.join(OUT, "guide", g.slug + ".html"), html);

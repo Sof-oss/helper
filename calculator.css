@@ -194,39 +194,42 @@
   color: #f1f6fb;
   font-variant-numeric: tabular-nums;
 }
-/* разбивка урона, 4 ячейки одной ширины */
+/* разбивка урона: база крупно слева, бонусы - чипами «+1 ур.», «+0 снар.», «+0 арена», «+0 тал.»
+   (детальные правила и цвета - в блоке «карточки урона» ниже) */
 .breakdown {
   grid-column: 1/-1;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 6px;
 }
 .bd-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  text-align: center;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  --c: var(--c-base);
 }
-.bd-cell small {
-  font-size: var(--fs-xs);
-  color: #7f95a8;
+.bd-cell.bd-base {
+  --c: var(--c-base);
+}
+.bd-cell.bd-level {
+  --c: var(--c-lvl);
+}
+.bd-cell.bd-gear {
+  --c: var(--c-gear);
+}
+.bd-cell.bd-arena {
+  --c: var(--c-arena);
+}
+.bd-cell.bd-talent {
+  --c: var(--c-tal);
 }
 .bd-cell em {
   font-style: normal;
   font-size: var(--fs-lg);
   font-weight: 600;
-  color: var(--c-base);
+  color: var(--c);
   font-variant-numeric: tabular-nums;
-}
-.bd-level em {
-  color: var(--c-lvl);
-}
-.bd-gear em {
-  color: var(--c-gear);
-}
-.bd-talent em {
-  color: var(--c-tal);
 }
 .crit-chip {
   grid-column: 1/-1;
@@ -1155,6 +1158,12 @@
   .bd-cell em {
     font-size: var(--fs-md);
   }
+  .damage-card .breakdown .bd-base em {
+    font-size: 21px;
+  }
+  .damage-card .breakdown .bd-cell:not(.bd-base) em {
+    font-size: 12.5px;
+  }
   .crit-chip {
     font-size: var(--fs-xs);
     padding: 3px 9px;
@@ -1389,10 +1398,6 @@
 .talent-game-header p {
   color: #9db2c4;
 }
-.bd-cell small {
-  font-size: var(--fs-xs);
-  color: #9db2c4;
-}
 .gear-info-tag {
   font-size: var(--fs-xs);
 }
@@ -1453,19 +1458,6 @@
 }
 .dmg-bar .s-arena {
   background: var(--c-arena);
-}
-.bd-cell {
-  padding-top: 5px;
-  border-top: 2px solid var(--c-base);
-}
-.bd-cell.bd-level {
-  border-top-color: var(--c-lvl);
-}
-.bd-cell.bd-gear {
-  border-top-color: var(--c-gear);
-}
-.bd-cell.bd-talent {
-  border-top-color: var(--c-tal);
 }
 /* наведение на ячейку или часть полосы оставляет яркой только эту часть полосы */
 @media (hover: hover) {
@@ -2553,17 +2545,11 @@ input:focus-visible {
   .dmg-main strong {
     font-size: 32px;
   }
-  .breakdown {
-    grid-template-columns: 1fr 1fr;
-  }
 }
-/* узкий планшет: карточки урона в столбик, разбивка в строку */
+/* узкий планшет: карточки урона в столбик */
 @media (min-width: 761px) and (max-width: 900px) {
   .damage-card {
     min-height: auto;
-  }
-  .breakdown {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 /* древо талантов: активная ветка - в цвете темы, а не светло-серой плашкой */
@@ -2783,12 +2769,13 @@ input:focus-visible {
   outline: 2px solid #54bfff;
   outline-offset: 1px;
 }
-/* «Мой арсенал» */
+/* «Мой арсенал»: карточки-слоты с крупным степпером и живой суммой, справа - кольцо и вклад каждого оружия */
 .ars {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: 1.05fr 1fr;
   gap: 18px;
   margin-top: 16px;
+  align-items: stretch;
 }
 .ars-list {
   display: flex;
@@ -2796,15 +2783,27 @@ input:focus-visible {
   gap: 10px;
 }
 .ars-item {
-  display: grid;
-  grid-template-columns: 44px 1fr auto;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px 12px;
-  padding: 10px 14px;
+  gap: 9px;
+  padding: 12px 14px 11px;
   border: 1px solid #1a3346;
   border-left: 3px solid var(--c);
   border-radius: 9px;
-  background: #0b1622;
+  background:
+    radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--c) 10%, transparent), transparent 72%), #0b1622;
+}
+.ars-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: stretch;
+}
+.ars-head .tok-wicon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
 }
 .ars-name {
   min-width: 0;
@@ -2816,68 +2815,86 @@ input:focus-visible {
 }
 .ars-name small {
   display: block;
-  color: #7f97aa;
+  color: #8ea3b5;
   font-size: var(--fs-xs);
 }
 .ars-step {
   display: inline-flex;
-  align-items: center;
-  border: 1px solid #1d3a4f;
-  border-radius: 8px;
-  background: #061019;
+  align-items: stretch;
+  border: 1px solid color-mix(in srgb, var(--c) 42%, #1d3a4f);
+  border-radius: 10px;
+  background: #050d16;
+  box-shadow:
+    inset 0 1px 6px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.04);
   overflow: hidden;
 }
 .ars-step button {
-  width: 32px;
-  height: 36px;
+  width: 46px;
+  height: 46px;
   border: 0;
-  background: #0c2131;
-  color: #9fd4ff;
-  font-size: 18px;
+  background: color-mix(in srgb, var(--c) 10%, #0c2131);
+  color: color-mix(in srgb, var(--c) 55%, #fff);
+  font-size: 24px;
   line-height: 1;
   cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 .ars-step button:hover {
-  background: #123049;
+  background: color-mix(in srgb, var(--c) 26%, #123049);
   color: #fff;
 }
 .ars-step input {
-  width: 7ch;
-  height: 36px;
-  padding: 0 4px;
+  width: 10ch;
+  height: 46px;
+  padding: 0 8px;
   border: 0;
+  border-left: 1px solid color-mix(in srgb, var(--c) 24%, #1d3a4f);
+  border-right: 1px solid color-mix(in srgb, var(--c) 24%, #1d3a4f);
   border-radius: 0;
   background: transparent;
   color: #fff;
   text-align: center;
   font-family: "ZoneMono", ui-monospace, monospace;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 21px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .ars-step input::placeholder {
-  color: #75899a;
+  color: #5d788d;
+  font-weight: 600;
 }
 .ars-step input:focus-visible {
   outline: 2px solid var(--c, #54bfff);
-  outline-offset: 1px;
-  background: #0a1c2a;
-  border-radius: 3px;
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--c) 8%, #0a1c2a);
 }
-.ars-sub {
-  grid-column: 2 / 4;
+.ars-total {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-height: 20px;
+  color: #8ea3b5;
+  font-size: var(--fs-xs);
+}
+.ars-total b {
+  color: var(--c);
+  font-family: "ZoneMono", ui-monospace, monospace;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ars-total em {
+  font-style: normal;
   color: #9fb3c4;
   font-size: var(--fs-xs);
 }
-.ars-sub em {
-  font-style: normal;
-  font-family: "ZoneMono", ui-monospace, monospace;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--c);
+.ars-total em:empty {
+  display: none;
 }
 .ars-sum {
   display: flex;
@@ -2897,7 +2914,7 @@ input:focus-visible {
   border-radius: 50%;
 }
 .ars-donut.empty {
-  background: #15283a;
+  background: repeating-conic-gradient(rgba(84, 191, 255, 0.14) 0 2deg, transparent 2deg 9deg), #0c1a27;
 }
 .ars-donut::after {
   content: "";
@@ -2932,21 +2949,70 @@ input:focus-visible {
   line-height: 1.15;
   color: #fff;
 }
-.ars-leg {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 14px;
-  color: #9fb3c4;
+.ars-empty-hint {
+  max-width: 260px;
+  margin: -2px 0 0;
+  text-align: center;
   font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: #8ea3b5;
 }
-.ars-leg i {
-  display: inline-block;
+.ars-break {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  max-width: 330px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ars-break li {
+  display: grid;
+  grid-template-columns: 10px 82px minmax(40px, 1fr) auto 36px;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-xs);
+  color: #9fb3c4;
+}
+.ars-break li > i {
   width: 9px;
   height: 9px;
-  margin-right: 6px;
   border-radius: 2px;
   background: var(--c);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 55%, transparent);
+}
+.ars-break li > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #c7d6e3;
+}
+.ars-bbar {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.ars-bbar b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--c);
+}
+.ars-bsum {
+  font-family: "ZoneMono", ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #eef6ff;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ars-break em {
+  font-style: normal;
+  text-align: right;
+  color: #8ea3b5;
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 900px) {
   .tok-cards {
@@ -2964,7 +3030,15 @@ input:focus-visible {
     padding: 14px 12px 18px;
   }
   .ars-item {
-    padding: 10px 12px;
+    padding: 11px 12px 10px;
+  }
+  .ars-step button {
+    width: 42px;
+    height: 44px;
+  }
+  .ars-step input {
+    height: 44px;
+    font-size: 19px;
   }
   .ars-donut {
     width: 160px;
@@ -2973,6 +3047,10 @@ input:focus-visible {
   .ars-donut strong {
     max-width: 112px;
     font-size: 20px;
+  }
+  .ars-break li {
+    grid-template-columns: 10px 72px minmax(30px, 1fr) auto 32px;
+    gap: 6px;
   }
   .tok-inp-sep {
     width: auto;
@@ -3625,38 +3703,80 @@ input:focus-visible {
 .arena-stat.is-zero b {
   color: #a5b9ca;
 }
-/* карточки урона: отдельная колонка арены */
-.damage-card .breakdown {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
+/* карточки урона: база крупным числом слева, бонусы - чипами «+1 ур.», «+0 снар.», «+0 арена», «+0 тал.» */
+.damage-card .breakdown .bd-cell {
+  padding: 3px 8px 2px;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  text-align: left;
 }
-.damage-card .breakdown .bd-cell small {
+.damage-card .breakdown .bd-base {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin-right: 4px;
+  padding: 0 11px 0 0;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0;
+  background: none;
+}
+.damage-card .breakdown .bd-base small {
   font-family: Oswald, "Segoe UI", sans-serif;
-  font-size: 11.5px;
-  letter-spacing: 0.01em;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #8ea3b5;
   white-space: nowrap;
 }
-.damage-card .breakdown .bd-cell em {
-  font-size: 16px;
+.damage-card .breakdown .bd-base em {
+  font-family: "ZoneMono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--c-base);
 }
-.damage-card .breakdown .bd-arena {
-  border-top-color: var(--c-arena);
+.damage-card .breakdown .bd-cell:not(.bd-base) em {
+  order: -1;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c);
 }
-.damage-card .breakdown .bd-arena em {
-  color: var(--c-arena);
+.damage-card .breakdown .bd-cell:not(.bd-base) em::before {
+  content: "+";
 }
-/* нулевая составляющая приглушена: сразу видно, что вклада нет */
-.damage-card .breakdown .bd-cell.is-zero {
-  border-top-color: #2a3b4b;
+.damage-card .breakdown .bd-cell:not(.bd-base) small {
+  font-family: Oswald, "Segoe UI", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: #b6c6d4;
+  white-space: nowrap;
 }
-.damage-card .breakdown .bd-cell.is-zero em {
-  color: #75899a;
+/* нулевой бонус приглушён: сразу видно, что в урон он не входит */
+.damage-card .breakdown .bd-cell.is-zero:not(.bd-base) {
+  border-color: #26374a;
+  background: rgba(255, 255, 255, 0.03);
 }
-.damage-card .breakdown .bd-cell.is-zero small {
+.damage-card .breakdown .bd-cell.is-zero:not(.bd-base) em,
+.damage-card .breakdown .bd-cell.is-zero:not(.bd-base) small {
   color: #6f8396;
 }
-.bd-short {
+/* ни одного ненулевого бонуса - вместо четырёх нулей одна серая плашка */
+.damage-card .breakdown .bd-nobonus {
   display: none;
+  padding: 3px 9px 2px;
+  border: 1px dashed #2c3f52;
+  border-radius: 999px;
+  font-family: Oswald, "Segoe UI", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: #7f95a8;
+}
+.damage-card .breakdown:not(:has(.bd-cell:not(.bd-base):not(.is-zero))) .bd-cell:not(.bd-base) {
+  display: none;
+}
+.damage-card .breakdown:not(:has(.bd-cell:not(.bd-base):not(.is-zero))) .bd-nobonus {
+  display: inline-flex;
 }
 /* окно «Снаряжение и бонусы» */
 #gearInfoModal .equipment-window {
@@ -4033,25 +4153,20 @@ input:focus-visible {
     flex-basis: auto;
   }
   .damage-card .breakdown {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+    gap: 4px 5px;
   }
-  .damage-card .breakdown .bd-cell small {
+  .damage-card .breakdown .bd-base em {
+    font-size: 22px;
+  }
+  .damage-card .breakdown .bd-cell:not(.bd-base) {
+    padding: 2px 7px 1px;
+  }
+  .damage-card .breakdown .bd-cell:not(.bd-base) em {
+    font-size: 12.5px;
+  }
+  .damage-card .breakdown .bd-cell:not(.bd-base) small,
+  .damage-card .breakdown .bd-nobonus {
     font-size: 10.5px;
-  }
-  .damage-card .breakdown .bd-cell em {
-    font-size: 15px;
-  }
-  .bd-long {
-    display: none;
-  }
-  .bd-short {
-    display: inline;
-  }
-}
-@media (min-width: 701px) and (max-width: 900px) {
-  .damage-card .breakdown {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 /* Сохранённые билды калькулятора (src/calc-slots.js): блок «Мои билды» в боковой панели. */

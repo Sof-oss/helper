@@ -151,13 +151,13 @@ export function setup(c) {
           w =>
             '<div class="ars-item" style="--c:' +
             ARSENAL_COLOR[w.key] +
-            '"><span class="tok-wicon weapon-' +
+            '"><div class="ars-head"><span class="tok-wicon weapon-' +
             TOKEN_ICON_CLASS[w.key] +
             '" aria-hidden="true"></span><div class="ars-name"><b>' +
             w.name +
             '</b><small id="arsPer-' +
             w.key +
-            '"></small></div><div class="ars-step"><button type="button" data-ars-step="' +
+            '"></small></div></div><div class="ars-step"><button type="button" data-ars-step="' +
             w.key +
             '" data-d="-1" aria-label="Меньше: ' +
             w.name +
@@ -165,15 +165,15 @@ export function setup(c) {
             w.key +
             '" data-ars="' +
             w.key +
-            '" type="text" inputmode="numeric" autocomplete="off" maxlength="7" data-group-digits aria-label="Сколько у вас: ' +
+            '" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="0" data-group-digits aria-label="Сколько у вас: ' +
             w.name +
             '"><button type="button" data-ars-step="' +
             w.key +
             '" data-d="1" aria-label="Больше: ' +
             w.name +
-            '">+</button></div><div class="ars-sub"><span id="arsShare-' +
+            '">+</button></div><div class="ars-total"><span>Всего: <b id="arsDmg-' +
             w.key +
-            '"></span><em id="arsDmg-' +
+            '">0</b></span><em id="arsShare-' +
             w.key +
             '"></em></div></div>'
         )
@@ -188,7 +188,7 @@ export function setup(c) {
       if (document.activeElement !== inp && inp.value !== val) inp.value = val;
       $("arsPer-" + w.key).textContent =
         fmt(w.avg) + " урона за удар" + (w.chance > 0 ? " · крит " + (w.chance * 100).toFixed(0) + "%" : "");
-      $("arsShare-" + w.key).textContent = total > 0 ? Math.round((dmg / total) * 100) + "% от общего" : "-";
+      $("arsShare-" + w.key).textContent = total > 0 && dmg > 0 ? Math.round((dmg / total) * 100) + "% от общего" : "";
       $("arsDmg-" + w.key).textContent = fmt(dmg);
       if (dmg > 0) {
         const to = deg + (dmg / total) * 360;
@@ -204,9 +204,29 @@ export function setup(c) {
       "><div><small>Всего урона</small><strong>" +
       fmt(total) +
       "</strong></div></div>" +
-      '<div class="ars-leg">' +
-      st.map(w => '<span style="--c:' + ARSENAL_COLOR[w.key] + '"><i></i>' + w.name + "</span>").join("") +
-      "</div>";
+      (total > 0
+        ? ""
+        : '<p class="ars-empty-hint">Впишите количество оружия слева - кольцо покажет вклад каждого.</p>') +
+      '<ul class="ars-break">' +
+      rows
+        .map(({ w, dmg }) => {
+          const share = total > 0 ? Math.round((dmg / total) * 100) : 0;
+          return (
+            '<li style="--c:' +
+            ARSENAL_COLOR[w.key] +
+            '"><i aria-hidden="true"></i><span>' +
+            w.name +
+            '</span><span class="ars-bbar" aria-hidden="true"><b style="width:' +
+            (total > 0 && dmg > 0 ? Math.max(4, share) : 0) +
+            '%"></b></span><b class="ars-bsum">' +
+            fmt(dmg) +
+            "</b><em>" +
+            (total > 0 ? share + "%" : "-") +
+            "</em></li>"
+          );
+        })
+        .join("") +
+      "</ul>";
   }
   function setArsenal(key, n) {
     arsenal[key] = Math.max(0, Math.min(ARSENAL_MAX, Math.floor(n) || 0));

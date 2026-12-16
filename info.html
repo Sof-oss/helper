@@ -68,6 +68,16 @@
         <button type="button" data-info-view="table" aria-pressed="false">Таблицы</button>
       </div>
     </div>
+    <!-- переход к уровню в виде «Таблицы»: блок, номер уровня и кнопка; заполняет info.js -->
+    <div class="info-jump-bar" id="infoJumpBar" hidden>
+      <div class="info-jump-tabs" id="infoJumpTabs" role="group" aria-label="Блок таблиц"></div>
+      <form class="info-jump-form" id="infoJumpForm" novalidate>
+        <label for="infoJumpLevel">Перейти к уровню</label>
+        <input id="infoJumpLevel" type="number" inputmode="numeric" min="1" max="135" step="1" placeholder="73" autocomplete="off">
+        <button type="submit" class="info-jump-go">Показать</button>
+      </form>
+      <p class="info-jump-hint" id="infoJumpHint" role="status" aria-live="polite"></p>
+    </div>
     <div class="info-groups" id="infoGroups"></div>
   </div>
 

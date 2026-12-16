@@ -659,17 +659,19 @@ body.fx-rank-lock {
   overflow: hidden;
 }
 @media (max-width: 760px) {
+  /* топ-5 на телефоне - вертикальный список компактных строк: все пять видны сразу, без свайпа */
   .fx-rank-cards {
     display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scrollbar-width: thin;
-    scroll-snap-type: x proximity;
+    flex-direction: column;
+    gap: 6px;
+    overflow-x: visible;
+    padding-bottom: 0;
+    scroll-snap-type: none;
   }
   .fx-rank-card {
-    flex: 0 0 168px;
-    scroll-snap-align: start;
+    flex: 0 0 auto;
+    width: 100%;
+    scroll-snap-align: none;
   }
 }
 @media (max-width: 760px) {
@@ -882,8 +884,12 @@ body.fx-rank-lock {
   }
 }
 @media (max-width: 760px) {
+  .fx-rank-compact .fx-rank-cards {
+    gap: 6px;
+  }
   .fx-rank-compact .fx-rank-card {
-    flex: 0 0 220px;
+    flex: 0 0 auto;
+    width: 100%;
   }
   .fx-rank-open {
     width: 100%;

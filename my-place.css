@@ -435,13 +435,94 @@
   font-size: 12px;
   color: #8ea3b5;
 }
-.mp-invite {
+/* пустое «Моё место»: досье без записи - пунктирная рамка, штамп и три шага, что будет после отметки */
+.mp-dossier {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 11px 14px 12px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 42%, rgba(255, 255, 255, 0.12));
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px),
+    color-mix(in srgb, var(--accent) 4%, rgba(5, 9, 13, 0.5));
+}
+.mp-dossier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.mp-dossier-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font:
+    600 11px/1.3 "ZoneMono",
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #93a7b7;
+}
+.mp-dossier-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.mp-dossier-steps li + li::before {
+  content: "→";
+  margin-right: 4px;
+  color: color-mix(in srgb, var(--accent) 65%, #fff);
+  opacity: 0.65;
+}
+.mp-dossier-steps i {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: color-mix(in srgb, var(--accent) 55%, #fff);
+  font:
+    700 10px/1 "ZoneMono",
+    ui-monospace,
+    monospace;
+  font-style: normal;
+  letter-spacing: 0;
+}
+.mp-dossier-stamp {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 4px 10px 3px;
+  border: 2px solid rgba(255, 108, 92, 0.62);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px rgba(255, 108, 92, 0.1);
+  background: rgba(255, 90, 70, 0.06);
+  color: #ff9c8c;
+  font:
+    700 10px/1.2 "ZoneMono",
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+  opacity: 0.86;
+}
+.mp-dossier-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 18px;
 }
-.mp-invite p {
+.mp-dossier-foot p {
   flex: 1 1 320px;
   margin: 0;
   font-size: 14px;
@@ -467,6 +548,24 @@
   .mp-home-who {
     flex-basis: 100%;
     margin-left: 0;
+  }
+  .mp-dossier {
+    padding: 10px 11px;
+  }
+  .mp-dossier-steps {
+    font-size: 10px;
+    gap: 4px 6px;
+  }
+  .mp-dossier-stamp {
+    padding: 3px 8px 2px;
+    font-size: 9.5px;
+  }
+  .mp-dossier-foot p {
+    flex-basis: 100%;
+    font-size: 13px;
+  }
+  .mp-dossier-foot .mp-btn {
+    flex: 1 1 auto;
   }
   .mp-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));

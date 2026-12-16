@@ -112,6 +112,14 @@
     const zp = window.ZonePlayers;
     if (zp && typeof zp.loadShard === "function") {
       return zp.loadShard(id).then(() => {
+        /* zone-players.js подключается после player-card.js: если карточка открыта сразу по ссылке #p=ID,
+           свой индекс успел загрузиться без истории, а шард лёг в данные ZonePlayers - переносим его сюда */
+        const zd = typeof zp.data === "function" ? zp.data() : null;
+        if (zd) {
+          if (zd.dates && !Array.isArray(data.dates)) data.dates = zd.dates;
+          if (zd.players && zd.players[id]) data.players[id] = zd.players[id];
+          if (zd.activity) Object.assign(activity, zd.activity);
+        }
         if (data.activity) Object.assign(activity, data.activity);
       });
     }

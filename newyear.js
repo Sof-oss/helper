@@ -608,6 +608,9 @@
 
   function spawnSidorovich() {
     if (!isHome()) return;
+    /* Сидорович живёт в левом нижнем углу герой-блока: уезжает со скроллом вместе с ним и не перекрывает контент */
+    var hero = d.querySelector(".home-hero");
+    if (!hero) return;
     sidor = el(
       "button",
       "ny-sidor",
@@ -632,7 +635,7 @@
     };
     d.addEventListener("click", onDocClickForSidor);
     d.addEventListener("keydown", onDocKeyForSidor);
-    d.body.appendChild(sidor);
+    hero.appendChild(sidor);
     if (rm.matches) sidor.classList.add("up");
     else
       later(function () {
@@ -1354,7 +1357,9 @@
   }
   function placeEgg() {
     if (!egg || !egg.classList.contains("free")) return;
-    if (!eggSpot || !eggFits(eggSpot, false)) eggSpot = pickEggSpot();
+    /* полная проверка: если под тайником после перерисовки страницы (например, на «Сравнении игроков»)
+       оказался текст или кнопка - ищем новое свободное место */
+    if (!eggSpot || !eggFits(eggSpot, true)) eggSpot = pickEggSpot();
     if (!eggSpot) {
       egg.style.visibility = "hidden";
       return;

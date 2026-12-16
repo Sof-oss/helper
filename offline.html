@@ -15,31 +15,44 @@
 <link rel="preload" href="/assets/fonts/oswald-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/sector.css">
 <link rel="stylesheet" href="/notfound.css">
 
 </head>
-<body>
+<body class="nf-offline">
 <!-- @include header -->
 
 
 <!-- страница без сети: её отдаёт service worker (sw.js), когда нужной страницы нет в сохранённых -->
-<main class="content info-content page-narrow" id="main">
-<div class="result-title"><svg class="target-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v10M8.5 21h7"/><circle cx="12" cy="9" r="1.6"/><path d="M8.6 5.6a4.8 4.8 0 0 0 0 6.8M15.4 5.6a4.8 4.8 0 0 1 0 6.8"/><path d="M4 3l16 16"/></g></svg><h1>Нет связи</h1></div>
-<section class="result-panel nf-panel">
-  <div class="nf-code" aria-hidden="true">off</div>
-  <p class="nf-text">Сеть сталкеров не отвечает: нет соединения с интернетом. Эта страница ещё не сохранена на устройстве, а разделы ниже работают и без сети.</p>
-  <div class="nf-links">
-    <a class="side-btn" href="/">На главную</a>
-    <a class="side-btn" href="/calculator">Калькулятор урона</a>
-    <a class="side-btn" href="/info">Информация</a>
-    <a class="side-btn" href="/top100">Топ-100</a>
-    <a class="side-btn" href="/factions">Группировки</a>
-    <a class="side-btn" href="/achievements">Достижения</a>
-    <a class="side-btn" href="/guides">Гайды</a>
+<main class="content info-content page-narrow nf-offline-page" id="main">
+<div class="result-title" data-sector="00" data-zone="Нет сигнала"><svg class="target-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v10M8.5 21h7"/><circle cx="12" cy="9" r="1.6"/><path d="M8.6 5.6a4.8 4.8 0 0 0 0 6.8M15.4 5.6a4.8 4.8 0 0 1 0 6.8"/><path d="M4 3l16 16"/></g></svg><div class="result-title-text"><h1>Нет связи</h1></div></div>
+<section class="result-panel nf-panel nf-off">
+  <!-- «нет сигнала»: шкала сети и ретранслятор (notfound.css) -->
+  <div class="nf-off-scene">
+    <div class="nf-signal">
+      <span class="nf-signal-lbl">нет сигнала</span>
+      <span class="nf-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <p class="nf-relay">Ретранслятор «Кордон-3» <b>недоступен</b></p>
   </div>
+  <p class="nf-text">Сеть сталкеров не отвечает: нет соединения с интернетом. Эта страница ещё не сохранена на устройстве.</p>
+  <div class="nf-off-list">
+    <b class="nf-off-title">Доступно без сети</b>
+    <p class="nf-off-sub">Разделы, которые вы уже открывали на этом устройстве, откроются и без интернета:</p>
+    <div class="nf-off-links">
+      <a href="/">Главная</a>
+      <a href="/top100">Топ-100</a>
+      <a href="/calculator">Калькулятор урона</a>
+      <a href="/guides">Гайды</a>
+      <a href="/info">Информация</a>
+      <a href="/factions">Группировки</a>
+      <a href="/achievements">Достижения</a>
+    </div>
+  </div>
+  <button type="button" class="nf-retry" id="nfRetry"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.4h-4.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Проверить связь</span></button>
 </section>
 </main>
 
 <!-- @include footer -->
 
-<script src="/ui.js" defer></script><script src="/nav.js" defer></script></body></html>
+<script src="/ui.js" defer></script><script src="/nav.js" defer></script><script src="/notfound.js" defer></script></body></html>
