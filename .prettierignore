@@ -10,6 +10,7 @@ top100-players.json
 tasks-data.js
 info-data.js
 map-data.js
+map-scene.js
 talents.js
 changelog.js
 assets/

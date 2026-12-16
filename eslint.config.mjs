@@ -12,6 +12,7 @@ export default [
       "info-data.js",
       "tasks-data.js",
       "map-data.js",
+      "map-scene.js",
       "changelog.js"
     ]
   },
@@ -76,6 +77,7 @@ export default [
     languageOptions: {
       globals: {
         ZONE_MAP_DATA: "readonly",
+        ZONE_MAP_SCENE: "readonly",
         ZoneMapCore: "readonly"
       }
     }

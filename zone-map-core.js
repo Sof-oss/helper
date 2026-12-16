@@ -4,7 +4,8 @@
 
   var MAP_WIDTH = 3389;
   var MAP_HEIGHT = 4589;
-  var MAP_CROP_TOP_IMG_RATIO = 92 / 2979;
+  /* Обзорная подложка «Полевой карты» из игры (assets/map/overview.webp) без служебной верхней полосы */
+  var MAP_CROP_TOP_IMG_RATIO = 0;
   var MAP_CROP_TOP = Math.round(MAP_HEIGHT * MAP_CROP_TOP_IMG_RATIO);
   var MINUTES_PER_HEX = 10;
   var MAX_STEP_RESERVE = 15;

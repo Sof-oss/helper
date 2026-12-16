@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 
 const require = createRequire(import.meta.url);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RAW = require("../map-data.js");
 const Core = require("../zone-map-core.js");
 
@@ -59,6 +62,65 @@ test("zone-map-core: калибровка пикселей и обратный �
   assert.ok(flatPicked);
   assert.equal(flatPicked.tile.q, 14);
   assert.equal(flatPicked.tile.r, -17);
+});
+
+test("map-scene: тайлы, декорации и обзорная подложка «Полевой карты»", () => {
+  const fs = require("node:fs");
+  const SCENE = require("../map-scene.js");
+
+  assert.equal(Core.MAP_CROP_TOP, 0);
+  assert.equal(Core.MAP_CROP_TOP_IMG_RATIO, 0);
+  assert.ok(fs.existsSync(path.join(ROOT, "assets", "map", "overview.webp")));
+
+  assert.deepEqual(SCENE.grid, { left: -2110, top: -3077, tileSize: 255, columns: 19, rows: 25 });
+  assert.equal(SCENE.tiles.length, 366);
+  assert.equal(SCENE.propTypes.length, 39);
+  assert.equal(SCENE.objects.length, 823);
+
+  /* Все 366 тайлов и 39 спрайтов декораций на месте, ключи тайлов попадают в сетку 19×25 */
+  const tileDir = path.join(ROOT, "assets", "map", "tiles");
+  const tileSet = new Set(SCENE.tiles);
+  for (const key of SCENE.tiles) {
+    const [c, r] = key.split("-").map(Number);
+    assert.ok(c >= 0 && c < 19 && r >= 0 && r < 25, "тайл вне сетки: " + key);
+    assert.ok(fs.existsSync(path.join(tileDir, key + ".webp")), "нет файла тайла " + key);
+  }
+  assert.equal(tileSet.size, SCENE.tiles.length);
+  const propDir = path.join(ROOT, "assets", "map", "props");
+  for (const [name, height] of SCENE.propTypes) {
+    assert.ok(height > 0, "высота декорации " + name);
+    assert.ok(fs.existsSync(path.join(propDir, name + ".webp")), "нет файла декорации " + name);
+  }
+
+  /* Расстановка объектов: мировые координаты игры ложатся в гекс той же высоты, что и уровень объекта */
+  const B = 0.9;
+  const JT = (62 * Math.sqrt(3)) / 2;
+  const V = JT * B;
+  const pickGameHex = (x, y) => {
+    const n = x / (1.5 * 62);
+    const r = y / V;
+    const i = (n - r) / 2;
+    const a = (n + r) / 2;
+    const o = -i - a;
+    let q = Math.round(i);
+    let rr = Math.round(a);
+    const l = Math.round(o);
+    if (Math.abs(q - i) > Math.abs(rr - a) && Math.abs(q - i) > Math.abs(l - o)) q = -rr - l;
+    else if (Math.abs(rr - a) > Math.abs(l - o)) rr = -q - l;
+    return { q: q || 0, r: rr || 0 };
+  };
+  let matched = 0;
+  for (const [ti, x, y, lvl] of SCENE.objects) {
+    assert.ok(ti >= 0 && ti < SCENE.propTypes.length);
+    assert.ok(lvl >= -8 && lvl <= 13);
+    /* y хранится с учётом террасы: базовый центр гекса = y + lvl*15 */
+    const hx = pickGameHex(x, y + lvl * 15);
+    const tile = DATA.tilesByKey.get(Core.hexKey(hx.q, hx.r));
+    assert.ok(tile, "объект вне карты: " + JSON.stringify([ti, x, y, lvl]));
+    assert.equal(tile.heightLevel, lvl);
+    matched++;
+  }
+  assert.equal(matched, 823);
 });
 
 test("zone-map-core: маршрут 10 мин/гекс учитывает обрывы рельефа и препятствия", () => {

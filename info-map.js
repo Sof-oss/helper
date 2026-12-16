@@ -10,7 +10,18 @@
   if (!C || !RAW) return;
 
   var DATA = C.unpackData(RAW);
-  var MAP_IMAGE_SRC = "/assets/map-outskirts.webp";
+  var SCENE = typeof ZONE_MAP_SCENE !== "undefined" ? ZONE_MAP_SCENE : null;
+  var MAP_IMAGE_SRC = "/assets/map/overview.webp";
+  var MAP_TILES_SRC = "/assets/map/tiles/";
+  var MAP_PROPS_SRC = "/assets/map/props/";
+  /* Обзорная подложка «Полевой карты» в мировых координатах игрового клиента */
+  var OVERVIEW_RECT = { left: -2110, top: -3077, width: 4685.29296875, height: 6180 };
+  var SHADOW_CAST = { x: -0.65, y: -0.5 };
+  var SHADOW_FO = 0.28;
+  var SHADOW_PAD = 4;
+  var SHADOW_RGB = "rgba(32, 29, 19,";
+  var PROP_ALPHA_MIN = 16;
+  var PROP_SCALE_STEP = 1.025;
   var STORAGE_KEY = "zoneMapPdaStateV1";
 
   function esc(s) {
@@ -628,6 +639,11 @@
   var mapLoadStarted = false;
   var fogMaskCanvas = null;
   var minimapBaseCanvas = null;
+  var sceneTileSet = null;
+  var sceneTiles = {};
+  var sceneTileOrder = [];
+  var sceneTileCacheMax = 128;
+  var propState = [];
   var needsDraw = true;
   var rafId = 0;
   var toastTimer = 0;
@@ -803,6 +819,215 @@
     }
   }
 
+  /* Тайлы земли «Полевой карты»: 19×25 квадратов по 255 мировых пикселей клиента игры, грузятся по видимой области */
+  function ensureSceneTileSet() {
+    if (sceneTileSet) return sceneTileSet;
+    sceneTileSet = {};
+    if (SCENE && SCENE.tiles) {
+      for (var i = 0; i < SCENE.tiles.length; i++) sceneTileSet[SCENE.tiles[i]] = 1;
+    }
+    return sceneTileSet;
+  }
+
+  function requestSceneTile(key) {
+    var entry = sceneTiles[key];
+    if (entry) return entry;
+    entry = { img: null, failed: false };
+    sceneTiles[key] = entry;
+    var img = new Image();
+    img.decoding = "async";
+    img.onload = function () {
+      entry.img = img;
+      sceneTileOrder.push(key);
+      requestDraw();
+    };
+    img.onerror = function () {
+      entry.failed = true;
+    };
+    img.src = MAP_TILES_SRC + key + ".webp";
+    return entry;
+  }
+
+  /* Видимая область карты в мировых координатах игрового клиента (для слоёв сцены) */
+  function viewInGameCoords(viewLeft, viewTop, viewRight, viewBottom) {
+    var s = C.CAL.scale;
+    return {
+      left: (viewLeft - C.CAL.offsetX) / s,
+      top: (viewTop - C.CAL.offsetY) / s,
+      right: (viewRight - C.CAL.offsetX) / s,
+      bottom: (viewBottom - C.CAL.offsetY) / s
+    };
+  }
+
+  function drawSceneTiles(ctx2, viewLeft, viewTop, viewRight, viewBottom, sc, dpr) {
+    if (!SCENE || !SCENE.tiles || !SCENE.tiles.length) return;
+    var grid = SCENE.grid;
+    var gv = viewInGameCoords(viewLeft, viewTop, viewRight, viewBottom);
+    var c0 = Math.max(0, Math.floor((gv.left - grid.left) / grid.tileSize));
+    var c1 = Math.min(grid.columns - 1, Math.floor((gv.right - grid.left) / grid.tileSize));
+    var r0 = Math.max(0, Math.floor((gv.top - grid.top) / grid.tileSize));
+    var r1 = Math.min(grid.rows - 1, Math.floor((gv.bottom - grid.top) / grid.tileSize));
+    if (c1 < c0 || r1 < r0) return;
+    var wantTiles = sc * dpr >= 0.62;
+    var set = ensureSceneTileSet();
+    var visible = {};
+    for (var r = r0; r <= r1; r++) {
+      for (var c = c0; c <= c1; c++) {
+        var key = c + "-" + r;
+        if (!set[key]) continue;
+        visible[key] = 1;
+        var entry = sceneTiles[key];
+        if (!entry && wantTiles) entry = requestSceneTile(key);
+        if (entry && entry.img) {
+          var tx = grid.left + c * grid.tileSize;
+          var ty = grid.top + r * grid.tileSize;
+          ctx2.drawImage(entry.img, 1, 1, 510, 510, tx, ty, grid.tileSize, grid.tileSize);
+        }
+      }
+    }
+    /* LRU: вытесняем только тайлы вне текущего окна просмотра */
+    if (sceneTileOrder.length > sceneTileCacheMax) {
+      for (var i = 0; i < sceneTileOrder.length && sceneTileOrder.length > sceneTileCacheMax;) {
+        var oldKey = sceneTileOrder[i];
+        if (!visible[oldKey]) {
+          delete sceneTiles[oldKey];
+          sceneTileOrder.splice(i, 1);
+        } else {
+          i++;
+        }
+      }
+    }
+  }
+
+  /* Силуэт спрайта декорации по альфа-каналу: точка опоры снизу по центру и габариты видимой части */
+  function computePropShape(img) {
+    var w = img.naturalWidth;
+    var h = img.naturalHeight;
+    var c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    var g = c.getContext("2d", { willReadFrequently: true });
+    if (!g) return { x0: 0, x1: w, y0: 0, y1: h, originX: 0.5, originY: 1 };
+    g.drawImage(img, 0, 0);
+    var data = g.getImageData(0, 0, w, h).data;
+    var x0 = w;
+    var x1 = 0;
+    var y0 = h;
+    var y1 = 0;
+    var a = 3;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++, a += 4) {
+        if (data[a] >= PROP_ALPHA_MIN) {
+          if (x < x0) x0 = x;
+          if (x + 1 > x1) x1 = x + 1;
+          if (y < y0) y0 = y;
+          if (y + 1 > y1) y1 = y + 1;
+        }
+      }
+    }
+    if (x1 <= x0 || y1 <= y0) {
+      x0 = 0;
+      x1 = w;
+      y0 = 0;
+      y1 = h;
+    }
+    return { x0: x0, x1: x1, y0: y0, y1: y1, originX: (x0 + x1) / (2 * w), originY: y1 / h };
+  }
+
+  /* Мягкая тень декорации со смещением (как в клиенте игры: наклон, размытие, эллипс у основания) */
+  function makePropShadow(img, shape, height) {
+    var texW = img.naturalWidth;
+    var texH = img.naturalHeight;
+    var k = height / texH;
+    var visH = (shape.y1 - shape.y0) * k;
+    var halfW = ((shape.x1 - shape.x0) * k) / 2;
+    var u = 10;
+    var d = visH * SHADOW_FO;
+    var f = 2 * (Math.max(u, halfW + d * Math.abs(SHADOW_CAST.x)) + SHADOW_PAD);
+    var p = 2 * (Math.max(u * 0.38, d * Math.abs(SHADOW_CAST.y)) + SHADOW_PAD);
+    var ss = 2;
+    var cv = document.createElement("canvas");
+    cv.width = Math.max(2, Math.ceil(f * ss));
+    cv.height = Math.max(2, Math.ceil(p * ss));
+    var s = cv.getContext("2d");
+    if (!s) return null;
+    s.scale(ss, ss);
+    s.translate(f / 2, p / 2);
+    s.save();
+    s.transform(1, 0, -SHADOW_CAST.x * SHADOW_FO, -SHADOW_CAST.y * SHADOW_FO, 0, 0);
+    if ("filter" in s) s.filter = "blur(" + 1.25 * ss + "px)";
+    s.drawImage(img, -shape.originX * texW * k, -shape.originY * height, texW * k, texH * k);
+    s.restore();
+    s.globalCompositeOperation = "source-in";
+    s.fillStyle = SHADOW_RGB + " 0.29)";
+    s.fillRect(-f / 2, -p / 2, f, p);
+    s.globalCompositeOperation = "source-over";
+    s.scale(1, 0.38);
+    var g = s.createRadialGradient(0, 0, 0, 0, 0, u);
+    g.addColorStop(0, SHADOW_RGB + " 0.38)");
+    g.addColorStop(1, SHADOW_RGB + " 0)");
+    s.fillStyle = g;
+    s.fillRect(-u, -u, u * 2, u * 2);
+    return { canvas: cv, f: f, p: p };
+  }
+
+  function ensurePropType(idx) {
+    var p = propState[idx];
+    if (p) return p;
+    var def = SCENE.propTypes[idx];
+    if (!def) return null;
+    p = { img: null, shape: null, shadow: null, failed: false };
+    propState[idx] = p;
+    var img = new Image();
+    img.decoding = "async";
+    img.onload = function () {
+      p.img = img;
+      p.shape = computePropShape(img);
+      p.shadow = makePropShadow(img, p.shape, def[1]);
+      requestDraw();
+    };
+    img.onerror = function () {
+      p.failed = true;
+    };
+    img.src = MAP_PROPS_SRC + def[0] + ".webp";
+    return p;
+  }
+
+  function drawSceneProps(ctx2, viewLeft, viewTop, viewRight, viewBottom) {
+    if (!SCENE || !SCENE.objects || !SCENE.objects.length) return;
+    var gv = viewInGameCoords(viewLeft, viewTop, viewRight, viewBottom);
+    var objs = SCENE.objects;
+    var defs = SCENE.propTypes;
+    for (var i = 0; i < objs.length; i++) {
+      var o = objs[i];
+      var ti = o[0];
+      var x = o[1];
+      var y = o[2];
+      var lvl = o[3];
+      /* Грубая отсечка до загрузки спрайта: высокие объекты уходят вверх, тени - чуть вниз */
+      if (x < gv.left - 220 || x > gv.right + 220 || y < gv.top - 380 || y > gv.bottom + 60) continue;
+      var p = propState[ti] || ensurePropType(ti);
+      if (!p || !p.img || !p.shape) continue;
+      var def = defs[ti];
+      var img = p.img;
+      var shape = p.shape;
+      var r = Math.pow(PROP_SCALE_STEP, lvl);
+      var texW = img.naturalWidth;
+      var texH = img.naturalHeight;
+      var kk = (def[1] * r) / texH;
+      var drawW = texW * kk;
+      var drawH = texH * kk;
+      var left = x - shape.originX * drawW;
+      var top = y - shape.originY * drawH;
+      if (left + drawW < gv.left || left > gv.right || top + drawH < gv.top || top > gv.bottom) continue;
+      if (p.shadow) {
+        var sh = p.shadow;
+        ctx2.drawImage(sh.canvas, x - (sh.f * r) / 2, y - (sh.p * r) / 2, sh.f * r, sh.p * r);
+      }
+      ctx2.drawImage(img, left, top, drawW, drawH);
+    }
+  }
+
   /* Органическая маска тумана по силуэту всех 2294 гексов: убирает серый прямоугольник и верхнюю полосу подложки */
   function ensureFogMask() {
     if (fogMaskCanvas) return fogMaskCanvas;
@@ -838,22 +1063,24 @@
       }
     }
 
-    /* Усиливаем затухание у самой верхней границы обрезанного кадра */
+    /* Усиливаем затухание у самой верхней границы обрезанного кадра (если у подложки была служебная полоса) */
     fctx.globalCompositeOperation = "source-over";
-    var topY = Math.ceil(C.MAP_CROP_TOP * sy);
-    fctx.fillStyle = "#090e0b";
-    fctx.fillRect(0, 0, mw, topY + 2);
-    var topFade = fctx.createLinearGradient(0, topY, 0, topY + 14);
-    topFade.addColorStop(0, "rgba(9, 14, 11, 1)");
-    topFade.addColorStop(1, "rgba(9, 14, 11, 0)");
-    fctx.fillStyle = topFade;
-    fctx.fillRect(0, topY, mw, 14);
+    if (C.MAP_CROP_TOP > 0) {
+      var topY = Math.ceil(C.MAP_CROP_TOP * sy);
+      fctx.fillStyle = "#090e0b";
+      fctx.fillRect(0, 0, mw, topY + 2);
+      var topFade = fctx.createLinearGradient(0, topY, 0, topY + 14);
+      topFade.addColorStop(0, "rgba(9, 14, 11, 1)");
+      topFade.addColorStop(1, "rgba(9, 14, 11, 0)");
+      fctx.fillStyle = topFade;
+      fctx.fillRect(0, topY, mw, 14);
+    }
 
     fogMaskCanvas = c;
     return fogMaskCanvas;
   }
 
-  /* Базовая картинка мини-карты строится один раз */
+  /* Базовая картинка мини-карты строится один раз (обзорная подложка + тактические точки) */
   function ensureMinimapBase() {
     if (minimapBaseCanvas || !minimapCanvas) return minimapBaseCanvas;
     var c = document.createElement("canvas");
@@ -866,6 +1093,23 @@
     var h = c.height;
     bctx.fillStyle = "#080d0a";
     bctx.fillRect(0, 0, w, h);
+
+    var sx = w / C.MAP_WIDTH;
+    var sy = h / C.MAP_HEIGHT;
+    var hasOverview = Boolean(mapImg && mapImg.complete && mapImg.naturalWidth);
+    if (hasOverview) {
+      bctx.globalAlpha = 0.92;
+      bctx.drawImage(
+        mapImg,
+        (C.CAL.offsetX + OVERVIEW_RECT.left * C.CAL.scale) * sx,
+        (C.CAL.offsetY + OVERVIEW_RECT.top * C.CAL.scale) * sy,
+        OVERVIEW_RECT.width * C.CAL.scale * sx,
+        OVERVIEW_RECT.height * C.CAL.scale * sy
+      );
+      bctx.globalAlpha = 1;
+      bctx.fillStyle = "rgba(6, 12, 9, 0.2)";
+      bctx.fillRect(0, 0, w, h);
+    }
 
     /* Радарная сетка мини-карты */
     bctx.strokeStyle = "rgba(130, 200, 142, 0.08)";
@@ -883,14 +1127,14 @@
       bctx.stroke();
     }
 
-    var sx = w / C.MAP_WIDTH;
-    var sy = h / C.MAP_HEIGHT;
     for (var i = 0; i < DATA.tiles.length; i++) {
       var t = DATA.tiles[i];
       if (t.blocked) {
-        bctx.fillStyle = "rgba(215, 76, 72, 0.55)";
+        bctx.fillStyle = "rgba(232, 84, 78, 0.8)";
       } else if (t.isolated) {
-        bctx.fillStyle = "rgba(164, 118, 214, 0.55)";
+        bctx.fillStyle = "rgba(176, 130, 228, 0.78)";
+      } else if (hasOverview) {
+        continue;
       } else if (t.terrain === "asphalt") {
         bctx.fillStyle = "rgba(128, 140, 148, 0.65)";
       } else if (t.heightLevel >= 5) {
@@ -1026,12 +1270,15 @@
   function ensureMapLoaded() {
     if (mapLoadStarted) return;
     mapLoadStarted = true;
+    sceneTileCacheMax = isCompact() ? 48 : 160;
     ensureFogMask();
     ensureMinimapBase();
     mapImg = new Image();
     mapImg.decoding = "async";
     mapImg.onload = function () {
       state.imgReady = true;
+      minimapBaseCanvas = null;
+      ensureMinimapBase();
       canvasBox.setAttribute("data-map-loaded", "1");
       if (loadingEl) loadingEl.hidden = true;
       if (!state.fittedOnce) fitToView(false);
@@ -2743,24 +2990,24 @@
     var viewRight = viewLeft + w / sc + 192;
     var viewBottom = viewTop + h / sc + 192;
 
-    /* 1. Подложка карты без встроенной верхней полоски + органическая маска тумана */
+    /* 1. «Полевая карта» из клиента игры: обзорная подложка, детальные тайлы земли и декорации с тенями */
     if (state.imgReady && mapImg) {
-      var srcY = Math.round(mapImg.naturalHeight * C.MAP_CROP_TOP_IMG_RATIO);
-      var srcH = mapImg.naturalHeight - srcY;
-      ctx.drawImage(
-        mapImg,
-        0,
-        srcY,
-        mapImg.naturalWidth,
-        srcH,
-        0,
-        C.MAP_CROP_TOP,
-        C.MAP_WIDTH,
-        C.MAP_HEIGHT - C.MAP_CROP_TOP
-      );
+      ctx.save();
+      ctx.translate(C.CAL.offsetX, C.CAL.offsetY);
+      ctx.scale(C.CAL.scale, C.CAL.scale);
+      ctx.drawImage(mapImg, OVERVIEW_RECT.left, OVERVIEW_RECT.top, OVERVIEW_RECT.width, OVERVIEW_RECT.height);
+      drawSceneTiles(ctx, viewLeft, viewTop, viewRight, viewBottom, sc, dpr);
+      ctx.restore();
       var fog = ensureFogMask();
       if (fog) {
         ctx.drawImage(fog, 0, 0, C.MAP_WIDTH, C.MAP_HEIGHT);
+      }
+      if (SCENE) {
+        ctx.save();
+        ctx.translate(C.CAL.offsetX, C.CAL.offsetY);
+        ctx.scale(C.CAL.scale, C.CAL.scale);
+        drawSceneProps(ctx, viewLeft, viewTop, viewRight, viewBottom);
+        ctx.restore();
       }
     }
 
@@ -3196,11 +3443,9 @@
       ctx.restore();
     }
 
-    /* 8. Интерактивные тактические плашки ориентиров (плавно растворяются, когда видны надписи самой подложки) */
-    if (state.showLandmarks && sc < 0.5) {
-      var lmAlpha = sc <= 0.34 ? 1 : Math.max(0, 1 - (sc - 0.34) / 0.16);
+    /* 8. Интерактивные тактические плашки ориентиров (у новой подложки своих подписей нет) */
+    if (state.showLandmarks) {
       ctx.save();
-      ctx.globalAlpha = lmAlpha;
       for (var li = 0; li < DATA.landmarks.length; li++) {
         var lm = DATA.landmarks[li];
         if (lm.x < viewLeft || lm.x > viewRight || lm.y < viewTop || lm.y > viewBottom) continue;
