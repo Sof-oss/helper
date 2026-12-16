@@ -22,6 +22,11 @@
   var SHADOW_RGB = "rgba(32, 29, 19,";
   var PROP_ALPHA_MIN = 16;
   var PROP_SCALE_STEP = 1.025;
+  var PROP_SHAPE_MAX_SIDE = 160;
+  /* На телефонах декорации и детальные тайлы подключаются только при приближении, чтобы общий план оставался лёгким */
+  var COMPACT_PROPS_MIN_SCALE = 0.24;
+  var COMPACT_SHADOW_MIN_SCALE = 0.32;
+  var COMPACT_TILES_MIN_SCALE = 0.4;
   var STORAGE_KEY = "zoneMapPdaStateV1";
 
   function esc(s) {
@@ -644,6 +649,12 @@
   var sceneTileOrder = [];
   var sceneTileCacheMax = 128;
   var propState = [];
+  var isCompactDevice = false;
+  var propScaleByLevel = (function () {
+    var table = [];
+    for (var lvl = -8; lvl <= 13; lvl++) table.push(Math.pow(PROP_SCALE_STEP, lvl));
+    return table;
+  })();
   var needsDraw = true;
   var rafId = 0;
   var toastTimer = 0;
@@ -868,7 +879,7 @@
     var r0 = Math.max(0, Math.floor((gv.top - grid.top) / grid.tileSize));
     var r1 = Math.min(grid.rows - 1, Math.floor((gv.bottom - grid.top) / grid.tileSize));
     if (c1 < c0 || r1 < r0) return;
-    var wantTiles = sc * dpr >= 0.62;
+    var wantTiles = isCompactDevice ? sc >= COMPACT_TILES_MIN_SCALE : sc * dpr >= 0.62;
     var set = ensureSceneTileSet();
     var visible = {};
     for (var r = r0; r <= r1; r++) {
@@ -899,24 +910,28 @@
     }
   }
 
-  /* Силуэт спрайта декорации по альфа-каналу: точка опоры снизу по центру и габариты видимой части */
+  /* Силуэт спрайта декорации по альфа-каналу: точка опоры снизу по центру и габариты видимой части.
+     Считаем по уменьшенной копии (до 160 px по длинной стороне) - на телефонах это в разы быстрее. */
   function computePropShape(img) {
     var w = img.naturalWidth;
     var h = img.naturalHeight;
+    var scale = Math.min(1, PROP_SHAPE_MAX_SIDE / Math.max(w, h));
+    var cw = Math.max(1, Math.round(w * scale));
+    var ch = Math.max(1, Math.round(h * scale));
     var c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
+    c.width = cw;
+    c.height = ch;
     var g = c.getContext("2d", { willReadFrequently: true });
-    if (!g) return { x0: 0, x1: w, y0: 0, y1: h, originX: 0.5, originY: 1 };
-    g.drawImage(img, 0, 0);
-    var data = g.getImageData(0, 0, w, h).data;
-    var x0 = w;
+    if (!g) return { x0: 0, x1: 1, y0: 0, y1: 1, originX: 0.5, originY: 1 };
+    g.drawImage(img, 0, 0, cw, ch);
+    var data = g.getImageData(0, 0, cw, ch).data;
+    var x0 = cw;
     var x1 = 0;
-    var y0 = h;
+    var y0 = ch;
     var y1 = 0;
     var a = 3;
-    for (var y = 0; y < h; y++) {
-      for (var x = 0; x < w; x++, a += 4) {
+    for (var y = 0; y < ch; y++) {
+      for (var x = 0; x < cw; x++, a += 4) {
         if (data[a] >= PROP_ALPHA_MIN) {
           if (x < x0) x0 = x;
           if (x + 1 > x1) x1 = x + 1;
@@ -927,11 +942,18 @@
     }
     if (x1 <= x0 || y1 <= y0) {
       x0 = 0;
-      x1 = w;
+      x1 = cw;
       y0 = 0;
-      y1 = h;
+      y1 = ch;
     }
-    return { x0: x0, x1: x1, y0: y0, y1: y1, originX: (x0 + x1) / (2 * w), originY: y1 / h };
+    return {
+      x0: x0 / cw,
+      x1: x1 / cw,
+      y0: y0 / ch,
+      y1: y1 / ch,
+      originX: (x0 + x1) / (2 * cw),
+      originY: y1 / ch
+    };
   }
 
   /* Мягкая тень декорации со смещением (как в клиенте игры: наклон, размытие, эллипс у основания) */
@@ -939,8 +961,8 @@
     var texW = img.naturalWidth;
     var texH = img.naturalHeight;
     var k = height / texH;
-    var visH = (shape.y1 - shape.y0) * k;
-    var halfW = ((shape.x1 - shape.x0) * k) / 2;
+    var visH = (shape.y1 - shape.y0) * height;
+    var halfW = ((shape.x1 - shape.x0) * height) / 2;
     var u = 10;
     var d = visH * SHADOW_FO;
     var f = 2 * (Math.max(u, halfW + d * Math.abs(SHADOW_CAST.x)) + SHADOW_PAD);
@@ -993,8 +1015,11 @@
     return p;
   }
 
-  function drawSceneProps(ctx2, viewLeft, viewTop, viewRight, viewBottom) {
+  function drawSceneProps(ctx2, viewLeft, viewTop, viewRight, viewBottom, sc) {
     if (!SCENE || !SCENE.objects || !SCENE.objects.length) return;
+    /* На телефонах общий план рисуем без декораций: они подключаются и появляются при приближении */
+    if (isCompactDevice && sc < COMPACT_PROPS_MIN_SCALE) return;
+    var drawShadows = !isCompactDevice || sc >= COMPACT_SHADOW_MIN_SCALE;
     var gv = viewInGameCoords(viewLeft, viewTop, viewRight, viewBottom);
     var objs = SCENE.objects;
     var defs = SCENE.propTypes;
@@ -1011,7 +1036,7 @@
       var def = defs[ti];
       var img = p.img;
       var shape = p.shape;
-      var r = Math.pow(PROP_SCALE_STEP, lvl);
+      var r = propScaleByLevel[lvl + 8] || Math.pow(PROP_SCALE_STEP, lvl);
       var texW = img.naturalWidth;
       var texH = img.naturalHeight;
       var kk = (def[1] * r) / texH;
@@ -1020,7 +1045,7 @@
       var left = x - shape.originX * drawW;
       var top = y - shape.originY * drawH;
       if (left + drawW < gv.left || left > gv.right || top + drawH < gv.top || top > gv.bottom) continue;
-      if (p.shadow) {
+      if (drawShadows && p.shadow) {
         var sh = p.shadow;
         ctx2.drawImage(sh.canvas, x - (sh.f * r) / 2, y - (sh.p * r) / 2, sh.f * r, sh.p * r);
       }
@@ -1270,7 +1295,8 @@
   function ensureMapLoaded() {
     if (mapLoadStarted) return;
     mapLoadStarted = true;
-    sceneTileCacheMax = isCompact() ? 48 : 160;
+    sceneTileCacheMax = isCompact() ? 40 : 160;
+    isCompactDevice = isCompact();
     ensureFogMask();
     ensureMinimapBase();
     mapImg = new Image();
@@ -3006,7 +3032,7 @@
         ctx.save();
         ctx.translate(C.CAL.offsetX, C.CAL.offsetY);
         ctx.scale(C.CAL.scale, C.CAL.scale);
-        drawSceneProps(ctx, viewLeft, viewTop, viewRight, viewBottom);
+        drawSceneProps(ctx, viewLeft, viewTop, viewRight, viewBottom, sc);
         ctx.restore();
       }
     }
