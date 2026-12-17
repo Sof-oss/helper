@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T03:00:01+03:00",
+  "updated": "2026-12-18T02:59:11+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -68,7 +68,7 @@
     {
       "name": "Варта",
       "level": 1,
-      "members": 12,
+      "members": 15,
       "leader": {
         "id": 11413,
         "name": "D. FleX〖𝐖𝐚𝐫𝐓𝐚〗"
@@ -77,7 +77,7 @@
     {
       "name": "АВТОРИТЕТЫ",
       "level": 1,
-      "members": 18,
+      "members": 19,
       "leader": {
         "id": 3942,
         "name": "༒РуSSкий༒"
@@ -86,7 +86,7 @@
     {
       "name": "Mercs",
       "level": 1,
-      "members": 14,
+      "members": 15,
       "leader": {
         "id": 224,
         "name": "[Mercs] Ымгыр"
@@ -95,7 +95,7 @@
     {
       "name": "Учёные 2",
       "level": 1,
-      "members": 8,
+      "members": 9,
       "leader": {
         "id": 8427,
         "name": "\"Учёные\"Скучный"
@@ -104,10 +104,10 @@
     {
       "name": "Night Shift",
       "level": 1,
-      "members": 13,
+      "members": 16,
       "leader": {
         "id": 8299,
-        "name": "💀NS CITIZEN X"
+        "name": "💀🩸CITIZEN X🩸"
       }
     },
     {
@@ -158,7 +158,7 @@
     {
       "name": "МОНОЛИТ",
       "level": 1,
-      "members": 18,
+      "members": 19,
       "leader": {
         "id": 4817,
         "name": "❤️МОНОЛИТ❤️ХАРОН"
@@ -167,7 +167,7 @@
     {
       "name": "ИИГ",
       "level": 1,
-      "members": 18,
+      "members": 13,
       "leader": {
         "id": 4857,
         "name": "Квад"
@@ -212,7 +212,7 @@
     {
       "name": "Бандиты",
       "level": 1,
-      "members": 11,
+      "members": 12,
       "leader": {
         "id": 3178,
         "name": "OBREZZ"
