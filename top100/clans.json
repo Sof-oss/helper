@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T02:59:11+03:00",
+  "updated": "2026-12-19T02:59:41+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -23,7 +23,7 @@
     {
       "name": "Вольные сталкеры",
       "level": 3,
-      "members": 25,
+      "members": 23,
       "leader": {
         "id": 1141,
         "name": "[Вольный сталкер] Фунт"
@@ -68,7 +68,7 @@
     {
       "name": "Варта",
       "level": 1,
-      "members": 15,
+      "members": 16,
       "leader": {
         "id": 11413,
         "name": "D. FleX〖𝐖𝐚𝐫𝐓𝐚〗"
@@ -86,7 +86,7 @@
     {
       "name": "Mercs",
       "level": 1,
-      "members": 15,
+      "members": 16,
       "leader": {
         "id": 224,
         "name": "[Mercs] Ымгыр"
@@ -212,7 +212,7 @@
     {
       "name": "Бандиты",
       "level": 1,
-      "members": 12,
+      "members": 13,
       "leader": {
         "id": 3178,
         "name": "OBREZZ"
@@ -266,7 +266,7 @@
     {
       "name": "Чистое небо",
       "level": 1,
-      "members": 18,
+      "members": 17,
       "leader": {
         "id": 1220,
         "name": "Петя кок"
