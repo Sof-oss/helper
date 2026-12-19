@@ -1,6 +1,29 @@
 /* «Новости Зоны» на главной: короткие новости игры со ссылкой на пост в группе ВК. */
 window.ZONE_NEWS = [
   {
+    date: "2026-12-19",
+    title: "🦅Трифоныч первым в игре прокачал все 135 талантов",
+    text: "Поздравляем с рекордом! 18 декабря 🦅Трифоныч закрыл обе ветки - «Боевую подготовку» и «Арсенал»",
+    note: {
+      title: "После полной прокачки",
+      text: "очки талантов продолжают накапливаться, а урон не уходит в молоко - счётчик показывает уже 136 очков"
+    },
+    player: { id: 986, name: "🦅Трифоныч" },
+    shots: [
+      {
+        src: "/assets/news/2026-12-19-talents-combat.webp",
+        thumb: "/assets/news/2026-12-19-talents-combat-480.webp",
+        alt: "Ветка «Боевая подготовка»: все таланты изучены"
+      },
+      {
+        src: "/assets/news/2026-12-19-talents-arsenal.webp",
+        thumb: "/assets/news/2026-12-19-talents-arsenal-480.webp",
+        alt: "Ветка «Арсенал»: все таланты изучены"
+      }
+    ],
+    event: "congrats"
+  },
+  {
     date: "2026-12-13",
     title: "Бои группировок за посты и запас ходов на карте",
     text: "Группировки теперь могут захватывать посты. Бои за все посты начинаются одновременно раз в три дня в 21:00 по Москве. Промокод обновления: QKHBPO",
@@ -417,6 +440,9 @@ window.ZONE_NEWS = [
     /* розыгрыш: сталкеры у костра и кейс с жетонами, золотая метка «Розыгрыш» */
     giveaway:
       '<div class="zn-event zn-ev-giveaway" aria-hidden="true"><img src="/assets/event-giveaway-600.webp" srcset="/assets/event-giveaway-600.webp 600w, /assets/event-giveaway-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="375" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon"><i class="zn-ev-dot"></i>Розыгрыш</span></div>',
+    /* поздравление игрока: золотое древо талантов над костром, метка «Поздравляем» */
+    congrats:
+      '<div class="zn-event zn-ev-congrats" aria-hidden="true"><img src="/assets/event-congrats-600.webp" srcset="/assets/event-congrats-600.webp 600w, /assets/event-congrats-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="375" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Поздравляем</span></div>',
     /* рейд на боссов: баннер события сверху карточки, как у остальных новостей; кадр 2:1 не режем и не глушим */
     raid: '<div class="zn-event zn-ev-raid" aria-hidden="true"><img src="/assets/news/2026-11-08-raid-bosses-480.webp" srcset="/assets/news/2026-11-08-raid-bosses-480.webp 480w, /assets/news/2026-11-08-raid-bosses.webp 1774w" sizes="(max-width: 760px) 92vw, 460px" width="1774" height="887" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon"><i class="zn-ev-dot"></i>15 ноября</span></div>',
     /* итоги рейда: сталкеры отдыхают у костра среди поверженных боссов; кадр 3:1, метка «Итоги рейда» */
@@ -435,6 +461,23 @@ window.ZONE_NEWS = [
           esc(n.promoUrl) +
           '" target="_blank" rel="noopener noreferrer" title="Активировать промокод в игре">' +
           code +
+          "</a>"
+      );
+  };
+  /* ник игрока (player: { id, name }) в заголовке, тексте, заметке и пунктах - ссылка на его карточку */
+  const player = (n, html) => {
+    if (!n.player || !n.player.id || !n.player.name) return html;
+    const name = esc(n.player.name);
+    const id = esc(n.player.id);
+    return html
+      .split(name)
+      .join(
+        '<a class="zn-player" href="/p/' +
+          id +
+          '" data-pc-open="' +
+          id +
+          '" aria-haspopup="dialog" title="Карточка игрока в Топ-100">' +
+          name +
           "</a>"
       );
   };
@@ -544,18 +587,18 @@ window.ZONE_NEWS = [
     (fresh(n.date) ? '<span class="zn-new">NEW</span>' : "") +
     "</div>" +
     '<b class="zn-title">' +
-    esc(n.title) +
+    player(n, esc(n.title)) +
     "</b>" +
-    (n.text ? '<p class="zn-text">' + promo(n) + "</p>" : "") +
+    (n.text ? '<p class="zn-text">' + player(n, promo(n)) + "</p>" : "") +
     /* второй абзац с выделенным началом: note: { title: "Для новичков", text: "с 18:00 ..." } -> «Для новичков: с 18:00 ...» */
     (n.note && n.note.text
       ? '<p class="zn-text zn-note">' +
         (n.note.title ? "<b>" + esc(n.note.title) + ":</b> " : "") +
-        esc(n.note.text) +
+        player(n, esc(n.note.text)) +
         "</p>"
       : "") +
     (Array.isArray(n.points) && n.points.length
-      ? '<ul class="zn-points">' + n.points.map(p => "<li>" + esc(p) + "</li>").join("") + "</ul>"
+      ? '<ul class="zn-points">' + n.points.map(p => "<li>" + player(n, esc(p)) + "</li>").join("") + "</ul>"
       : "") +
     raidReport(n) +
     shots(n) +

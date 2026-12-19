@@ -743,6 +743,23 @@ html.tour-seen .home-hero .tour-start {
   background: color-mix(in srgb, var(--zn) 28%, transparent);
   border-style: solid;
 }
+/* ник игрока в новости (news.js: player) - ссылка на его карточку в Топ-100 */
+.zn-player {
+  color: var(--zn);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--zn) 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    color 0.15s,
+    text-decoration-color 0.15s;
+}
+.zn-player:hover,
+.zn-player:focus-visible {
+  color: #fff;
+  text-decoration-color: currentColor;
+}
 .zn-link {
   display: inline-flex;
   align-items: center;
@@ -1410,6 +1427,13 @@ html.tour-seen .home-hero .tour-start {
 .zn-ev-update img,
 .zn-ev-giveaway img {
   filter: brightness(1.15) contrast(1.05);
+}
+/* поздравление игрока (event: "congrats"): золотое древо талантов над костром, золотая метка «Поздравляем» */
+.zn-ev-congrats {
+  --ev: #f0c25a;
+}
+.zn-ev-congrats img {
+  filter: brightness(1.12) contrast(1.05);
 }
 /* «Завершён» (event: "halloween-end"): тыквенная метка, точка не мигает - событие уже прошло */
 .zn-ev-ended {
