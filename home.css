@@ -485,6 +485,45 @@ html.tour-seen .home-hero .tour-start {
   content: "ПДА // ЭФИР";
   content: "ПДА // ЭФИР" / "";
 }
+/* шапка эфира «Радио Зоны» (news.js): станция и ведущий */
+.zn-radio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  margin: -4px 0 10px;
+  font: 600 10.5px/1.5 var(--mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #8a96a0;
+}
+.zn-radio b {
+  color: #dbe5ed;
+  font-weight: 600;
+}
+.zn-onair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--zn) 55%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--zn) 10%, transparent);
+  color: var(--zn);
+  letter-spacing: 0.14em;
+}
+.zn-onair i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--zn);
+  box-shadow: 0 0 6px var(--zn);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .zn-onair i {
+    animation: hc-blink 1.6s ease-in-out infinite;
+  }
+}
 .zn-list {
   list-style: none;
   margin: 0;

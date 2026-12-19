@@ -4348,6 +4348,50 @@ input[type="checkbox"] {
   stroke-width: 1.7;
   stroke-linecap: round;
 }
+/* шапка мастерской в «Новостях сайта» (changelog.js): сайт и механик */
+.news-shop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  margin: -4px 0 10px;
+  font: 600 10.5px/1.5 var(--mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #8a96a0;
+}
+.news-shop b {
+  color: #dbe5ed;
+  font-weight: 600;
+}
+.news-shop-onair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent-2);
+  letter-spacing: 0.14em;
+}
+.news-shop-onair i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  box-shadow: 0 0 6px var(--accent-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .news-shop-onair i {
+    animation: news-shop-blink 2s ease-in-out infinite;
+  }
+}
+@keyframes news-shop-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
 .news-badge {
   padding: 3px 7px;
   border-radius: 3px;
