@@ -723,8 +723,9 @@ window.ZONE_NEWS = [
       "</div>"
     );
   };
-  /* баннер новости: по клику (или Enter) открывается крупно в том же окне просмотра, что и скриншоты */
-  const banner = n => {
+  /* баннер новости: по клику (или Enter) открывается крупно в том же окне просмотра, что и скриншоты.
+     В листе «крупнее» (big) баннер шире, чем в списке, поэтому просим у браузера крупный вариант из srcset */
+  const banner = (n, big) => {
     let html = EVENTS[n.event] || "";
     /* у события с when метка считается по времени, а после окончания баннер получает вид «Завершён» */
     const st = html && eventState(n);
@@ -732,6 +733,8 @@ window.ZONE_NEWS = [
       html = html.replace(/(<span class="zn-ev-soon"><i class="zn-ev-dot"><\/i>)[^<]*/, "$1" + esc(st.label));
       if (st.past) html = html.replace('class="zn-event', 'class="zn-event zn-ev-ended');
     }
+    if (big)
+      html = html.replace(/sizes="[^"]*"/g, 'sizes="(max-width: 760px) 100vw, 840px"').replace(' loading="lazy"', "");
     return html.replace(
       ' aria-hidden="true">',
       ' role="button" tabindex="0" data-alt="' + esc(n.title) + '" aria-label="Открыть баннер: ' + esc(n.title) + '">'
@@ -848,7 +851,7 @@ window.ZONE_NEWS = [
   /* содержимое листа «крупнее»: баннер во всю ширину, дата, заголовок, абзацы, отчёт, скриншоты, ссылка */
   const sheetBody = n =>
     '<div class="news-sheet-body">' +
-    (EVENTS[n.event] ? '<div class="zn-sheet-banner">' + banner(n) + "</div>" : "") +
+    (EVENTS[n.event] ? '<div class="zn-sheet-banner">' + banner(n, true) + "</div>" : "") +
     meta(n) +
     '<h2 class="news-sheet-title" id="newsSheetTitle">' +
     players(n, esc(n.title)) +
@@ -913,7 +916,7 @@ window.ZONE_NEWS = [
     NS.open({
       cls: "zn-sheet",
       bar:
-        '<div class="news-sheet-mark"><img class="news-sheet-avatar" src="/assets/avatar-mayak.webp" alt="" width="44" height="44" decoding="async"><span class="news-sheet-by"><span class="zn-onair"><i></i>В эфире</span><span class="news-sheet-who">' +
+        '<div class="news-sheet-mark"><img class="news-sheet-avatar" src="/assets/avatar-mayak.webp" alt="" width="60" height="60" decoding="async"><span class="news-sheet-by"><span class="zn-onair"><i></i>В эфире</span><span class="news-sheet-who">' +
         esc(RADIO_STATION) +
         " · ведущий <b>" +
         esc(RADIO_HOST) +

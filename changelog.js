@@ -879,7 +879,7 @@ window.CHANGELOG=[
   const e=list[i],NS=window.ZoneNewsSheet;
   if(!e||!NS)return;
   NS.open({
-   bar:'<div class="news-sheet-mark"><img class="news-sheet-avatar" src="/assets/avatar-linza.webp" alt="" width="44" height="44" decoding="async"><span class="news-sheet-by"><span class="news-shop-onair"><i></i>В мастерской</span><span class="news-sheet-who">механик <b>Линза</b></span></span></div>',
+   bar:'<div class="news-sheet-mark"><img class="news-sheet-avatar" src="/assets/avatar-linza.webp" alt="" width="60" height="60" decoding="async"><span class="news-sheet-by"><span class="news-shop-onair"><i></i>В мастерской</span><span class="news-sheet-who">механик <b>Линза</b></span></span></div>',
    body:sheetBody(e),
    from:from||null,
    onClick:ev=>{

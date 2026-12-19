@@ -556,12 +556,12 @@ html.news-sheet-open {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 20px 12px 28px;
+  padding: 10px 20px 10px 28px;
   border-bottom: 1px solid var(--panel-line, #1b2c3d);
   background: rgba(10, 14, 19, 0.94);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  font: 600 10.5px/1.5 var(--mono);
+  font: 600 11px/1.5 var(--mono);
   letter-spacing: 0.13em;
   text-transform: uppercase;
   color: #8a96a0;
@@ -574,8 +574,8 @@ html.news-sheet-open {
 }
 .news-sheet-avatar {
   flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
+  width: 60px;
+  height: 60px;
   border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   border-radius: 50%;
   background: #0c1219;
@@ -718,8 +718,8 @@ html.news-sheet-open {
     gap: 9px;
   }
   .news-sheet-avatar {
-    width: 36px;
-    height: 36px;
+    width: 48px;
+    height: 48px;
   }
   .zn-sheet .news-sheet-bar {
     font-size: 10px;
@@ -1938,6 +1938,10 @@ html.news-sheet-open {
 }
 .zn-sheet .zn-sheet-banner .zn-event img {
   filter: none;
+}
+/* в открытой новости баннер показываем чистым, без строк развёртки и затемнения справа: метка и так на тёмной плашке */
+.zn-sheet .zn-sheet-banner .zn-event::after {
+  content: none;
 }
 .zn-sheet .zn-event[role="button"]::before {
   top: 10px;
