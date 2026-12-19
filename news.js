@@ -788,23 +788,31 @@ window.ZONE_NEWS = [
       "</ol></details></div>"
     );
   };
-  const item = (n, i) =>
-    '<li class="zn-item' +
-    (i >= SHOW ? " zn-more" : i >= FULL ? " zn-compact" : "") +
-    '">' +
-    banner(n) +
+  /* кнопка «крупнее»: открывает новость на отдельном листе (лист - news-sheet.js) */
+  const openBtn = n =>
+    '<button type="button" class="zn-open" aria-haspopup="dialog" aria-label="Открыть новость крупнее: ' +
+    esc(n.title) +
+    '" title="Читать крупнее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>';
+  const vkLink = n =>
+    n.url
+      ? '<a class="zn-link" href="' +
+        esc(n.url) +
+        '" target="_blank" rel="noopener noreferrer">Читать в ВК<span class="sr-only">: ' +
+        esc(n.title) +
+        "</span>" +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>'
+      : "";
+  const meta = n =>
     '<div class="zn-meta"><time datetime="' +
     esc(n.date) +
     '">' +
     fmt(n.date) +
     "</time>" +
     (fresh(n.date) ? '<span class="zn-new">NEW</span>' : "") +
-    "</div>" +
-    '<b class="zn-title">' +
-    players(n, esc(n.title)) +
-    "</b>" +
+    "</div>";
+  /* абзацы новости: text с промокодом, note с выделенным началом, список points */
+  const paragraphs = n =>
     (n.text ? '<p class="zn-text">' + players(n, promo(n)) + "</p>" : "") +
-    /* второй абзац с выделенным началом: note: { title: "Для новичков", text: "с 18:00 ..." } -> «Для новичков: с 18:00 ...» */
     (n.note && n.note.text
       ? '<p class="zn-text zn-note">' +
         (n.note.title ? "<b>" + esc(n.note.title) + ":</b> " : "") +
@@ -813,18 +821,43 @@ window.ZONE_NEWS = [
       : "") +
     (Array.isArray(n.points) && n.points.length
       ? '<ul class="zn-points">' + n.points.map(p => "<li>" + players(n, esc(p)) + "</li>").join("") + "</ul>"
-      : "") +
+      : "");
+  const item = (n, i) =>
+    '<li class="zn-item' +
+    (i >= SHOW ? " zn-more" : i >= FULL ? " zn-compact" : "") +
+    '" data-zn-i="' +
+    i +
+    '">' +
+    banner(n) +
+    '<div class="zn-meta"><time datetime="' +
+    esc(n.date) +
+    '">' +
+    fmt(n.date) +
+    "</time>" +
+    (fresh(n.date) ? '<span class="zn-new">NEW</span>' : "") +
+    openBtn(n) +
+    "</div>" +
+    '<b class="zn-title">' +
+    players(n, esc(n.title)) +
+    "</b>" +
+    paragraphs(n) +
     raidReport(n) +
     shots(n) +
-    (n.url
-      ? '<a class="zn-link" href="' +
-        esc(n.url) +
-        '" target="_blank" rel="noopener noreferrer">Читать в ВК<span class="sr-only">: ' +
-        esc(n.title) +
-        "</span>" +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>'
-      : "") +
+    vkLink(n) +
     "</li>";
+  /* содержимое листа «крупнее»: баннер во всю ширину, дата, заголовок, абзацы, отчёт, скриншоты, ссылка */
+  const sheetBody = n =>
+    '<div class="news-sheet-body">' +
+    (EVENTS[n.event] ? '<div class="zn-sheet-banner">' + banner(n) + "</div>" : "") +
+    meta(n) +
+    '<h2 class="news-sheet-title" id="newsSheetTitle">' +
+    players(n, esc(n.title)) +
+    "</h2>" +
+    paragraphs(n) +
+    raidReport(n) +
+    shots(n) +
+    vkLink(n) +
+    "</div>";
   root.innerHTML =
     '<div class="news-title"><span class="news-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 13v8M9 21h6"/><circle cx="12" cy="11" r="2"/><path d="M8.5 7.5a5 5 0 0 0 0 7M15.5 7.5a5 5 0 0 1 0 7M5.6 4.6a9 9 0 0 0 0 12.8M18.4 4.6a9 9 0 0 1 0 12.8"/></svg></span><h2>Новости Зоны</h2></div>' +
     '<div class="zn-radio"><span class="zn-onair"><i></i>В эфире</span> <span>' +
@@ -847,11 +880,14 @@ window.ZONE_NEWS = [
     });
 
   if (!root.addEventListener || !document.createElement) return;
-  /* окно просмотра - lightbox.js; у баннера берём самую крупную картинку из srcset */
+  /* окно просмотра - lightbox.js; у баннера берём самую крупную картинку из srcset.
+     Работает и в списке, и внутри листа «крупнее» (.zn-sheet) */
   const open = el => {
     const lb = window.ZoneLightbox;
     if (!lb) return;
-    const items = [...el.closest(".zn-item").querySelectorAll(".zn-event[role=button], .zn-shot")];
+    const scope = el.closest(".zn-item, .zn-sheet");
+    if (!scope) return;
+    const items = [...scope.querySelectorAll(".zn-event[role=button], .zn-shot")];
     lb.open(
       items.map(x =>
         x.classList.contains("zn-shot")
@@ -862,9 +898,76 @@ window.ZONE_NEWS = [
     );
   };
   const target = e => e.target.closest && e.target.closest(".zn-shot, .zn-event[role=button]");
+  const textTarget = e => {
+    const el = e.target && e.target.closest ? e.target : null;
+    if (!el) return null;
+    if (el.closest("a, button, summary, details, .zn-raid-report, .zn-shots, .zn-event")) return null;
+    const item = el.closest(".zn-item");
+    return item && el.closest(".zn-title, .zn-text, .zn-meta, .zn-points") ? item : null;
+  };
+  /* «крупнее»: новость открывается на отдельном листе поверх страницы (лист - news-sheet.js, общий с «Новостями сайта») */
+  const openSheet = (li, from) => {
+    const n = list[Number(li.getAttribute("data-zn-i"))],
+      NS = window.ZoneNewsSheet;
+    if (!n || !NS) return;
+    NS.open({
+      cls: "zn-sheet",
+      bar:
+        '<div class="news-sheet-mark"><img class="news-sheet-avatar" src="/assets/avatar-mayak.webp" alt="" width="44" height="44" decoding="async"><span class="news-sheet-by"><span class="zn-onair"><i></i>В эфире</span><span class="news-sheet-who">' +
+        esc(RADIO_STATION) +
+        " · ведущий <b>" +
+        esc(RADIO_HOST) +
+        "</b></span></span></div>",
+      body: sheetBody(n),
+      from: from || null,
+      onClick: ev => {
+        const el = target(ev);
+        if (el) {
+          open(el);
+          return;
+        }
+        /* карточка игрока - окно поверх страницы: закрываем лист и открываем её из списка */
+        const a = ev.target && ev.target.closest ? ev.target.closest("[data-pc-open]") : null;
+        if (!a) return;
+        if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const id = a.getAttribute("data-pc-open");
+        const orig = root.querySelector(
+          '.zn-item[data-zn-i="' + li.getAttribute("data-zn-i") + '"] [data-pc-open="' + id + '"]'
+        );
+        NS.close();
+        if (orig) orig.click();
+      },
+      onKey: ev => {
+        const el = (ev.key === "Enter" || ev.key === " ") && target(ev);
+        if (!el || el.classList.contains("zn-shot")) return;
+        ev.preventDefault();
+        open(el);
+      }
+    });
+  };
   root.addEventListener("click", e => {
     const el = target(e);
-    if (el) open(el);
+    if (el) {
+      open(el);
+      return;
+    }
+    const ob = e.target && e.target.closest ? e.target.closest(".zn-open") : null;
+    if (ob) {
+      const li = ob.closest(".zn-item");
+      if (li) openSheet(li, ob);
+      return;
+    }
+    if (
+      e.target &&
+      e.target.closest &&
+      e.target.closest("a, button, summary, details, .zn-raid-report, .zn-shots, .zn-event")
+    )
+      return;
+    if (window.getSelection && String(window.getSelection()).trim()) return;
+    const li = textTarget(e);
+    if (li) openSheet(li, li.querySelector(".zn-open"));
   });
   root.addEventListener("keydown", e => {
     const el = (e.key === "Enter" || e.key === " ") && target(e);

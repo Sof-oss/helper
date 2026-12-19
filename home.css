@@ -507,6 +507,15 @@ html.tour-seen .home-hero .tour-start {
     height: 15px;
   }
 }
+/* по тексту записи тоже можно кликнуть/тапнуть - она откроется крупнее */
+.home-news .news-entry:not(.news-compact) .news-head,
+.home-news .news-entry .news-lead,
+.home-news .news-entry .news-items li {
+  cursor: pointer;
+}
+.home-news .news-entry:not(.news-compact) .news-head:hover b {
+  color: #fff;
+}
 /* «крупнее»: запись «Новостей сайта» на отдельном листе поверх страницы (диалог из changelog.js) */
 html.news-sheet-open {
   overflow: hidden;
@@ -559,9 +568,26 @@ html.news-sheet-open {
 }
 .news-sheet-mark {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 9px;
+  gap: 11px;
+  min-width: 0;
+}
+.news-sheet-avatar {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 50%;
+  background: #0c1219;
+  object-fit: cover;
+  object-position: 50% 45%;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.news-sheet-by {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   min-width: 0;
 }
 .news-sheet-who b {
@@ -643,6 +669,12 @@ html.news-sheet-open {
   padding: 3px 7px;
   font-size: 10.5px;
 }
+/* «Новости Зоны» на листе чуть шире: баннер и боевой отчёт выглядят просторнее */
+@media (min-width: 761px) {
+  .news-sheet.zn-sheet {
+    width: min(840px, calc(100vw - 32px));
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .news-sheet[open] {
     animation: news-sheet-in 0.22s ease-out;
@@ -680,7 +712,18 @@ html.news-sheet-open {
     border-radius: 0;
   }
   .news-sheet-bar {
-    padding: 10px 14px 10px 18px;
+    padding: 8px 14px 8px 18px;
+  }
+  .news-sheet-mark {
+    gap: 9px;
+  }
+  .news-sheet-avatar {
+    width: 36px;
+    height: 36px;
+  }
+  .zn-sheet .news-sheet-bar {
+    font-size: 10px;
+    letter-spacing: 0.1em;
   }
   .news-sheet-close {
     width: 36px;
@@ -1816,5 +1859,172 @@ html.news-sheet-open {
   .news-entry {
     content-visibility: auto;
     contain-intrinsic-size: auto 240px;
+  }
+}
+/* «Новости Зоны»: кнопка «крупнее» в строке даты (news.js) */
+.zn-open {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--zn) 32%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--zn) 8%, transparent);
+  color: var(--zn);
+  opacity: 0.78;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    opacity 0.2s;
+}
+.zn-open svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.zn-open:hover,
+.zn-open:focus-visible {
+  border-color: color-mix(in srgb, var(--zn) 75%, transparent);
+  background: color-mix(in srgb, var(--zn) 18%, transparent);
+  color: #fff;
+  opacity: 1;
+}
+@media (max-width: 760px) {
+  .zn-open {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+  }
+  .zn-open svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+/* по заголовку, тексту, дате и пунктам новости тоже можно кликнуть/тапнуть - она откроется крупнее */
+.zn-item .zn-title,
+.zn-item .zn-text,
+.zn-item .zn-meta,
+.zn-item .zn-points li {
+  cursor: pointer;
+}
+.zn-item .zn-title:hover {
+  color: #fff;
+}
+/* лист «крупнее» для «Новостей Зоны» (news.js, news-sheet.js): янтарный акцент «Радио Зоны», баннер во всю ширину */
+.news-sheet.zn-sheet {
+  --zn: #d9a441;
+  --accent: #d9a441;
+  --accent-2: #ffd18e;
+  --panel-line: #3a2f15;
+}
+.zn-sheet .zn-sheet-banner {
+  margin: -24px -28px 18px;
+}
+.zn-sheet .zn-sheet-banner .zn-event {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ev, var(--zn)) 45%, transparent);
+  border-radius: 0;
+  opacity: 1;
+}
+.zn-sheet .zn-sheet-banner .zn-event img {
+  filter: none;
+}
+.zn-sheet .zn-event[role="button"]::before {
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  background-size: 18px;
+}
+.zn-sheet .zn-ev-soon {
+  right: 14px;
+  bottom: 12px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.zn-sheet .news-sheet-body > .zn-meta {
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.zn-sheet .news-sheet-title {
+  margin: 0 0 12px;
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(23px, 2.7vw, 30px);
+  line-height: 1.18;
+  letter-spacing: 0.02em;
+  text-wrap: pretty;
+}
+.zn-sheet .zn-text {
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: #d6dee5;
+}
+.zn-sheet .zn-note {
+  margin-top: 12px;
+}
+.zn-sheet .zn-points {
+  margin-top: 14px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: #d6dee5;
+}
+.zn-sheet .zn-points li {
+  padding-left: 16px;
+}
+.zn-sheet .zn-points li + li {
+  margin-top: 8px;
+}
+.zn-sheet .zn-points li::before {
+  top: 0.6em;
+  width: 6px;
+  height: 6px;
+}
+.zn-sheet .zn-promo {
+  font-size: 15px;
+}
+.zn-sheet .zn-shots {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+.zn-sheet .zn-link {
+  margin-top: 18px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+}
+@media (max-width: 760px) {
+  .zn-sheet .zn-sheet-banner {
+    margin: -18px -18px 16px;
+  }
+  .zn-sheet .news-sheet-title {
+    font-size: 23px;
+  }
+  .zn-sheet .zn-text {
+    font-size: 15.5px;
+    line-height: 1.58;
+  }
+  .zn-sheet .zn-points {
+    font-size: 15px;
+  }
+  .zn-sheet .zn-shots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zn-sheet .zn-ev-soon {
+    right: 10px;
+    bottom: 10px;
+    padding: 4px 8px;
+    font-size: 11px;
   }
 }

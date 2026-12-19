@@ -868,80 +868,58 @@ window.CHANGELOG=[
  if(other&&window.MutationObserver)new MutationObserver(refit).observe(other,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
  if(other&&other.addEventListener)other.addEventListener("load",refit,true);
  if(btn&&btn.addEventListener)btn.addEventListener("click",refit);
- /* «крупнее»: запись открывается на отдельном листе поверх страницы - удобно читать и на ПК, и на телефоне.
+ /* «крупнее»: запись открывается на отдельном листе поверх страницы (сам лист - в news-sheet.js, общий с «Новостями Зоны»).
     Содержимое то же, что в списке, но целиком (без «Ещё N»), крупным шрифтом; Esc, крестик или клик мимо закрывают */
- let sheet=null,sheetFrom=null,padBefore="";
- const sheetHtml=(e,i)=>{
+ const sheetBody=e=>{
   const items=e.items.map(([t,text])=>'<li><span class="news-tag news-tag-'+t+'">'+(TYPES[t]||t)+'</span><span>'+text+'</span></li>').join("");
-  return '<div class="news-sheet-bar"><div class="news-sheet-mark"><span class="news-shop-onair"><i></i>В мастерской</span><span class="news-sheet-who">механик <b>Линза</b></span></div><button type="button" class="news-sheet-close" aria-label="Закрыть"><span>Закрыть</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
-   '<div class="news-sheet-body"><time datetime="'+e.date+'">'+fmtDate(e.date)+'</time><h2 class="news-sheet-title" id="newsSheetTitle">'+e.title+'</h2>'+
+  return '<div class="news-sheet-body"><time datetime="'+e.date+'">'+fmtDate(e.date)+'</time><h2 class="news-sheet-title" id="newsSheetTitle">'+e.title+'</h2>'+
    (e.lead?'<p class="news-lead">'+e.lead+'</p>':"")+'<ul class="news-items">'+items+'</ul></div>';
  };
- const lockScroll=()=>{
-  const de=document.documentElement;
-  const sb=window.innerWidth-de.clientWidth;
-  padBefore=de.style.paddingRight;
-  if(sb>0)de.style.paddingRight=sb+"px";
-  de.classList.add("news-sheet-open");
- };
- const unlockScroll=()=>{
-  const de=document.documentElement;
-  de.classList.remove("news-sheet-open");
-  de.style.paddingRight=padBefore;
- };
- const makeSheet=()=>{
-  sheet=document.createElement("dialog");
-  sheet.className="news-sheet";
-  sheet.setAttribute("aria-labelledby","newsSheetTitle");
-  document.body.appendChild(sheet);
-  sheet.addEventListener("click",ev=>{
-   const t=ev.target;
-   if(t===sheet||(t.closest&&t.closest(".news-sheet-close"))){sheet.close();return}
-   const card=t.closest?t.closest(".ny-news-cards"):null;
-   if(card){
-    ev.preventDefault();
-    const orig=root.querySelector('.news-entry[data-news-i="'+sheet.getAttribute("data-news-i")+'"] .ny-news-cards');
-    sheet.close();
-    if(orig&&!orig.hidden)orig.click();
-   }
-  });
-  sheet.addEventListener("close",()=>{
-   unlockScroll();
-   if(sheetFrom&&sheetFrom.isConnected)sheetFrom.focus({preventScroll:true});
-   sheetFrom=null;
-   refit();
-  });
- };
  const openSheet=(i,from)=>{
-  const e=list[i];
-  if(!e||!document.body)return;
-  if(!sheet)makeSheet();
-  sheet.setAttribute("data-news-i",String(i));
-  sheet.innerHTML=sheetHtml(e,i);
-  const pick=sheet.querySelector(".ny-news-cards");
+  const e=list[i],NS=window.ZoneNewsSheet;
+  if(!e||!NS)return;
+  NS.open({
+   bar:'<div class="news-sheet-mark"><img class="news-sheet-avatar" src="/assets/avatar-linza.webp" alt="" width="44" height="44" decoding="async"><span class="news-sheet-by"><span class="news-shop-onair"><i></i>В мастерской</span><span class="news-sheet-who">механик <b>Линза</b></span></span></div>',
+   body:sheetBody(e),
+   from:from||null,
+   onClick:ev=>{
+    const t=ev.target;
+    const card=t&&t.closest?t.closest(".ny-news-cards"):null;
+    if(!card)return;
+    ev.preventDefault();
+    const orig=root.querySelector('.news-entry[data-news-i="'+i+'"] .ny-news-cards');
+    NS.close();
+    if(orig&&!orig.hidden)orig.click();
+   },
+   onClose:()=>refit()
+  });
+  /* кнопка открытки внутри листа видна, только если она видна в списке (её включает newyear.js в сезон) */
+  const pick=document.querySelector("dialog.news-sheet .ny-news-cards");
   if(pick){
    const orig=root.querySelector('.news-entry[data-news-i="'+i+'"] .ny-news-cards');
    pick.hidden=!orig||orig.hidden;
   }
-  sheetFrom=from||null;
-  if(!sheet.open){
-   lockScroll();
-   if(sheet.showModal)sheet.showModal();
-   else sheet.setAttribute("open","");
-  }
-  sheet.scrollTop=0;
-  const close=sheet.querySelector(".news-sheet-close");
-  if(close&&close.focus)close.focus();
  };
- /* раскрыть одну запись, остаток пунктов последней или открыть запись крупнее */
+ /* раскрыть одну запись, остаток пунктов последней или открыть запись крупнее (кнопкой или кликом по тексту) */
  if(root.addEventListener)root.addEventListener("click",ev=>{
-  const t=ev.target&&ev.target.closest?ev.target.closest(".news-compact > .news-row > .news-head, .news-extra-btn, .news-open"):null;
-  if(!t)return;
-  const li=t.closest(".news-entry");
-  if(t.classList.contains("news-open")){openSheet(Number(li.getAttribute("data-news-i")),t);return}
-  if(t.classList.contains("news-extra-btn")){li.classList.add("show-all");t.remove();refit();return}
-  const on=li.classList.toggle("expanded");
-  t.setAttribute("aria-expanded",on);
-  refit();
+  const el=ev.target&&ev.target.closest?ev.target:null;
+  if(!el)return;
+  const t=el.closest(".news-compact > .news-row > .news-head, .news-extra-btn, .news-open");
+  if(t){
+   const li=t.closest(".news-entry");
+   if(t.classList.contains("news-open")){openSheet(Number(li.getAttribute("data-news-i")),t);return}
+   if(t.classList.contains("news-extra-btn")){li.classList.add("show-all");t.remove();refit();return}
+   const on=li.classList.toggle("expanded");
+   t.setAttribute("aria-expanded",on);
+   refit();
+   return;
+  }
+  /* клик/тап по тексту самой записи тоже открывает её крупнее; ссылки и кнопки внутри работают как обычно */
+  if(el.closest("a, button"))return;
+  const entry=el.closest(".news-entry");
+  if(!entry)return;
+  if(window.getSelection&&String(window.getSelection()).trim())return;
+  if(!el.closest(".news-row, .news-lead, .news-items"))return;
+  openSheet(Number(entry.getAttribute("data-news-i")),entry.querySelector(".news-open"));
  });
 })();
