@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-19T02:59:41+03:00",
+  "updated": "2026-12-20T02:58:26+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -68,7 +68,7 @@
     {
       "name": "Варта",
       "level": 1,
-      "members": 16,
+      "members": 18,
       "leader": {
         "id": 11413,
         "name": "D. FleX〖𝐖𝐚𝐫𝐓𝐚〗"
@@ -77,7 +77,7 @@
     {
       "name": "АВТОРИТЕТЫ",
       "level": 1,
-      "members": 19,
+      "members": 20,
       "leader": {
         "id": 3942,
         "name": "༒РуSSкий༒"
@@ -86,7 +86,7 @@
     {
       "name": "Mercs",
       "level": 1,
-      "members": 16,
+      "members": 17,
       "leader": {
         "id": 224,
         "name": "[Mercs] Ымгыр"
@@ -95,7 +95,7 @@
     {
       "name": "Учёные 2",
       "level": 1,
-      "members": 9,
+      "members": 10,
       "leader": {
         "id": 8427,
         "name": "\"Учёные\"Скучный"
@@ -104,7 +104,7 @@
     {
       "name": "Night Shift",
       "level": 1,
-      "members": 16,
+      "members": 17,
       "leader": {
         "id": 8299,
         "name": "💀🩸CITIZEN X🩸"
@@ -176,7 +176,7 @@
     {
       "name": "Last Way",
       "level": 1,
-      "members": 13,
+      "members": 14,
       "leader": {
         "id": 6225,
         "name": "Анатолий Бунаков"
@@ -194,7 +194,7 @@
     {
       "name": "Призраки Зоны",
       "level": 1,
-      "members": 2,
+      "members": 3,
       "leader": {
         "id": 3349,
         "name": "Alex Brain"
