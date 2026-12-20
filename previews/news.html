@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- Шаблон картинки-превью новости 1200×630 для ссылок /n/<id> («Новости Зоны» и «Новости сайта»).
+     Его открывает build-previews.js в Chrome, вызывает render(данные) и делает снимок. На сайт не попадает -->
+<html lang="ru"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Oswald";src:url("../assets/fonts/oswald-cyrillic.woff2") format("woff2");font-weight:400 700;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Oswald";src:url("../assets/fonts/oswald-latin.woff2") format("woff2");font-weight:400 700;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Rubik";src:url("../assets/fonts/rubik-cyrillic.woff2") format("woff2");font-weight:300 700;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Rubik";src:url("../assets/fonts/rubik-latin.woff2") format("woff2");font-weight:300 700;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Mono";src:url("../assets/fonts/mono-cyrillic.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Mono";src:url("../assets/fonts/mono-latin.woff2") format("woff2");unicode-range:U+0000-00FF}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1200px;height:630px;overflow:hidden;background:#07090b}
+body{font-family:"Rubik",sans-serif;font-weight:400;color:#dfe7ee}
+.card{--a:#d9a441;position:relative;width:1200px;height:630px;overflow:hidden;background:#07090b}
+.bg{position:absolute;inset:0;background-color:#0a0d10;background-position:78% 50%;background-size:cover;background-repeat:no-repeat}
+.sh{position:absolute;inset:0;background:
+ linear-gradient(90deg,rgba(5,8,11,.97) 0%,rgba(5,8,11,.93) 32%,rgba(5,8,11,.72) 46%,rgba(5,8,11,.22) 62%,rgba(5,8,11,0) 78%),
+ linear-gradient(0deg,rgba(5,8,11,.92) 0%,rgba(5,8,11,.35) 22%,rgba(5,8,11,0) 42%),
+ linear-gradient(180deg,rgba(5,8,11,.62) 0%,rgba(5,8,11,0) 24%)}
+.vign{position:absolute;inset:0;background:radial-gradient(130% 110% at 55% 45%,transparent 55%,rgba(0,0,0,.55))}
+.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px);opacity:.6}
+.in{position:absolute;inset:0;padding:46px 60px 38px;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px}
+.ava{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:50% 42%;border:1.5px solid color-mix(in srgb,var(--a) 70%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--a) 30%,transparent);background:#0c1219}
+.by{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.onair{display:inline-flex;align-items:center;gap:7px;padding:3px 9px;border:1px solid color-mix(in srgb,var(--a) 60%,transparent);border-radius:3px;background:color-mix(in srgb,var(--a) 12%,rgba(0,0,0,.5));color:color-mix(in srgb,var(--a) 75%,#fff);font:600 14px/1.25 "Mono",monospace;letter-spacing:.16em;text-transform:uppercase}
+.onair i{width:8px;height:8px;border-radius:50%;background:var(--a);box-shadow:0 0 9px var(--a)}
+.who{font:500 19px/1.25 "Rubik",sans-serif;color:#b9c4ce;letter-spacing:.01em}
+.who b{color:#fff;font-weight:600}
+.mid{margin-top:auto;margin-bottom:auto;max-width:680px;padding-top:10px}
+.date{font:600 17px/1 "Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:color-mix(in srgb,var(--a) 72%,#fff);margin-bottom:16px}
+h1{font:500 58px/1.08 "Oswald",sans-serif;letter-spacing:.01em;color:#fff;text-shadow:0 3px 22px rgba(0,0,0,.55);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;text-wrap:balance}
+.lead{margin-top:16px;font:400 21px/1.42 "Rubik",sans-serif;color:#c2ccd5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.lead:empty{display:none}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--a) 32%,rgba(255,255,255,.08));font:600 15px/1 "Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#7f8b95}
+.foot b{color:color-mix(in srgb,var(--a) 60%,#fff);font-weight:600}
+</style></head><body>
+<div class="card" id="card">
+ <div class="bg" id="bg"></div><div class="sh"></div><div class="vign"></div><div class="scan"></div>
+ <div class="in">
+  <div class="top"><img class="ava" id="ava" alt=""><div class="by"><span class="onair"><i></i><span id="onairText"></span></span><span class="who" id="who"></span></div></div>
+  <div class="mid"><div class="date" id="date"></div><h1 id="title"></h1><p class="lead" id="lead"></p></div>
+  <div class="foot"><span>heart-of-the-zone.ru</span><b id="rubric"></b></div>
+ </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+/* d: {accent, bg, avatar, onair, who(html), date, title, lead, rubric} */
+window.render=async function(d){
+ const c=$("card");c.style.setProperty("--a",d.accent);
+ $("bg").style.backgroundImage=d.bg?'url("'+d.bg+'")':"none";
+ $("ava").src=d.avatar||"";
+ $("onairText").textContent=d.onair||"";
+ $("who").innerHTML=d.who||"";
+ $("date").textContent=d.date||"";
+ $("rubric").textContent=d.rubric||"";
+ $("lead").textContent=d.lead||"";
+ const h=$("title");h.textContent=d.title||"";
+ const n=[...String(d.title||"")].length;
+ h.style.fontSize=(n<=62?58:n<=95?49:42)+"px";
+ await document.fonts.ready;
+ if(d.bg)await new Promise(ok=>{const i=new Image();i.onload=i.onerror=ok;i.src=d.bg});
+ const av=$("ava");if(av.getAttribute("src")&&!av.complete)await new Promise(ok=>{av.onload=av.onerror=ok});
+};
+</script></body></html>

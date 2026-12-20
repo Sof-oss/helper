@@ -49,7 +49,8 @@
     de.style.paddingRight = padBefore;
   };
   const newsHash = id => "#news=" + encodeURIComponent(id);
-  const shareUrl = () => location.origin + location.pathname + location.search + (curId ? newsHash(curId) : "");
+  /* ссылка для «Поделиться»: страница-превью /n/<id> с og-тегами (сразу открывает новость на главной) */
+  const shareUrl = () => (curId ? location.origin + "/n/" + encodeURIComponent(curId) : "");
   const share = btn => {
     const url = shareUrl();
     if (!url) return;

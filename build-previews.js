@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 "use strict";
-/* Ссылки на карточки игроков с превью «Личное дело сталкера». */
+/* Ссылки с превью: карточки игроков (/p/<id>) и новости (/n/<id> - «Новости Зоны» и «Новости сайта»). */
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const vm = require("vm");
 const ZA = require("./achievements.js");
 
 const ROOT = __dirname;
@@ -19,6 +20,112 @@ const fmt = n =>
   Number(n || 0)
     .toLocaleString("ru-RU")
     .replace(/\u202f|\u00a0/g, " ");
+
+/* ── новости: данные те же, что на главной (news.js и changelog.js), id - как у ZoneNewsSheet.entryId ── */
+function loadWindowData(file) {
+  const ctx = { document: { getElementById: () => null } };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), ctx, { filename: file });
+  return ctx;
+}
+function newsId(prefix, date, title) {
+  let h = 2166136261;
+  const s = String(title || "");
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return prefix + "-" + String(date || "").replace(/-/g, "") + "-" + (h >>> 0).toString(36);
+}
+const MONTHS = [
+  "января",
+  "февраля",
+  "марта",
+  "апреля",
+  "мая",
+  "июня",
+  "июля",
+  "августа",
+  "сентября",
+  "октября",
+  "ноября",
+  "декабря"
+];
+const fmtNewsDate = d => {
+  const [y, m, day] = String(d || "")
+    .split("-")
+    .map(Number);
+  return day && m && y ? day + " " + MONTHS[m - 1] + " " + y : String(d || "");
+};
+const plainText = s =>
+  String(s || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&laquo;/g, "«")
+    .replace(/&raquo;/g, "»")
+    .replace(/&mdash;|&ndash;/g, "-")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+const excerpt = (s, max) => {
+  const t = plainText(s);
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const sp = cut.lastIndexOf(" ");
+  return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.;:!?-]+$/, "") + "…";
+};
+/* список новостей для страниц /n/<id>: блок, заголовок, описание и данные картинки-превью */
+function newsItems() {
+  const zone = (loadWindowData("news.js").ZONE_NEWS || []).filter(n => n && n.title);
+  const site = (loadWindowData("changelog.js").CHANGELOG || []).filter(e => e && e.title);
+  const items = [];
+  for (const n of zone) {
+    const text = n.text || (n.note && n.note.text) || n.title;
+    items.push({
+      id: newsId("zn", n.date, n.title),
+      block: "zone",
+      title: n.title,
+      ogTitle: n.title + " - Радио Зоны",
+      desc: excerpt(text, 190),
+      card: {
+        accent: "#d9a441",
+        bg: "../assets/preview-news-zone.jpg",
+        avatar: "../assets/avatar-mayak.webp",
+        onair: "В эфире",
+        who: "Радио Зоны · ведущий <b>Маяк</b>",
+        date: fmtNewsDate(n.date),
+        title: n.title,
+        lead: excerpt(text, 150),
+        rubric: "Новости Зоны"
+      }
+    });
+  }
+  for (const e of site) {
+    const text = e.lead || (e.items && e.items[0] && e.items[0][1]) || e.title;
+    items.push({
+      id: newsId("sn", e.date, e.title),
+      block: "site",
+      title: e.title,
+      ogTitle: e.title + " - Новости сайта",
+      desc: excerpt(text, 190),
+      card: {
+        accent: "#5f8ac9",
+        bg: "../assets/preview-news-site.jpg",
+        avatar: "../assets/avatar-linza.webp",
+        onair: "В мастерской",
+        who: "Сайт «Сердце Зоны» · механик <b>Линза</b>",
+        date: fmtNewsDate(e.date),
+        title: e.title,
+        lead: excerpt(text, 150),
+        rubric: "Новости сайта"
+      }
+    });
+  }
+  return items;
+}
 
 /* названия, цвета показателей и эмблемы - из тех же файлов, что использует сайт */
 const tabsSrc = fs.readFileSync(path.join(ROOT, "top100-common.js"), "utf8");
@@ -132,6 +239,15 @@ async function newShooter(browser) {
     await page.screenshot({ path: file, type: "jpeg", quality: 80 });
   };
 }
+async function newNewsShooter(browser) {
+  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  await page.goto("file://" + path.join(ROOT, "previews", "news.html").replace(/\\/g, "/"));
+  return async (d, file) => {
+    await page.evaluate(x => window.render(x), d);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    await page.screenshot({ path: file, type: "jpeg", quality: 82 });
+  };
+}
 
 async function generic() {
   const { browser, why } = await openBrowser();
@@ -192,6 +308,24 @@ async function main() {
     .digest("hex")
     .slice(0, 8);
 
+  /* новости: картинки-превью 1200×630 и страницы-ссылки /n/<id> */
+  const news = newsItems();
+  const withNewsImg = new Set();
+  const nvh = crypto.createHash("sha1");
+  for (const f of [
+    "previews/news.html",
+    "assets/preview-news-zone.jpg",
+    "assets/preview-news-site.jpg",
+    "assets/avatar-mayak.webp",
+    "assets/avatar-linza.webp",
+    "news.js",
+    "changelog.js"
+  ]) {
+    const fp = path.join(ROOT, f);
+    if (fs.existsSync(fp)) nvh.update(f).update(fs.readFileSync(fp));
+  }
+  const newsVer = nvh.digest("hex").slice(0, 8);
+
   /* личные картинки - тем, у кого есть место в топ-100 */
   const withImg = new Set();
   const want = ids.filter(id => data.players[id].r.some(r => r && r <= 100));
@@ -209,9 +343,18 @@ async function main() {
         }
       })
     );
+    const tNews = Date.now();
+    const shootNews = await newNewsShooter(browser);
+    for (const it of news) {
+      await shootNews(it.card, path.join(OUT, "og", "n", it.id + ".jpg"));
+      withNewsImg.add(it.id);
+    }
     await browser.close();
     console.log(
       "Превью «Личное дело»: " + withImg.size + " картинок за " + ((Date.now() - t0) / 1000).toFixed(0) + " с"
+    );
+    console.log(
+      "Превью новостей: " + withNewsImg.size + " картинок за " + ((Date.now() - tNews) / 1000).toFixed(0) + " с"
     );
   } else console.log("Превью «Личное дело»: личные картинки пропущены - " + why + ". У всех общая картинка");
 
@@ -280,6 +423,62 @@ async function main() {
     fs.writeFileSync(path.join(OUT, "p", id + ".html"), html);
   }
   console.log("Ссылки на карточки: " + ids.length + " стр. в dist/p");
+
+  /* страницы-ссылки /n/<id> с превью новости: сразу открывают её на главной (/#news=<id>) */
+  fs.mkdirSync(path.join(OUT, "n"), { recursive: true });
+  for (const it of news) {
+    const target = "/#news=" + encodeURIComponent(it.id);
+    const url = SITE + "/n/" + it.id;
+    const img = withNewsImg.has(it.id)
+      ? SITE + "/og/n/" + it.id + ".jpg?v=" + newsVer
+      : SITE + "/assets/preview-news-" + it.block + ".jpg?v=" + newsVer;
+    const js = "location.replace(" + JSON.stringify(target) + ")";
+    const html =
+      '<!doctype html>\n<html lang="ru"><head><meta charset="utf-8">\n' +
+      "<title>" +
+      esc(it.ogTitle) +
+      " · Сердце Зоны</title>\n" +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="robots" content="noindex,follow">\n' +
+      '<meta name="description" content="' +
+      esc(it.desc) +
+      '">\n<link rel="canonical" href="' +
+      url +
+      '">\n' +
+      '<meta property="og:type" content="article">\n<meta property="og:site_name" content="Сердце Зоны">\n' +
+      '<meta property="og:title" content="' +
+      esc(it.ogTitle) +
+      '">\n<meta property="og:description" content="' +
+      esc(it.desc) +
+      '">\n' +
+      '<meta property="og:url" content="' +
+      url +
+      '">\n' +
+      '<meta property="og:image" content="' +
+      esc(img) +
+      '">\n<meta property="og:image:width" content="' +
+      W +
+      '">\n<meta property="og:image:height" content="' +
+      H +
+      '">\n' +
+      '<meta property="og:image:alt" content="' +
+      esc(it.title) +
+      '">\n<meta property="og:locale" content="ru_RU">\n<meta name="twitter:card" content="summary_large_image">\n' +
+      '<meta name="theme-color" content="#070d18">\n' +
+      "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-" +
+      crypto.createHash("sha256").update(js, "utf8").digest("base64") +
+      "'; base-uri 'none'\">\n" +
+      "<script>" +
+      js +
+      "</script>\n" +
+      '</head><body style="background:#07090b;color:#dfe7ee;font:16px system-ui,sans-serif;padding:40px;text-align:center">' +
+      '<a href="' +
+      target +
+      '" style="color:#aec8ec">Читать новость «' +
+      esc(it.title) +
+      "»</a></body></html>\n";
+    fs.writeFileSync(path.join(OUT, "n", it.id + ".html"), html);
+  }
+  console.log("Ссылки на новости: " + news.length + " стр. в dist/n");
 }
 
 (process.argv.includes("--generic") ? generic() : main()).catch(e => {
