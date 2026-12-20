@@ -1,6 +1,23 @@
 /* «Новости Зоны» на главной: выпуски «Радио Зоны», ведущий - Маяк (характер и правила подачи - скилл zone-radio). */
 window.ZONE_NEWS = [
   {
+    date: "2026-12-20",
+    title: "В Зону пошли первые Мп-5 - награда за 50-й уровень «21»",
+    text: "В эфире «Радио Зоны»! В Зону пошла поставка новых стволов: сегодня первые сталкеры начали получать Мп-5 - награду за 50-й уровень мастерства в картах «21». Счастливчики уже обкатывают обновку на мутантах",
+    note: {
+      title: "Маяк считает",
+      text: "50-й уровень в «21» - не просто круглая цифра, а последняя ступень мастерства, выше уже некуда. Давайте по цифрам: первый шаг стоит 30 очков мастерства, каждый следующий - на 3 больше, а последний, с 49-го на 50-й, - 174. Всего до заветного ствола нужно набрать 4 998 очков - почти пять тысяч, есть ради чего тасовать колоду. Вы спросите: а мне-то сколько осталось? Отвечаю: загляните в «Информацию» → «Прогресс по уровням» → вкладка «Карты «21»» - там и таблица, и график, и расчёт до нужного уровня. Картёжник в лагере появился ещё 1 ноября, и вот его колода наконец дослужилась до серьёзного приза, а Мп-5, судя по кадрам от игроков, уже красуется на оружейном стенде. Оставайтесь на волне, сталкеры: на связи был Маяк"
+    },
+    shots: [
+      {
+        src: "/assets/news/2026-12-20-mp5.webp",
+        thumb: "/assets/news/2026-12-20-mp5-480.webp",
+        alt: "Оружейный стенд: Мп-5 на стене и в списке оружия с меткой «Надето»"
+      }
+    ],
+    event: "mp5"
+  },
+  {
     date: "2026-12-19",
     title: "🦅Трифоныч первым в игре набрал 135 очков талантов",
     text: "В эфире «Радио Зоны»! Есть повод открыть праздничную банку тушёнки: 18 декабря 🦅Трифоныч первым в игре добрался до вершины древа талантов: «Боевая подготовка» и «Арсенал» - всё на максимуме",
@@ -658,7 +675,9 @@ window.ZONE_NEWS = [
     raid: '<div class="zn-event zn-ev-raid" aria-hidden="true"><img src="/assets/news/2026-11-08-raid-bosses-480.webp" srcset="/assets/news/2026-11-08-raid-bosses-480.webp 480w, /assets/news/2026-11-08-raid-bosses.webp 1774w" sizes="(max-width: 760px) 92vw, 460px" width="1774" height="887" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon"><i class="zn-ev-dot"></i>15 ноября</span></div>',
     /* итоги рейда: сталкеры отдыхают у костра среди поверженных боссов; кадр 3:1, метка «Итоги рейда» */
     "raid-results":
-      '<div class="zn-event zn-ev-raid-results" aria-hidden="true"><img src="/assets/event-raid-results-600.webp" srcset="/assets/event-raid-results-600.webp 600w, /assets/event-raid-results-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="400" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Итоги рейда</span></div>'
+      '<div class="zn-event zn-ev-raid-results" aria-hidden="true"><img src="/assets/event-raid-results-600.webp" srcset="/assets/event-raid-results-600.webp 600w, /assets/event-raid-results-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="400" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Итоги рейда</span></div>',
+    /* поставка Мп-5: ящики с новенькими стволами и колода карт «21» на ящике, метка «Поставка» */
+    mp5: '<div class="zn-event zn-ev-mp5" aria-hidden="true"><img src="/assets/event-mp5-600.webp" srcset="/assets/event-mp5-600.webp 600w, /assets/event-mp5-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="375" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Поставка</span></div>'
   };
   /* промокод в тексте - ссылка, по которой он активируется в игре */
   const promo = n => {

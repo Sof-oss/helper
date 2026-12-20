@@ -1791,6 +1791,13 @@ html.news-sheet-open {
 .zn-ev-congrats img {
   filter: brightness(1.12) contrast(1.05);
 }
+/* поставка Мп-5 (event: "mp5"): ящики с новенькими стволами и колода карт на ящике, золотая метка «Поставка» */
+.zn-ev-mp5 {
+  --ev: #f0c25a;
+}
+.zn-ev-mp5 img {
+  filter: brightness(1.1) contrast(1.05);
+}
 /* «Завершён» (event: "halloween-end"): тыквенная метка, точка не мигает - событие уже прошло */
 .zn-ev-ended {
   --ev: #f0a050;
