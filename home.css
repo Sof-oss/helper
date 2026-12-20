@@ -627,6 +627,54 @@ html.news-sheet-open {
   stroke-width: 2;
   stroke-linecap: round;
 }
+.news-sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+/* «Ссылка»: копирует адрес открытой новости (#news=<id>) или открывает «Поделиться» на телефоне */
+.news-sheet-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--accent-2, var(--accent));
+  font-family: var(--f-display);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+.news-sheet-share:hover,
+.news-sheet-share:focus-visible {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: #fff;
+}
+.news-sheet-share svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.news-sheet-share.ok {
+  border-color: #9be36a;
+  background: rgba(155, 227, 106, 0.14);
+  color: #9be36a;
+}
 .news-sheet-body {
   padding: 24px 28px 30px;
 }
@@ -735,6 +783,22 @@ html.news-sheet-open {
     display: none;
   }
   .news-sheet-close svg {
+    width: 16px;
+    height: 16px;
+  }
+  .news-sheet-actions {
+    gap: 6px;
+  }
+  .news-sheet-share {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .news-sheet-share span {
+    display: none;
+  }
+  .news-sheet-share svg {
     width: 16px;
     height: 16px;
   }
@@ -1797,6 +1861,13 @@ html.news-sheet-open {
 }
 .zn-ev-mp5 img {
   filter: brightness(1.1) contrast(1.05);
+}
+/* захват точек на Карте Зоны (event: "capture"): общий баннер для новостей про бои за посты, синяя метка «Захват точек» */
+.zn-ev-capture {
+  --ev: #6cc7ea;
+}
+.zn-ev-capture img {
+  filter: brightness(1.08) contrast(1.05);
 }
 /* «Завершён» (event: "halloween-end"): тыквенная метка, точка не мигает - событие уже прошло */
 .zn-ev-ended {

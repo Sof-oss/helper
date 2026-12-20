@@ -882,6 +882,8 @@ window.CHANGELOG=[
    bar:'<div class="news-sheet-mark"><img class="news-sheet-avatar" src="/assets/avatar-linza.webp" alt="" width="60" height="60" decoding="async"><span class="news-sheet-by"><span class="news-shop-onair"><i></i>В мастерской</span><span class="news-sheet-who">механик <b>Линза</b></span></span></div>',
    body:sheetBody(e),
    from:from||null,
+   id:NS.entryId("sn",e.date,e.title),
+   title:e.title+" - Сердце Зоны",
    onClick:ev=>{
     const t=ev.target;
     const card=t&&t.closest?t.closest(".ny-news-cards"):null;
@@ -922,4 +924,12 @@ window.CHANGELOG=[
   if(!el.closest(".news-row, .news-lead, .news-items"))return;
   openSheet(Number(entry.getAttribute("data-news-i")),entry.querySelector(".news-open"));
  });
+ /* ссылка на запись: /#news=<id> сразу открывает её на листе «крупнее» */
+ if(window.addEventListener&&window.ZoneNewsSheet&&window.ZoneNewsSheet.fromHash){
+  const NS=window.ZoneNewsSheet;
+  NS.fromHash(id=>{
+   const i=list.findIndex(e=>NS.entryId("sn",e.date,e.title)===id);
+   if(i>=0)openSheet(i,null);
+  });
+ }
 })();

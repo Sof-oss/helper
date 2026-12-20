@@ -2,6 +2,16 @@
 window.ZONE_NEWS = [
   {
     date: "2026-12-20",
+    title: "Захват точек: Наёмники, Night Shift и АВТОРИТЕТЫ",
+    text: "В эфире «Радио Зоны»! Сегодня на Карте Зоны прошёл захват точек: Насыпь без особого сопротивления взяли Наёмники, Старые Фермы - Night Shift, а на Высоте в ожесточённом бою сошлись 110 человек, и верх взяли АВТОРИТЕТЫ",
+    note: {
+      title: "Маяк считает",
+      text: "Начнём с победителей. Наёмники (4-й уровень, 24 бойца) за три захвата не потеряли в боях ни одного из своих - кто же прервёт их стрик без смертей? На Старых Фермах Night Shift без труда разобрались со старичками из Долга: тех пришло всего 11. А на Высоте в ожесточённом столкновении сошлись 110 человек - и АВТОРИТЕТЫ вышли победителями, одолев сразу несколько старых и сильных группировок. Вы спросите: что тут скажешь? Отвечаю: бои за посты перестали быть разминкой - за карту теперь спорят всерьёз. Оставайтесь на волне, сталкеры: на связи был Маяк"
+    },
+    event: "capture"
+  },
+  {
+    date: "2026-12-20",
     title: "В Зону пошли первые Мп-5 - награда за 50-й уровень «21»",
     text: "В эфире «Радио Зоны»! В Зону пошла поставка новых стволов: сегодня первые сталкеры начали получать Мп-5 - награду за 50-й уровень мастерства в картах «21». Счастливчики уже обкатывают обновку на мутантах",
     note: {
@@ -52,7 +62,7 @@ window.ZONE_NEWS = [
   {
     date: "2026-12-13",
     title: "Бои группировок за посты и запас ходов на карте",
-    text: "В эфире «Радио Зоны»! Группировки идут захватывать посты: бои за все посты стартуют одновременно раз в три дня в 21:00 по Москве. Промокод обновления: QKHBPO",
+    text: "В эфире «Радио Зоны»! Группировки идут захватывать посты: бои за все посты стартуют одновременно раз в три дня в 18:00 по Москве. Промокод обновления: QKHBPO",
     points: [
       "Записаться можно только на один пост, находясь на нём или на соседнем гексе. После записи двигаться по карте нельзя, но до начала боя запись можно отменить",
       "Состав соперников заранее неизвестен. На ход даётся 30 секунд: атакуй или лечи себя или союзника аптечкой. Пропустил ход - боец сам атакует случайного противника",
@@ -677,7 +687,10 @@ window.ZONE_NEWS = [
     "raid-results":
       '<div class="zn-event zn-ev-raid-results" aria-hidden="true"><img src="/assets/event-raid-results-600.webp" srcset="/assets/event-raid-results-600.webp 600w, /assets/event-raid-results-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="400" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Итоги рейда</span></div>',
     /* поставка Мп-5: ящики с новенькими стволами и колода карт «21» на ящике, метка «Поставка» */
-    mp5: '<div class="zn-event zn-ev-mp5" aria-hidden="true"><img src="/assets/event-mp5-600.webp" srcset="/assets/event-mp5-600.webp 600w, /assets/event-mp5-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="375" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Поставка</span></div>'
+    mp5: '<div class="zn-event zn-ev-mp5" aria-hidden="true"><img src="/assets/event-mp5-600.webp" srcset="/assets/event-mp5-600.webp 600w, /assets/event-mp5-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="375" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Поставка</span></div>',
+    /* захват точек на Карте Зоны: общий баннер для новостей про бои за посты, синяя метка «Захват точек» */
+    capture:
+      '<div class="zn-event zn-ev-capture" aria-hidden="true"><img src="/assets/event-capture-600.webp" srcset="/assets/event-capture-600.webp 600w, /assets/event-capture-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="375" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Захват точек</span></div>'
   };
   /* промокод в тексте - ссылка, по которой он активируется в игре */
   const promo = n => {
@@ -942,6 +955,8 @@ window.ZONE_NEWS = [
         "</b></span></span></div>",
       body: sheetBody(n),
       from: from || null,
+      id: NS.entryId("zn", n.date, n.title),
+      title: n.title + " - Сердце Зоны",
       onClick: ev => {
         const el = target(ev);
         if (el) {
@@ -997,4 +1012,13 @@ window.ZONE_NEWS = [
     e.preventDefault();
     open(el);
   });
+  /* ссылка на новость: /#news=<id> сразу открывает её на листе «крупнее» */
+  if (window.ZoneNewsSheet && window.ZoneNewsSheet.fromHash) {
+    const NS = window.ZoneNewsSheet;
+    NS.fromHash(id => {
+      const i = list.findIndex(n => NS.entryId("zn", n.date, n.title) === id);
+      const li = i >= 0 ? root.querySelector('.zn-item[data-zn-i="' + i + '"]') : null;
+      if (li) openSheet(li, null);
+    });
+  }
 })();
