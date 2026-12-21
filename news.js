@@ -626,7 +626,9 @@ window.ZONE_NEWS = [
     FRESH_DAYS = 3,
     EVENT_HOURS = 3;
   const RADIO_STATION = "Радио Зоны",
-    RADIO_HOST = "Маяк";
+    RADIO_HOST = "Маяк",
+    /* группа «Радио Зоны» в ВК: ссылка под шапкой эфира (vkGroup) */
+    VK_GROUP = "https://vk.ru/radio_zony";
   const MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const fmt = d => {
@@ -680,17 +682,17 @@ window.ZONE_NEWS = [
       '<div class="zn-event zn-ev-giveaway" aria-hidden="true"><img src="/assets/event-giveaway-600.webp" srcset="/assets/event-giveaway-600.webp 600w, /assets/event-giveaway-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="375" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon"><i class="zn-ev-dot"></i>Розыгрыш</span></div>',
     /* поздравление игрока: золотое древо талантов над костром, метка «Поздравляем» */
     congrats:
-      '<div class="zn-event zn-ev-congrats" aria-hidden="true"><img src="/assets/event-congrats-600.webp" srcset="/assets/event-congrats-600.webp 600w, /assets/event-congrats-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="375" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Поздравляем</span></div>',
+      '<div class="zn-event zn-ev-congrats" aria-hidden="true"><img src="/assets/event-congrats-600.webp" srcset="/assets/event-congrats-600.webp 600w, /assets/event-congrats-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Поздравляем</span></div>',
     /* рейд на боссов: баннер события сверху карточки, как у остальных новостей; кадр 2:1 не режем и не глушим */
     raid: '<div class="zn-event zn-ev-raid" aria-hidden="true"><img src="/assets/news/2026-11-08-raid-bosses-480.webp" srcset="/assets/news/2026-11-08-raid-bosses-480.webp 480w, /assets/news/2026-11-08-raid-bosses.webp 1774w" sizes="(max-width: 760px) 92vw, 460px" width="1774" height="887" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon"><i class="zn-ev-dot"></i>15 ноября</span></div>',
     /* итоги рейда: сталкеры отдыхают у костра среди поверженных боссов; кадр 3:1, метка «Итоги рейда» */
     "raid-results":
       '<div class="zn-event zn-ev-raid-results" aria-hidden="true"><img src="/assets/event-raid-results-600.webp" srcset="/assets/event-raid-results-600.webp 600w, /assets/event-raid-results-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="400" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Итоги рейда</span></div>',
     /* поставка Мп-5: ящики с новенькими стволами и колода карт «21» на ящике, метка «Поставка» */
-    mp5: '<div class="zn-event zn-ev-mp5" aria-hidden="true"><img src="/assets/event-mp5-600.webp" srcset="/assets/event-mp5-600.webp 600w, /assets/event-mp5-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="375" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Поставка</span></div>',
+    mp5: '<div class="zn-event zn-ev-mp5" aria-hidden="true"><img src="/assets/event-mp5-600.webp" srcset="/assets/event-mp5-600.webp 600w, /assets/event-mp5-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Поставка</span></div>',
     /* захват точек на Карте Зоны: общий баннер для новостей про бои за посты, синяя метка «Захват точек» */
     capture:
-      '<div class="zn-event zn-ev-capture" aria-hidden="true"><img src="/assets/event-capture-600.webp" srcset="/assets/event-capture-600.webp 600w, /assets/event-capture-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="375" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Захват точек</span></div>'
+      '<div class="zn-event zn-ev-capture" aria-hidden="true"><img src="/assets/event-capture-600.webp" srcset="/assets/event-capture-600.webp 600w, /assets/event-capture-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Захват точек</span></div>'
   };
   /* промокод в тексте - ссылка, по которой он активируется в игре */
   const promo = (n, src) => {
@@ -837,6 +839,11 @@ window.ZONE_NEWS = [
         "</span>" +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>'
       : "";
+  /* полоса «Радио Зоны» в ВК под шапкой эфира: подпишись - получай новости в числе первых */
+  const vkGroup = () =>
+    '<a class="zn-vk" href="' +
+    esc(VK_GROUP) +
+    '" target="_blank" rel="noopener noreferrer"><span class="zn-vk-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.785 16.241s.288-.032.436-.194c.136-.148.132-.427.132-.427s-.02-1.304.576-1.496c.588-.19 1.343 1.267 2.143 1.83.605.427 1.064.333 1.064.333l2.14-.03s1.12-.071.588-.955c-.043-.072-.307-.66-1.58-1.867-1.332-1.21-1.153-1.048.45-3.212.978-1.318 1.369-2.123 1.246-2.468-.117-.329-.84-.242-.84-.242l-2.41.015s-.179-.025-.311.056c-.13.08-.213.266-.213.266s-.383 1.04-.894 1.925c-1.078 1.87-1.51 1.97-1.686 1.853-.41-.27-.307-1.08-.307-1.08s0-2.061.335-3.074c.196-.607-.175-.904-.175-.904s-.44-.29-1.464-.307c-1.134-.019-2.113.008-2.66.6-.35.38-.331.84-.331.84s.209-.156.456-.156c.31 0 .404.23.404.23s.253 1.55.073 2.94c-.18 1.39-.965 1.04-.965 1.04s-.735-.32-1.655-2.045c-.44-.82-.773-1.72-.773-1.72s-.14-.31-.355-.415c-.25-.13-.536-.1-.536-.1l-2.29.015s-.343.01-.468.16c-.111.132-.008.409-.008.409s1.793 4.19 3.824 6.298c1.86 1.93 3.972 1.803 3.972 1.803z"/></svg></span><span class="zn-vk-tx"><b>«Радио Зоны» в ВК</b><small>Подпишись - получай новости в числе первых</small></span><svg class="zn-vk-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>';
   const meta = n =>
     '<div class="zn-meta"><time datetime="' +
     esc(n.date) +
@@ -915,6 +922,7 @@ window.ZONE_NEWS = [
     "</span> <span>ведущий <b>" +
     esc(RADIO_HOST) +
     "</b></span></div>" +
+    vkGroup() +
     '<ol class="zn-list" id="zoneNewsList">' +
     list.map(item).join("") +
     "</ol>" +

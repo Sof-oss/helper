@@ -905,6 +905,111 @@ html.news-sheet-open {
     animation: hc-blink 1.6s ease-in-out infinite;
   }
 }
+/* полоса «Радио Зоны» в ВК под шапкой эфира (news.js: vkGroup) - подписаться на новости в ВК */
+.zn-vk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--zn) 34%, transparent);
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--zn) 12%, transparent),
+    color-mix(in srgb, var(--zn) 5%, transparent)
+  );
+  color: #dbe5ed;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.zn-vk-ic {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  background: #2787f5;
+  color: #fff;
+  box-shadow: 0 0 10px rgba(39, 135, 245, 0.35);
+}
+.zn-vk-ic svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+.zn-vk-tx {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.zn-vk-tx b {
+  font: 600 11.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--zn);
+}
+.zn-vk-tx small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #9aa6b0;
+}
+.zn-vk-arr {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-left: auto;
+  fill: none;
+  stroke: var(--zn);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+.zn-vk:hover,
+.zn-vk:focus-visible {
+  border-color: color-mix(in srgb, var(--zn) 70%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--zn) 20%, transparent),
+    color-mix(in srgb, var(--zn) 8%, transparent)
+  );
+}
+.zn-vk:hover .zn-vk-arr,
+.zn-vk:focus-visible .zn-vk-arr {
+  transform: translate(2px, -2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .zn-vk,
+  .zn-vk-arr {
+    transition: none;
+  }
+}
+@media (max-width: 760px) {
+  .zn-vk {
+    gap: 8px;
+    padding: 8px;
+  }
+  .zn-vk-ic {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+  }
+  .zn-vk-ic svg {
+    width: 18px;
+    height: 18px;
+  }
+  .zn-vk-tx b {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  .zn-vk-tx small {
+    font-size: 11.5px;
+  }
+}
 .zn-list {
   list-style: none;
   margin: 0;
@@ -1585,11 +1690,12 @@ html.news-sheet-open {
   }
 }
 
-/* баннер ивента внутри новости (news.js, поле event) Заглушённый и некликабельный. */
+/* баннер ивента внутри новости (news.js, поле event) Заглушённый и некликабельный.
+   Высота - по пропорциям самой картинки (width/height в разметке): новые баннеры 16:9 (1200x675) - они же
+   подходят для постов в ВК, старые архивные 3.2:1 (1200x375), рейд 2:1, итоги 3:1 - показываются как есть. */
 .zn-event {
   --ev: #e0782f;
   position: relative;
-  aspect-ratio: 1200 / 375;
   margin: 2px 0 12px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--ev) 40%, rgba(255, 255, 255, 0.08));
@@ -1602,8 +1708,7 @@ html.news-sheet-open {
 .zn-event img {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   filter: saturate(0.7) brightness(0.72) contrast(0.95);
 }
 /* строки развёртки и затемнение справа под меткой */
@@ -1880,7 +1985,6 @@ html.news-sheet-open {
    кликабельный, как скриншоты: открывает баннер крупно */
 .zn-ev-raid {
   --ev: #ff8a3c;
-  aspect-ratio: 2 / 1;
   opacity: 1;
   pointer-events: auto;
   cursor: zoom-in;
@@ -1902,7 +2006,6 @@ html.news-sheet-open {
    кликабельный, как скриншоты: открывает баннер крупно */
 .zn-ev-raid-results {
   --ev: #ffb454;
-  aspect-ratio: 3 / 1;
   opacity: 1;
   pointer-events: auto;
   cursor: zoom-in;
