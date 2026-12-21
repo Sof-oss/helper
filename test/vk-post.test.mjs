@@ -44,16 +44,12 @@ test("vk-post: текст поста - заголовок, text, заметка,
     "zn-20261220-test"
   );
   const lines = post.split("\n");
-  assert.equal(lines[0], "🦅Трифоныч (https://heart-of-the-zone.ru/p/986) взял вершину", "ник в заголовке");
+  assert.equal(lines[0], "🦅Трифоныч взял вершину", "ник в заголовке - без ссылки");
   assert.match(post, /В эфире «Радио Зоны»! 🦅Трифоныч первым добрался до вершины\./);
   assert.match(post, /Промокод: ABC123 \(https:\/\/vk\.ru\/app54612839#promo=ABC123\)/);
-  assert.match(
-    post,
-    /Маяк комментирует: Первая часть\.\n\nИ 🦅 Ымгыр \(https:\/\/heart-of-the-zone\.ru\/p\/133\) тоже рядом/
-  );
+  assert.match(post, /Маяк комментирует: Первая часть\.\n\nИ 🦅 Ымгыр тоже рядом, а 🦅Трифоныч уже был/);
   assert.match(post, /• Пункт первый\n• Второй пункт про 🦅 Ымгыр\n/, "пункты - маркированным списком");
-  assert.equal((post.match(/\/p\/986\)/g) || []).length, 1, "ссылка на карточку - только при первом упоминании");
-  assert.equal((post.match(/\/p\/133\)/g) || []).length, 1);
+  assert.doesNotMatch(post, /\/p\/\d+/, "ссылок на карточки игроков в тексте нет");
   assert.equal((post.match(/#promo=ABC123/g) || []).length, 1, "промокод - одной ссылкой");
   assert.ok(
     post.endsWith("Полный выпуск на сайте: https://heart-of-the-zone.ru/n/zn-20261220-test\n\n#РадиоЗоны #СердцеЗоны\n")
@@ -69,7 +65,8 @@ test("vk-post: CLI по ссылке на свежую новость из news.
   assert.equal(r.stdout.split("\n")[0], news[0].title);
   assert.ok(r.stdout.includes("Полный выпуск на сайте: https://heart-of-the-zone.ru/n/" + id));
   assert.ok(r.stdout.endsWith("#РадиоЗоны #СердцеЗоны\n"));
-  assert.equal(r.stderr, "");
+  assert.doesNotMatch(r.stdout, /\/p\/\d+/);
+  assert.match(r.stderr, /буфер обмена/, "скрипт сам копирует текст в буфер обмена");
 });
 
 test("vk-post: понятные ошибки - не ссылка, новость сайта, неизвестный id", () => {

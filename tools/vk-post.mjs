@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-/* Текст поста в ВК для «Новостей Зоны»: вводишь ссылку на новость на сайте - получаешь готовый текст поста.
+/* Текст поста в ВК для «Новостей Зоны»: вводишь ссылку на новость на сайте - получаешь готовый текст поста
+   и он сразу копируется в буфер обмена.
    Запуск из корня репозитория:
      node tools/vk-post.mjs
      node tools/vk-post.mjs https://heart-of-the-zone.ru/n/zn-20261220-xxxxxx
      node tools/vk-post.mjs https://heart-of-the-zone.ru/#news=zn-20261220-xxxxxx
-     node tools/vk-post.mjs <ссылка> --copy   (ещё и скопировать текст в буфер обмена)
    Можно запустить двойным кликом по vk-post.bat в корне - он спросит ссылку.
    На выходе: заголовок, текст Маяка, заметка, пункты, промокод (со ссылкой), строка со ссылкой
-   на выпуск и хэштеги. Ники игроков при первом упоминании получают в скобках ссылку на карточку
-   (/p/<id>) - якорных ссылок в постах ВК нет. Ничего не публикует, только печатает текст. */
+   на выпуск и хэштеги. Ники игроков - как в тексте, без ссылок. Ничего не публикует:
+   только печатает текст и кладёт его в буфер обмена. */
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -56,19 +56,10 @@ const paras = s =>
 
 /* готовый текст поста: заголовок, text, note, points, промокод, ссылка на выпуск, хэштеги */
 export function buildPost(n, id) {
-  const list = Array.isArray(n.players) ? n.players : n.player ? [n.player] : [];
-  const linked = new Set();
   let promoDone = !(n.promo && n.promoUrl);
-  /* при первом упоминании ника - ссылка на карточку в скобках, промокода - ссылка на активацию */
+  /* при первом упоминании промокода - ссылка на активацию в скобках; ники - как есть, без ссылок */
   const decorate = src => {
     let out = String(src || "").trim();
-    for (const p of list) {
-      if (!p || !p.id || !p.name || linked.has(p.name)) continue;
-      const at = out.indexOf(p.name);
-      if (at < 0) continue;
-      linked.add(p.name);
-      out = out.slice(0, at + p.name.length) + " (" + SITE + "/p/" + p.id + ")" + out.slice(at + p.name.length);
-    }
     if (!promoDone) {
       const at = out.indexOf(n.promo);
       if (at >= 0) {
@@ -98,7 +89,7 @@ export function buildPost(n, id) {
   return blocks.join("\n\n") + "\n";
 }
 
-/* текст в буфер обмена (флаг --copy): Windows - PowerShell Set-Clipboard, macOS - pbcopy, Linux - xclip */
+/* текст в буфер обмена: Windows - PowerShell Set-Clipboard, macOS - pbcopy, Linux - xclip */
 function copyToClipboard(text) {
   try {
     if (process.platform === "win32") {
@@ -132,12 +123,13 @@ const HELP = `Текст поста в ВК для «Новостей Зоны»
 Ссылка - любая из сайта: https://heart-of-the-zone.ru/n/<id> (кнопка «Ссылка» в открытой новости)
 или https://heart-of-the-zone.ru/#news=<id>.
 
+Готовый текст сразу копируется в буфер обмена - остаётся вставить его в ВК.
+
 Флаги:
-  --copy   скопировать готовый текст в буфер обмена (печатается всё равно)
   --help   эта справка
 
 В посте: заголовок, текст Маяка, заметка, пункты, промокод со ссылкой, ссылка на выпуск, хэштеги.
-Ники игроков при первом упоминании - со ссылкой на карточку (/p/<id>) в скобках.`;
+Ники игроков - как в тексте, без ссылок.`;
 
 function fail(msg, code = 1) {
   process.stderr.write(msg + "\n");
@@ -192,10 +184,8 @@ async function main() {
   }
   const post = buildPost(found, id);
   process.stdout.write(post);
-  if (argv.includes("--copy")) {
-    if (copyToClipboard(post)) process.stderr.write("\nТекст скопирован в буфер обмена.\n");
-    else process.stderr.write("\nНе удалось скопировать в буфер - скопируй текст из окна вручную.\n");
-  }
+  if (copyToClipboard(post)) process.stderr.write("\nГотово: текст скопирован в буфер обмена - вставляй в ВК.\n");
+  else process.stderr.write("\nГотово, но скопировать в буфер обмена не удалось - скопируй текст из окна вручную.\n");
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
