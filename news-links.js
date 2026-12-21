@@ -2,7 +2,9 @@
    Данные - window.NEWS_LINKS (news-links-data.js, собирает build-news-links.js из top100-players.json и build-factions.js).
    NewsLinks.render(text, opts) - экранирует обычный текст и вставляет ссылки (плюс промокод и явные players из записи);
    NewsLinks.linkHtml(html, opts) - то же для готового HTML «Новостей сайта»: трогает только текст вне тегов и вне <a>/<button>.
-   Ники ищутся с учётом эмодзи-префиксов и падежей однословных ников, группировки - по формам склонения. */
+   Ники ищутся с учётом эмодзи-префиксов и падежей однословных ников, группировки - по формам склонения.
+   Каждый ник и каждая группировка выделяются в выпуске один раз: повторные упоминания остаются текстом;
+   общий Set в opts.seen позволяет делить это правило между абзацами одного выпуска. */
 (function () {
   "use strict";
   const WORD_RE = /[\p{L}\p{N}]+(?:[._'’-][\p{L}\p{N}]+)*/gu;
@@ -386,6 +388,8 @@
     const cPlayer = cls.player === undefined ? DEFAULT_CLS.player : cls.player;
     const cFaction = cls.faction === undefined ? DEFAULT_CLS.faction : cls.faction;
     const cPromo = cls.promo === undefined ? DEFAULT_CLS.promo : cls.promo;
+    const seen =
+      opts.seen && typeof opts.seen.has === "function" && typeof opts.seen.add === "function" ? opts.seen : new Set();
     let matches = findMatches(s, opts);
     /* явные players из записи новости: точное вхождение в исходном тексте, приоритет над автоссылками */
     const explicit = Array.isArray(opts.explicit) ? opts.explicit : [];
@@ -416,9 +420,14 @@
       pos = 0;
     for (const m of matches) {
       if (m.start < pos) continue;
+      const kind = m.cand ? m.cand.kind : m.kind;
+      const key = kind === "p" ? "p:" + (m.cand ? m.cand.id : m.id) : kind === "f" ? "f:" + m.cand.slug : "";
+      if (key) {
+        if (seen.has(key)) continue;
+        seen.add(key);
+      }
       out += esc(s.slice(pos, m.start));
       const txt = esc(s.slice(m.start, m.end));
-      const kind = m.cand ? m.cand.kind : m.kind;
       if (kind === "p") {
         const id = esc(m.cand ? m.cand.id : m.id);
         out +=
@@ -467,6 +476,11 @@
   const ENT_RE = /(&[a-zA-Z#0-9]+;)/g;
   function linkHtml(html, opts) {
     const src = String(html == null ? "" : html);
+    const seen =
+      opts && opts.seen && typeof opts.seen.has === "function" && typeof opts.seen.add === "function"
+        ? opts.seen
+        : new Set();
+    const ropts = Object.assign({}, opts || {}, { seen });
     const renderChunk = t => {
       if (!t) return "";
       let res = "",
@@ -474,10 +488,10 @@
         e;
       ENT_RE.lastIndex = 0;
       while ((e = ENT_RE.exec(t))) {
-        res += render(t.slice(p, e.index), opts) + e[0];
+        res += render(t.slice(p, e.index), ropts) + e[0];
         p = e.index + e[0].length;
       }
-      return res + render(t.slice(p), opts);
+      return res + render(t.slice(p), ropts);
     };
     let out = "",
       pos = 0,

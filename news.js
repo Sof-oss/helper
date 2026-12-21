@@ -710,7 +710,6 @@ window.ZONE_NEWS = [
     const NL = window.NewsLinks;
     return NL ? NL.render(text, o) : esc(text);
   };
-  const noPromo = { promo: null };
   /* скриншоты: превью в ряд, по клику - крупно в окне просмотра (ниже) */
   const shotList = n => (Array.isArray(n.shots) ? n.shots.filter(s => s && s.src) : []);
   const shots = n => {
@@ -841,10 +840,10 @@ window.ZONE_NEWS = [
       .split(/\n+/)
       .map(x => x.trim())
       .filter(Boolean);
-  const paragraphs = n =>
+  const paragraphs = (n, seen) =>
     (n.text
       ? textParas(n.text)
-          .map(p => '<p class="zn-text">' + links(n, p) + "</p>")
+          .map(p => '<p class="zn-text">' + links(n, p, { seen }) + "</p>")
           .join("")
       : "") +
     (n.note && n.note.text
@@ -853,50 +852,60 @@ window.ZONE_NEWS = [
             (p, i) =>
               '<p class="zn-text zn-note">' +
               (i === 0 && n.note.title ? "<b>" + esc(n.note.title) + ":</b> " : "") +
-              links(n, p, noPromo) +
+              links(n, p, { promo: null, seen }) +
               "</p>"
           )
           .join("")
       : "") +
     (Array.isArray(n.points) && n.points.length
-      ? '<ul class="zn-points">' + n.points.map(p => "<li>" + links(n, p, noPromo) + "</li>").join("") + "</ul>"
+      ? '<ul class="zn-points">' +
+        n.points.map(p => "<li>" + links(n, p, { promo: null, seen }) + "</li>").join("") +
+        "</ul>"
       : "");
-  const item = (n, i) =>
-    '<li class="zn-item' +
-    (i >= SHOW ? " zn-more" : i >= FULL ? " zn-compact" : "") +
-    '" data-zn-i="' +
-    i +
-    '">' +
-    banner(n) +
-    '<div class="zn-meta"><time datetime="' +
-    esc(n.date) +
-    '">' +
-    fmt(n.date) +
-    "</time>" +
-    (fresh(n.date) ? '<span class="zn-new">NEW</span>' : "") +
-    openBtn(n) +
-    "</div>" +
-    '<b class="zn-title">' +
-    links(n, n.title, noPromo) +
-    "</b>" +
-    paragraphs(n) +
-    raidReport(n) +
-    shots(n) +
-    vkLink(n) +
-    "</li>";
+  const item = (n, i) => {
+    const seen = new Set();
+    return (
+      '<li class="zn-item' +
+      (i >= SHOW ? " zn-more" : i >= FULL ? " zn-compact" : "") +
+      '" data-zn-i="' +
+      i +
+      '">' +
+      banner(n) +
+      '<div class="zn-meta"><time datetime="' +
+      esc(n.date) +
+      '">' +
+      fmt(n.date) +
+      "</time>" +
+      (fresh(n.date) ? '<span class="zn-new">NEW</span>' : "") +
+      openBtn(n) +
+      "</div>" +
+      '<b class="zn-title">' +
+      esc(n.title) +
+      "</b>" +
+      paragraphs(n, seen) +
+      raidReport(n) +
+      shots(n) +
+      vkLink(n) +
+      "</li>"
+    );
+  };
   /* содержимое листа «крупнее»: баннер во всю ширину, дата, заголовок, абзацы, отчёт, скриншоты, ссылка */
-  const sheetBody = n =>
-    '<div class="news-sheet-body">' +
-    (EVENTS[n.event] ? '<div class="zn-sheet-banner">' + banner(n, true) + "</div>" : "") +
-    meta(n) +
-    '<h2 class="news-sheet-title" id="newsSheetTitle">' +
-    links(n, n.title, noPromo) +
-    "</h2>" +
-    paragraphs(n) +
-    raidReport(n) +
-    shots(n) +
-    vkLink(n) +
-    "</div>";
+  const sheetBody = n => {
+    const seen = new Set();
+    return (
+      '<div class="news-sheet-body">' +
+      (EVENTS[n.event] ? '<div class="zn-sheet-banner">' + banner(n, true) + "</div>" : "") +
+      meta(n) +
+      '<h2 class="news-sheet-title" id="newsSheetTitle">' +
+      esc(n.title) +
+      "</h2>" +
+      paragraphs(n, seen) +
+      raidReport(n) +
+      shots(n) +
+      vkLink(n) +
+      "</div>"
+    );
+  };
   root.innerHTML =
     '<div class="news-title"><span class="news-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 13v8M9 21h6"/><circle cx="12" cy="11" r="2"/><path d="M8.5 7.5a5 5 0 0 0 0 7M15.5 7.5a5 5 0 0 1 0 7M5.6 4.6a9 9 0 0 0 0 12.8M18.4 4.6a9 9 0 0 1 0 12.8"/></svg></span><h2>Новости Зоны</h2></div>' +
     '<div class="zn-radio"><span class="zn-onair"><i></i>В эфире</span> <span>' +

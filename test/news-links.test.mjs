@@ -60,10 +60,9 @@ test("news-links: ники игроков - эмодзи-префикс, скл�
     "🦅 Ымгыру→P:133",
     "🦅 Лешему→P:1342"
   ]);
-  assert.deepEqual(linksOf(NL.render("Рейтинг возглавил «Наёмник» Neutral, а Neutral в одиночку наколотил урон.")), [
-    "Neutral→P:523",
-    "Neutral→P:523"
-  ]);
+  const neutral = NL.render("Рейтинг возглавил «Наёмник» Neutral, а Neutral в одиночку наколотил урон.");
+  assert.deepEqual(linksOf(neutral), ["Neutral→P:523"]);
+  assert.match(neutral, /<\/a>, а Neutral в одиночку/);
   assert.deepEqual(linksOf(NL.render("Победители: Игорь Закиров и Виталий Шабалин")), ["Игорь Закиров→P:3609"]);
   /* служебные скобки и кавычки входят в ссылку, если это часть ника */
   assert.deepEqual(linksOf(NL.render("Отряд [Вольный сталкер] Фунт и «Cвобода» Чехов на связи")), [
@@ -103,7 +102,31 @@ test("news-links: группировки - падежи и названия те
     ]
   );
   assert.match(NL.render("Наёмники"), /href="\/f\/naemniki" data-fc-open="naemniki"/);
-  assert.deepEqual(linksOf(NL.render("«Военные» и Военные действия")), ["Военные→F:voennye", "Военные→F:voennye"]);
+  const voen = NL.render("«Военные» и Военные действия");
+  assert.deepEqual(linksOf(voen), ["Военные→F:voennye"]);
+  assert.match(voen, /и Военные действия$/);
+});
+
+test("news-links: каждый ник и каждая группировка выделяются в выпуске один раз", () => {
+  const NL = loadLinks();
+  const html = NL.render("Наёмники и Наёмники, Долг против Долга, потом снова Наёмники");
+  assert.deepEqual(linksOf(html), ["Наёмники→F:naemniki", "Долг→F:dolg"]);
+  assert.match(html, /, потом снова Наёмники$/);
+  /* общий seen переносит правило на несколько абзацев одного выпуска */
+  const seen = new Set();
+  const p1 = NL.render("На Старых Фермах Night Shift против Долга", { seen });
+  const p2 = NL.render("Наёмники, Night Shift и Долг снова в деле", { seen });
+  assert.deepEqual(linksOf(p1), ["Night Shift→F:night-shift", "Долга→F:dolg"]);
+  assert.deepEqual(linksOf(p2), ["Наёмники→F:naemniki"]);
+  /* linkHtml помнит выделенное между вызовами с общим seen */
+  const hseen = new Set();
+  const h1 = NL.linkHtml("<b>Свобода</b> и Рассвет, затем Свобода", { seen: hseen });
+  const h2 = NL.linkHtml("Рассвет и Свобода", { seen: hseen });
+  assert.deepEqual(linksOf(h1), ["Свобода→F:svoboda", "Рассвет→F:rassvet"]);
+  assert.deepEqual(linksOf(h2), []);
+  /* явный игрок тоже выделяется один раз */
+  const ex = NL.render("Неизвестный и снова Неизвестный", { explicit: [{ id: 5, name: "Неизвестный" }] });
+  assert.deepEqual(linksOf(ex), ["Неизвестный→P:5"]);
 });
 
 test("news-links: явные players, промокод и экранирование", () => {
