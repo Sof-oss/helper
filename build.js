@@ -86,6 +86,7 @@ const SKIP = new Set([
   "build-chrome.js",
   "build-factions.js",
   "build-achievements.js",
+  "build-news-links.js",
   "factions-info.json",
   "previews",
   "test",
@@ -111,6 +112,9 @@ for (const name of fs.readdirSync(ROOT)) {
 /* Одни и те же баллы для досье, штаба и графика. Историю отдаём только в шардах. */
 const fx = require("./build-factions.js")(ROOT);
 require("./build-shards.js").buildShards(ROOT, OUT, fx.activity, fx.cards.leaders);
+/* ники игроков и группировки для автоматических ссылок в новостях (news-links.js) */
+const newsLinksData = require("./build-news-links.js")(ROOT, fx);
+fs.writeFileSync(path.join(OUT, "news-links-data.js"), "window.NEWS_LINKS=" + JSON.stringify(newsLinksData) + ";\n");
 
 /* гайды guides/<адрес>/index.md + картинки рядом. */
 const GuideMD = require("./guide-md.js");
@@ -497,10 +501,11 @@ function fill(html, id, inner, attrs) {
   return html.replace(re, (_, open, tag) => open + (attrs || "") + ">" + inner + "</" + tag + ">");
 }
 
-/* прогоняет только перечисленные скрипты (для страниц, где остальные скрипты в заглушке DOM не нужны) */
-function runScripts(files) {
+/* прогоняет только перечисленные скрипты (для страниц, где остальные скрипты в заглушке DOM не нужны);
+   extra - дополнительные глобальные переменные песочницы (например, NEWS_LINKS для news-links.js) */
+function runScripts(files, extra) {
   const { els, document } = fakeDom();
-  const sandbox = { document, console };
+  const sandbox = Object.assign({ document, console }, extra || {});
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sandbox, { filename: f });
@@ -649,7 +654,12 @@ const PRERENDER = {
   },
 
   "index.html": html => {
-    const els = runScripts(["changelog.js", "news.js"]);
+    const els = runScripts(["news-links.js", "changelog.js", "news.js"], { NEWS_LINKS: newsLinksData });
+    writeFactionCards(fx.cards);
+    html = html.replace(
+      '<main class="content home-content" id="main">',
+      '<main class="content home-content" id="main" data-fcards="' + factionCardsVer(fx.cards) + '">'
+    );
     html = fill(html, "homeNews", els.homeNews.innerHTML);
     html = homeLive(html);
     return els.zoneNews && els.zoneNews.innerHTML ? fill(html, "zoneNews", els.zoneNews.innerHTML) : html;
@@ -1493,7 +1503,8 @@ function addCsp(file) {
       if (/^([a-z]+:)?\/\//i.test(m[1])) continue;
       const u = m[1].startsWith("/") ? m[1] : "/" + m[1];
       /* данные Топ-100 и достижений меняются каждый день - их место в DATA-кэше (network-first), а не в версии оболочки */
-      if (/^\/(?:top100-(?:data\.js|players\.json)|achievements-data\.json)(?:\?|$)/.test(u)) continue;
+      if (/^\/(?:top100-(?:data\.js|players\.json)|achievements-data\.json|news-links-data\.js)(?:\?|$)/.test(u))
+        continue;
       /* медиаконтент новостей и обложки гайдов кэшируются по мере просмотра (cacheFirst), не грузим их заранее на телефоне */
       if (/^\/(?:guide-img\/|assets\/(?:news\/|event-))/.test(u)) continue;
       urls.add(u);

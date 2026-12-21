@@ -115,8 +115,62 @@
     0 1px 3px #03070b,
     0 0 10px #03070b;
 }
-.home-hero .tour-start {
+.home-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin-top: 18px;
+}
+.home-hero .tour-start {
+  margin-top: 0;
+}
+/* основная кнопка «Играть» в экране ПДА - залита акцентом темы, заметнее вторичной кнопки тура */
+.hero-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px 0 14px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--zone) 72%, #fff);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--zone) 82%, #fff),
+    color-mix(in srgb, var(--zone) 94%, #fff)
+  );
+  color: var(--accent-ink, #071018);
+  font-family: var(--f-display, inherit);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow:
+    0 4px 18px color-mix(in srgb, var(--zone) 32%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition:
+    transform 0.15s,
+    filter 0.2s,
+    box-shadow 0.2s;
+}
+.hero-play svg {
+  width: 18px;
+  height: 18px;
+}
+.hero-play:hover,
+.hero-play:focus-visible {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+  color: var(--accent-ink, #071018);
+  box-shadow:
+    0 6px 24px color-mix(in srgb, var(--zone) 48%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+.hero-play:focus-visible {
+  outline: 2px solid var(--zone);
+  outline-offset: 3px;
 }
 
 /* предупреждающая лента между экраном и разделами */
@@ -269,8 +323,9 @@
     font-size: 10px;
     letter-spacing: 0.1em;
   }
-  .home-hero .tour-start {
+  .home-hero-actions {
     margin-top: 14px;
+    gap: 8px;
   }
   .home-tape {
     margin: 12px 0 14px;
@@ -694,6 +749,17 @@ html.news-sheet-open {
   letter-spacing: 0.005em;
   color: #f4f8fb;
   text-wrap: balance;
+}
+/* группировка или ник в заголовке новости (news-links.js): ссылка как в тексте, без смены цвета заголовка */
+.news-sheet-title a,
+.home-news .news-head b a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent);
+}
+.news-sheet-title a:hover,
+.home-news .news-head b a:hover {
+  color: var(--accent-2, #ffd18e);
 }
 .news-sheet .news-lead {
   margin: 0 0 20px;
@@ -1282,6 +1348,24 @@ html.news-sheet-open {
 }
 .zn-player:hover,
 .zn-player:focus-visible {
+  color: #fff;
+  text-decoration-color: currentColor;
+}
+/* название группировки в новости (news-links.js) - ссылка на штаб /f/<slug>, подчёркивание пунктиром */
+.zn-faction {
+  color: var(--zn);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in srgb, var(--zn) 60%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    color 0.15s,
+    text-decoration-color 0.15s;
+}
+.zn-faction:hover,
+.zn-faction:focus-visible {
   color: #fff;
   text-decoration-color: currentColor;
 }

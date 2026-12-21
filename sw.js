@@ -110,8 +110,8 @@ async function cachePage(url) {
     const assets = [...html.matchAll(PAGE_ASSET)]
       .map(m => new URL(m[1], url))
       .filter(u => u.origin === self.location.origin);
-    /* данные Топ-100 - в DATA (их потом читает networkFirst), остальные файлы - в общий кэш */
-    const data = assets.filter(u => /^\/top100-data\.js$/.test(u.pathname));
+    /* данные Топ-100 и ссылки новостей - в DATA (их потом читает networkFirst), остальные файлы - в общий кэш */
+    const data = assets.filter(u => /^\/(?:top100-data\.js|news-links-data\.js)$/.test(u.pathname));
     const rest = assets.filter(u => !data.includes(u));
     await Promise.all([
       ...data.map(u =>
@@ -153,7 +153,7 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (
-    /^\/(?:top100-(?:data\.js|players\.json|index\.json)|top100-shards\/\d+\.json|factions-(?:cards|rank-history)\.json|achievements-data\.json)$/.test(
+    /^\/(?:top100-(?:data\.js|players\.json|index\.json)|top100-shards\/\d+\.json|factions-(?:cards|rank-history)\.json|achievements-data\.json|news-links-data\.js)$/.test(
       url.pathname
     )
   ) {

@@ -694,41 +694,23 @@ window.ZONE_NEWS = [
     capture:
       '<div class="zn-event zn-ev-capture" aria-hidden="true"><img src="/assets/event-capture-600.webp" srcset="/assets/event-capture-600.webp 600w, /assets/event-capture-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Захват точек</span></div>'
   };
-  /* промокод в тексте - ссылка, по которой он активируется в игре */
-  const promo = (n, src) => {
-    const t = esc(src === undefined ? n.text : src);
-    if (!n.promo || !n.promoUrl) return t;
-    const code = esc(n.promo);
-    return t
-      .split(code)
-      .join(
-        '<a class="zn-promo" href="' +
-          esc(n.promoUrl) +
-          '" target="_blank" rel="noopener noreferrer" title="Активировать промокод в игре">' +
-          code +
-          "</a>"
-      );
+  /* ссылки в тексте новости: ники игроков (карточка /p/<id>), группировки (штаб /f/<slug>) и промокод.
+     Автоматически - news-links.js по данным news-links-data.js; players в записи - явное дополнение.
+     Промокод и явные players работают, даже если данных для автопоиска нет */
+  const links = (n, src, opts) => {
+    const text = src === undefined ? n.text : src;
+    const explicit = Array.isArray(n.players) ? n.players : n.player ? [n.player] : [];
+    const o = Object.assign(
+      {
+        explicit,
+        promo: n.promo && n.promoUrl ? { code: n.promo, url: n.promoUrl } : null
+      },
+      opts || {}
+    );
+    const NL = window.NewsLinks;
+    return NL ? NL.render(text, o) : esc(text);
   };
-  /* ник игрока (players: [{ id, name }]) в заголовке, тексте, заметке и пунктах - ссылка на его карточку */
-  const players = (n, html) => {
-    const list = Array.isArray(n.players) ? n.players : n.player ? [n.player] : [];
-    return list.reduce((s, p) => {
-      if (!p || !p.id || !p.name) return s;
-      const name = esc(p.name);
-      const id = esc(p.id);
-      return s
-        .split(name)
-        .join(
-          '<a class="zn-player" href="/p/' +
-            id +
-            '" data-pc-open="' +
-            id +
-            '" aria-haspopup="dialog" title="Карточка игрока в Топ-100">' +
-            name +
-            "</a>"
-        );
-    }, html);
-  };
+  const noPromo = { promo: null };
   /* скриншоты: превью в ряд, по клику - крупно в окне просмотра (ниже) */
   const shotList = n => (Array.isArray(n.shots) ? n.shots.filter(s => s && s.src) : []);
   const shots = n => {
@@ -862,7 +844,7 @@ window.ZONE_NEWS = [
   const paragraphs = n =>
     (n.text
       ? textParas(n.text)
-          .map(p => '<p class="zn-text">' + players(n, promo(n, p)) + "</p>")
+          .map(p => '<p class="zn-text">' + links(n, p) + "</p>")
           .join("")
       : "") +
     (n.note && n.note.text
@@ -871,13 +853,13 @@ window.ZONE_NEWS = [
             (p, i) =>
               '<p class="zn-text zn-note">' +
               (i === 0 && n.note.title ? "<b>" + esc(n.note.title) + ":</b> " : "") +
-              players(n, esc(p)) +
+              links(n, p, noPromo) +
               "</p>"
           )
           .join("")
       : "") +
     (Array.isArray(n.points) && n.points.length
-      ? '<ul class="zn-points">' + n.points.map(p => "<li>" + players(n, esc(p)) + "</li>").join("") + "</ul>"
+      ? '<ul class="zn-points">' + n.points.map(p => "<li>" + links(n, p, noPromo) + "</li>").join("") + "</ul>"
       : "");
   const item = (n, i) =>
     '<li class="zn-item' +
@@ -895,7 +877,7 @@ window.ZONE_NEWS = [
     openBtn(n) +
     "</div>" +
     '<b class="zn-title">' +
-    players(n, esc(n.title)) +
+    links(n, n.title, noPromo) +
     "</b>" +
     paragraphs(n) +
     raidReport(n) +
@@ -908,7 +890,7 @@ window.ZONE_NEWS = [
     (EVENTS[n.event] ? '<div class="zn-sheet-banner">' + banner(n, true) + "</div>" : "") +
     meta(n) +
     '<h2 class="news-sheet-title" id="newsSheetTitle">' +
-    players(n, esc(n.title)) +
+    links(n, n.title, noPromo) +
     "</h2>" +
     paragraphs(n) +
     raidReport(n) +
@@ -986,18 +968,20 @@ window.ZONE_NEWS = [
           open(el);
           return;
         }
-        /* карточка игрока - окно поверх страницы: закрываем лист и открываем её из списка */
-        const a = ev.target && ev.target.closest ? ev.target.closest("[data-pc-open]") : null;
+        /* карточка игрока или штаб группировки - окно поверх страницы: закрываем лист и открываем из списка */
+        const a = ev.target && ev.target.closest ? ev.target.closest("[data-pc-open], [data-fc-open]") : null;
         if (!a) return;
         if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
         ev.preventDefault();
         ev.stopPropagation();
-        const id = a.getAttribute("data-pc-open");
+        const attr = a.hasAttribute("data-pc-open") ? "data-pc-open" : "data-fc-open";
+        const val = a.getAttribute(attr);
         const orig = root.querySelector(
-          '.zn-item[data-zn-i="' + li.getAttribute("data-zn-i") + '"] [data-pc-open="' + id + '"]'
+          '.zn-item[data-zn-i="' + li.getAttribute("data-zn-i") + '"] [' + attr + '="' + val + '"]'
         );
         NS.close();
         if (orig) orig.click();
+        else if (a.getAttribute("href")) location.href = a.getAttribute("href");
       },
       onKey: ev => {
         const el = (ev.key === "Enter" || ev.key === " ") && target(ev);

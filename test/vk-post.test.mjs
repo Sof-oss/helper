@@ -52,7 +52,9 @@ test("vk-post: текст поста - заголовок, text, заметка,
   assert.doesNotMatch(post, /\/p\/\d+/, "ссылок на карточки игроков в тексте нет");
   assert.equal((post.match(/#promo=ABC123/g) || []).length, 1, "промокод - одной ссылкой");
   assert.ok(
-    post.endsWith("Полный выпуск на сайте: https://heart-of-the-zone.ru/n/zn-20261220-test\n\n#РадиоЗоны #СердцеЗоны\n")
+    post.endsWith(
+      "Полный выпуск на сайте: https://heart-of-the-zone.ru/n/zn-20261220-test\n\n#РадиоЗоны #СердцеЗоны #STALKER #Сталкер #ЗонаОтчуждения #ИгрыВК\n"
+    )
   );
 });
 
@@ -64,7 +66,7 @@ test("vk-post: CLI по ссылке на свежую новость из news.
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.split("\n")[0], news[0].title);
   assert.ok(r.stdout.includes("Полный выпуск на сайте: https://heart-of-the-zone.ru/n/" + id));
-  assert.ok(r.stdout.endsWith("#РадиоЗоны #СердцеЗоны\n"));
+  assert.ok(r.stdout.endsWith("#РадиоЗоны #СердцеЗоны #STALKER #Сталкер #ЗонаОтчуждения #ИгрыВК\n"));
   assert.doesNotMatch(r.stdout, /\/p\/\d+/);
   assert.match(r.stderr, /буфер обмена/, "скрипт сам копирует текст в буфер обмена");
 });

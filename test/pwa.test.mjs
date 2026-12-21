@@ -34,4 +34,5 @@ test("sw.js: метки версии и статической оболочки,
   assert.match(sw, /top100-shards/);
   assert.match(sw, /achievements-data\\\.json/);
   assert.match(sw, /factions-\(\?:cards\|rank-history\)\\\.json/);
+  assert.match(sw, /news-links-data\\\.js/);
 });

@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://heart-of-the-zone.ru";
-const HASHTAGS = "#РадиоЗоны #СердцеЗоны";
+const HASHTAGS = "#РадиоЗоны #СердцеЗоны #STALKER #Сталкер #ЗонаОтчуждения #ИгрыВК";
 
 /* id записи - как у ZoneNewsSheet.entryId и build-previews.js: префикс + дата + хэш заголовка */
 export function newsId(prefix, date, title) {

@@ -803,6 +803,13 @@ window.CHANGELOG=[
  const MONTHS=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
  const fmtDate=d=>{const[y,m,day]=d.split("-").map(Number);return day+" "+MONTHS[m-1]+" "+y};
  const list=window.CHANGELOG,latest=list[0].date;
+ /* ники игроков и названия группировок в тексте - ссылки (news-links.js); готовые теги <a> и <button> не трогаем */
+ const rich=(html,e)=>{
+  const NL=window.NewsLinks;
+  if(!NL)return html;
+  const explicit=Array.isArray(e.players)?e.players:e.player?[e.player]:[];
+  return NL.linkHtml(html,{explicit});
+ };
 
  const COMPACT=2,ITEMS=3;
  const plural=n=>n%10==1&&n%100!=11?"изменение":n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?"изменения":"изменений";
@@ -811,11 +818,12 @@ window.CHANGELOG=[
  const openBtn=e=>'<button type="button" class="news-open" aria-haspopup="dialog" aria-label="Открыть запись крупнее: '+attr(e.title)+'" title="Читать крупнее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>';
  const entry=(e,i)=>{
   const compact=i>0,cls="news-entry"+(compact?" news-compact":"")+(i>COMPACT?" news-more":"");
+  const title=compact?e.title:rich(e.title,e);
   const head=compact
-   ?'<button type="button" class="news-head" aria-expanded="false"><time datetime="'+e.date+'">'+fmtDate(e.date)+'</time><b title="'+attr(e.title)+'">'+e.title+'</b><span class="news-count">'+e.items.length+" "+plural(e.items.length)+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
-   :'<div class="news-head"><time datetime="'+e.date+'">'+fmtDate(e.date)+'</time><b title="'+attr(e.title)+'">'+e.title+'</b></div>';
-  const lead=e.lead?'<p class="news-lead">'+e.lead+'</p>':"";
-  const items=e.items.map(([t,text],k)=>'<li'+(!compact&&k>=ITEMS?' class="news-extra"':'')+'><span class="news-tag news-tag-'+t+'">'+(TYPES[t]||t)+'</span><span>'+text+'</span></li>').join("");
+   ?'<button type="button" class="news-head" aria-expanded="false"><time datetime="'+e.date+'">'+fmtDate(e.date)+'</time><b title="'+attr(e.title)+'">'+title+'</b><span class="news-count">'+e.items.length+" "+plural(e.items.length)+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
+   :'<div class="news-head"><time datetime="'+e.date+'">'+fmtDate(e.date)+'</time><b title="'+attr(e.title)+'">'+title+'</b></div>';
+  const lead=e.lead?'<p class="news-lead">'+rich(e.lead,e)+'</p>':"";
+  const items=e.items.map(([t,text],k)=>'<li'+(!compact&&k>=ITEMS?' class="news-extra"':'')+'><span class="news-tag news-tag-'+t+'">'+(TYPES[t]||t)+'</span><span>'+rich(text,e)+'</span></li>').join("");
   const more=!compact&&e.items.length>ITEMS
    ?'<button type="button" class="news-extra-btn">Ещё '+(e.items.length-ITEMS)+' '+plural(e.items.length-ITEMS)+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
    :'';
@@ -871,9 +879,9 @@ window.CHANGELOG=[
  /* «крупнее»: запись открывается на отдельном листе поверх страницы (сам лист - в news-sheet.js, общий с «Новостями Зоны»).
     Содержимое то же, что в списке, но целиком (без «Ещё N»), крупным шрифтом; Esc, крестик или клик мимо закрывают */
  const sheetBody=e=>{
-  const items=e.items.map(([t,text])=>'<li><span class="news-tag news-tag-'+t+'">'+(TYPES[t]||t)+'</span><span>'+text+'</span></li>').join("");
-  return '<div class="news-sheet-body"><time datetime="'+e.date+'">'+fmtDate(e.date)+'</time><h2 class="news-sheet-title" id="newsSheetTitle">'+e.title+'</h2>'+
-   (e.lead?'<p class="news-lead">'+e.lead+'</p>':"")+'<ul class="news-items">'+items+'</ul></div>';
+  const items=e.items.map(([t,text])=>'<li><span class="news-tag news-tag-'+t+'">'+(TYPES[t]||t)+'</span><span>'+rich(text,e)+'</span></li>').join("");
+  return '<div class="news-sheet-body"><time datetime="'+e.date+'">'+fmtDate(e.date)+'</time><h2 class="news-sheet-title" id="newsSheetTitle">'+rich(e.title,e)+'</h2>'+
+   (e.lead?'<p class="news-lead">'+rich(e.lead,e)+'</p>':"")+'<ul class="news-items">'+items+'</ul></div>';
  };
  const openSheet=(i,from)=>{
   const e=list[i],NS=window.ZoneNewsSheet;
@@ -886,6 +894,20 @@ window.CHANGELOG=[
    title:e.title+" - Сердце Зоны",
    onClick:ev=>{
     const t=ev.target;
+    /* карточка игрока или штаб группировки: лист - модальный диалог, поэтому закрываем его и открываем окно из списка */
+    const ent=t&&t.closest?t.closest("[data-pc-open], [data-fc-open]"):null;
+    if(ent){
+     if(ev.button!==0||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
+     ev.preventDefault();
+     ev.stopPropagation();
+     const a=ent.hasAttribute("data-pc-open")?"data-pc-open":"data-fc-open";
+     const val=ent.getAttribute(a);
+     const orig=root.querySelector('.news-entry[data-news-i="'+i+'"] ['+a+'="'+val+'"]');
+     NS.close();
+     if(orig)orig.click();
+     else if(ent.getAttribute("href"))location.href=ent.getAttribute("href");
+     return;
+    }
     const card=t&&t.closest?t.closest(".ny-news-cards"):null;
     if(!card)return;
     ev.preventDefault();
