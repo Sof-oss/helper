@@ -998,6 +998,8 @@ window.ZONE_NEWS = [
         open(el);
       }
     });
+    /* новость открыта - «Новости Зоны» прочитаны: точка на кнопке новостей в шапке гаснет */
+    if (window.ZoneNewsBell) window.ZoneNewsBell.seen("zn", NS.entryId("zn", list[0].date, list[0].title));
   };
   root.addEventListener("click", e => {
     const el = target(e);

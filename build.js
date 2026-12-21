@@ -360,11 +360,46 @@ const HW_SEASON = (() => {
   if (!m) throw new Error("season.js: не найдена строка var SEASON = { … } (нужна шапке, см. partials/header.html)");
   return m[1];
 })();
+
+/* Последние новости для кнопки в шапке (news-bell.js): id и даты «Новостей Зоны» (news.js) и «Новостей сайта»
+   (changelog.js). id считаются так же, как ZoneNewsSheet.entryId (news-sheet.js): по ним кнопка открывает
+   непрочитанную новость ссылкой /#news=<id>. */
+const NEWS_LATEST = (() => {
+  const newsId = (prefix, date, title) => {
+    let h = 2166136261;
+    const s = String(title || "");
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return prefix + "-" + String(date || "").replace(/-/g, "") + "-" + (h >>> 0).toString(36);
+  };
+  const load = file => {
+    const ctx = { document: { getElementById: () => null } };
+    ctx.window = ctx;
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), ctx, { filename: file });
+    return ctx;
+  };
+  const zn = (load("news.js").ZONE_NEWS || []).find(n => n && n.title);
+  const sn = (load("changelog.js").CHANGELOG || []).find(e => e && e.title);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const parts = [];
+  if (zn) {
+    parts.push('data-zn-id="' + esc(newsId("zn", zn.date, zn.title)) + '"');
+    parts.push('data-zn-date="' + esc(zn.date || "") + '"');
+  }
+  if (sn) {
+    parts.push('data-sn-id="' + esc(newsId("sn", sn.date, sn.title)) + '"');
+    parts.push('data-sn-date="' + esc(sn.date || "") + '"');
+  }
+  return parts.join(" ");
+})();
 function applyIncludes(html, from) {
   /* «?» тура в шапке есть на каждой странице, чтобы кнопки стояли одинаково; там, где тура нет, место под ним пустое */
   const tour = /<script\b[^>]*\bsrc=["']?[^"'>\s]*\btour\.js/.test(html);
   return html.replace(INCLUDE, (m, name, active) => {
-    let part = partial(name).split("__HW_SEASON__").join(HW_SEASON);
+    let part = partial(name).split("__HW_SEASON__").join(HW_SEASON).split("__NEWS_LATEST__").join(NEWS_LATEST);
     if (!tour)
       part = part
         .split('<button type="button" class="tour-help"')

@@ -5890,16 +5890,101 @@ html.tour-seen .tour-help {
   }
 }
 
-/* Снежинка и кнопка тура не должны вытеснять друг друга за край экрана. */
-@media (max-width: 389px) {
-  html.ny-season .header-inner {
+/* Кнопка «Новости» в шапке: радиовышка с красной точкой, пока есть непрочитанные новости (news-bell.js) */
+.news-bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  margin-right: 8px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, #d9a441 55%, #24384a);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(217, 164, 65, 0.22), transparent 64%),
+    linear-gradient(180deg, #0c141d, #060a0f);
+  color: #ffd18e;
+  cursor: pointer;
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  box-shadow: inset 0 0 10px rgba(217, 164, 65, 0.14);
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.news-bell svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s;
+}
+.news-bell .nb-dot {
+  display: none;
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff5a3c;
+  box-shadow:
+    0 0 0 2px #08101a,
+    0 0 9px #ff5a3c;
+}
+.news-bell.has-new .nb-dot {
+  display: block;
+}
+.news-bell:hover,
+.news-bell:focus-visible {
+  border-color: #ffd18e;
+  color: #ffe3b0;
+  box-shadow:
+    inset 0 0 12px rgba(217, 164, 65, 0.24),
+    0 0 12px rgba(217, 164, 65, 0.28);
+}
+.news-bell:hover svg,
+.news-bell:focus-visible svg {
+  transform: scale(1.08);
+}
+@media (max-width: 760px) {
+  .news-bell {
+    width: 36px;
+    height: 36px;
+    margin-right: 4px;
+  }
+  .news-bell svg {
+    width: 20px;
+    height: 20px;
+  }
+  .news-bell .nb-dot {
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-bell,
+  .news-bell svg {
+    transition: none;
+  }
+}
+
+/* Кнопки шапки (новости, снежинка, тема, «?») не должны вытеснять друг друга за край экрана. */
+@media (max-width: 430px) {
+  .header-inner {
     gap: 6px;
     padding-inline: 8px;
   }
-  html.ny-season .logo {
+  .logo {
     gap: 5px;
   }
-  html.ny-season .logo-title {
+  .logo-title {
     font-size: clamp(16px, 5vw, 19px);
     letter-spacing: 0.035em;
   }

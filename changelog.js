@@ -827,8 +827,8 @@ window.CHANGELOG=[
   '<div class="news-shop"><span class="news-shop-onair"><i></i>В мастерской</span> <span>Сайт «Сердце Зоны»</span> <span>механик <b>Линза</b></span></div>'+
   '<ol class="news-list" id="homeNewsList">'+list.map(entry).join("")+'</ol>'+
   (list.length>COMPACT+1?'<button type="button" class="news-toggle" aria-expanded="false" aria-controls="homeNewsList"><span>Вся история</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>':'');
- /* первый визит тоже запоминаем: метку NEW покажем, когда появится следующая запись */
- try{if(seen!==latest)localStorage.setItem(SEEN_KEY,latest)}catch{}
+ /* первый визит запоминаем молча: метка NEW и точка на кнопке новостей в шапке появятся, когда выйдет следующая запись */
+ try{if(!seen)localStorage.setItem(SEEN_KEY,latest)}catch{}
  const btn=root.querySelector(".news-toggle");
  if(btn&&btn.addEventListener)btn.addEventListener("click",()=>{
   const open=root.classList.toggle("open");
@@ -895,6 +895,10 @@ window.CHANGELOG=[
    },
    onClose:()=>refit()
   });
+  /* запись открыли - «Новости сайта» прочитаны: метка NEW гаснет, точка на кнопке новостей в шапке тоже */
+  if(window.ZoneNewsBell)window.ZoneNewsBell.seen("sn",latest);
+  const badge=root.querySelector(".news-badge");
+  if(badge)badge.remove();
   /* кнопка открытки внутри листа видна, только если она видна в списке (её включает newyear.js в сезон) */
   const pick=document.querySelector("dialog.news-sheet .ny-news-cards");
   if(pick){
