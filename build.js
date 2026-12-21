@@ -75,6 +75,7 @@ const SKIP = new Set([
   "package-lock.json",
   "fetch-players.js",
   "update-top100.bat",
+  "vk-post.bat",
   "build-previews.js",
   "build-logo.js",
   "build-changelog.js",
