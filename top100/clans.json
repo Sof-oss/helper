@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T02:59:36+03:00",
+  "updated": "2026-12-23T02:59:26+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -48,12 +48,30 @@
       }
     },
     {
-      "name": "𝐕𝐚𝐫𝐭𝐚",
+      "name": "Странники",
+      "level": 1,
+      "members": 3,
+      "leader": {
+        "id": 10737,
+        "name": "Alizie Spirit"
+      }
+    },
+    {
+      "name": "Рубеж",
       "level": 1,
       "members": 1,
       "leader": {
-        "id": 11541,
-        "name": "[Варта]☢️FindeR"
+        "id": 3309,
+        "name": "Алексей Корнильцев"
+      }
+    },
+    {
+      "name": "𝐕𝐚𝐫𝐭𝐚",
+      "level": 1,
+      "members": 2,
+      "leader": {
+        "id": 11545,
+        "name": "𝕊𝕠𝕜𝕠𝕃❤️‍🔥|𝐕𝐚𝐫𝐭𝐚💞"
       }
     },
     {
@@ -134,7 +152,7 @@
       "members": 2,
       "leader": {
         "id": 4381,
-        "name": "<[СП]> 星のライオン"
+        "name": "<[СП]> Ори 星のライオン"
       }
     },
     {
@@ -194,16 +212,16 @@
     {
       "name": "Last Way",
       "level": 1,
-      "members": 14,
+      "members": 13,
       "leader": {
-        "id": 6225,
-        "name": "Анатолий Бунаков"
+        "id": 2940,
+        "name": "Иван Плюснин"
       }
     },
     {
       "name": "Бродяги",
       "level": 1,
-      "members": 6,
+      "members": 7,
       "leader": {
         "id": 997,
         "name": "Лёха Патлатый"
@@ -212,7 +230,7 @@
     {
       "name": "Призраки Зоны",
       "level": 1,
-      "members": 3,
+      "members": 4,
       "leader": {
         "id": 3349,
         "name": "Alex Brain"
@@ -230,7 +248,7 @@
     {
       "name": "Бандиты",
       "level": 1,
-      "members": 13,
+      "members": 14,
       "leader": {
         "id": 3178,
         "name": "OBREZZ"
