@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T02:59:26+03:00",
+  "updated": "2026-12-24T02:59:40+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -23,7 +23,7 @@
     {
       "name": "Вольные сталкеры",
       "level": 3,
-      "members": 23,
+      "members": 24,
       "leader": {
         "id": 1141,
         "name": "[Вольный сталкер] Фунт"
@@ -41,7 +41,7 @@
     {
       "name": "Свобода",
       "level": 2,
-      "members": 24,
+      "members": 25,
       "leader": {
         "id": 388,
         "name": "«Cвобода» Чехов"
@@ -68,7 +68,7 @@
     {
       "name": "𝐕𝐚𝐫𝐭𝐚",
       "level": 1,
-      "members": 2,
+      "members": 3,
       "leader": {
         "id": 11545,
         "name": "𝕊𝕠𝕜𝕠𝕃❤️‍🔥|𝐕𝐚𝐫𝐭𝐚💞"
@@ -104,10 +104,10 @@
     {
       "name": "Варта",
       "level": 1,
-      "members": 18,
+      "members": 19,
       "leader": {
         "id": 11413,
-        "name": "D. FleX〖𝐖𝐚𝐫𝐓𝐚〗"
+        "name": "𝐊𝐫𝐚𝐓𝐨$⚔️〖𝐖𝐚𝐑𝐓𝐀〗"
       }
     },
     {
@@ -140,7 +140,7 @@
     {
       "name": "Night Shift",
       "level": 1,
-      "members": 19,
+      "members": 18,
       "leader": {
         "id": 8299,
         "name": "💀🩸NS CITIZEN X🩸"
