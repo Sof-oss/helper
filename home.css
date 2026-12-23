@@ -2287,6 +2287,10 @@ html.news-sheet-open {
   padding: 8px 12px;
   font-size: 12.5px;
 }
+/* кнопка «Радио Зоны» в ВК внизу открытой новости: ведёт в группу ВК, по виду как полоса под шапкой эфира */
+.zn-sheet .zn-vk-sheet {
+  margin: 20px 0 0;
+}
 @media (max-width: 760px) {
   .zn-sheet .zn-sheet-banner {
     margin: -18px -18px 16px;
