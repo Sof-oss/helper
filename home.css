@@ -2058,6 +2058,13 @@ html.news-sheet-open {
 .zn-ev-capture img {
   filter: brightness(1.08) contrast(1.05);
 }
+/* новогоднее обновление (event: "newyear"): заснеженная радиостанция с ёлкой и огнями на вышке, золотая метка «Новый год» */
+.zn-ev-newyear {
+  --ev: #f0c25a;
+}
+.zn-ev-newyear img {
+  filter: brightness(1.08) contrast(1.04);
+}
 /* «Завершён» (event: "halloween-end"): тыквенная метка, точка не мигает - событие уже прошло */
 .zn-ev-ended {
   --ev: #f0a050;

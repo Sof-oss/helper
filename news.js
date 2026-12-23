@@ -9,7 +9,7 @@ window.ZONE_NEWS = [
       title: "Пока остывает чай",
       text: "в студии тише обычного: чай остыл, стрелка ползёт к полуночи, а я всё поглядываю на обведённое число. До новогоднего обновления осталась одна ночь - по меркам Зоны, почти мгновение. Администрация сняла часть загадок: общей активности в этот раз не будет. Зато ивентовый босс будет доступен каждому раз в сутки в удобное для игрока время, а урон по обычным боссам будет засчитываться по ивентовому, и наоборот.\n\nВремя выхода обновления никому не даст преимущества: спешить и сторожить экран в первую минуту незачем. К слову, в механике захвата точек уже есть новые оптимизации; перед боями администрация настоятельно советует очистить кэш и запустить игру по ссылке из закреплённого сообщения, а не через кнопку «Играть».\n\nНа календаре у пульта жирная черта всё ещё ждёт своего часа. До завтрашнего дня - одна ночь, и я, пожалуй, не стану торопить часы. Завтра узнаем, что Зона приготовила"
     },
-    event: "soon"
+    event: "newyear"
   },
   {
     date: "2026-12-20",
@@ -703,7 +703,10 @@ window.ZONE_NEWS = [
     mp5: '<div class="zn-event zn-ev-mp5" aria-hidden="true"><img src="/assets/event-mp5-600.webp" srcset="/assets/event-mp5-600.webp 600w, /assets/event-mp5-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Поставка</span></div>',
     /* захват точек на Карте Зоны: общий баннер для новостей про бои за посты, синяя метка «Захват точек» */
     capture:
-      '<div class="zn-event zn-ev-capture" aria-hidden="true"><img src="/assets/event-capture-600.webp" srcset="/assets/event-capture-600.webp 600w, /assets/event-capture-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Захват точек</span></div>'
+      '<div class="zn-event zn-ev-capture" aria-hidden="true"><img src="/assets/event-capture-600.webp" srcset="/assets/event-capture-600.webp 600w, /assets/event-capture-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Захват точек</span></div>',
+    /* новогоднее обновление: заснеженная радиостанция с гирляндой, ёлкой и красными огнями на вышке, 16:9 для сайта и ВК, золотая метка «Новый год» */
+    newyear:
+      '<div class="zn-event zn-ev-newyear" aria-hidden="true"><img src="/assets/event-newyear-600.webp" srcset="/assets/event-newyear-600.webp 600w, /assets/event-newyear-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Новый год</span></div>'
   };
   /* ссылки в тексте новости: ники игроков (карточка /p/<id>), группировки (штаб /f/<slug>) и промокод.
      Автоматически - news-links.js по данным news-links-data.js; players в записи - явное дополнение.
