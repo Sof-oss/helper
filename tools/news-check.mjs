@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /* Проверка «Новостей Зоны» и скилла Маяка: node tools/news-check.mjs
-   Смотрит новые выпуски (дата с 23 декабря 2026 включительно), сравнивает их с 8 предыдущими,
-   следит за частотой приветствий/прощаний/«Вы спросите», штампами, длиной по format,
-   размером ядра zone-radio и наличием references/. Архив служит базой сравнения и ошибок не даёт.
-   Ошибки дают код 1, предупреждения - только подсказки. */
+   Смотрит новые выпуски (дата с 23 декабря 2026 включительно), сравнивает вход и финал с 8 предыдущими,
+   следит за штампами, длиной по format, размером ядра zone-radio и наличием references/.
+   Живой эфирный стиль (приветствие, прощание, обращения к радиослушателям, восклицания) разрешён.
+   Архив служит базой сравнения и ошибок не даёт. Ошибки дают код 1, предупреждения - только подсказки. */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,10 +31,10 @@ const FORMAT_IDS = new Set([
 ]);
 
 const MIN = { title: 35, text: 120 };
-const MAX = { title: 60, text: 220 };
-const NOTE_DEFAULT = { min: 350, max: 900, optional: false };
-const NOTE_FLASH = { min: 0, max: 300, optional: true };
-const NOTE_REPORTAGE = { min: 350, max: 1300, optional: false };
+const MAX = { title: 60, text: 320 };
+const NOTE_DEFAULT = { min: 350, max: 2000, optional: false };
+const NOTE_FLASH = { min: 0, max: 400, optional: true };
+const NOTE_REPORTAGE = { min: 350, max: 2000, optional: false };
 
 const LONG_DASH = /[\u2014\u2013\u2212]/;
 const FORBIDDEN = [
@@ -84,14 +84,8 @@ const STOP_PHRASES = [
   { re: /дорога[^.!?\n]{0,40}неблизк/iu, label: "«дорога неблизкая»" },
   { re: /ожесточённ(?:ый|ая|ое|ые)?\s+бой/iu, label: "«ожесточённый бой»" },
   { re: /без\s+особого\s+сопротивления/iu, label: "«без особого сопротивления»" },
-  { re: /время\s+покажет/iu, label: "«время покажет»" },
-  { re: /(?:^|[.!?]\s+)так\s+держать/iu, label: "мораль в финале" }
+  { re: /время\s+покажет/iu, label: "«время покажет»" }
 ];
-
-const GREETING_RE =
-  /(?:в\s+эфире\s+«?радио\s+зоны»?|«?радио\s+зоны»?\s+(?:в\s+эфире|на\s+волне|у\s+микрофона)|на\s+связи\s+маяк|маяк\s+у\s+микрофона)/iu;
-const FAREWELL_RE = /(?:оставайтесь\s+на\s+волне|на\s+связи\s+был\s+маяк|до\s+связи|до\s+встречи\s+в\s+эфире)/iu;
-const QUESTION_RE = /вы\s+спросите/iu;
 
 const NUMBER_RE =
   /(?<![\p{L}\p{N}_])(\d{1,3}(?:[ \u00A0]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?:-(?:й|я|е|го|му|м|ю|ая|ое|ые|ых|ым|ими))?/gu;
@@ -143,17 +137,6 @@ function samePhrase(a, b) {
   if (a === b) return true;
   const min = Math.min(a.length, b.length);
   return min >= 12 && (a.includes(b) || b.includes(a));
-}
-
-function markersOf(n) {
-  const text = String((n && n.text) || "");
-  const note = noteText(n);
-  const body = [text, note].join("\n");
-  return {
-    greeting: GREETING_RE.test(text),
-    farewell: FAREWELL_RE.test(body),
-    question: QUESTION_RE.test(body)
-  };
 }
 
 function capsIn(text, promo) {
@@ -319,27 +302,6 @@ function checkEntry(issues, n, list, index) {
   if (fmt && FORMAT_IDS.has(fmt) && prevFmt && fmt === prevFmt) {
     addIssue(issues, "error", n, "format", `формат «${fmt}» повторяется два раза подряд`);
   }
-
-  /* приветствие, прощание и «Вы спросите» - не чаще раза в четырёх выпусках */
-  const markers = markersOf(n);
-  const prev3 = list.slice(index + 1, index + 4).map(p => ({ entry: p, markers: markersOf(p) }));
-  for (const [key, field, label] of [
-    ["greeting", "text", "приветствие"],
-    ["farewell", "note.text", "прощание"],
-    ["question", "note.text", "«Вы спросите»"]
-  ]) {
-    if (!markers[key]) continue;
-    const hit = prev3.find(x => x.markers[key]);
-    if (hit) {
-      addIssue(
-        issues,
-        "error",
-        n,
-        field,
-        `${label} чаще одного раза в четырёх выпусках: уже звучало в ${labelOf(hit.entry)}`
-      );
-    }
-  }
 }
 
 export function checkNews(news, { count = 3, since = RULES_SINCE } = {}) {
@@ -404,12 +366,11 @@ const HELP = `Проверка «Новостей Зоны» и скилла М�
 Новые правила действуют для выпусков с даты 23 декабря 2026 включительно: более ранний архив служит
 базой сравнения и ошибок не даёт.
 
-Ошибки: длина title/text/note (молния flash - без note или до 300 знаков,
-репортаж reportage - до 1300, обычный выпуск - 350-900), длинные тире, точка в конце,
+Ошибки: длина title/text/note (молния flash - без note или до 400 знаков,
+репортаж reportage - до 2000, обычный выпуск - 350-2000), длинные тире, точка в конце,
 капс, запрещённые формулировки, повтор входа или финала у 8 предыдущих выпусков,
-приветствие/прощание/«Вы спросите» чаще раза в четырёх выпусках, повтор формата
-два раза подряд, слух без оговорки, шутка в неприятной новости, размер SKILL.md
-больше 15 КБ и отсутствие обязательных references/.
+повтор формата два раза подряд, слух без оговорки, шутка в неприятной новости,
+размер SKILL.md больше 15 КБ и отсутствие обязательных references/.
 Предупреждения: число без единицы рядом, штамп из стоп-листа, неизвестный format.`;
 
 function main() {

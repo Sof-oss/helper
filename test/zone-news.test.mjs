@@ -44,29 +44,29 @@ test("news-check: длины title, text и note держатся в ориен�
   assert.ok(has(issues, "error", "title", /вне ориентира 35-60/));
 
   const longText = checkNews(
-    [entry({ text: BASE.text + " Дополнительная фраза для проверки верхней границы длины." })],
+    [entry({ text: BASE.text + " " + "Очень длинное продолжение для проверки верхней границы. ".repeat(3) })],
     {
       count: 1
     }
   );
-  assert.ok(has(longText, "error", "text", /вне ориентира 120-220/));
+  assert.ok(has(longText, "error", "text", /вне ориентира 120-320/));
 
   const shortNote = checkNews([entry({ note: { title: "Из студии", text: "Слишком коротко." } })], { count: 1 });
-  assert.ok(has(shortNote, "error", "note.text", /вне ориентира 350-900/));
+  assert.ok(has(shortNote, "error", "note.text", /вне ориентира 350-2000/));
 });
 
 test("news-check: format задаёт длину заметки - молния, репортаж, обычный выпуск", () => {
   const flashNoNote = entry({ format: "flash", note: undefined });
   assert.equal(checkNews([flashNoNote], { count: 1 }).length, 0, "молния может быть без note");
 
-  const flashLong = entry({ format: "flash", note: { title: "Коротко", text: "а".repeat(301) } });
-  assert.ok(has(checkNews([flashLong], { count: 1 }), "error", "note.text", /вне ориентира 0-300/));
+  const flashLong = entry({ format: "flash", note: { title: "Коротко", text: "а".repeat(401) } });
+  assert.ok(has(checkNews([flashLong], { count: 1 }), "error", "note.text", /вне ориентира 0-400/));
 
   const reportage = entry({ format: "reportage", note: { title: "Репортаж", text: "а".repeat(1200) } });
   assert.equal(has(checkNews([reportage], { count: 1 }), "error", "note.text", null), false);
 
-  const ordinary = entry({ note: { title: "Обычный", text: "а".repeat(1200) } });
-  assert.ok(has(checkNews([ordinary], { count: 1 }), "error", "note.text", /вне ориентира 350-900/));
+  const ordinary = entry({ note: { title: "Обычный", text: "а".repeat(2001) } });
+  assert.ok(has(checkNews([ordinary], { count: 1 }), "error", "note.text", /вне ориентира 350-2000/));
 
   const unknown = entry({ format: "неизвестный" });
   assert.ok(has(checkNews([unknown], { count: 1 }), "warning", "format", /неизвестный формат/));
@@ -220,41 +220,25 @@ test("news-check: одинаковые вход и финал у соседни�
   assert.ok(issues.some(i => i.entry === first && /финал дословно повторяет/.test(i.message)));
 });
 
-test("news-check: приветствие, прощание и «Вы спросите» - не чаще раза в четырёх выпусках", () => {
-  const quiet = k => ({
-    date: `2026-12-${String(23 - k).padStart(2, "0")}`,
-    title: "Тихий сосед " + k,
-    text: "Сегодня на Карте Зоны спокойно: просто точка и факт без приветствия",
-    note: { text: "Обычная заметка без прощания и без вопроса слушателя" }
-  });
-
-  const greetingPrev = entry({ date: "2026-12-20", title: "Старое приветствие" });
-  const greetingNow = entry({ date: DATE });
-  const greetingIssues = checkNews([greetingNow, quiet(0), quiet(1), greetingPrev], { count: 1 });
-  assert.ok(has(greetingIssues, "error", "text", /приветствие чаще одного раза в четырёх/));
-  const allowed = checkNews([greetingNow, quiet(0), quiet(1), quiet(2), greetingPrev], { count: 1 });
-  assert.equal(has(allowed, "error", "text", /приветствие чаще/), false, "через три выпуска приветствие снова можно");
-
-  const farewellEntry = entry({
+test("news-check: живой эфирный стиль - приветствие, прощание и «Вы спросите» можно в каждом выпуске", () => {
+  const greeting = entry({
     date: DATE,
-    text: "Сегодня на Карте Зоны разыграли три точки: Насыпь взяли Наёмники, Старые Фермы - Night Shift, а на Высоте победили АВТОРИТЕТЫ",
-    note: { title: "Маяк комментирует", text: BASE.note.text + ". Оставайтесь на волне, сталкеры: на связи был Маяк" }
-  });
-  const farewellPrev = { ...farewellEntry, date: "2026-12-20", title: "Прошлое прощание" };
-  const farewellIssues = checkNews([farewellEntry, quiet(0), farewellPrev], { count: 1 });
-  assert.ok(has(farewellIssues, "error", "note.text", /прощание чаще одного раза в четырёх/));
-
-  const questionEntry = entry({
-    date: DATE,
-    text: "Сегодня на Карте Зоны разыграли три точки: Насыпь взяли Наёмники, Старые Фермы - Night Shift, а на Высоте победили АВТОРИТЕТЫ",
+    text: "Доброго времени суток, дорогие радиослушатели! С вами Маяк, голос из вашего радиоприёмника. Сегодня на Карте Зоны разыграли три точки: Насыпь взяли Наёмники, а на Высоте победили АВТОРИТЕТЫ",
     note: {
-      title: "Маяк комментирует",
-      text: BASE.note.text + ". Вы спросите: что дальше? Отвечаю: новые точки"
+      title: "Три точки вечера",
+      text:
+        BASE.note.text +
+        ". Вы спросите: что дальше? Отвечаю: новые точки. До новых встреч, дорогие радиослушатели, с вами был Маяк"
     }
   });
-  const questionPrev = { ...questionEntry, date: "2026-12-20", title: "Прошлый вопрос" };
-  const questionIssues = checkNews([questionEntry, quiet(0), questionPrev], { count: 1 });
-  assert.ok(has(questionIssues, "error", "note.text", /«Вы спросите» чаще одного раза в четырёх/));
+  const prev = {
+    date: "2026-12-20",
+    title: "Прошлый эфир",
+    text: "Уникальный прошлый вход без совпадений",
+    note: { title: "Прошлое", text: "Уникальный прошлый финал без совпадений" }
+  };
+  const issues = checkNews([greeting, prev], { count: 1 });
+  assert.equal(has(issues, "error", "", null), false, "приветствие и прощание не ограничиваются по частоте");
 });
 
 test("news-check: стоп-лист штампов даёт предупреждения только новым выпускам", () => {

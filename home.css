@@ -2058,6 +2058,13 @@ html.news-sheet-open {
 .zn-ev-capture img {
   filter: brightness(1.08) contrast(1.05);
 }
+/* зимний захват точек (event: "capture-winter"): заснеженный штурм форпоста, 16:9 для сайта и ВК, синяя метка «Захват точек» */
+.zn-ev-capture-winter {
+  --ev: #6cc7ea;
+}
+.zn-ev-capture-winter img {
+  filter: brightness(1.08) contrast(1.05);
+}
 /* новогоднее обновление (event: "newyear"): заснеженная радиостанция с ёлкой и огнями на вышке, золотая метка «Новый год» */
 .zn-ev-newyear {
   --ev: #f0c25a;

@@ -373,7 +373,19 @@
         if (m) start = prevEnd + m.index;
       }
       if (hit.kind === "p") start = extendOpen(text, start, end);
-      out.push({ start, end, raw: text.slice(start, end), cand: hit });
+      let endPos = end;
+      if (hit.kind === "p") {
+        /* закрывающая скобка/кавычка сразу после ника - часть ника: AnLock (Varta) */
+        const ch = text[endPos];
+        const open = ch && Object.keys(OPEN_CLOSE).find(k => OPEN_CLOSE[k] === ch);
+        if (open) {
+          const seg = text.slice(start, endPos);
+          const opens = seg.split(open).length - 1;
+          const closes = seg.split(ch).length - 1;
+          if (opens > closes) endPos++;
+        }
+      }
+      out.push({ start, end: endPos, raw: text.slice(start, endPos), cand: hit });
       i += hitLen;
     }
     return out;
