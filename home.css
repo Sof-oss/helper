@@ -2072,6 +2072,13 @@ html.news-sheet-open {
 .zn-ev-newyear img {
   filter: brightness(1.08) contrast(1.04);
 }
+/* новогоднее обновление (event: "newyear-kolos"): ДК «Колос», ёлка и «Клешня под шубой», золотая метка «Новый год» */
+.zn-ev-newyear-kolos {
+  --ev: #f0c25a;
+}
+.zn-ev-newyear-kolos img {
+  filter: brightness(1.06) contrast(1.04);
+}
 /* «Завершён» (event: "halloween-end"): тыквенная метка, точка не мигает - событие уже прошло */
 .zn-ev-ended {
   --ev: #f0a050;

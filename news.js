@@ -1,6 +1,20 @@
 /* «Новости Зоны» на главной: выпуски «Радио Зоны», ведущий - Маяк (характер и правила подачи - скилл zone-radio). */
 window.ZONE_NEWS = [
   {
+    date: "2026-12-24",
+    title: "Новогоднее обновление: ДК «Колос» и Клешня под шубой",
+    format: "reportage",
+    text: "Прямое включение с площади у ДК «Колос» - снег, гирлянды и свежая ёлка! В игре вышло новогоднее обновление, событие продлится до 23 января, а вход открывает снежинка слева на главном экране. Держите и праздничный промокод VZKMRT",
+    note: {
+      title: "Что на площади",
+      text: "у ДК «Колос» уже нарядили ёлку, развесили гирлянды и разложили коробки, хотя насчёт Деда Мороза были сомнения - и не зря! Под красной шубой оказался временный босс «Клешня под шубой». Каждый день даётся одна попытка одолеть его и продвинуться по шкале побед, где среди наград ждут новый комплект снаряжения «Минус тридцать» и праздничный фон персонажа.\n\nПод ёлкой каждый день открывается выбор из девяти подарочных коробок - бесплатные мандарины, медикаменты, боеприпасы и другие полезные вещи. А в самом ДК «Колос» идут праздничные задания за опыт и мандарины: на них расходуется тепло (запас до 100 единиц, восстанавливается по 1 единице каждые 2 минуты). Мандарины можно обменять в праздничном магазине с ежедневным обновлением ассортимента - на расходники, ключи от боссов, боеприпасы и другие товары.\n\nЗаодно разработчики разгрузили главный экран и сделали интерфейс компактнее: часть уведомлений теперь приходит красными индикаторами прямо на кнопки - например, когда завершится изготовление предмета, на кнопке лагеря загорится красная точка. Не забудьте потратить мандарины и забрать награды со шкалы побед до 23 января. С наступающим, сталкеры - пусть детектор пищит чаще, патроны кончаются реже, а за пультом вас снова ждёт Маяк"
+    },
+    url: "https://vk.ru/wall-239092289_385",
+    promo: "VZKMRT",
+    promoUrl: "https://vk.ru/app54612839#promo=VZKMRT",
+    event: "newyear-kolos"
+  },
+  {
     date: "2026-12-23",
     title: "Захват точек: Наёмники, Варта и АВТОРИТЕТЫ",
     format: "rollcall",
@@ -720,7 +734,10 @@ window.ZONE_NEWS = [
       '<div class="zn-event zn-ev-capture-winter" aria-hidden="true"><img src="/assets/event-capture-winter-600.webp" srcset="/assets/event-capture-winter-600.webp 600w, /assets/event-capture-winter-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Захват точек</span></div>',
     /* новогоднее обновление: заснеженная радиостанция с гирляндой, ёлкой и красными огнями на вышке, 16:9 для сайта и ВК, золотая метка «Новый год» */
     newyear:
-      '<div class="zn-event zn-ev-newyear" aria-hidden="true"><img src="/assets/event-newyear-600.webp" srcset="/assets/event-newyear-600.webp 600w, /assets/event-newyear-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Новый год</span></div>'
+      '<div class="zn-event zn-ev-newyear" aria-hidden="true"><img src="/assets/event-newyear-600.webp" srcset="/assets/event-newyear-600.webp 600w, /assets/event-newyear-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Новый год</span></div>',
+    /* новогоднее обновление 24.12: ДК «Колос», ёлка с радиационной звездой и «Клешня под шубой», 16:9 для сайта и ВК, золотая метка «Новый год» */
+    "newyear-kolos":
+      '<div class="zn-event zn-ev-newyear-kolos" aria-hidden="true"><img src="/assets/event-newyear-kolos-600.webp" srcset="/assets/event-newyear-kolos-600.webp 600w, /assets/event-newyear-kolos-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Новый год</span></div>'
   };
   /* ссылки в тексте новости: ники игроков (карточка /p/<id>), группировки (штаб /f/<slug>) и промокод.
      Автоматически - news-links.js по данным news-links-data.js; players в записи - явное дополнение.
