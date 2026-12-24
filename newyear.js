@@ -963,7 +963,8 @@
     var timer = copy.upcoming ? CORE.getNewYearCountdown(now) : null;
     if (!chimesBar && isHome()) {
       var hero = d.querySelector(".home-hero");
-      var lead = hero && hero.querySelector("p");
+      /* счётчик - под кнопками: «Играть» и «Радио Зоны» остаются первыми */
+      var lead = hero && (hero.querySelector(".home-hero-actions") || hero.querySelector("p"));
       if (hero) {
         chimesBar = el(
           "button",

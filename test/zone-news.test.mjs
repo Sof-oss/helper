@@ -2,9 +2,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { checkNews, checkSkill, parseArgs } from "../tools/news-check.mjs";
+import { loadZoneNews } from "../tools/vk-post.mjs";
+import newsLead from "../tools/news-lead.cjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const run = args =>
@@ -33,10 +37,10 @@ test("news-check: новые выпуски и скилл zone-radio прохо�
   const r = run([]);
   assert.equal(r.status, 0, r.stderr || r.stdout);
   assert.match(r.stdout, /ошибок 0/i);
-  assert.match(r.stdout, /SKILL\.md: \d+ Б из 15360 Б/);
+  assert.match(r.stdout, /SKILL\.md: \d+ Б из 18432 Б/);
   const skill = checkSkill();
   assert.equal(skill.issues.filter(i => i.level === "error").length, 0);
-  assert.ok(skill.bytes <= 15360, "ядро скилла не больше 15 КБ");
+  assert.ok(skill.bytes <= 18432, "ядро скилла не больше 18 КБ");
 });
 
 test("news-check: длины title, text и note держатся в ориентирах", () => {
@@ -95,7 +99,7 @@ test("news-check: длинные тире, точка в конце, капс и
   assert.ok(has(issues, "error", "note.text", /«уровни талантов»/));
   assert.ok(has(issues, "error", "points[0]", /точка в конце/));
   assert.ok(has(issues, "error", "shots[0].alt", /капс: КРУТОЙ/));
-  assert.equal(has(issues, "warning", "", null), false, "на чистой базе предупреждений нет");
+  assert.equal(has(issues, "warning", "", /^(?!голос)/), false, "кроме голоса, предупреждений нет");
 });
 
 test("news-check: падежи названий группировок не считаются капсом, промокод тоже", () => {
@@ -114,7 +118,7 @@ test("news-check: падежи названий группировок не сч
 
 test("news-check: число без единицы рядом даёт предупреждение, а с единицей - нет", () => {
   const covered = checkNews([entry()], { count: 1 });
-  assert.equal(covered.length, 0, "в базовом тексте числа с единицами");
+  assert.equal(has(covered, "warning", "", /без единицы/), false, "в базовом тексте числа с единицами");
 
   const bare = checkNews(
     [
@@ -259,6 +263,58 @@ test("news-check: формат не повторяется два раза по�
   const current = entry({ date: DATE, format: "flash", note: undefined });
   const issues = checkNews([current, prev], { count: 1 });
   assert.ok(has(issues, "error", "format", /формат «flash» повторяется два раза подряд/));
+});
+
+test("news-check: захваты точек могут идти подряд в одном формате", () => {
+  const prev = entry({ date: "2026-12-20", format: "rollcall" });
+  const current = entry({ date: DATE, format: "rollcall" });
+  assert.equal(has(checkNews([current, prev], { count: 1 }), "error", "format"), false);
+});
+
+test("news-check: подпись Маяка может повторяться, а последняя мысль перед ней - нет", () => {
+  const bye = " До новых встреч, дорогие радиослушатели, с вами был Маяк";
+  const make = (date, last) =>
+    entry({ date, text: BASE.text + " " + last, note: { title: "Итог", text: BASE.note.text + "! " + last + bye } });
+  const same = checkNews([make("2026-12-25", "Удачи всем!"), make(DATE, "Ждём сенсаций!")], { count: 1 });
+  assert.equal(has(same, "error", "note.text", /финал/), false);
+  const copy = checkNews([make("2026-12-25", "Ждём от вас сенсаций!"), make(DATE, "Ждём от вас сенсаций!")], {
+    count: 1
+  });
+  assert.ok(has(copy, "error", "note.text", /финал дословно повторяет/));
+});
+
+test("news-check: сухая сводка получает предупреждения о голосе, эталон владельца - нет", () => {
+  const voice = n => checkNews([n], { count: 1 }).filter(i => /^голос:/.test(i.message));
+  const own = loadZoneNews().find(n => n.date === "2026-12-23" && /Варта/.test(n.title));
+  assert.deepEqual(
+    voice(own).map(i => i.message),
+    []
+  );
+  assert.ok(voice(entry()).length >= 2);
+  assert.equal(voice(entry({ format: "quiet" })).length, 0);
+});
+
+test("zone-radio: образцы выпусков сами проходят проверку без ошибок и замечаний к голосу", () => {
+  const md = fs.readFileSync(path.join(ROOT, ".claude/skills/zone-radio/references/examples.md"), "utf8");
+  const samples = [...md.matchAll(/```js\n([\s\S]*?)```/g)].map(m => vm.runInNewContext("(" + m[1] + ")"));
+  assert.equal(samples.length, 6);
+  for (const n of samples) {
+    const bad = checkNews([{ ...n, date: DATE }], { count: 1 }).filter(
+      i => i.level === "error" || /голос:|штамп/.test(i.message)
+    );
+    assert.deepEqual(
+      bad.map(i => i.field + ": " + i.message),
+      [],
+      n.title
+    );
+  }
+});
+
+test("превью: описание ссылки начинается с новости, а не с приветствия", () => {
+  const own = loadZoneNews().find(n => /Варта/.test(n.title));
+  assert.match(newsLead.skipHello(own.text), /^Сегодня произошёл очередной захват точек/);
+  assert.equal(newsLead.skipHello("Всем привет! Коротко"), "Всем привет! Коротко");
+  assert.match(newsLead.skipHello("С вами Маяк. 15 ноября в 18:00 по МСК выходим на рейд, ждём всех"), /^15 ноября/);
 });
 
 test("news-check: аргументы CLI и справка", () => {

@@ -2,16 +2,20 @@
 /* Проверка «Новостей Зоны» и скилла Маяка: node tools/news-check.mjs
    Смотрит новые выпуски (дата с 23 декабря 2026 включительно), сравнивает вход и финал с 8 предыдущими,
    следит за штампами, длиной по format, размером ядра zone-radio и наличием references/.
-   Живой эфирный стиль (приветствие, прощание, обращения к радиослушателям, восклицания) разрешён.
+   Живой эфирный стиль обязателен: сухая сводка даёт предупреждения с пометкой «голос».
    Архив служит базой сравнения и ошибок не даёт. Ошибки дают код 1, предупреждения - только подсказки. */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadZoneNews } from "./vk-post.mjs";
+import newsLead from "./news-lead.cjs";
+
+const { HELLO, BYE, sentences, skipHello, beforeBye } = newsLead;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKILL_DIR = path.join(".claude", "skills", "zone-radio");
-const SKILL_LIMIT = 15 * 1024;
+/* эталонный выпуск владельца лежит прямо в SKILL.md, поэтому ядро чуть больше обычного */
+const SKILL_LIMIT = 18 * 1024;
 const REFERENCES = ["journalism.md", "formats.md", "airlog.md", "data-and-terms.md", "examples.md"];
 const RULES_SINCE = "2026-12-23";
 const PREV_COMPARE = 8;
@@ -109,27 +113,53 @@ function labelOf(n) {
   return `«${n.title || "без заголовка"}» (${n.date || "без даты"})`;
 }
 
-/* первое предложение text - эфирный вход; последнее предложение note - финал */
+/* сухая сводка вместо живого эфира: пороги с запасом от эталона владельца (23.12.2026: 11 слов в предложении,
+   6 восклицаний, 3 вопроса, 1 тире внутри фразы). Только предупреждения: голос решает человек, а не счётчик. */
+const VOICE = { words: 16, dashes: 3 };
+const LISTENERS = /(радиослушател|друзья|господа|сталкеры|(?<!\p{L})(?:вы|вас|вам|ваш\p{L}*)(?!\p{L}))/iu;
+const STUDIO =
+  /(остывш\p{L}*\s+ча|чай\s+(?:давно\s+)?остыл|дожд\p{L}*\s+по\s+крыше|лампа\s+мигн|у\s+пульта|за\s+пультом)/giu;
+
+function voiceWarnings(issues, n, text, note) {
+  const fmt = formatOf(n);
+  if (fmt === "quiet") return;
+  const warn = (field, message) => addIssue(issues, "warning", n, field, message);
+  const first = sentences(text)[0] || "";
+  if (!HELLO.test(first) && !/маяк|радиослушател/iu.test(first)) warn("text", "голос: нет приветствия Маяка");
+  if (fmt === "flash" || !note) return;
+  const all = text + "\n" + note;
+  const list = [...sentences(text), ...sentences(note)];
+  const words = all.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+  const average = words / Math.max(1, list.length);
+  if (!BYE.test(list[list.length - 1] || "") && !/маяк/iu.test(list[list.length - 1] || ""))
+    warn("note.text", "голос: нет прощания в конце");
+  if (!LISTENERS.test(note)) warn("note.text", "голос: заметка ни разу не обращается к слушателям");
+  if (!all.includes("?")) warn("note.text", "голос: ни одного вопроса слушателям");
+  if (!all.includes("!")) warn("note.text", "голос: ни одного восклицания");
+  if (average > VOICE.words)
+    warn(
+      "note.text",
+      `голос: в среднем ${average.toFixed(1)} слова в предложении, у эталона 11 - разбей длинные фразы`
+    );
+  const dashes = (all.match(/ - /g) || []).length;
+  if (dashes > VOICE.dashes)
+    warn("note.text", `голос: тире внутри фраз ${dashes}, у эталона 1 - замени глаголом или точкой`);
+  if ((all.match(STUDIO) || []).length > 1) warn("note.text", "голос: декораций студии больше одной");
+}
+
 const normPhrase = s =>
   String(s || "")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
+/* ритуал (приветствие, представление, подпись) у ведущего свой и может повторяться - сравниваем то, что внутри */
 function openingOf(n) {
-  const text = String(n.text || "").trim();
-  const sentences = text.split(/(?<=[.!?…])\s+/u).filter(Boolean);
-  return normPhrase(sentences[0] || text);
+  return normPhrase(sentences(skipHello(n.text))[0]);
 }
 
 function closingOf(n) {
-  const paragraphs = String(noteText(n))
-    .split(/\n+/)
-    .map(p => p.trim())
-    .filter(Boolean);
-  const last = paragraphs[paragraphs.length - 1] || "";
-  const sentences = last.split(/(?<=[.!?…])\s+/u).filter(Boolean);
-  return normPhrase(sentences[sentences.length - 1] || last);
+  return normPhrase(beforeBye(noteText(n)));
 }
 
 function samePhrase(a, b) {
@@ -253,6 +283,7 @@ function checkEntry(issues, n, list, index) {
     }
   }
 
+  voiceWarnings(issues, n, text, note);
   unitWarnings(issues, n, "text", text);
   unitWarnings(issues, n, "note.text", note);
   points.forEach((p, i) => unitWarnings(issues, n, `points[${i}]`, p));
@@ -297,9 +328,9 @@ function checkEntry(issues, n, list, index) {
     }
   }
 
-  /* формат не повторяется два раза подряд, если поле format заполнено */
+  /* формат не повторяется два раза подряд, если поле format заполнено; захваты точек (rollcall) идут каждые три дня */
   const prevFmt = previous[0] ? formatOf(previous[0]) : "";
-  if (fmt && FORMAT_IDS.has(fmt) && prevFmt && fmt === prevFmt) {
+  if (fmt && fmt !== "rollcall" && FORMAT_IDS.has(fmt) && prevFmt && fmt === prevFmt) {
     addIssue(issues, "error", n, "format", `формат «${fmt}» повторяется два раза подряд`);
   }
 }
@@ -368,10 +399,11 @@ const HELP = `Проверка «Новостей Зоны» и скилла М�
 
 Ошибки: длина title/text/note (молния flash - без note или до 400 знаков,
 репортаж reportage - до 2000, обычный выпуск - 350-2000), длинные тире, точка в конце,
-капс, запрещённые формулировки, повтор входа или финала у 8 предыдущих выпусков,
-повтор формата два раза подряд, слух без оговорки, шутка в неприятной новости,
-размер SKILL.md больше 15 КБ и отсутствие обязательных references/.
-Предупреждения: число без единицы рядом, штамп из стоп-листа, неизвестный format.`;
+капс, запрещённые формулировки, повтор входа или финала у 8 предыдущих выпусков
+(приветствие и подпись не считаются), повтор формата два раза подряд (кроме rollcall), слух без оговорки, шутка в неприятной новости,
+размер SKILL.md больше 18 КБ и отсутствие обязательных references/.
+Предупреждения: сухой голос (нет приветствия, прощания, обращения, вопроса; длинные фразы, много тире,
+декорации студии), число без единицы рядом, штамп из стоп-листа, неизвестный format.`;
 
 function main() {
   const { count, help } = parseArgs(process.argv.slice(2));

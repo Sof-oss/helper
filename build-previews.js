@@ -6,6 +6,7 @@ const path = require("path");
 const crypto = require("crypto");
 const vm = require("vm");
 const ZA = require("./achievements.js");
+const { skipHello } = require("./tools/news-lead.cjs");
 
 const ROOT = __dirname;
 const OUT = path.join(ROOT, "dist");
@@ -83,7 +84,8 @@ function newsItems() {
   const site = (loadWindowData("changelog.js").CHANGELOG || []).filter(e => e && e.title);
   const items = [];
   for (const n of zone) {
-    const text = n.text || (n.note && n.note.text) || n.title;
+    /* приветствие Маяка в превью не нужно: ссылка в мессенджере начинается сразу с новости */
+    const text = skipHello(n.text || (n.note && n.note.text) || n.title);
     items.push({
       id: newsId("zn", n.date, n.title),
       block: "zone",

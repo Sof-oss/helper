@@ -1,94 +1,106 @@
 ---
 name: site-dev
-description: Устройство и сборка сайта «Сердце Зоны» - карта страниц, конвейер build.js (SKIP, partials, склейка и очистка CSS, ?v=, CSP, service worker, sitemap, страницы /f /build /guide /info-*), dev.js, шапка и меню, тур, 404/offline, превью для мессенджеров и иконки (build-logo.js, build-previews.js), конвенции кода и документации. Бери для любой правки кода/вёрстки вне конкретного раздела и когда пользователь пишет «добавь новую страницу/раздел», «добавь пункт в меню», «класс пропал на сайте», «скрипт/картинка не грузится, ошибка CSP», «подключи внешний скрипт/API», «не работает офлайн», «поменяй превью ссылки/иконку», «новый служебный файл в корне», «обнови README/DEVELOPMENT».
+description: "Бери для общей разработки сайта: сборка, новая страница, меню, CSS-очистка, CSP, PWA, фон, превью, иконки и техническая документация. Содержимое разделов - в профильных скиллах; темы группировок - factions; Хэллоуин и Новый год - seasonal-events; итоговые проверки и публикация - verify-and-ship."
 ---
 
-# Устройство и сборка сайта
+# Устройство сайта
 
-## Когда использовать
-- Новая страница или раздел, меню, шапка/подвал, 404/офлайн, CSP, CSS-очистка, PWA/service worker, sitemap, превью и иконки, новые файлы в корне, конвенции кода, документация.
-- Не сюда: темы оформления группировок - **factions**; Хэллоуин и праздники (`season.js`, `halloween.*`, тыква в шапке) - **seasonal-events**; содержимое разделов - **calculator**, **top100**, **game-info**, **guides**, **zone-news**, **site-news**; проверка, коммит и PR - **verify-and-ship**.
-- Сборку (`npm run build`, `node build.js`, `dev.js`) не запускай, если рядом работают другие агенты: она пересоздаёт `dist/`. Безопасный вариант: `BUILD_OUT=/tmp/hotz node build.js` (build.js пишет только в OUT; так же делает `test/build.test.mjs`). `build-changelog.js` и `build-logo.js` пишут в отслеживаемые файлы.
+## Основной путь
 
-## Карта страниц (корень репозитория; адрес на сайте - без `.html`)
-Везде: `<!-- @include header active="/раздел" -->`, `<!-- @include footer -->`, `ui.js`, `nav.js`. В скобках - css, затем js.
-- `index.html` -> `/` - главная (styles, zone3d, home, lightbox, tour, my-place; changelog, lightbox, news, zone-players, my-place, home-live, tour, модуль `home-3d.js`). Пререндер: `#homeNews`, `#zoneNews`, живые строки плашек `#hcInfo #hcTop #hcGuides #hcFactions` (`homeLive()`).
-- `calculator.html` -> `/calculator` (styles, calculator, tour, sector; модуль `calculator.js`, tour). Копия `/build` - превью «Смотри мой билд», noindex.
-- `info.html` -> `/info`, а сборка делает ещё `/info-tasks`, `/info-bosses` (`INFO_SECTIONS`, метки `<!--sec:ключ-->`) (styles, info-tasks, tour, sector; info-data, info, tasks-data, info-tasks, info-bosses, tour).
-- `top100.html` -> `/top100` (styles, tour, player-card, faction-card, zone-players, my-place, top100-sort, sector; top100-data, top100-common, top100, awards, player-card, faction-card, zone-players, my-place, tour).
-- `compare.html` -> `/compare` (styles, player-card, zone-players, my-place, compare, sector; zone-players, compare), в меню подсвечен `/top100`, тура нет.
-- `factions.html` -> `/factions` (styles, player-card, faction-card, factions, tour, sector; factions, top100-common, awards, player-card, faction-card, tour). Сборка пишет `/f/<slug>` и `factions-cards.json`.
-- `guides.html` -> `/guides` (styles, tour, guides, lightbox, sector; lightbox, guide-md, guides-config, guide-submit, tour). Из неё же - `/guide/<адрес>` (без скриптов формы).
-- `404.html` (styles, notfound) - переадресации: `/p/<id>` -> `/top100#p=<id>`, `/f/<slug>` -> `/factions#f=<slug>`, адрес со слешем/`.html` -> без них, но только из списка в регулярке.
-- `offline.html` -> `/offline` (styles, notfound) - отдаёт `sw.js` без сети.
-- Генерируются: `/p/<id>` - `build-previews.js` (карточки игроков), `/n/<id>` - `build-previews.js` (новости: страница с og-превью, сразу ведёт на `/#news=<id>`), `/f/<slug>` - `writeFactionCards()` в build.js.
-Каждой странице build.js сам добавляет: manifest, `sw-register.js`, `season.js`, `intro.js` (кроме 404/offline), view transitions, preload фона темы, CSP.
+1. Открой `AGENTS.md`, нужную страницу и её скрипты. Найди владельца поведения в карте ниже; не редактируй результат в `dist/`.
+2. Для новой страницы пройди [сценарий](#новая-страница-new); для пропавшего CSS, CSP или офлайна - [ловушки](#ловушки-сборки).
+3. Проверь исходники и **собранный** сайт по **verify-and-ship**. По умолчанию агент только отдаёт файлы: ветки, коммиты, PR и push делает владелец.
+4. Заметное игрокам изменение опиши в `README.md` и через **site-news**; техническое устройство - в `DEVELOPMENT.md`.
 
-## Конвейер build.js по шагам
-1. **Копирование** всего корня в `dist/`, кроме `SKIP`. Новая служебная папка или файл в корне (скрипт сборки, данные-исходник, заметки, конфиг) **попадёт на сайт**, если не добавить имя в `SKIP`. Служебные `check.bat`, `build-depth.py`, `.gitattributes` и локальный `.cache/` уже в `SKIP` (раньше `check.bat` и `build-depth.py` публиковались). Исходники модулей вне `src/` (`app.js`, `talents.js`) исключаются автоматически по `MODULES`.
-2. **Гайды** читаются из `guides/<адрес>/index.md` (скилл **guides**).
-3. **Модули esbuild**: `src/home-3d.js` -> `home-3d.js` + `3d/*`, `src/calculator.js` -> `calculator.js` + `calc/*`. Это два явных вызова `esbuild.buildSync`; объект `MODULES` (файл в dist -> исходники) нужен для SKIP, пропуска повторного сжатия и даты в sitemap. Новый модуль = новый вызов esbuild + запись в `MODULES` + `<script type="module" src="имя.js">`.
-4. **Partials**: в корневых `*.html` `<!-- @include имя active="/адрес" -->` заменяется на `partials/имя.html`. `active` должен совпадать с `<a href="...">` в partial, иначе сборка падает; подсвечиваются все ссылки с этим href (верхнее меню, нижнее, «Ещё»). Нет `<script src="tour.js">` на странице - кнопке «?» ставится `data-no-tour`. `__HW_SEASON__` - из `season.js`, `__NEWS_LATEST__` - свежие id и даты «Новостей Зоны» и «Новостей сайта» (`data-*` кнопки `#newsBell`, `news-bell.js`; id - тот же хэш, что `ZoneNewsSheet.entryId`).
-5. **Пререндер** `PRERENDER[страница]`: прогон скриптов в заглушке DOM (`fakeDom`), результат вшивается `fill(html, id, inner)`. Внутри элемента - только текст-заглушка без тегов (`<span id="x">Заглушка</span>`), иначе «В HTML нет элемента #x». Скрипты, которые выполняются в пререндере, не должны падать без настоящего DOM (проверка `typeof location`, `d.body`).
-6. **CSS**: все `<link rel="stylesheet" href="x.css">` страницы (ровно в такой форме, без других атрибутов - иначе не склеится) -> один `bundle-<sha1>.css`, исходные css удаляются из dist. Перед склейкой postcss выкидывает правила, чьи классы/id не встречаются как слово ни в HTML страницы, ни в её скриптах (`<script src>`, `LAZY_JS`, `EVERY_PAGE_JS`), ни в корневых `*.json` (кроме package*, top100-players), ни в `build.js` (+ `build-factions.js` для factions). Селекторы внутри `:not()/:has()/:is()` не проверяются.
-   - Динамический класс пиши целиком (`"is-open"`) или строкой-префиксом с дефисом: `"x-" + имя`, `` `x-${имя}` `` - тогда сохранится всё `x-*`; `"step" + n` сохраняет `step1`, `step2`.
-   - Скрипт, который грузит другой скрипт сам, - добавь пару в `LAZY_JS`. CSS, который подключает JS (как `intro.css`, `halloween.css`), не ставь `<link>`-ом ни на одну страницу: он будет удалён из dist.
-7. **Сжатие** esbuild всех корневых `.css/.js` в dist (кроме модулей).
-8. **Версии `?v=<sha1 8>`**: иконки в `manifest.webmanifest`; `url()` в css; строки `"/assets/....webp|png|jpg|svg|gif"` в корневых js; в HTML - все `<link href>`, `<script src>`, `<img src="/assets|/guide-img...">`, `srcset`, `og:image`/`twitter:image`/`vk:image` (только абсолютный `https://heart-of-the-zone.ru/...`; ручной `?v=3` заменится). Нет файла - предупреждение «нет файла для ссылки». Пути пиши от корня (`/assets/...`).
-9. **Встроенные скрипты** перед первым `<link rel="stylesheet">`: preload фона темы (список тем `THEMES` в build.js - см. **factions**) и `INTRO_FLAG` (интро-ПДА новичкам, `intro.js`/`intro.css`, метка `localStorage.zonePdaSeen`, `?intro` - показать снова).
-10. **pwaTags**: manifest, `sw-register.js`, view transitions (нужен ровно `<meta charset="UTF-8">`), `season.js`, `intro.js`. Затем `lazyTour`: `<script src="tour.js">` заменяется загрузчиком `tourLoader`.
-11. **Страницы-производные**: `/info-tasks`, `/info-bosses`; `/build` (`BUILD_OG`, `assets/preview-build.jpg`); `/guide/<адрес>`; `/f/<slug>` (noindex, превью `assets/preview.jpg`, `location.replace` на `/factions#f=`).
-12. **sitemap.xml**: из корневого `sitemap.xml` (строки `<url><loc>https://heart-of-the-zone.ru/адрес</loc></url>`) + `<lastmod>` = дата последнего коммита страницы, её css/js (для модулей - исходники `MODULES`) и partials; Топ-100 и «Группировки» - дата `TOP100_UPDATED`; гайды дописываются сами. Поэтому в деплое `fetch-depth: 0`.
-13. **Длинное тире** (U+2014, `&mdash;`, `&#8212;`) -> `-` во всех html/js/json/css/xml/txt/md в dist (до CSP, чтобы хэши совпали).
-14. **CSP** `<meta http-equiv>` во все `.html` dist (`cspFor()`): `script-src 'self'` + sha256 каждого `<script>...</script>` **без атрибутов**; `style-src 'self' 'unsafe-inline'`; `img-src 'self' data: blob:`; `font-src 'self'`; `connect-src 'self'`; `frame-src 'none'`; `worker-src 'self' blob:`; `object-src 'none'`; капча и `functions.yandexcloud.net` - только на странице с `guide-submit.js`.
-15. **sw.js**: `SHELL_PAGES` -> список оболочки (`__SW_PRECACHE__`) и версия (`__SW_VERSION__`): все `?v=`-файлы этих страниц (кроме `top100-data.js`/`top100-players.json`), `tour.js`, картинки и шрифты из их css (кроме `bg-*`, `depth-*`, ttf/woff), `<img>` из `/assets`, `calc/*.js`, `assets/bosses/*.webp`, `/offline`.
+Безопасная отдельная сборка при параллельной работе (POSIX shell):
 
-## dev.js
-`node dev.js` или `dev.bat`: `build-changelog.js` (только если менялся `site-news.json`) + `build.js`, сервер `dist/` на http://localhost:3000 (занят - 3001...3020; `--port N`, `--no-open`), адреса без `.html`, 404 -> `404.html`, перезагрузка вкладок через `/__dev/reload.js` и плашка ошибки. Service worker выключен (отдаётся «самоудаляющийся»), `--sw` - настоящий. Не пересобирает: картинки гайдов (`build-guide-images.js`), `build-previews.js` (нет `/p/<id>` и `/n/<id>`), `build-logo.js`. Не следит за `dist`, `node_modules`, `.git*` и файлами с точкой.
+```sh
+OUT="$(mktemp -d)"
+BUILD_OUT="$OUT" node build.js
+node .claude/skills/verify-and-ship/screenshots.mjs --dist "$OUT" --pages /,/calculator
+```
 
-## Сценарий: новая страница/раздел `/new`
-1. `new.html` в корне - скопируй `compare.html` как образец. Обязательно: `<meta charset="UTF-8">`, встроенные скрипты темы и «адрес без .html» в `<head>`, `title`, `description`, `canonical` (на него опирается `nav.js`), `og:*` с абсолютным `og:image`, JSON-LD хлебных крошек, иконки, preload Oswald, css через `<link rel="stylesheet" href="/x.css">` (`styles.css` первым, `sector.css` последним), `<!-- @include header active="/new" -->`, `<main class="content ..." id="main">` (на `#main` ведёт skip-link), заголовок `.result-title data-sector="0N" data-zone="..."` (цвет сектора - `sector.css`), `<!-- @include footer -->`, скрипты `defer` перед `</body>`. Без `onclick=` и встроенных `<script type=...>` - их заблокирует CSP. Стили страницы - отдельный `new.css`.
-2. Меню в `partials/header.html`: `.main-nav` (иконка `svg.nav-icon` + текст), нижнее `.tabbar` (сейчас Главная, Топ-100, Группы, Урон + «Ещё») или `#tabbarMore` (Информация, Гайды, с `<small>`). Если в «Ещё» - добавь адрес в проверку `herePath` в `ui.js` (подсветка кнопки «Ещё»). Подстраница без своего пункта - `active` родителя (как `compare` -> `/top100`).
-3. `SHELL_PAGES` в build.js (иначе офлайн без её css/js; страница должна существовать в dist).
-4. `sitemap.xml` - строка `<url><loc>https://heart-of-the-zone.ru/new</loc></url>` (если индексировать; иначе `<meta name="robots" content="noindex, follow">`). `robots.txt` обычно не трогай (там Allow: / и ссылка на sitemap).
-5. `404.html`: добавь `new` в регулярку адресов со слешем/`.html`; ссылку в `.nf-links` в `404.html` и `offline.html` - для основного раздела.
-6. Превью для мессенджеров: своя обложка - ключ в `SECTION_PREVIEWS` в `build-logo.js` (+ при нужде пункт в `.nav` в `previews/site.html`, `on` - его номер) и `og:image` на `assets/preview-new.jpg`; иначе общий `assets/preview.jpg`.
-7. Тур: `tour.css` + `<script src="tour.js" defer>` и шаги в `STEPS` в `tour.js` подряд, `{ g, page: "/new", sel, title, text, list?, prep? }`: `g` - ключ `G` (добавь группу `{ name, color }`), `sel` - селектор или массив, без `sel` окно по центру, `prep()` - открыть нужную вкладку. Обнови текст шага `.home-grid`.
-8. Главная: карточка `a.home-card` в `.home-grid` `index.html` (`--accent*`, `.hc-live` с id); живую строку - через `fill()` в `homeLive()`.
-9. Необязательно: `shortcuts` в `manifest.webmanifest`; данные, меняющиеся ежедневно, - по образцу `top100-data.js`: `networkFirst` в `sw.js` и исключение из оболочки в build.js.
-10. `README.md` (раздел для игроков), `DEVELOPMENT.md` (файлы и устройство), запись в «Новости сайта» - **site-news**.
+`build.js` **удаляет целиком** выбранную выходную папку перед сборкой. Не указывай корень репозитория, исходники или чужую папку. Без `BUILD_OUT` это `dist/`. Не запускай `npm run build` ради проверки: он перезаписывает отслеживаемые файлы. `dev.js` использует общий `dist/`, а не отдельный сервер для `BUILD_OUT`.
 
-## Другие сценарии
-- **Внешний ресурс**: скрипт/`fetch`/картинка/iframe с другого домена - допиши источник в нужную директиву `cspFor()`, по возможности только для страницы, где он нужен (как `form` для капчи). Лучше скачать картинку в `assets/`.
-- **Класс пропал на сайте**: найди, как он собирается в JS, и сделай его целым словом или префиксом с дефисом (шаг 6); скрипт подключён динамически - `LAZY_JS`.
-- **Новый служебный файл/папка/скрипт сборки в корне**: добавь в `SKIP`; Node-скрипт назови `build-*.js` (получит node-глобалы в eslint) или допиши в `eslint.config.mjs`; если он нужен в деплое - шаг Build в `pages.yml` и `npm run build` в `package.json`.
-- **Иконки, логотип, превью разделов**: `node build-logo.js` - рисует в Chrome (переменная `CHROME` = путь к exe, иначе установленный Chrome; `CHROME_PATH` ему не нужен) `favicon.svg/.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192/512.png`, `icon-maskable-512.png`, `assets/heart-logo.webp`, `assets/heart-core.webp`, `assets/preview.jpg` (1200x628, `previews/site.html`), `assets/preview-{calculator,top100,info,guides}.jpg`, и **переписывает логотип в `partials/header.html`** (`src/zone-sign.js`). Всё это коммитится. `assets/preview-build.jpg` скрипты не рисуют.
-- **Превью карточек игроков**: `build-previews.js` (после build.js, в `npm run build` и деплое) - `dist/og/p/<id>.jpg` (по `previews/dossier.html`) и `dist/p/<id>.html` со своим CSP; в репозиторий не попадают. Chrome ищет `build-chrome.js` (`CHROME_PATH`, стандартные пути); без него - общая `assets/preview-dossier.jpg`. `node build-previews.js --generic` перерисовывает её (коммитится).
-- **Превью новостей**: тот же `build-previews.js` - `dist/og/n/<id>.jpg` 1200×630 (по `previews/news.html`: фон `assets/preview-news-zone.jpg` для «Новостей Зоны» и `assets/preview-news-site.jpg` для «Новостей сайта», аватар и подпись Маяка/Линзы, дата, заголовок, лид) и `dist/n/<id>.html` с og-тегами и редиректом на `/#news=<id>`; данные берутся из `news.js` (`ZONE_NEWS`) и `changelog.js` (`CHANGELOG`) через `vm`, id - тот же `entryId` (`zn-`/`sn-` + дата + хэш заголовка), что в `news-sheet.js`. Без Chrome og:image - общий фон `assets/preview-news-<блок>.jpg`.
+## Карта: что где менять
 
-## Конвенции кода
-- Браузерные скрипты в корне - обычные `<script defer>`, без import/export, обычно в IIFE с `"use strict"`; общее - через `window.*` (`ui.js`: `__vt`, `__roll`, `__trapTab`, `__factionEmblem`, `__groupDigits`) или глобальные имена. Глобал из другого файла: в файле-источнике `/* exported имя1, имя2 */` (как `top100-common.js`), у потребителя - `globals` в `eslint.config.mjs`.
-- ES-модули - `src/**`, `app.js`, `talents.js`, `*.mjs`; в браузер только через esbuild.
-- Комментарии - только `/* ... */`, коротко, по-русски, зачем, а не что. Первая строка файла - `/* Назначение. */`.
-- Prettier: `printWidth` 120, `arrowParens: "avoid"`, `trailingComma: "none"`. Не форматируются (`.prettierignore`): `*.html` кроме `partials/*.html`, `*.md`, `assets/`, `top100/`, данные (`top100-data.js`, `top100-players.json`, `tasks-data.js`, `info-data.js`, `talents.js`, `site-news.json`), `changelog.js`. В partials длинные строки помечены `<!-- prettier-ignore -->`. ESLint не смотрит `top100/**`, `top100-data.js`, `info-data.js`, `tasks-data.js`, `changelog.js`.
-- Переносы строк LF (`.gitattributes`), `.bat` - CRLF.
-- Тексты: русский, «ёлочки», только дефис «-» (длинное тире сборка заменит, но не пиши его).
+Исходники страниц - в корне; публичные адреса - без `.html`. Точные подключения CSS/JS смотри в самой странице, а не копируй устаревающий список.
 
-## Документация
-- `README.md` - для игроков, без техники: что умеет каждый раздел. Обновляй при новом разделе или заметной для игрока функции.
-- `DEVELOPMENT.md` - для разработчика: команды, устройство, файлы. Обновляй при новых файлах, шагах сборки, правилах, переменных. Неточности там сейчас: `CHROME_PATH` не действует на `build-logo.js`; «10 тем», а в `ui.js` 11.
+| Адрес / исходник | Владелец поведения |
+| --- | --- |
+| `/`, `index.html` | `news.js`, `changelog.js`, `news-sheet.js`, `news-links.js`, `home-live.js`, `my-place.js`; стили `home.css`. Пререндер `#homeNews`, `#zoneNews`, `homeLive()` для `#hcInfo`, `#hcTop`, `#hcGuides`, `#hcFactions` |
+| `/calculator`, `calculator.html` | ES-вход `src/calculator.js`, `app.js`, модули `src/calc-*`, `calculator.css`; скилл **calculator** |
+| `/build` | Копия калькулятора из `build.js`, своё превью `BUILD_OG`, `noindex`; canonical остаётся `/calculator` |
+| `/info`, `info.html` | Уровни `info.js`/`info-data.js`; задания `info-tasks.js`/`tasks-data.js`; боссы `info-bosses.js`; карта `info-map.js`, `map-data.js`, `map-scene.js`, `zone-map-core.js`; скилл **game-info** |
+| `/info-tasks`, `/info-bosses`, `/info-map` | Производные `info.html`: `INFO_SECTIONS` и метки `<!--sec:ключ-->` в `build.js` |
+| `/top100`, `top100.html` | `top100.js`, `top100-common.js`, `top100-data.js`; `player-card.js`, `faction-card.js`, `achievements.js`, `zone-players.js`, `my-place.js`; скилл **top100** |
+| `/achievements`, `achievements.html` | `build-achievements.js` пререндерит рейтинг, пишет `achievements-data.json`; `achievements-page.js`/`.css`, общие карточки и `achievements.js` |
+| `/compare`, `compare.html` | `compare.js`/`.css`, `zone-players.js`, `achievements.js`; меню подсвечивает `/top100`, тура нет |
+| `/factions`, `factions.html` | `build-factions.js` пререндерит список, `factions.js` фильтрует; штаб `faction-card.js`/`.css`; скилл **factions** |
+| `/guides`, `guides.html` | Список из `guides/<slug>/index.md`; форма `guide-submit.js`, конфиг `guides-config.js`; скилл **guides** |
+| `/guide/<slug>` | Из шаблона `guides.html`, без скриптов формы; `guide-toc.js`, `guide-video.js`, `lightbox.js` остаются |
+| `/404`, `404.html` | Переадресации `/p/<id>`, `/f/<slug>`, известных адресов с `.html`/слешем; иначе страница ошибки |
+| `/offline`, `offline.html` | Запасная страница `sw.js`; `notfound.js` |
+| `/f/<slug>` | `writeFactionCards()` в `build.js`: OG и переход на `/factions#f=<slug>` |
+| `/p/<id>`, `/n/<id>` | Только `build-previews.js` **после** `build.js`; переход в досье / лист новости |
 
-## Подводные камни
-- `fill()` и `pwaTags` бросают ошибку при отсутствии элемента, `</body>` или `<meta charset="UTF-8">` - сборка и деплой падают.
-- Встроенный `<script>` с атрибутами не получает хэш в CSP - не выполнится. Хэш считается после всех замен, поэтому после `addCsp` HTML менять нельзя.
-- `?v=` ставится только у локальных путей; `og:image` с относительным адресом останется без версии.
-- `404.html`: в регулярке переадресации со слешем нет `compare` и `factions` - `/compare/` и `/factions/` дают 404.
-- Сайт деплоится сам при push в `main` (`.github/workflows/pages.yml`: `npm ci` -> `npm test && npm run lint && npm run format:check` -> `build-changelog.js`, `build-guide-images.js`, `build.js`, `build-previews.js` -> сохранение `site-news.json` -> Pages). Упавший тест/линт/формат = сайт не обновится.
+Общее: `partials/header.html`, `partials/footer.html`, `ui.js`, `nav.js`, `styles.css`. `nav.js` нормализует адрес по canonical и сохраняет query/hash; это не серверный редирект. Вход в сравнение - из рейтинга/досье, не отдельный пункт меню.
 
-## Проверка
-- По шагам и командам - **verify-and-ship**. Специфично здесь: `npm test` (`test/build.test.mjs` собирает во временную папку и проверяет CSP, bundle, sitemap, оболочку SW; `test/pwa.test.mjs` - manifest и sw.js).
-- В собранной странице: нет `@include`, есть `bundle-*.css?v=`, CSP-meta, страница в `PRECACHE` в `dist/sw.js` (ключевые файлы), адрес в `dist/sitemap.xml` с `lastmod`.
-- Глазами: новая страница на компьютере и телефоне (≤760 px: нижнее меню, «Ещё»), подсветка пункта меню, консоль без ошибок CSP, «?» тура, офлайн - `node dev.js --sw`.
+`withBackground()` добавляет `zone3d.css` и модуль `home-3d.js` на все корневые страницы, кроме `404.html`/`offline.html`. Это уже не эффект только главной: код фона - `src/home-3d.js`, `zone-motion.js`, `zone-bg.js`, `zone-render.js`, `zone-scenes.js`, `zone-theme.js`. Темы и изображения - **factions**.
 
-## Связанные скиллы
-**factions** (темы оформления, `THEMES`/`GLYPHS`, фоны), **seasonal-events** (сезонное оформление), **site-news** (объявить изменение), **guides**, **calculator**, **top100**, **game-info**, **zone-news**, **verify-and-ship**.
+## Новая страница `/new`
+
+1. Возьми `compare.html` как структурный образец, **не оставляй её canonical/active/метаданные**. Нужны:
+   - ровно `<meta charset="UTF-8">`, viewport, свой `title`, description и canonical;
+   - OG с абсолютным `https://heart-of-the-zone.ru/assets/...`, JSON-LD хлебных крошек, иконки, preload Oswald;
+   - скрипт темы до первой отрисовки, как в существующих страницах;
+   - CSS точно `<link rel="stylesheet" href="/имя.css">`, `styles.css` первым, `sector.css` после стилей раздела;
+   - `<!-- @include header active="/new" -->`, `<main id="main" ...>` для skip-link, заголовок `.result-title` с `data-sector`/`data-zone`, `<!-- @include footer -->`;
+   - `ui.js`, `nav.js`, нужные обычные скрипты с `defer`; стили раздела в отдельном файле.
+2. В `partials/header.html` добавь настоящий `<a href="/new">` в `.main-nav` и в мобильную `.tabbar` либо `#tabbarMore`. `active` должен совпасть с href **буквально**, иначе сборка упадёт. Для подстраницы допустим active родителя. Пункт «Ещё» подсвечивается отдельно: обнови проверку `herePath` в `ui.js`, если новый раздел живёт там.
+3. Добавь страницу в `SHELL_PAGES` в `build.js`: это включает её **ресурсы**, не сам HTML, в офлайн-оболочку.
+4. Для индексации добавь в исходный `sitemap.xml` строку `<url><loc>https://heart-of-the-zone.ru/new</loc></url>`. Неиндексируемой странице - robots noindex. Гайды сборка дописывает сама; `robots.txt` обычно менять не нужно.
+5. В `404.html` расширь список известных адресов для нормализации слеша/`.html`. Для основного раздела добавь ссылку в навигацию `404.html` и `offline.html` (сейчас `.nf-secs`).
+6. По задаче: карточка `a.home-card` в `.home-grid` главной, цвета `--accent*`, живая строка `.hc-live` и соответствующий `fill()` в `homeLive()`; обнови текст шага тура `.home-grid`.
+7. Если нужен тур: подключи `tour.css` и точно `<script src="/tour.js" defer></script>` (допустим путь без начального `/`). В `tour.js` добавь группу в `G`, последовательные шаги в `STEPS`: `{ g, page, sel?, title, text, list?, prep? }`. `sel` - строка или массив, без него окно по центру; `prep()` открывает нужное состояние. Сборка заменит подключение на `tourLoader`; без подключения место кнопки «?» будет скрыто через `data-no-tour`.
+8. Для собственной OG-обложки - [редкий сценарий превью](references/previews.md); иначе общий `assets/preview.jpg`. По необходимости добавь PWA shortcuts в `manifest.webmanifest`.
+9. Данные, меняющиеся отдельно от статики, включай в `networkFirst` в `sw.js` и исключай из оболочки в `build.js` по образцу `news-links-data.js`.
+10. Обнови документацию и проверь [чек-лист](#чек-лист).
+
+Не добавляй `onclick=` и другие встроенные обработчики: CSP их не разрешает. Выполняемый inline-JS должен быть в **обычном `<script>` без атрибутов**; внешние модули подключай с `type="module"`. JSON-LD - данные, не исполняемый JS.
+
+## Ловушки сборки
+
+При изменении самого конвейера, ES-входов или порядка преобразований открой [references/build-pipeline.md](references/build-pipeline.md). Для обычной правки страницы достаточно правил ниже.
+
+- **Служебное в корне публикуется.** Добавляй точное имя в `SKIP`, включая новую рабочую папку. Не считай точечные файлы автоматически скрытыми: `.gitattributes` в текущем SKIP нет; `.cache` тоже не исключена. `check.bat`, `build-depth.py`, `tools` исключены.
+- **CSS пропал:** `LOCAL_CSS` распознаёт только указанную выше форму link без дополнительных атрибутов. Слова берутся из HTML, подключённых скриптов, `LAZY_JS`, `EVERY_PAGE_JS`, корневых JSON кроме `package*`/`top100-players*`, `build.js`; дополнительно из сборщиков группировок/достижений для их страниц.
+  Пиши динамический класс целым словом либо префиксом: `"x-" + key`, `` `x-${key}` ``; `"step" + n` сохраняет нумерованные классы. Скрипт, загружающий другой скрипт, внеси в `LAZY_JS`. Вложенные селекторы внутри псевдоклассов очистка не проверяет.
+- **Ленивый CSS исчез из dist:** использованные в bundle исходные CSS удаляются. Не подключай `intro.css`, `halloween.css`, `newyear.css` обычным link ни на одной странице: их загружают JS.
+- **Пререндер:** `fill()` принимает только непустой рендер и элемент с текстовой заглушкой, без вложенных тегов; иначе ошибка «В HTML нет элемента #...». Выполняемые в `fakeDom()` скрипты не должны требовать настоящие `location`, `body`, canvas и т. п. Защищай браузерную ветку. `runPageScripts()` берёт только обычные подключения формы `<script src="..." defer></script>` (defer необязателен).
+- **Версии:** обычный `version()` пропускает внешние URL, data, якоря и любой URL с `?`. Поэтому ручной query у CSS/JS не обновится. OG-картинки обрабатываются отдельно: для абсолютного адреса своего сайта старый query заменяется хэшем. В HTML версии получают link/script, img из `/assets`/`/guide-img` и абсолютные пути srcset; в CSS - `url()`, в корневых немодульных JS - подходящие строковые `/assets/...` пути. Пиши пути от корня и проверяй предупреждения о файлах.
+- **CSP:** хэшируются только `<script>...</script>` без атрибутов. Политика: self по умолчанию; inline-стили разрешены; картинки self/data/blob; frame запрещён; worker self/blob. Капча и `functions.yandexcloud.net` разрешены только HTML с `guide-submit.js`. Новый внешний скрипт/fetch/iframe требует узкой правки соответствующей директивы `cspFor()`. Картинки лучше хранить локально. После `addCsp()` не меняй inline-JS/HTML без пересчёта хэшей.
+- **Падение структуры:** include с несуществующим active, `fill()` без цели, нет `</body>` или точного `<meta charset="UTF-8">` для view transitions - сборка падает.
+- **sitemap:** `lastmod` зависит от последнего коммита страницы, подключённых CSS/JS (для модулей - исходников `MODULES`) и partials; у top100/factions/achievements берётся `TOP100_UPDATED`. Для корректной истории в деплое стоит `fetch-depth: 0`.
+- **PWA:** оболочка содержит `/offline`, ресурсы страниц, тур, `calc/*.js`, картинки боссов; не содержит сами страницы (кроме offline), ежедневные данные и медиа новостей/гайдов из исключений. CSS-ресурсы фонов `bg-*`, глубины, запасные ttf/woff не предзагружаются. `networkFirst` обслуживает профили/шарды, рейтинги, штабы, достижения, индекс новостных ссылок; версии и `3d`/`calc`/шрифты - cache-first. Новую страницу сначала открой онлайн.
+
+## Локальный сервер и стиль кода
+
+`node dev.js --no-open` или `dev.bat`: сборка в `dist/`, сервер на 3000 (при занятости перебирает до 3020), `--port N`, слежение и reload через `/__dev/reload.js`. SW подменён самоудаляющимся; `--sw` включает настоящий. При изменении `site-news.json` дополнительно запускает `build-changelog.js` и **меняет исходники**. На стартовой сборке его не запускает. Не строит картинки гайдов/иконок и `/p/*`, `/n/*`; скрытые пути, `dist/`, `node_modules/` игнорируются. Процесс после проверки останови. Для отдельного OUT - сервер `screenshots.mjs --serve --dist ...`.
+
+- Обычные корневые браузерные скрипты - без import/export, обычно IIFE и `"use strict"`. Общие функции `window.__vt`, `__roll`, `__trapTab`, `__factionEmblem`, `__groupDigits` - в `ui.js`. Чужой глобал объявляется у потребителя в `eslint.config.mjs`; `/* exported имя */` у источника - по существующему образцу.
+- ES-модули: `src/**`, `app.js`, `talents.js`, `*.mjs`; браузерные входы из исходников собирает esbuild. Node-скрипт в корне называй `build-*.js` либо явно добавляй его Node-глобалы в ESLint. Для нового шага деплоя проверь `package.json` **и** `.github/workflows/pages.yml`.
+- Короткие русские комментарии `/* ... */`: зачем, а не пересказ кода; первая строка - назначение. Тексты по-русски, «ёлочки», только дефис.
+- Prettier: ширина 120, `arrowParens: "avoid"`, `trailingComma: "none"`. Markdown и HTML исключены, **кроме partials HTML**; точный список данных/папок - `.prettierignore`. В partials длинные строки могут иметь `<!-- prettier-ignore -->`. Не форматируй весь проект ради одной правки.
+- LF для текста, CRLF для `.bat` **и `.cmd`** (`.gitattributes`). Полный список исключений ESLint - в `eslint.config.mjs`, не переноси в скилл.
+
+## Чек-лист
+
+- [ ] Изменён источник, а не `dist/`; новые служебные имена в `SKIP`.
+- [ ] Меню/active/canonical/skip-link верны на ПК и телефоне; для «Ещё» учтён `herePath`.
+- [ ] В сборке нет `@include`, есть bundle и CSP; динамические классы, ленивые скрипты/стили не потеряны.
+- [ ] Нужный адрес в sitemap, ресурсы страницы - в `PRECACHE`; нет лишних ежедневных данных/медиа в оболочке.
+- [ ] Тур открывается своей кнопкой, закрывается и не ломает фокус; внешние ресурсы не нарушают CSP.
+- [ ] При PWA-правках проверены онлайн -> офлайн с настоящим SW, обновление версии и уже открытые разделы.
+- [ ] Пройдены **verify-and-ship**, `test/build.test.mjs`, `test/pwa.test.mjs`; для карты/фона/сезона - их профильные тесты.
+- [ ] README для игроков, DEVELOPMENT для устройства, новость сайта - по необходимости. Коммиты и push не выполнялись без явной просьбы.

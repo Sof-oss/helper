@@ -1,127 +1,131 @@
 ---
 name: calculator
-description: Калькулятор урона /calculator и страница /build («Смотри мой билд») - снаряжение и комплекты (src/gear-data.js), таланты (talents.js), арена и базовый урон (src/arena-data.js), формулы (src/calc-core.js + тесты), ссылка на билд и её обратная совместимость, окна талантов/жетонов/сравнения, «Мои билды». Бери, когда пользователь пишет «вышел новый комплект», «добавь вещь», «поменяли баланс/коэффициент арены/базовый урон», «новый талант», «новое оружие», «калькулятор неправильно считает», «старая ссылка на билд не открывается», «добавь окно в калькулятор».
+description: "Бери для /calculator и /build: новый комплект, вещь или талант, баланс арены, формулы урона, старые ссылки, «Мои билды» и окна калькулятора. Стоимость прокачки и опыт - game-info; общая сборка/CSP/PWA - site-dev; новости сайта - site-news, игры - zone-news; итоговые проверки - verify-and-ship."
 ---
 
 # Калькулятор урона
 
-## Когда использовать
-- Всё, что меняет числа урона, данные вещей/талантов/арены, ссылку на билд, окна калькулятора, «Мои билды», сводку `#calcDock`, превью `/build`.
-- Не сюда: стоимость прокачки талантов и опыт уровней (`info-data.js`, `info.js`) - **game-info**; общая сборка, CSP, CSS-очистка, PWA - **site-dev**; запись в «Новости сайта» о новом комплекте - **site-news**; новость игры об обновлении - **zone-news**; тесты/линт/скриншоты/PR - **verify-and-ship**.
+## Основной путь
 
-## Файлы
-- `src/arena-data.js` - константы баланса: `ARENA_COEF_PERCENT`, `BASE_DAMAGE_LEVEL0`, `BASE_CRIT_DAMAGE`.
-- `src/gear-data.js` - `SETS` (комплекты с вещами) и `ITEMS` (вещи без комплекта). Иконки - `assets/equipment/<code>.webp`.
-- `talents.js` - `TALENTS` (массив массивов). Картинки талантов - `assets/TALENT_XXXX-<хэш>.webp`, привязка в `TALENT_ASSETS` в `src/calc-talents.js`.
-- `src/calc-core.js` - ядро без DOM: `ALL_ITEMS`, `ITEM_BY_CODE`, `clampLevel`, `clampArena`, `arenaBonus`, `freeBase`, `baseDamageByLevel`, `sanitizeTalents`, `gearToMask`/`gearFromMask`, `buildHashOf`, `parseBuild`, `DAMAGE_KEYS`, `talentTotals`, `buildTotals`, `buildResults`, `firstFreeHitDamage`. Тесты - `test/calc-core.test.mjs`.
-- `app.js` - состояние (`state`), отрисовка карточек (`CARDS`, `BD_PARTS`), окно «Снаряжение и бонусы» (`renderEquipment`, `equipmentCard`, `gearSets`), `calc()`, ссылка (`shareBuild`), `ctx` и `lazyPart` для кусков, сводка `#calcDock`, `applyBuild`.
-- `src/calc-talents.js`, `src/calc-tokens.js`, `src/calc-compare.js` - окна «Древо талантов», «Расчёт по жетонам»/«Мой арсенал», «Сравнение билдов»; ленивые куски (`export function setup(c)`).
-- `src/calc-slots.js` - «Мои билды» (импортирует из `app.js`, входит в основной `calculator.js`).
-- `src/calculator.js` - точка входа esbuild (`app.js` + `calc-slots.js`).
-- `calculator.html` (разметка, окна, `#calcDock`), `calculator.css` (все стили калькулятора, иконки оружия `.weapon-<icon>`).
-- `build.js`: `MODULES["calculator.js"]` (исходники бандла, по ним дата в sitemap), `LAZY_JS["calculator.js"]` (куски для CSS-очистки), сборка esbuild с `chunkNames: "calc/[name]-[hash]"`, блок `BUILD_OG` - `dist/build.html` = копия `calculator.html` со своими og/title/description и `noindex`. Картинка `assets/preview-build.jpg` готовая, `build-logo.js` её не рисует.
-- Чужие читатели: `home-live.js` и `info.js` читают `localStorage.gameHelperState` (поля `gear`, `level`, `talents`, `arena`); `tour.js` опирается на `#openEquipment`, `#openTalents`, `#shareBuild`, `#openCompare`, `[data-tok-tab]`.
+1. Прочитай `AGENTS.md`, `DEVELOPMENT.md`, нужный код из карты и `test/calc-core.test.mjs`. Числа не угадывай: нужны данные пользователя/API или замер (уровень, вещи, арена, таланты).
+2. Сохрани старую ссылку `g` с одиночными вещами/оружием, слот и ожидаемые коды. Ошибку формулы сначала воспроизведи падающим тестом.
+3. Выполни нужный сценарий. Не ломай контракты ниже: биты, порядок талантов/старых массивов, коды и хранилище.
+4. Пройди чек-лист. Эталоны меняй только при подтверждённой смене данных/формулы; укажи источник и причину, не подгоняй тесты.
+5. Без просьбы Sof - только файлы, без коммита/PR/push; push в `main` выкладывает сайт. Тексты русские, кавычки «ёлочки», дефис «-»; названия вещей как в игре.
 
-## Модель расчёта (src/calc-core.js)
-Оружие (`DAMAGE_KEYS`): `knife`, `pistol`, `auto` - бесплатные удары; `grenade`, `gl` (подствольник), `gauss` - за жетоны. В данных игры автомат = `rifle`, подствольник = `ubgl` (маппинг в `talentTotals`, иконки `ARENA_ICON`/`CARDS`).
-- Уровень: целое 1-100 (`clampLevel`). База: `freeBase(b0, L) = Math.round(b0 * 1.02 ** L)`, `b0` = `BASE_DAMAGE_LEVEL0[k]`.
-- Арена: `arenaBonus(p) = floor(BASE_DAMAGE_LEVEL0[k] * p * ARENA_COEF_PERCENT / 100)` по каждому оружию (от урона 0 уровня, без верхнего предела очков). Ключи в `arenaBonus` перечислены вручную.
-- Снаряжение: суммируются только `bonuses`/`extras` **вещей** (`buildTotals`). `bonuses`/`extras` у самого комплекта нигде в коде не читаются - это справочная сумма его вещей; бонуса «за полный комплект» сверх вещей нет.
-- Таланты (`talentTotals`): плоские прибавки к урону, крит-урону, проценты шанса крита/отката/первого удара.
-- Итог (`buildResults`): `урон[k] = база(L) + снаряжение + арена + таланты`. Под числом (`BD_PARTS`): база 0 ур., прибавка уровня, снаряжение, арена, таланты - в сумме ровно итог (это проверяет тест).
-- Крит только у жетонного оружия: шанс `critGrenade = critChance + critGrenadeChance`, `critGl = critChance`, `critGauss = critChance + critGaussChance`; урон крита - плоская прибавка к удару: `BASE_CRIT_DAMAGE[k] + critDamage + крит-урон этого оружия (вещи + таланты)`.
-- Жетоны (`src/calc-tokens.js`): цены `TOKEN_PRICES = { grenade: 3, gl: 5, gauss: 15 }`, средний удар `dmg + min(1, шанс) * прибавка`.
-- Первый бесплатный удар: `firstFreeHitDamage = урон * (1 + firstFreeHit)` (талант «Засада»).
+## Чек-лист проверки
 
-## Формат данных
+- [ ] `node --no-warnings --test test/calc-core.test.mjs`, затем `npm test && npm run lint && npm run format:check`, `node build.js`; скриншоты/детали - **verify-and-ship**. Не запускай `npm run build`: переписывает `changelog.js`, может дописать `site-news.json`. Markdown исключён `*.md` в `.prettierignore`, Prettier на нём не запускай.
+- [ ] Пустой билд, 1 уровень: нож 47, пистолет 49, автомат 55, граната 56, подствольник 115, гаусс 367. Ещё 1-2 билда - по `GOLDEN`/замеру; пять частей под числом дают итог.
+- [ ] Снаряжение: новый комплект первый **среди комплектов**, после карточки «Оружие»; метка «новый», иконки, выбор вещи/комплекта/всего, «Выбрано N из M», начальный `#equipmentCount` в HTML.
+- [ ] Ссылки открывают прежние вещи в сравнении, свой билд не меняют: `/build#l=25&s=1&i=1&t=0` (4 вещи), `/build#l=25&s=1023&i=15&t=505505505000010000000000000`, сохранённая до правки ссылка `g`. Проверь старый неактивный слот, создание/переименование/импорт/ссылку слота.
+- [ ] Окна талантов, жетонов/арсенала, сравнения загружаются; Esc, возврат фокуса, `inert` фона работают. Пояснения - «?» (`.sec-help`), не сноски.
+- [ ] Телефон не шире 760px: `#calcDock` с шестью числами карточек виден, пока `.side-actions` ниже экрана; ведёт к результатам, у действий исчезает. Закрытие скрывает до перезагрузки; удержание кнопок повторяет шаг.
+- [ ] `test/build.test.mjs` собирает во временный `BUILD_OUT`, проверяет три `calc/*.js` без общего `chunk-*.js` и их наличие в SW. Новое окно требует обновить ожидание.
 
-### Комплект и вещь (src/gear-data.js)
-```js
-{ code: "SET_012", name: "Комплект «Пятничный вечер»", isNew: true,
-  bonuses: { grenade: 18, gl: 33, gauss: 108 }, extras: {},
-  items: [ { code: "HEAD_011", name: "Хоккейная маска", slot: "head", rarity: "rare",
-             icon: "/assets/equipment/HEAD_011.webp", bonuses: { grenade: 6, gl: 11, gauss: 36 }, extras: {} } ] }
-```
-- Комплект: `code` (`SET_NNN`, уникален), `name` (с «Комплект «…»»), `isNew` (необязательно), `bonuses` = сумма `bonuses` вещей, `extras` = сумма `extras` вещей, `items` (1-3 вещи; карточка рисует пустые клетки до 3).
-- Вещь (обязательны все поля, `extras: {}` даже пустой - код читает `item.extras[k]` без проверки):
-  - `code` - код игры `HEAD_NNN` / `JACKET_NNN` / `PANTS_NNN` / `WEAPON_NNN`, уникален во всех `SETS` и `ITEMS`;
-  - `slot`: `"head" | "jacket" | "pants" | "weapon"` (оружие - в конце `ITEMS`, в окне своей карточкой «Оружие» через `WEAPON_ITEMS` в `app.js`); `rarity`: `"common" | "uncommon" | "rare"` (на вид сейчас не влияет);
-  - `icon`: `"/assets/equipment/<code>.webp"`, файл webp 128×128 (рисуется 58×58); у оружия - 256×128, обрезанный по рисунку (рисуется 116×58, правило `.eq-card[data-eq-card="weapons"]` в `calculator.css`);
-  - `bonuses`: только ключи `knife, pistol, auto, grenade, gl, gauss` - целые плоские прибавки;
-  - `extras`: только `critChance, critDamage, critGaussChance, critGrenadeChance, critGaussDamage, critGrenadeDamage, freeNoCooldown, cooldown`. Проценты - долей (`0.01` = 1%), урон крита - целым. Новый ключ сам не посчитается: нужно добавить его в `ex` в `buildTotals` и `buildResults`, в `GEAR_BONUS_LABELS`, `EQ_BONUS_LABELS`, `GEAR_EXTRA`, `gearExtras()` (+ `GEAR_BONUS_PCT` для процента) в `app.js`.
-- Названия вещей пишутся как в игре (внутри - прямые кавычки `'Шлем "Рубеж-М"'`, так в данных).
+## Карта кода
 
-### Таланты (talents.js)
-`[code, branch, name, desc, row, col, values[5], stat, target, requires]`, пример:
-`["TALENT_0015","paid_hits","Точный бросок","…",2,1,[2,4,6,8,10],"paid_hit_damage_flat",["grenade"],["TALENT_0012"]]`
-- `branch`: `"free_hits"` («Боевая подготовка») или `"paid_hits"` («Арсенал») - других веток окно не покажет.
-- `row` (t[4]) - ряд дерева сверху вниз; внутри ряда порядок = порядок в массиве; `col` (t[5]) кодом не читается.
-- `values` - 5 значений по рангам (ранг 1-5).
-- `stat` - только: `free_boss_damage_flat` (нож+пистолет+автомат), `free_hit_damage_flat`, `paid_hit_damage_flat`, `paid_hit_crit_damage_flat`, `paid_hit_crit_chance_pct`, `first_free_hit_damage_bonus_pct`, `free_hit_cooldown_reduction_pct`, `free_hit_cooldown_dodge_chance_pct`. `_pct` - в процентах (`6` = 6%). Новый stat требует кода в `talentTotals` и подписи в `TALENT_STAT_LABELS` (`src/calc-talents.js`).
-- `target`: `null` или `["knife"|"pistol"|"rifle"|"grenade"|"ubgl"|"gauss"]` (берётся только первый); для крит-урона - `grenade|ubgl|gauss`.
-- `requires` - коды талантов, которые должны быть 5/5.
+| Задача | Файлы и точки входа |
+| --- | --- |
+| Баланс | `src/arena-data.js`: `ARENA_COEF_PERCENT`, `BASE_DAMAGE_LEVEL0`, `BASE_CRIT_DAMAGE` |
+| Вещи | `src/gear-data.js`: `SETS`, `ITEMS`; `assets/equipment/<code>.webp` |
+| Таланты | `talents.js`: `TALENTS`; `src/calc-talents.js`: `TALENT_ASSETS`, подписи, дерево |
+| Формулы и ссылка | `src/calc-core.js`: `ITEM_BIT_ORDER`, маски, `parseBuild`, `buildHashOf`, нормализация, `talentTotals`, `buildTotals`, `buildResults`; `test/calc-core.test.mjs` |
+| Основной интерфейс | `app.js`: `state`, `CARDS`, `BD_PARTS`, `renderEquipment`, `equipmentCard`, `gearSets`, `calc`, `shareBuild`, `ctx`, `lazyPart`, `applyBuild`, `#calcDock` |
+| Ленивые окна | `src/calc-talents.js`, `src/calc-tokens.js`, `src/calc-compare.js`: `export function setup(c)` |
+| Слоты | `src/calc-slots.js` импортирует API `app.js`; `src/calculator.js` включает оба в основной бандл |
+| Разметка/стили | `calculator.html`, `calculator.css` (включая слоты и `.weapon-<icon>`); упоминание `calc-slots.css` в HTML устарело, такого файла нет |
+| Сборка/превью | `build.js`: `MODULES["calculator.js"]` для исходников и даты sitemap, `LAZY_JS["calculator.js"]` для CSS-очистки, esbuild с `chunkNames: "calc/[name]-[hash]"`, `BUILD_OG` для `dist/build.html` |
 
-### Ссылка на билд (критично)
-`buildHashOf` -> `l=<1-100>&g=<маска base36>&a=<очки арены>&t=<цифра ранга на каждый талант>`; кнопка копирует `location.origin + "/build#" + hash`.
-- `g`: бит `i` = `ALL_ITEMS[i]`, где `ALL_ITEMS = [...SETS.flatMap(s => s.items), ...ITEMS]`. Индекс = позиция в этом списке.
-- `t`: позиционно по порядку `TALENTS`; недостающие цифры = 0.
-- Старый формат (если нет `g`): `s` - десятичная маска индексов `SETS` (весь комплект), `i` - маска по `LEGACY_STANDALONE = ["JACKET_003","JACKET_008","JACKET_009","JACKET_011"]`. Не меняй `LEGACY_STANDALONE` и порядок первых 10 комплектов (тест: `s=1023` -> 26 вещей).
-- Та же строка хранится в `localStorage.zoneBuildSlots` (слоты) и `gameHelperCompare` (сравнение) - сломанный порядок бьёт и по сохранённым билдам, не только по ссылкам.
-- Ссылка `/build#…` или `/calculator#…` открывает билд **в окне сравнения** (`linked` -> `compareUI`), свой билд не трогает, адрес заменяется на `/calculator`.
+`/build` - копия калькулятора со своими title/description/og, `noindex, follow`; `assets/preview-build.jpg` готовая, не из `build-logo.js`. Не ломай селекторы `tour.js`: `#openEquipment`, `#openTalents`, `#shareBuild`, `#openCompare`, `[data-tok-tab]`.
 
-Что ломает старые ссылки и слоты:
-- **Добавление новой вещи или комплекта в `SETS`** сдвигает индексы всех `ITEMS` (сейчас биты 32-35) - старые `g` с одиночными вещами покажут другие вещи. Вставка/перестановка/удаление вещей в комплектах сдвигает всё после них.
-- Вставка таланта не в конец `TALENTS` или перестановка - сдвиг рангов в `t`.
-- Изменение `code` вещи - пропадёт из `gameHelperState` (там коды).
-- Маска - обычное число через `2 ** i`: после 53 вещей потеряет точность.
+## Контракт расчёта
 
-## Сценарии
+- `DAMAGE_KEYS`: `knife`, `pistol`, `auto` - бесплатные удары; `grenade`, `gl`, `gauss` - жетонные. Игровые цели талантов `rifle` и `ubgl` переводятся в `auto` и `gl` в `talentTotals`; иконки используют игровые имена.
+- Уровень: `clampLevel` округляет до 1-100, `clampArena` - до целого >= 0, без верхней границы в ядре. База всех ударов: `freeBase(b0, L) = Math.round(b0 * 1.02 ** L)`. `baseDamageByLevel(0)` нужен для разбивки; `buildResults` ограничивает уровень 1-100.
+- Арена: `Math.floor(BASE_DAMAGE_LEVEL0[k] * (clampArena(p) * ARENA_COEF_PERCENT / 100))`. Коэффициент сейчас `0.05` (%), ключи в `arenaBonus` перечислены вручную.
+- `buildTotals` суммирует **вещи**, арену и таланты. Поля комплекта не читает: бонуса за полный комплект нет, ограничения одной вещью на слот тоже.
+- `buildResults`: база уровня + снаряжение + арена + таланты. `BD_PARTS` делит базу на 0 уровень и прибавку уровня.
+- Крит жетонных ударов: `critGrenade = critChance + critGrenadeChance`, `critGl = critChance`, `critGauss = critChance + critGaussChance`. Крит-урон - **прибавка**: `BASE_CRIT_DAMAGE` + общий бонус вещей + бонус оружия от вещей/талантов (`gl`: `critGlDamageTal`).
+- `src/calc-tokens.js`: `TOKEN_PRICES = { grenade: 3, gl: 5, gauss: 15 }`, средний удар = `dmg + Math.min(1, chance) * bonus`. Само ядро шанс до 100% не ограничивает. `firstFreeHitDamage(damage, bonus) = damage * (1 + bonus)` - «Засада»; интерфейс округляет вывод.
 
-### Новый комплект/вещь из обновления игры
-1. Возьми у пользователя (или из ответа API игры) коды, названия, слоты, редкость и бонусы каждой вещи. Не угадывай числа.
-2. Сохрани обратную совместимость `g`: сейчас порядок битов = порядок `ALL_ITEMS`, поэтому новый комплект в конце `SETS` сдвинет `ITEMS`. Перед добавлением введи в `src/calc-core.js` явный неизменяемый порядок битов (например, массив кодов = текущий порядок 36 вещей, новые коды - только в конец) и используй его в `gearToMask`/`gearFromMask` вместо `ALL_ITEMS`; добавь тест: зафиксированная строка `g` со старыми одиночными вещами (например, `gearToMask(["JACKET_003","JACKET_011"])` до правки) читается в те же коды. Если порядок уже явный - просто допиши новые коды в конец.
-3. Добавь комплект в конец `SETS` (или вещь в `ITEMS`) по схеме выше, `bonuses`/`extras` комплекта = сумма вещей. Обнови комментарий-шапку с датой выгрузки.
-4. `isNew: true` - ровно у одного комплекта: сними его со старого. `gearSets()` показывает первым только первый `isNew`, а второй с `isNew` пропадёт из окна совсем.
-5. Положи иконки `assets/equipment/<code>.webp` (128×128).
-6. Тесты: `ALL_ITEMS.length` в тесте «новый ивентовый комплект…» и, если нужно, этот тест под новый `SET_NNN`; эталон «100 уровень, всё снаряжение…» в `GOLDEN` пересчитай и сверь с игрой - это законная правка данных, напиши об этом в PR.
-7. Тексты: в `README.md` и `DEVELOPMENT.md` упомянуты «12 комплектов», `SET_012` и «Пятничный вечер» - обнови. Новость сайта - **site-news**.
+## Форматы и совместимость
 
-### Изменение баланса (коэффициент арены, базовый урон, базовый крит)
-1. Меняй только `src/arena-data.js`. Формулы трогай, лишь если игра сменила саму формулу.
-2. Тесты закреплены на замерах игры: «базовый урон на 0 и 1 уровне», «…на 24 и 25 уровне», «арена: бонусы по формуле» (граница 124 очков), «базовый критический урон…», `GOLDEN`. Обнови ожидания на новые числа из игры (попроси у пользователя 1-2 замера) и укажи источник в комментарии теста.
+### Снаряжение
+
+В `src/gear-data.js` сейчас 13 комплектов, 42 вещи; новый `SET_013` - «Минус тридцать».
+
+- Комплект: уникальный `code` (`SET_NNN`), `name`, необязательный `isNew`, `bonuses`, `extras`, `items`. Бонусы комплекта - справочная сумма вещей; до трёх вещей карточка дополнена пустыми клетками.
+- Вещь: уникальный во всех `SETS`/`ITEMS` игровой `code` (`HEAD_NNN`, `JACKET_NNN`, `PANTS_NNN`, `WEAPON_NNN`), `name` как в игре, `slot` (`head`, `jacket`, `pants`, `weapon`), `rarity` (`common`, `uncommon`, `rare`, сейчас в отрисовке не используется), `icon`, `bonuses`, `extras`.
+- `extras: {}` обязателен: ядро терпит отсутствие, `equipmentChips`/`gearExtras` в `app.js` - нет.
+- Иконки `/assets/equipment/<code>.webp`: 128x128, оружие 256x128 с обрезкой по рисунку; CSS 58x58/116x58, на узком экране 42x42/84x42. Оружие в конце `ITEMS`, отдельная карточка `WEAPON_ITEMS`.
+- `bonuses`: целые прибавки по `DAMAGE_KEYS`. `extras`: `critChance`, `critDamage`, `critGaussChance`, `critGrenadeChance`, `critGaussDamage`, `critGrenadeDamage`, `freeNoCooldown`, `cooldown`. Шансы/сокращение отката - долями (`0.01` = 1%), крит-урон - целым.
+- Для нового extra обнови `ex` и возвращаемые поля `buildTotals`, `buildResults`, а в `app.js` - `GEAR_BONUS_LABELS`, `EQ_BONUS_LABELS`, `GEAR_EXTRA`, `gearExtras`, для процентов `GEAR_BONUS_PCT`.
+
+### Таланты
+
+Строка `TALENTS`: `[code, branch, name, desc, row, col, values, stat, target, requires]`.
+
+- Ветки окна: `free_hits` («Боевая подготовка»), `paid_hits` («Арсенал»). `row` - ряд сверху вниз, внутри порядок массива; `col` не читается.
+- `values` - пять значений рангов 1-5; `requires` - коды предков на 5/5. Однопроходный `sanitizeTalents` требует предков раньше потомка.
+- `stat`: `free_boss_damage_flat`, `free_hit_damage_flat`, `paid_hit_damage_flat`, `paid_hit_crit_damage_flat`, `paid_hit_crit_chance_pct`, `first_free_hit_damage_bonus_pct`, `free_hit_cooldown_reduction_pct`, `free_hit_cooldown_dodge_chance_pct`. Здесь `_pct` в процентах (`6` = 6%), не в долях.
+- `target`: `null` или массив игровых целей `knife`, `pistol`, `rifle`, `grenade`, `ubgl`, `gauss`; берётся только первая. Крит-урон - для `grenade`, `ubgl`, `gauss`; `free_boss_damage_flat` добавляет всем трём бесплатным ударам.
+- Иконки `assets/TALENT_XXXX-<хэш>.webp` (200x200) - в `TALENT_ASSETS`. Без записи - «✥», неверный путь этого fallback не даёт.
+
+### Ссылка и хранилище - не ломать
+
+`buildHashOf` даёт `l=<1-100>&g=<маска base36>&a=<очки арены>&t=<ранги>`. `shareBuild` и слоты копируют `location.origin + "/build#" + hash`.
+
+- **Бит `g` - индекс в `ITEM_BIT_ORDER`, не в `ALL_ITEMS`.** `ALL_ITEMS = [...SETS.flatMap(s => s.items), ...ITEMS]` нужен для каталога. `ITEM_BIT_ORDER` только дополняй в конце: одиночные куртки занимают биты 32-35, оружие 36-38, `SET_013` 39-41. Не перестраивай биты из каталога.
+- Маска - `Number`, `2 ** i`: больше 53 позиций теряют точность, заранее нужна совместимая смена формата.
+- `t` позиционен по `TALENTS`, недостающие цифры - 0. Новые таланты только в конец, существующие не переставлять.
+- Без `g` читаются старые десятичные `s` (маска индексов `SETS`, весь комплект) и `i` (индексы `LEGACY_STANDALONE = [JACKET_003, JACKET_008, JACKET_009, JACKET_011]`). Не меняй этот список и старые индексы `SETS`/`ITEMS`; тест `s=1023` даёт 26 вещей первых 10 комплектов.
+- `code` нельзя менять: вещь пропадёт из `gameHelperState`. `g`/`t` общие для ссылок, слотов, сравнения.
+- `/build#...` и `/calculator#...` идут **в сравнение**, не в свой билд. `app.js` убирает hash, меняет `/build` на `/calculator`; `applyBuild` - для слотов.
+
+| Ключ localStorage | Формат |
+| --- | --- |
+| `gameHelperState` | `{gear, arena, level, talents}`; `gear` - коды, старые `sets`/`items` - массивы индексов, миграция в `loadState` |
+| `zoneBuildSlots` | `{active, list:[{id,name,hash}]}`, до 12 слотов, имя до 32 символов, `hash` - строка билда |
+| `gameHelperCompare` | Строка билда для сравнения |
+| `gameHelperTokens` | `{count,target}` |
+| `gameHelperArsenal` | `{count:{grenade,gl,gauss}, tab}` |
+
+Ключи/поля не менять без миграции. Из них внешние читатели используют **только `gameHelperState`**: `home-live.js` - все четыре поля, `info.js` - уровень/сумму рангов.
+
+## Сценарии правки
+
+### Новый комплект или вещь
+
+1. Получи игровые коды, названия, слоты, редкость и бонусы. Добавь комплект в конец `SETS` или вещь в конец `ITEMS`, заполни поля по контракту, обнови дату/описание выгрузки в шапке данных.
+2. Допиши новые коды **в конец `ITEM_BIT_ORDER`**. Проверь уникальность и соответствие каталогу; сохрани тест старой маски `2 ** 32 + 2 ** 35` и оружия. Иконки - по схеме выше.
+3. `isNew: true` - ровно у одного комплекта: сними со старого. `gearSets` берёт первый `isNew`, остальные такие комплекты исчезнут из списка. Карточка оружия помечается новой отдельно, это не второй `SETS.isNew`.
+4. Обнови тест нового ивентового комплекта (`SET_013`, имена, количество), маски и эталон `GOLDEN` «100 уровень, всё снаряжение…». Источник/причину новых ожиданий запиши в отчёте или запрошенном PR.
+5. Проверь упоминания количества и нового комплекта в `README.md`, `DEVELOPMENT.md` и стартовый `#equipmentCount`. Новость сайта - **site-news**, новость игры - **zone-news**.
+
+### Баланс или ошибка формулы
+
+- Меняется коэффициент арены/база/базовый крит - правь `src/arena-data.js`, формулу только если изменилась именно она. Попроси 1-2 замера пользователя, обнови ожидания и источник: тесты базы 0/1, бесплатных ударов 24/25, арены (включая границу 124 очка), базового крита, `GOLDEN`.
+- Формулы правь в `src/calc-core.js`, не дублируй в DOM. Но средние жетонных ударов/округление вывода проверяй в потребителях, а не только в ядре.
 
 ### Новый талант
-1. Добавь строку **в конец** `TALENTS` (иначе старые `t` сдвинутся). Требования должны стоять в массиве **раньше** таланта: `sanitizeTalents` проверяет предков по порядку массива, иначе ранг всегда отбросится.
-2. Новый `stat` - код в `talentTotals` (+ поле в `buildTotals`/`buildResults`, если это новый вид бонуса) и подпись в `TALENT_STAT_LABELS`.
-3. Картинку положи `assets/TALENT_XXXX-<хэш>.webp` (200×200) и впиши в `TALENT_ASSETS`; без неё узел покажет «✥».
-4. Тест «сумма очков талантов не больше 135» упадёт (5 очков на талант) - уточни у Sof новый максимум. В `calculator.html` захардкожено «0 / 135» (`#talentPointsBadge`, `#modalMaxPoints`) - JS перепишет, но поправь и разметку. Стоимость прокачки - **game-info**.
 
-### Новое оружие
-Затрагивает много мест, ничего не пропусти: `BASE_DAMAGE_LEVEL0` (+ `BASE_CRIT_DAMAGE` для жетонного); `DAMAGE_KEYS`, ключи в `arenaBonus`, маппинг цели в `talentTotals`, крит-поля в `buildTotals`/`buildResults`; в `app.js` - `CARDS`, `ARENA_ICON`, `ARENA_LABEL`, `GEAR_BONUS_LABELS`, крит-цикл `["Grenade","Gl","Gauss"]` в `calc()`, `announceResults`; `#calcDock` в `calculator.html` (`dock<Key>`, id = `"dock" + cap(k)`); `.weapon-<icon>` в `calculator.css` + картинка; `CMP_GROUPS` в `src/calc-compare.js`; `TOKEN_PRICES`, `TOKEN_WEAPONS`, `TOKEN_CRIT`, `TOKEN_ICON_CLASS`, `ARSENAL_COLOR` в `src/calc-tokens.js`; `TALENT_TARGET_NAMES`; тесты базового урона, арены и `GOLDEN`. Формат ссылки не меняется.
+1. Добавь строку в конец `TALENTS`, предки должны уже существовать раньше. Новый `stat` реализуй в `talentTotals`, при новом типе результата - и в `buildTotals`/`buildResults`; подпись - `TALENT_STAT_LABELS`, новую цель - `TALENT_TARGET_NAMES` и маппинг ядра.
+2. Добавь иконку и запись в `TALENT_ASSETS`.
+3. Сейчас 27 талантов, `MAX_TALENT_POINTS = TALENTS.length * 5`. Тест ограничивает сумму 135: при расширении уточни у Sof новый максимум, не просто ослабляй тест. Обнови начальные 135 в `#talentPointsBadge`/`#modalMaxPoints` (`calculator.html`), хотя JS переписывает их. Стоимость прокачки - **game-info**.
 
-### Исправление формулы
-1. Сначала тест в `test/calc-core.test.mjs` с замером из игры (уровень, вещи, арена, таланты -> число), убедись, что он падает (`npm test`).
-2. Правь только `src/calc-core.js` (DOM-код в `app.js` формул не содержит - он берёт `buildTotals`/`buildResults`).
-3. Эталоны `GOLDEN` меняй, только если исправление действительно меняет верные числа, и объясни это в PR.
+### Новый вид удара, не просто вещь с `slot: weapon`
 
-### Новое окно-модуль
-1. `src/calc-<имя>.js`: `export function setup(c) { const { $, … } = c; …; return { open, … }; }` - **без своих import** (иначе esbuild выделит общий `calc/chunk-*.js`, сборка предупредит).
-2. В `app.js`: нужное добавь в `ctx`; `const xUI = lazyPart(() => import("./src/calc-<имя>.js"))`; добавь в `preload`; кнопки - через общий `click`-обработчик (`xUI.run(t => t.open())`); id окна - в список для `MutationObserver` (`["talentModal", …]`, фокус и `inert`) и в цепочку `Escape`.
-3. В `build.js` добавь файл в `MODULES["calculator.js"]` и `LAZY_JS["calculator.js"]` (иначе CSS-очистка выкинет его классы). Разметку окна - в `calculator.html` по образцу `#tokensModal`, стили - в `calculator.css`. Офлайн-кэш `calc/*.js` build.js подхватит сам.
+Проверь все ручные списки:
 
-## Подводные камни
-- `npm test` запускает и `test/build.test.mjs` (сборка во временную папку, проверяет, что `calc/*.js` попали в оболочку SW).
-- `localStorage`: `gameHelperState` (свой билд кодами: `gear`, `arena`, `level`, `talents`; старые `sets`/`items` - индексы, читаются `loadState`), `zoneBuildSlots` (`{active, list:[{id,name,hash}]}`, до 12 слотов, имя до 32 символов), `gameHelperCompare` (строка билда), `gameHelperTokens` (`{count,target}`), `gameHelperArsenal` (`{count:{grenade,gl,gauss}, tab}`). Не переименовывай ключи и поля - их читают `home-live.js`, `info.js`.
-- Пояснения к блокам - «?» (`.sec-help`), не сноски. На сайте только дефис «-», кавычки «ёлочки».
-- Комментарий в `calculator.html` ссылается на `calc-slots.css`, такого файла нет - стили слотов в `calculator.css`.
+- `src/arena-data.js`: база и, для жетонного, базовый крит; `src/calc-core.js`: `DAMAGE_KEYS`, `arenaBonus`, цели талантов, крит-поля и результаты.
+- `app.js`: `CARDS`, `ARENA_ICON`, `ARENA_LABEL`, `GEAR_BONUS_LABELS`, цикл крита в `calc`, бесплатный первый удар при необходимости, `announceResults`, экспорт `window.HOTZ_CALC`/событие `hotz-calc-update`.
+- `calculator.html`: `#calcDock`, id вида `dock` + `cap(k)`; `calculator.css`: `.weapon-<icon>` и картинка.
+- `src/calc-compare.js`: `CMP_GROUPS`; `src/calc-tokens.js`: `TOKEN_PRICES`, `TOKEN_WEAPONS`, `TOKEN_CRIT`, `TOKEN_ICON_CLASS`, `ARSENAL_COLOR`, начальный объект арсенала; подписи целей талантов.
+- Тесты базы/арены/`GOLDEN` и потребители `HOTZ_CALC` (поиск по репозиторию). Сам формат ссылки от нового вида урона не меняется; новая вещь требует своего бита.
 
-## Проверка
-Общее - **verify-and-ship** (`npm test`, линт, формат, сборка, скриншоты). Своё:
-- `/calculator`: пустой билд 1 ур. - нож 47, пистолет 49, автомат 55, граната 56, гранатомёт 115, гаусс 367; ещё 1-2 билда сверь с `GOLDEN` или замером игры. Открой «Снаряжение и бонусы»: новый комплект первым с меткой «новый», иконки на месте, «Выбрано N из M».
-- Старые ссылки открываются в сравнении с прежними вещами: `/build#l=25&s=1&i=1&t=0` (4 вещи), `/build#l=25&s=1023&i=15&t=505505505000010000000000000`, и ссылка `g`, сохранённая до правки (с одиночными вещами).
-- «Мои билды»: слот, созданный до правки, показывает те же вещи.
-- Телефон (ширина ≤ 760px): при правке уровня внизу видна сводка `#calcDock` с 6 числами, равными карточкам; нажатие прокручивает к результатам; исчезает у кнопок «Ссылка на билд».
-- Окна талантов, жетонов, сравнения открываются (куски грузятся), Esc закрывает.
+### Новое ленивое окно
 
-## Связанные скиллы
-**game-info**, **site-news**, **zone-news**, **site-dev**, **verify-and-ship**.
+1. `src/calc-<имя>.js`: `export function setup(c)`, API `{open, ...}`. Общее через `ctx`, собственных import не добавляй: общий импорт может дать `calc/chunk-*.js` (предупреждение сборки и падение теста).
+2. `app.js`: расширь `ctx`, добавь `lazyPart(() => import(...))` и `preload`, click через `xUI.run(t => t.open())`; id - в `MutationObserver` (фокус/`inert`) и Esc.
+3. Разметка в `calculator.html` по `#tokensModal` с `.talent-dialog`, стили в `calculator.css`. Исходник добавь в `MODULES["calculator.js"]`/`LAZY_JS["calculator.js"]` (`build.js`): дата sitemap/CSS-очистка. SW подхватит `calc/*.js` сам; список кусков теста обнови.
