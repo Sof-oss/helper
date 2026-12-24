@@ -443,7 +443,9 @@ html.tour-seen .home-hero .tour-start {
   padding-bottom: 10px;
 }
 .home-news .news-compact .news-lead,
-.home-news .news-compact .news-items {
+.home-news .news-compact .news-items,
+.home-news .news-compact .news-outro,
+.home-news .news-extra-btn + .news-outro {
   display: none;
 }
 .home-news .news-compact.expanded .news-lead {
@@ -454,6 +456,9 @@ html.tour-seen .home-hero .tour-start {
 .home-news .news-compact.expanded .news-items {
   display: block;
   margin-top: 6px;
+}
+.home-news .news-compact.expanded .news-outro {
+  display: block;
 }
 .home-news .news-compact > .news-row > .news-head {
   width: 100%;
@@ -620,7 +625,8 @@ html.tour-seen .home-hero .tour-start {
 /* по тексту записи тоже можно кликнуть/тапнуть - она откроется крупнее */
 .home-news .news-entry:not(.news-compact) .news-head,
 .home-news .news-entry .news-lead,
-.home-news .news-entry .news-items li {
+.home-news .news-entry .news-items li,
+.home-news .news-entry .news-outro {
   cursor: pointer;
 }
 .home-news .news-entry:not(.news-compact) .news-head:hover b {
@@ -859,6 +865,12 @@ html.news-sheet-open {
 .news-sheet .news-items {
   gap: 11px;
 }
+.news-sheet .news-outro {
+  margin: 20px 0 0;
+  font-size: 17px;
+  line-height: 1.62;
+  color: #e4ecf3;
+}
 .news-sheet .news-items li {
   gap: 12px;
   font-size: 15.5px;
@@ -965,7 +977,8 @@ html.news-sheet-open {
   .news-sheet-title {
     font-size: 20px;
   }
-  .news-sheet .news-lead {
+  .news-sheet .news-lead,
+  .news-sheet .news-outro {
     font-size: 15.5px;
     line-height: 1.58;
   }

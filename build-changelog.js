@@ -35,6 +35,8 @@ function validate(data) {
       throw new Error("site-news.json: hidden должен быть true или false");
     if (e.lead !== undefined && (typeof e.lead !== "string" || !e.lead.trim()))
       throw new Error("site-news.json: lead должен быть непустой строкой");
+    if (e.outro !== undefined && (typeof e.outro !== "string" || !e.outro.trim()))
+      throw new Error("site-news.json: outro должен быть непустой строкой");
   }
 }
 validate(news);
@@ -108,7 +110,13 @@ const visible = news.entries
   .filter(e => !e.hidden)
   .slice()
   .sort((a, b) => b.date.localeCompare(a.date));
-const data = visible.map(({ date, title, lead, items }) => ({ date, title, ...(lead ? { lead } : {}), items }));
+const data = visible.map(({ date, title, lead, items, outro }) => ({
+  date,
+  title,
+  ...(lead ? { lead } : {}),
+  items,
+  ...(outro ? { outro } : {})
+}));
 const output = "window.CHANGELOG=" + JSON.stringify(data, null, 2) + ";";
 const json = JSON.stringify(news, null, 2) + "\n";
 console.log("build-changelog: новых записей " + added.length + ", опубликовано " + data.length);

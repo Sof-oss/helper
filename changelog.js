@@ -2,26 +2,27 @@
 window.CHANGELOG=[
   {
     "date": "2026-12-24",
-    "title": "Комплект «Минус тридцать» и босс «Клешня под шубой»",
-    "lead": "Привет, сталкеры! Это Линза, и под Новый год у меня в мастерской горячая смена: поставил на стенд зимний комплект и занёс на доску боссов нового праздничного гостя. Заглядывайте, примеряйте сборки и планируйте вылазки к ДК «Колос». Если что-то скрипнет - несите, подкручу.",
+    "title": "Новый праздничный сет и праздничный босс «Клешня под шубой»",
+    "lead": "Приветствую, сталкеры! Самый лучший и самый скромный техник Зоны, Линза, на связи. В игре праздничное обновление, а это значит, что у меня внеочередная рабочая смена, чтобы успеть внести изменения, которые принесло нам это обновление. И вот результаты моего труда:",
     "items": [
       [
         "new",
-        "В <a href=\"/calculator\">калькуляторе</a> → «Снаряжение и бонусы» добавил новый комплект «Минус тридцать»: Кроличья шапка, Бушлат с варежками и Ватники с валенками. Каждую вещь поставил со своим бонусом, чтобы вы сразу видели прибавку к гранате, гранатомёту и гауссу"
+        "В <a href=\"/calculator\">калькуляторе</a> → «Снаряжение и бонусы» добавлен новый праздничный комплект «Минус тридцать»: Кроличья шапка, Бушлат с варежками и Ватники с валенками. Уже можете примерять"
       ],
       [
         "up",
-        "Пересобрал расчёт снаряжения под 42 предмета и сохранил порядок для старых ссылок на билды - ваши сохранённые сборки и ссылки открываются как раньше, ничего не съехало"
+        "Пересобран расчёт снаряжения под новые предметы и сохранён порядок для старых ссылок на билды - ваши сохранённые сборки и ссылки открываются как раньше"
       ],
       [
         "new",
-        "На страницу <a href=\"/info-bosses\">«Боссы»</a> добавил новогоднего босса «Клешня под шубой» прямо над «Экспериментом №31» с его игровой анимацией. Указал здоровье 500 000, награду за победу и вещи комплекта «Минус тридцать» за шкалу побед, а после 23 января карточка сама свернётся в одну строку"
+        "На страницу <a href=\"/info-bosses\">«Боссы»</a> добавлен новогодний босс «Клешня под шубой» прямо над «Экспериментом №31». Здоровье 500 000, награда за победу и вещи комплекта «Минус тридцать» за шкалу побед, а после 23 января карточка сама свернётся в одну строку"
       ],
       [
         "up",
-        "Подтянул подсказку про боссов в туре по сайту и подпись под карточками, чтобы всё совпадало с новогодним событием и не путало новичков"
+        "Тур по сайту адаптирован под последние изменения, чтобы всё совпадало с новогодним событием и не путало новичков"
       ]
-    ]
+    ],
+    "outro": "Линза своё дело сделал, Линза может уходить отдыхать! Всё для Вас, господа. С наступающими праздниками!"
   },
   {
     "date": "2026-12-16",
@@ -853,7 +854,9 @@ window.CHANGELOG=[
   const more=!compact&&e.items.length>ITEMS
    ?'<button type="button" class="news-extra-btn">Ещё '+(e.items.length-ITEMS)+' '+plural(e.items.length-ITEMS)+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
    :'';
-  return '<li class="'+cls+'" data-news-i="'+i+'"><div class="news-row">'+head+openBtn(e)+'</div>'+lead+'<ul class="news-items">'+items+'</ul>'+more+'</li>';
+  /* прощание Линзы; пока под записью есть кнопка «Ещё N», стили его прячут - оно закрывает полный список */
+  const outro=e.outro?'<p class="news-outro">'+rich(e.outro,e,seen)+'</p>':"";
+  return '<li class="'+cls+'" data-news-i="'+i+'"><div class="news-row">'+head+openBtn(e)+'</div>'+lead+'<ul class="news-items">'+items+'</ul>'+more+outro+'</li>';
  };
  let seen="";try{seen=localStorage.getItem(SEEN_KEY)||""}catch{}
  root.innerHTML='<div class="news-title"><span class="news-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.2"/></svg></span><h2>Новости сайта</h2>'+
@@ -909,8 +912,9 @@ window.CHANGELOG=[
   /* вступление - раньше пунктов: ссылка ставится при первом упоминании, как в списке */
   const lead=e.lead?'<p class="news-lead">'+rich(e.lead,e,seen)+'</p>':"";
   const items=e.items.map(([t,text])=>'<li><span class="news-tag news-tag-'+t+'">'+(TYPES[t]||t)+'</span><span>'+rich(text,e,seen)+'</span></li>').join("");
+  const outro=e.outro?'<p class="news-outro">'+rich(e.outro,e,seen)+'</p>':"";
   return '<div class="news-sheet-body"><time datetime="'+e.date+'">'+fmtDate(e.date)+'</time><h2 class="news-sheet-title" id="newsSheetTitle">'+esc(e.title)+'</h2>'+
-   lead+'<ul class="news-items">'+items+'</ul></div>';
+   lead+'<ul class="news-items">'+items+'</ul>'+outro+'</div>';
  };
  const openSheet=(i,from)=>{
   const e=list[i],NS=window.ZoneNewsSheet;
@@ -976,7 +980,7 @@ window.CHANGELOG=[
   const entry=el.closest(".news-entry");
   if(!entry)return;
   if(window.getSelection&&String(window.getSelection()).trim())return;
-  if(!el.closest(".news-row, .news-lead, .news-items"))return;
+  if(!el.closest(".news-row, .news-lead, .news-items, .news-outro"))return;
   openSheet(Number(entry.getAttribute("data-news-i")),entry.querySelector(".news-open"));
  });
  /* ссылка на запись: /#news=<id> сразу открывает её на листе «крупнее» */

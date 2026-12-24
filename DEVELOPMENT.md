@@ -162,7 +162,7 @@ npx serve dist       # сайт откроется на http://localhost:3000
 - Капча формы гайдов - Yandex SmartCaptcha или Cloudflare Turnstile (`guides-config.js`, см. `yandex/README.md`).
 - **Карточки ведущих** (Маяк и Линза): тексты и окно - `characters.js`, стили `.character` - `home.css`. Открывает любая кнопка с `data-character="mayak"` или `"linza"`: портрет в шапке открытой новости и имя в шапке блока на главной.
 - **Новости сайта** пишутся руками в `site-news.json` (запись `{date, title, items: [[new|up|fix, текст]]}`, можно
-  `hidden: true` и вступление `lead`; `title` - простой текст, `lead` и пункты - HTML). Сообщения коммитов в новости не попадают. `build-changelog.js` проверяет файл, дописывает пункты
+  `hidden: true`, вступление `lead` и прощание после списка `outro`; `title` - простой текст, `lead`, `outro` и пункты - HTML). Сообщения коммитов в новости не попадают. `build-changelog.js` проверяет файл, дописывает пункты
   «Добавлен гайд» для новых гайдов (исключения - `SKIP_GUIDES`) и готовит `changelog.js`; в деплое новый пункт о
   гайде сохраняется в main коммитом бота, поэтому перед push - `git pull`.
 - `node build-changelog.js --dry` только показывает результат и файлы не меняет; `node build.js` сам `changelog.js` из

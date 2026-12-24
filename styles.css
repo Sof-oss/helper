@@ -4474,12 +4474,22 @@ input[type="checkbox"] {
   color: #dbe5ed;
   text-wrap: pretty;
 }
-.news-lead a {
+/* прощание Линзы после списка (поле outro) */
+.news-outro {
+  margin: 9px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #dbe5ed;
+  text-wrap: pretty;
+}
+.news-lead a,
+.news-outro a {
   color: var(--accent-2);
   text-decoration: none;
   border-bottom: 1px dotted currentColor;
 }
-.news-lead a:hover {
+.news-lead a:hover,
+.news-outro a:hover {
   color: #fff;
 }
 .news-items {

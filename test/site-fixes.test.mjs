@@ -92,6 +92,15 @@ test("«Новости сайта»: на листе ссылка стоит п�
   }
 });
 
+test("«Новости сайта»: прощание outro стоит после пунктов в ленте и на листе, без поля его нет", () => {
+  const base = { date: "2026-12-24", title: "Запись", lead: "Начало", items: [["new", "Пункт"]] };
+  const { list, sheet } = openSiteNewsSheet({ ...base, outro: "Спасибо, Трифоныч!" });
+  for (const html of [list, sheet])
+    assert.match(html, /Пункт<\/span><\/li><\/ul><p class="news-outro">Спасибо, <a>Трифоныч<\/a>!<\/p>/);
+  const plain = openSiteNewsSheet(base);
+  for (const html of [plain.list, plain.sheet]) assert.ok(!html.includes("news-outro"));
+});
+
 test("названия новостей - обычный текст: ник и группировка в них не становятся ссылками", () => {
   const title = "Трифоныч держит вершину";
   const site = openSiteNewsSheet({ date: "2026-12-24", title, lead: "Трифоныч впереди", items: [] });
