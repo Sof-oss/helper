@@ -858,7 +858,7 @@ window.CHANGELOG=[
  let seen="";try{seen=localStorage.getItem(SEEN_KEY)||""}catch{}
  root.innerHTML='<div class="news-title"><span class="news-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.2"/></svg></span><h2>Новости сайта</h2>'+
   (seen&&seen<latest?'<span class="news-badge">NEW</span>':'')+'</div>'+
-  '<div class="news-shop"><span class="news-shop-onair"><i></i>В мастерской</span> <span>Сайт «Сердце Зоны»</span> <span>механик <b>Линза</b></span></div>'+
+  '<div class="news-shop"><span class="news-shop-onair"><i></i>В мастерской</span> <span>Сайт «Сердце Зоны»</span> <span>механик <button type="button" class="character-name" data-character="linza" aria-haspopup="dialog" title="Кто такой Линза">Линза</button></span></div>'+
   '<ol class="news-list" id="homeNewsList">'+list.map(entry).join("")+'</ol>'+
   (list.length>COMPACT+1?'<button type="button" class="news-toggle" aria-expanded="false" aria-controls="homeNewsList"><span>Вся история</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>':'');
  /* первый визит запоминаем молча: метка NEW и точка на кнопке новостей в шапке появятся, когда выйдет следующая запись */
@@ -916,7 +916,7 @@ window.CHANGELOG=[
   const e=list[i],NS=window.ZoneNewsSheet;
   if(!e||!NS)return;
   NS.open({
-   bar:'<div class="news-sheet-mark"><img class="news-sheet-avatar" src="/assets/avatar-linza.webp" alt="" width="60" height="60" decoding="async"><span class="news-sheet-by"><span class="news-shop-onair"><i></i>В мастерской</span><span class="news-sheet-who">механик <b>Линза</b></span></span></div>',
+   bar:'<button type="button" class="news-sheet-mark" data-character="linza" aria-haspopup="dialog" aria-label="Кто такой Линза" title="Кто такой Линза"><span class="news-sheet-face"><img class="news-sheet-avatar" src="/assets/avatar-linza.webp" alt="" width="60" height="60" decoding="async"><i aria-hidden="true">?</i></span><span class="news-sheet-by"><span class="news-shop-onair"><i></i>В мастерской</span><span class="news-sheet-who">механик <b>Линза</b></span></span></button>',
    body:sheetBody(e),
    from:from||null,
    id:NS.entryId("sn",e.date,e.title),

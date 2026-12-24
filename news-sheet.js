@@ -1,6 +1,7 @@
 /* Лист «крупнее» для «Новостей сайта» (changelog.js) и «Новостей Зоны» (news.js): одна запись открывается
    поверх страницы, как на отдельном листе. Стили - home.css (.news-sheet, .zn-sheet).
-   ZoneNewsSheet.open({ cls, bar, body, from, onClick, onKey, onClose, id, title }) - bar: левая часть шапки,
+   ZoneNewsSheet.open({ cls, bar, actions, body, from, onClick, onKey, onClose, id, title }) - bar: левая часть шапки,
+   actions: дополнительные кнопки перед «Ссылкой»,
    body: содержимое, id: ключ записи для ссылки (#news=<id>) и кнопки «Ссылка»; крестик, Esc и клик мимо
    закрывают здесь, фокус возвращается на кнопку from. entryId(prefix, date, title) - постоянный ключ записи;
    fromHash(cb) - вызывает cb(id), если в адресе есть #news=<id> (при загрузке и смене хэша). */
@@ -121,6 +122,7 @@
       '<div class="news-sheet-bar">' +
       (opts.bar || "") +
       '<div class="news-sheet-actions">' +
+      (opts.actions || "") +
       shareBtn +
       '<button type="button" class="news-sheet-close" aria-label="Закрыть"><span>Закрыть</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
       "</div></div>" +

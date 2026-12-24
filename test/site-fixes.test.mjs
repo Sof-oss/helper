@@ -48,7 +48,35 @@ function openSiteNewsSheet(entry) {
     location: { hash: "" }
   });
   click({ target, preventDefault() {}, stopPropagation() {} });
-  return { list: root.innerHTML, sheet: opened.body };
+  return { list: root.innerHTML, sheet: opened.body, bar: opened.bar };
+}
+
+/* «Новости Зоны»: лист открывается кнопкой .zn-open; sheet - то, что news.js передал в news-sheet.js */
+function openZoneNewsSheet(entry) {
+  const src = read("news.js");
+  const window = {
+    ZONE_NEWS: [entry],
+    NewsLinks: { render: t => t.replace(/Трифоныч/g, "<a>$&</a>") }
+  };
+  let click = null,
+    sheet = null;
+  const root = {
+    innerHTML: "",
+    querySelector: () => null,
+    addEventListener: (type, fn) => {
+      if (type === "click") click = fn;
+    }
+  };
+  const li = { getAttribute: () => "0" };
+  const btn = { closest: sel => (sel === ".zn-open" ? btn : sel === ".zn-item" ? li : null) };
+  window.ZoneNewsSheet = { open: o => (sheet = o), entryId: () => "zn" };
+  vm.runInNewContext(src.slice(src.indexOf("(function () {")), {
+    window,
+    document: { getElementById: id => (id === "zoneNews" ? root : null), createElement: () => ({}) },
+    location: { hash: "" }
+  });
+  click({ target: btn });
+  return { list: root.innerHTML, sheet };
 }
 
 test("«Новости сайта»: на листе ссылка стоит при первом упоминании, во вступлении, как и в ленте", () => {
@@ -70,37 +98,60 @@ test("названия новостей - обычный текст: ник и �
   assert.ok(site.list.includes('<b title="' + title + '">' + title + "</b>"));
   assert.ok(site.sheet.includes(">" + title + "</h2>"));
 
-  /* «Новости Зоны»: links() отдаёт текст в NewsLinks.render, лист открывается кнопкой .zn-open */
-  const src = read("news.js");
-  const window = {
-    ZONE_NEWS: [{ date: "2026-12-24", title, text: "Трифоныч впереди" }],
-    NewsLinks: { render: t => t.replace(/Трифоныч/g, "<a>$&</a>") }
-  };
-  let click = null,
-    sheet = "";
-  const root = {
-    innerHTML: "",
-    querySelector: () => null,
-    addEventListener: (type, fn) => {
-      if (type === "click") click = fn;
-    }
-  };
-  const li = { getAttribute: () => "0" };
-  const btn = { closest: sel => (sel === ".zn-open" ? btn : sel === ".zn-item" ? li : null) };
-  window.ZoneNewsSheet = { open: o => (sheet = o.body), entryId: () => "zn" };
-  vm.runInNewContext(src.slice(src.indexOf("(function () {")), {
-    window,
-    document: { getElementById: id => (id === "zoneNews" ? root : null), createElement: () => ({}) },
-    location: { hash: "" }
-  });
-  click({ target: btn });
-  assert.ok(root.innerHTML.includes('<b class="zn-title">' + title + "</b>"));
-  assert.ok(sheet.includes(">" + title + "</h2>"));
-  for (const html of [root.innerHTML, sheet]) assert.match(html, /<a>Трифоныч<\/a> впереди/);
+  const zone = openZoneNewsSheet({ date: "2026-12-24", title, text: "Трифоныч впереди" });
+  assert.ok(zone.list.includes('<b class="zn-title">' + title + "</b>"));
+  assert.ok(zone.sheet.body.includes(">" + title + "</h2>"));
+  for (const html of [zone.list, zone.sheet.body]) assert.match(html, /<a>Трифоныч<\/a> впереди/);
 });
 
-test("лист новости: ссылка на группу ВК только там, где нет «Читать в ВК»", () => {
-  assert.match(read("news.js"), /vkLink\(n\) \+\s*\(n\.url\s*\? ""\s*: vkGroup\("zn-vk-sheet"/);
+test("лист новости: «Мы в ВК» в шапке есть всегда, внизу - только пост официального сообщества", () => {
+  const url = "https://vk.ru/wall-239092289_1";
+  const group = /VK_GROUP = "([^"]+)"/.exec(read("news.js"))[1];
+  for (const n of [{ url }, {}]) {
+    const { sheet } = openZoneNewsSheet({ date: "2026-12-24", title: "Запись", text: "Текст", ...n });
+    assert.equal(sheet.actions.split('href="' + group + '"').length - 1, 1);
+    assert.match(sheet.actions, /Мы в ВК/);
+    assert.ok(!sheet.body.includes(group));
+    assert.equal(sheet.body.includes("Читать в официальном сообществе ВК «Сердце Зоны»"), !!n.url);
+  }
+});
+
+test("портреты и имена Маяка и Линзы открывают карточки, для каждой есть текст и портрет", () => {
+  const zone = openZoneNewsSheet({ date: "2026-12-24", title: "Запись", text: "Текст" });
+  const site = openSiteNewsSheet({ date: "2026-12-24", title: "Запись", items: [] });
+  for (const html of [zone.list, zone.sheet.bar]) assert.match(html, /<button[^>]* data-character="mayak"/);
+  for (const html of [site.list, site.bar]) assert.match(html, /<button[^>]* data-character="linza"/);
+
+  let click = null,
+    card = null;
+  const el = () => ({
+    setAttribute() {},
+    addEventListener() {},
+    showModal() {
+      this.shown = true;
+    }
+  });
+  vm.runInNewContext(read("characters.js"), {
+    window: { innerWidth: 1000 },
+    document: {
+      documentElement: { clientWidth: 1000, style: {}, classList: { contains: () => false, add() {} } },
+      body: { appendChild() {} },
+      createElement: () => (card = el()),
+      addEventListener: (type, fn) => (click = fn)
+    }
+  });
+  for (const [id, name] of [
+    ["mayak", "Маяк"],
+    ["linza", "Линза"]
+  ]) {
+    const btn = { closest: () => btn, getAttribute: () => id };
+    click({ target: btn });
+    assert.ok(card.shown);
+    assert.ok(card.innerHTML.includes(">" + name + "</h2>"));
+    const img = /src="\/(assets\/[^"]+)"/.exec(card.innerHTML)[1];
+    assert.ok(fs.existsSync(path.join(ROOT, img)));
+  }
+  assert.match(read("index.html"), /<script src="characters\.js" defer>/);
 });
 
 /* top100.js - обычный скрипт страницы: берём из него одну функцию разметки прироста */

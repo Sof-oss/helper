@@ -676,11 +676,54 @@ html.news-sheet-open {
   text-transform: uppercase;
   color: #8a96a0;
 }
+/* портрет и имя ведущего - кнопка: открывает карточку персонажа (characters.js) */
 .news-sheet-mark {
   display: flex;
   align-items: center;
   gap: 11px;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.news-sheet-face {
+  position: relative;
+  flex: 0 0 auto;
+  display: block;
+}
+.news-sheet-face .news-sheet-avatar {
+  display: block;
+  transition: box-shadow 0.2s;
+}
+.news-sheet-face i {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #0a0e13;
+  border-radius: 50%;
+  background: var(--accent-2, var(--accent));
+  color: #0a0e13;
+  font: 700 12px/1 var(--f-display);
+  letter-spacing: 0;
+}
+.news-sheet-mark:hover .news-sheet-avatar,
+.news-sheet-mark:focus-visible .news-sheet-avatar {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.news-sheet-mark:hover b {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .news-sheet-avatar {
   flex: 0 0 auto;
@@ -908,6 +951,10 @@ html.news-sheet-open {
   .news-sheet-share span {
     display: none;
   }
+  .zn-vk-sheet {
+    box-sizing: border-box;
+    height: 36px;
+  }
   .news-sheet-share svg {
     width: 16px;
     height: 16px;
@@ -1015,8 +1062,8 @@ html.news-sheet-open {
     animation: hc-blink 1.6s ease-in-out infinite;
   }
 }
-/* группа «Радио Зоны» во ВКонтакте (news.js: vkGroup): тихая ссылка со знаком ВК в строке эфира и в конце листа.
-   Кнопкой подписка оформлена только на первом экране (.hero-vk) */
+/* группа «Радио Зоны» во ВКонтакте (news.js: vkGroup): тихая ссылка со знаком ВК в строке эфира
+   и небольшая кнопка в шапке открытой новости (.zn-vk-sheet). Большая кнопка подписки одна - .hero-vk */
 .zn-vk {
   display: inline-flex;
   align-items: center;
@@ -1042,6 +1089,22 @@ html.news-sheet-open {
 .zn-vk-line {
   min-height: 32px;
   margin-left: auto;
+}
+.zn-vk-sheet {
+  flex: none;
+  gap: 7px;
+  padding: 4px 11px 4px 5px;
+  border: 1px solid rgba(96, 165, 255, 0.62);
+  border-radius: 4px;
+  background: rgba(31, 111, 214, 0.2);
+  color: #e6f0ff;
+  font: 500 12px/1 var(--f-display);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.zn-vk-sheet:hover,
+.zn-vk-sheet:focus-visible {
+  background: rgba(31, 111, 214, 0.42);
 }
 @media (max-width: 480px) {
   .zn-vk-line {
@@ -2271,15 +2334,16 @@ html.news-sheet-open {
   margin-top: 18px;
   padding: 8px 12px;
   font-size: 12.5px;
-}
-/* ссылка на группу «Радио Зоны» последней строкой открытой новости */
-.zn-sheet .zn-vk-sheet {
-  display: flex;
-  margin: 20px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--panel-line);
-  font-size: 14px;
   line-height: 1.4;
+}
+.zn-sheet .zn-link svg {
+  flex: none;
+}
+/* на самых узких телефонах место в шапке нужнее кнопкам, чем названию станции */
+@media (max-width: 380px) {
+  .news-sheet-station {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
   .zn-sheet .zn-sheet-banner {
@@ -2303,5 +2367,137 @@ html.news-sheet-open {
     bottom: 10px;
     padding: 4px 8px;
     font-size: 11px;
+  }
+}
+/* имя ведущего в шапке блока новостей - тоже вход в его карточку */
+.character-name {
+  padding: 6px 0;
+  margin: -6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: #dbe5ed;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.character-name:hover,
+.character-name:focus-visible {
+  color: #fff;
+  text-decoration-style: solid;
+}
+/* карточка ведущего (characters.js): поверх страницы или открытой новости */
+.character {
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #121a22, #0a0f15 70%);
+  color: #d6dee5;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.character-mayak {
+  --accent: #d9a441;
+  --accent-2: #ffd18e;
+}
+.character::backdrop {
+  background: rgba(3, 5, 8, 0.72);
+}
+.character-body {
+  position: relative;
+  padding: 24px 26px 26px;
+  font-size: 15.5px;
+  line-height: 1.58;
+}
+.character-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-right: 40px;
+}
+.character-head img {
+  flex: none;
+  width: 128px;
+  height: 128px;
+  border: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.character h2 {
+  margin: 0 0 4px;
+  font: 500 32px/1.1 var(--f-display);
+  letter-spacing: 0.02em;
+  color: #f4f8fb;
+}
+.character-head p {
+  margin: 0;
+  line-height: 1.35;
+  color: var(--accent-2, var(--accent));
+}
+.character blockquote {
+  margin: 18px 0 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--accent);
+  font-style: italic;
+  color: #f0f4f7;
+}
+.character-body > p {
+  margin: 14px 0 0;
+}
+.character-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent-2, var(--accent));
+  cursor: pointer;
+}
+.character-close:hover,
+.character-close:focus-visible {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: #fff;
+}
+.character-close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .character[open] {
+    animation: news-sheet-in 0.2s ease-out;
+  }
+}
+@media (max-width: 480px) {
+  .character-body {
+    padding: 18px 18px 22px;
+    font-size: 15px;
+  }
+  .character-head {
+    gap: 14px;
+  }
+  .character-head img {
+    width: 92px;
+    height: 92px;
+  }
+  .character h2 {
+    font-size: 27px;
   }
 }

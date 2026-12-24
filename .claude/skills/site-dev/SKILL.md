@@ -28,7 +28,7 @@ node .claude/skills/verify-and-ship/screenshots.mjs --dist "$OUT" --pages /,/cal
 
 | Адрес / исходник | Владелец поведения |
 | --- | --- |
-| `/`, `index.html` | `news.js`, `changelog.js`, `news-sheet.js`, `news-links.js`, `home-live.js`, `my-place.js`; стили `home.css`. Пререндер `#homeNews`, `#zoneNews`, `homeLive()` для `#hcInfo`, `#hcTop`, `#hcGuides`, `#hcFactions` |
+| `/`, `index.html` | `news.js`, `changelog.js`, `news-sheet.js`, `characters.js`, `news-links.js`, `home-live.js`, `my-place.js`; стили `home.css`. Пререндер `#homeNews`, `#zoneNews`, `homeLive()` для `#hcInfo`, `#hcTop`, `#hcGuides`, `#hcFactions` |
 | `/calculator`, `calculator.html` | ES-вход `src/calculator.js`, `app.js`, модули `src/calc-*`, `calculator.css`; скилл **calculator** |
 | `/build` | Копия калькулятора из `build.js`, своё превью `BUILD_OG`, `noindex`; canonical остаётся `/calculator` |
 | `/info`, `info.html` | Уровни `info.js`/`info-data.js`; задания `info-tasks.js`/`tasks-data.js`; боссы `info-bosses.js`; карта `info-map.js`, `map-data.js`, `map-scene.js`, `zone-map-core.js`; скилл **game-info** |
