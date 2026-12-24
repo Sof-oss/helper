@@ -1,5 +1,5 @@
-/* Снаряжение из ответа API игры (14.11.2026): 12 комплектов, одиночные вещи и оружие (slot: "weapon").
-   Новые вещи - только в конец ITEMS: порядок ALL_ITEMS = биты маски g в ссылке на билд. */
+/* Снаряжение из ответа API игры (24.12.2026): 13 комплектов, одиночные вещи и оружие (slot: "weapon").
+   Новые вещи - только в конец ITEMS: порядок битов маски g в ссылке на билд фиксируется ITEM_BIT_ORDER в src/calc-core.js. */
 export const SETS = [
   {
     code: "SET_001",
@@ -353,7 +353,6 @@ export const SETS = [
   {
     code: "SET_012",
     name: "Комплект «Пятничный вечер»",
-    isNew: true,
     bonuses: { grenade: 18, gl: 33, gauss: 108 },
     extras: {},
     items: [
@@ -381,6 +380,42 @@ export const SETS = [
         slot: "pants",
         rarity: "rare",
         icon: "/assets/equipment/PANTS_009.webp",
+        bonuses: { grenade: 6, gl: 11, gauss: 36 },
+        extras: {}
+      }
+    ]
+  },
+  {
+    code: "SET_013",
+    name: "Комплект «Минус тридцать»",
+    isNew: true,
+    bonuses: { grenade: 18, gl: 33, gauss: 108 },
+    extras: {},
+    items: [
+      {
+        code: "HEAD_012",
+        name: "Кроличья шапка",
+        slot: "head",
+        rarity: "rare",
+        icon: "/assets/equipment/HEAD_012.webp",
+        bonuses: { grenade: 6, gl: 11, gauss: 36 },
+        extras: {}
+      },
+      {
+        code: "JACKET_017",
+        name: "Бушлат с варежками",
+        slot: "jacket",
+        rarity: "rare",
+        icon: "/assets/equipment/JACKET_017.webp",
+        bonuses: { grenade: 6, gl: 11, gauss: 36 },
+        extras: {}
+      },
+      {
+        code: "PANTS_010",
+        name: "Ватники с валенками",
+        slot: "pants",
+        rarity: "rare",
+        icon: "/assets/equipment/PANTS_010.webp",
         bonuses: { grenade: 6, gl: 11, gauss: 36 },
         extras: {}
       }

@@ -108,12 +108,34 @@
       { place: "11+", exp: 150, tokens: 3, key: "green", keyCount: 3, extra: "grenade", extraCount: 15, set: 30 }
     ]
   };
+  /* новогодний ивентовый босс: не входит в цепочку ключей, доступен с 24 декабря по 23 января;
+     после NY_EVENT_END карточка автоматически сворачивается так же, как «Эксперимент №31». */
+  const NY_EVENT_FROM = Date.UTC(2026, 11, 24); // 24 декабря 2026
+  const NY_EVENT_END = Date.UTC(2027, 0, 23, 24 - MSK); // 24 января 2027 00:00 МСК, последний день - 23 января
+  const NY_EVENT_ENDED = Date.now() >= NY_EVENT_END;
+  const NY_EVENT_RANGE = "с " + ruDay(NY_EVENT_FROM) + " по " + ruDay(NY_EVENT_END - 1);
+  const NEWYEAR_EVENT = {
+    key: "kleshnya",
+    name: "Клешня под шубой",
+    hp: 500000,
+    reward: { tokens: 10, mandarin: 25, exp: 300 },
+    set: {
+      name: "Минус тридцать",
+      img: "minus30",
+      items: ["Кроличья шапка", "Бушлат с варежками", "Ватники с валенками"]
+    }
+  };
   /* ресурсы награды: подписи и иконки те же, что во вкладке «Задания» */
   const RES = {
     exp: {
       label: "Опыт",
       cls: "exp",
       icon: '<img src="assets/xp.webp" alt="" width="256" height="296" loading="lazy" decoding="async">'
+    },
+    mandarin: {
+      label: "Мандарины",
+      cls: "mandarin",
+      icon: '<img src="assets/bosses/mandarin.webp" alt="" width="96" height="96" loading="lazy" decoding="async">'
     },
     bullets: {
       label: "Пули",
@@ -187,14 +209,16 @@
       "</span></li>"
     );
   }
-  function setBlock(set, extra) {
+  function setBlock(set, extra, hint) {
     const cls = "boss-block boss-set" + (extra ? " " + extra : "");
     return set
       ? '<div class="' +
           cls +
           '"><h3>Комплект «' +
           set.name +
-          "»<small>может выпасть: " +
+          "»<small>" +
+          (hint || "может выпасть") +
+          ": " +
           set.items.length +
           " " +
           (set.items.length < 5 ? "вещи" : "вещей") +
@@ -420,6 +444,81 @@
       "</details>"
     );
   }
+  function newyearEventBody(ended) {
+    const e = NEWYEAR_EVENT,
+      r = e.reward;
+    const loot = ["tokens", "mandarin", "exp"]
+      .filter(k => r[k])
+      .map(k => lootItem(RES[k].icon, RES[k].cls, r[k], RES[k].label))
+      .join("");
+    return (
+      '<div class="boss-event-body"><div class="boss-event-main"><div class="boss-hp"><span>Здоровье</span><b>' +
+      n0(e.hp) +
+      ' <small>HP</small></b></div><div class="boss-block boss-event-when"><h3>' +
+      (ended ? "Когда был" : "Условия боя") +
+      '</h3><div class="boss-event-schedule">' +
+      sRow("Попытки", "1 раз в день") +
+      sRow("На победу", "7 часов") +
+      sRow("Ключи", "не нужны") +
+      sRow("Доступен", NY_EVENT_RANGE, "boss-event-date") +
+      (ended ? sRow("Завершилось", ruDay(NY_EVENT_END - 1)) : "") +
+      '</div></div><div class="boss-block"><h3>' +
+      (ended ? "Как проходил бой" : "Как проходит бой") +
+      '</h3><ul class="boss-event-rules"><li>Босс получает урон, когда другие сталкеры бьют обычных боссов</li><li>Ваши удары тоже помогают остальным в бою</li><li>За победы открываются награды на шкале у ДК «Колос»</li></ul></div><div class="boss-block"><h3>Требования</h3><div class="boss-req boss-req-none">' +
+      (ended ? "Бой был доступен только в дни новогоднего события" : "Вход без ключей в дни новогоднего события") +
+      '</div></div></div><div class="boss-block boss-event-rewards"><h3>Награда за победу<small>1 попытка в день</small></h3><ul class="boss-loot boss-event-loot">' +
+      loot +
+      '</ul><p class="boss-reward-note">На шкале побед у ДК «Колос»: 3 победы - «Кроличья шапка», 7 - «Ватники с валенками», 12 - «Бушлат с варежками», 20 - праздничный фон персонажа.</p></div>' +
+      setBlock(e.set, "boss-event-set", "за шкалу побед") +
+      "</div>"
+    );
+  }
+  function newyearEventCard() {
+    const e = NEWYEAR_EVENT;
+    if (!NY_EVENT_ENDED)
+      return (
+        '<article class="boss-card boss-event boss-event-ny" data-boss="' +
+        e.key +
+        '"><div class="boss-art boss-event-art"><video class="boss-video" muted loop playsinline disablepictureinpicture preload="none" width="2200" height="940" poster="assets/bosses/' +
+        e.key +
+        '.webp" aria-hidden="true"><source src="assets/bosses/' +
+        e.key +
+        '.webm" type="video/webm"></video><span class="boss-event-badge"><img src="assets/bosses/mandarin.webp" alt="" width="18" height="18" loading="lazy" decoding="async">Новый год · временный</span>' +
+        '<h2 class="boss-name">' +
+        e.name +
+        "</h2></div>" +
+        newyearEventBody(false) +
+        "</article>"
+      );
+    const zoomIco =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5"/></svg>';
+    const thumb =
+      '<button type="button" class="boss-event-sum-art-btn" data-boss-preview="' +
+      e.key +
+      '" aria-label="Посмотреть босса «' +
+      e.name +
+      '» крупно" title="Открыть изображение босса крупно"><img class="boss-event-sum-art" src="assets/bosses/' +
+      e.key +
+      '.webp" alt="" width="96" height="60" loading="lazy" decoding="async"><span class="boss-event-sum-zoom" aria-hidden="true">' +
+      zoomIco +
+      "</span></button>";
+    const more =
+      '<span class="boss-event-sum-more"><span class="boss-event-sum-more-text">Подробности</span>' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>';
+    return (
+      '<details class="boss-card boss-event boss-event-ny is-ended" data-boss="' +
+      e.key +
+      '"><summary class="boss-event-sum">' +
+      thumb +
+      '<h2 class="boss-event-sum-name">' +
+      e.name +
+      '</h2><span class="boss-event-sum-state">событие завершено · босс недоступен</span>' +
+      more +
+      "</summary>" +
+      newyearEventBody(true) +
+      "</details>"
+    );
+  }
 
   /* обратный отсчёт до ближайшего появления: расписание то же, что в подписях карточки (EVENT_SPAWNS) */
   function startEventCountdown() {
@@ -469,22 +568,37 @@
     root.innerHTML =
       '<div class="bosses-grid">' +
       BOSSES.map(bossCard).join("") +
+      newyearEventCard() +
       eventCard() +
-      '</div><p class="damage-footnote">Боссы идут по цепочке: с каждого падает ключ, а три таких ключа открывают бой со следующим. Ивентовый босс не входит в цепочку - он ' +
+      '</div><p class="damage-footnote">Боссы идут по цепочке: с каждого падает ключ, а три таких ключа открывают бой со следующим. Ивентовые боссы не входят в цепочку: «' +
+      NEWYEAR_EVENT.name +
+      "» " +
+      (NY_EVENT_ENDED ? "выходил" : "доступен") +
+      " во время новогоднего события (" +
+      NY_EVENT_RANGE +
+      "), а «" +
+      EVENT.name +
+      "» " +
       (EVENT_ENDED ? "выходил" : "появляется") +
       " по расписанию Хэллоуинского события (" +
       EVENT_RANGE +
       "). Значок бронежилета в награде в игре - вещи комплекта, которые могут выпасть с босса.</p>";
   if (root) startEventCountdown();
   if (root && root.addEventListener) {
-    const openEventPreview = () => {
+    const openEventPreview = btn => {
       if (!window.ZoneLightbox || !window.ZoneLightbox.open) return;
+      const key = (btn && btn.getAttribute && btn.getAttribute("data-boss-preview")) || EVENT.key;
+      const isNy = key === NEWYEAR_EVENT.key;
+      const ev = isNy ? NEWYEAR_EVENT : EVENT;
+      const label = isNy
+        ? ev.name + " · Новогодний босс (" + NY_EVENT_RANGE + ")"
+        : ev.name + " · Хэллоуинский босс (" + EVENT_RANGE + ")";
       window.ZoneLightbox.open(
         [
           {
-            src: "assets/bosses/" + EVENT.key + ".webp",
-            video: "assets/bosses/" + EVENT.key + ".webm",
-            alt: EVENT.name + " · Хэллоуинский босс (" + EVENT_RANGE + ")"
+            src: "assets/bosses/" + ev.key + ".webp",
+            video: "assets/bosses/" + ev.key + ".webm",
+            alt: label
           }
         ],
         0
@@ -495,7 +609,7 @@
       if (!btn) return;
       e.preventDefault();
       e.stopPropagation();
-      openEventPreview();
+      openEventPreview(btn);
     });
     root.addEventListener("keydown", e => {
       if (e.key !== " " && e.key !== "Enter") return;
@@ -503,7 +617,7 @@
       if (!btn) return;
       e.preventDefault();
       e.stopPropagation();
-      openEventPreview();
+      openEventPreview(btn);
     });
   }
   /* анимация из игры играет, только пока карточка на экране; при «уменьшить движение» или экономии трафика остаётся заставка.

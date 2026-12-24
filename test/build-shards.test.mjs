@@ -59,7 +59,7 @@ test("build.js синхронизирует счётчик снаряжения,
     assert.equal(r.status, 0, r.stderr || r.stdout);
 
     const calcHtml = fs.readFileSync(path.join(out, "calculator.html"), "utf8");
-    assert.match(calcHtml, /id="equipmentCount">0 \/ 39<\/b>/, "счётчик должен соответствовать реальным 39 вещам");
+    assert.match(calcHtml, /id="equipmentCount">0 \/ 42<\/b>/, "счётчик должен соответствовать реальным 42 вещам");
     assert.match(calcHtml, /id="calcDockGo"/);
     assert.match(calcHtml, /id="calcDockClose"/);
 

@@ -6,6 +6,8 @@ import {
   SETS,
   ITEMS,
   ALL_ITEMS,
+  ITEM_BIT_ORDER,
+  gearFromMask,
   clampLevel,
   clampArena,
   arenaBonus,
@@ -109,21 +111,24 @@ test("арена: бонусы по формуле", () => {
 });
 
 test("новый ивентовый комплект и разбивка по вещам", () => {
-  const set = SETS.find(s => s.code === "SET_012");
+  const set = SETS.find(s => s.code === "SET_013");
   assert.ok(set && set.isNew);
+  assert.equal(SETS.filter(s => s.isNew).length, 1, "isNew должен быть ровно у одного комплекта");
   assert.deepEqual(
     set.items.map(i => i.name),
-    ["Хоккейная маска", "Потёртая куртка", "Старые джинсы"]
+    ["Кроличья шапка", "Бушлат с варежками", "Ватники с валенками"]
   );
-  assert.equal(ALL_ITEMS.length, 39);
+  assert.equal(ALL_ITEMS.length, 42);
   assert.ok(ITEMS.every(i => !set.items.some(x => x.code === i.code)));
 });
 
-test("оружие: в конце ITEMS, старые биты маски не сдвинулись", () => {
-  const codes = ALL_ITEMS.map(i => i.code);
-  /* до оружия последней была JACKET_011 (бит 35) - старые ссылки g и слоты читаются как раньше */
-  assert.equal(codes.indexOf("JACKET_011"), 35);
-  assert.deepEqual(codes.slice(36), ["WEAPON_001", "WEAPON_002", "WEAPON_003"]);
+test("биты маски g не сдвинулись после добавления SET_013", () => {
+  /* JACKET_003 = бит 32, JACKET_011 = бит 35, WEAPON_001..003 = биты 36..38, SET_013 = биты 39..41 */
+  assert.equal(ITEM_BIT_ORDER.indexOf("JACKET_011"), 35);
+  assert.deepEqual(ITEM_BIT_ORDER.slice(36, 39), ["WEAPON_001", "WEAPON_002", "WEAPON_003"]);
+  assert.deepEqual(ITEM_BIT_ORDER.slice(39), ["HEAD_012", "JACKET_017", "PANTS_010"]);
+  /* старая маска одиночных JACKET_003 (2^32) + JACKET_011 (2^35) должна читаться в те же коды */
+  assert.deepEqual(gearFromMask(2 ** 32 + 2 ** 35), ["JACKET_003", "JACKET_011"]);
   assert.ok(ITEMS.filter(i => i.slot === "weapon").every(i => i.extras && i.icon.endsWith(i.code + ".webp")));
 });
 
@@ -218,7 +223,7 @@ const GOLDEN = [
       arena: 1000,
       talents: Object.fromEntries(TALENTS.map(t => [t[0], 5]))
     },
-    { knife: 469, pistol: 524, auto: 641, grenade: 748, gl: 1535, gauss: 4853 },
+    { knife: 469, pistol: 524, auto: 641, grenade: 766, gl: 1568, gauss: 4961 },
     {
       first: [563, 629, 769],
       crit: [12, 11, 12],
@@ -231,9 +236,9 @@ const GOLDEN = [
       [46, 287, 86, 23, 27],
       [48, 300, 89, 24, 63],
       [54, 337, 100, 27, 123],
-      [55, 343, 293, 27, 30],
-      [113, 706, 600, 56, 60],
-      [360, 2248, 1915, 180, 150]
+      [55, 343, 311, 27, 30],
+      [113, 706, 633, 56, 60],
+      [360, 2248, 2023, 180, 150]
     ]
   ]
 ];

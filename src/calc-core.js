@@ -59,8 +59,53 @@ export function sanitizeTalents(raw) {
   return out;
 }
 
+/* фиксированный порядок битов маски g в ссылке на билд и слотах: старые 39 вещей не сдвигаются, новые - только в конец */
+export const ITEM_BIT_ORDER = [
+  "HEAD_001",
+  "JACKET_001",
+  "PANTS_001",
+  "HEAD_002",
+  "JACKET_002",
+  "PANTS_002",
+  "JACKET_004",
+  "PANTS_003",
+  "HEAD_005",
+  "PANTS_004",
+  "JACKET_005",
+  "HEAD_003",
+  "JACKET_007",
+  "PANTS_005",
+  "HEAD_004",
+  "JACKET_006",
+  "HEAD_006",
+  "JACKET_010",
+  "HEAD_007",
+  "JACKET_012",
+  "PANTS_006",
+  "HEAD_008",
+  "JACKET_013",
+  "HEAD_009",
+  "JACKET_014",
+  "PANTS_007",
+  "HEAD_010",
+  "JACKET_015",
+  "PANTS_008",
+  "HEAD_011",
+  "JACKET_016",
+  "PANTS_009",
+  "JACKET_003",
+  "JACKET_008",
+  "JACKET_009",
+  "JACKET_011",
+  "WEAPON_001",
+  "WEAPON_002",
+  "WEAPON_003",
+  "HEAD_012",
+  "JACKET_017",
+  "PANTS_010"
+];
 /* индекс вещи -> бит в маске. */
-const itemIndex = new Map(ALL_ITEMS.map((it, i) => [it.code, i]));
+const itemIndex = new Map(ITEM_BIT_ORDER.map((code, i) => [code, i]));
 export function gearToMask(gear) {
   let mask = 0;
   for (const code of gear || []) {
@@ -72,7 +117,7 @@ export function gearToMask(gear) {
 export function gearFromMask(mask) {
   const out = [];
   const n = Number(mask) || 0;
-  for (let i = 0; i < ALL_ITEMS.length; i++) if (Math.floor(n / 2 ** i) % 2) out.push(ALL_ITEMS[i].code);
+  for (let i = 0; i < ITEM_BIT_ORDER.length; i++) if (Math.floor(n / 2 ** i) % 2) out.push(ITEM_BIT_ORDER[i]);
   return out;
 }
 export const toBits = s => [...s].reduce((a, i) => a | (1 << i), 0);

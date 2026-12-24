@@ -1212,6 +1212,58 @@
   object-fit: contain;
   filter: drop-shadow(0 0 4px #ff9a2e88);
 }
+/* новогодний ивентовый босс («Клешня под шубой»): холодный зимний оттенок и золотой бейдж */
+.boss-event-ny {
+  border-color: #3f5e76;
+  background: linear-gradient(155deg, #111c26, #0c1a27 48%, #09131c);
+  box-shadow: 0 0 0 1px #6cc7ea1c;
+}
+.boss-event-ny .boss-event-art {
+  height: clamp(190px, 21vw, 290px);
+  border-bottom-color: #466983;
+}
+.boss-event-ny .boss-event-art video {
+  object-position: center 55%;
+}
+.boss-event-ny .boss-event-art::after {
+  inset: 46% 0 0;
+  background: linear-gradient(transparent, #08121bf0);
+}
+.boss-event-ny .boss-event-art .boss-name {
+  color: #f3e0c2;
+}
+.boss-event-ny .boss-event-badge {
+  border-color: #f0c25ab3;
+  background: #0c1926d9;
+  color: #ffe29e;
+}
+.boss-event-ny .boss-event-badge img {
+  width: 18px;
+  height: 18px;
+  filter: drop-shadow(0 0 4px #f0c25a88);
+}
+.boss-event-ny .boss-event-loot {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.boss-event-ny .boss-event-loot .res-mandarin {
+  color: #ffad5c;
+}
+.boss-event-ny .boss-event-loot .res-mandarin .res-ico img {
+  object-fit: contain;
+}
+.boss-event-ny .boss-event-sum-art-btn {
+  border-color: #466983;
+}
+.boss-event-ny .boss-event-sum-art {
+  object-position: center 50%;
+}
+.boss-event-ny .boss-event-sum-name {
+  color: #f3e0c2;
+}
+.boss-event-ny .boss-event-sum-more {
+  border-color: #f0c25a59;
+  color: #ffe29e;
+}
 /* событие завершилось: карточка схлопнута в одну строку, подробности открываются по нажатию */
 .boss-event-sum {
   display: flex;
