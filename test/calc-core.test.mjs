@@ -10,6 +10,7 @@ import {
   gearFromMask,
   clampLevel,
   clampArena,
+  stepValue,
   arenaBonus,
   baseDamageByLevel,
   freeBase,
@@ -282,4 +283,17 @@ test("расчёт билда: неизвестные вещи и пустой �
   /* уровень за пределами 1–100 считается как ближайший допустимый */
   assert.equal(buildResults(0, T).knife, buildResults(1, T).knife);
   assert.equal(buildResults(250, T).gauss, buildResults(100, T).gauss);
+});
+
+test("stepValue: у арены нет верхнего предела, у уровня границы поля соблюдаются", () => {
+  const arena = value => ({ value, min: "0", max: "" });
+  assert.equal(stepValue(arena("999"), 1), 1000);
+  assert.equal(stepValue(arena("1500"), -1), 1499);
+  assert.equal(stepValue(arena("1500"), 5), 1505);
+  assert.equal(stepValue(arena("0"), -1), 0);
+  assert.equal(stepValue(arena(""), 1), 1);
+  const level = value => ({ value, min: "1", max: "100" });
+  assert.equal(stepValue(level("100"), 1), 100);
+  assert.equal(stepValue(level("1"), -1), 1);
+  assert.equal(stepValue(level("50"), 1), 51);
 });

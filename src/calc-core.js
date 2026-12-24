@@ -26,6 +26,11 @@ export function clampArena(v) {
   if (!Number.isFinite(n)) return 0;
   return Math.max(0, n);
 }
+/* шаг кнопок −/+ у числового поля: границы - только те, что заданы самому полю (у арены верхней нет) */
+export function stepValue({ value, min, max }, dir) {
+  const hi = max === "" ? Infinity : Number(max);
+  return Math.min(hi, Math.max(Number(min) || 0, (Number(value) || 0) + dir));
+}
 /* бонусы к урону: floor(базовый урон 0 уровня × очки × 0.05 / 100) для каждого оружия */
 export function arenaBonus(points) {
   const p = clampArena(points),

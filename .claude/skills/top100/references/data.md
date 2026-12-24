@@ -25,7 +25,7 @@ CSV: BOM, `;`, CRLF, убывание репутации; `№,ID,Ник,В Зо
 `top100-data.js`:
 - `TOP100_UPDATED` - МСК `ДД.ММ.ГГГГ ЧЧ:ММ:СС`.
 - `TOP100_PERIODS=[{key,label,from,partial}]`, last/d1/d7/d30 по доступным базам. `periodBase`: последняя база <= `dataMs-period+min(period*0.25,12h)`, иначе самая старая partial; last с уже выбранной временной базой исключается. Без истории периодов может не быть.
-- `TOP100_CHANGES[period]={delta:{key:{ник:прирост}},rank:{key:{ник:wasRank-nowRank|null}}}`; плюс - подъём, null - не было в базе, нули опущены.
+- `TOP100_CHANGES[period]={delta:{key:{ник:прирост}},rank:{key:{ник:wasRank-nowRank|null}}}`; плюс - подъём, null - не было в базе, нули опущены. Нет ника в `delta`, а в `rank` не null - прирост 0 («Без изменений»); null - «Нет данных» (`metricDeltaMarkup` в `top100.js`, тест `test/site-fixes.test.mjs`).
 - `TOP100_FACTIONS=[{name,color}]`, `TOP100_GROUPS={ник:группа}` только для верхушки (GROUPS без пустых групп); `TOP100_HISTORY={id,from}` для версии URL.
 - `TOP100_*=[[ник,уровень,значение,off],...]`, off 0/1, ранг = индекс + 1.
 

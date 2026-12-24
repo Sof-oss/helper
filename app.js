@@ -7,6 +7,7 @@ import {
   ITEM_BY_CODE,
   clampLevel,
   clampArena,
+  stepValue,
   arenaBonus,
   MIN_LEVEL,
   MAX_LEVEL,
@@ -888,10 +889,8 @@ if (arenaInput) {
 }
 function stepInput(b, mult) {
   const input = $(b.dataset.step),
-    dir = (Number(b.dataset.dir) || 0) * mult,
-    min = Number(input.min) || 0,
-    max = Number(input.max) || 999;
-  input.value = Math.min(max, Math.max(min, (Number(input.value) || 0) + dir));
+    dir = (Number(b.dataset.dir) || 0) * mult;
+  input.value = stepValue(input, dir);
   if (input.id === "arenaPoints") {
     setArena(input.value);
     return;

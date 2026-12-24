@@ -149,13 +149,15 @@ function rankMoveMarkup(nick, tabKey) {
     "</i>"
   );
 }
-/* прирост метрики за выбранный период (TOP100_CHANGES -> delta): плашка в своей колонке, без данных - прочерк */
+/* прирост метрики за выбранный период (TOP100_CHANGES -> delta): плашка в своей колонке, без данных - прочерк.
+   Нули в данных пропущены: игрока нет в delta, но он был в списке (rank не null) - значит, прирост 0 */
 const TREND_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l6-6 4 4 6-7"/></svg>';
 const TREND_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l6 6 4-4 6 7"/></svg>';
 function metricDeltaMarkup(nick, tabKey) {
-  const r = periodChanges().delta,
-    d = r && r[tabKey],
-    v = d && nick in d ? d[nick] : null;
+  const ch = periodChanges(),
+    d = ch.delta && ch.delta[tabKey],
+    r = ch.rank && ch.rank[tabKey],
+    v = d && nick in d ? d[nick] : d && r && r[nick] !== null ? 0 : null;
   if (v === null || v === undefined)
     return '<span class="t100-delta none" title="Нет данных (' + escAttr(periodPhrase()) + ')">-</span>';
   if (!v) return '<span class="t100-delta same" title="Без изменений (' + escAttr(periodPhrase()) + ')">0</span>';

@@ -906,9 +906,11 @@ window.CHANGELOG=[
     Содержимое то же, что в списке, но целиком (без «Ещё N»), крупным шрифтом; Esc, крестик или клик мимо закрывают */
  const sheetBody=e=>{
   const seen=new Set();
+  /* вступление - раньше пунктов: ссылка ставится при первом упоминании, как в списке */
+  const lead=e.lead?'<p class="news-lead">'+rich(e.lead,e,seen)+'</p>':"";
   const items=e.items.map(([t,text])=>'<li><span class="news-tag news-tag-'+t+'">'+(TYPES[t]||t)+'</span><span>'+rich(text,e,seen)+'</span></li>').join("");
   return '<div class="news-sheet-body"><time datetime="'+e.date+'">'+fmtDate(e.date)+'</time><h2 class="news-sheet-title" id="newsSheetTitle">'+esc(e.title)+'</h2>'+
-   (e.lead?'<p class="news-lead">'+rich(e.lead,e,seen)+'</p>':"")+'<ul class="news-items">'+items+'</ul></div>';
+   lead+'<ul class="news-items">'+items+'</ul></div>';
  };
  const openSheet=(i,from)=>{
   const e=list[i],NS=window.ZoneNewsSheet;

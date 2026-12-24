@@ -805,17 +805,6 @@ html.news-sheet-open {
   color: #f4f8fb;
   text-wrap: balance;
 }
-/* группировка или ник в заголовке новости (news-links.js): ссылка как в тексте, без смены цвета заголовка */
-.news-sheet-title a,
-.home-news .news-head b a {
-  color: inherit;
-  text-decoration: none;
-  border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent);
-}
-.news-sheet-title a:hover,
-.home-news .news-head b a:hover {
-  color: var(--accent-2, #ffd18e);
-}
 .news-sheet .news-lead {
   margin: 0 0 20px;
   padding: 2px 0 2px 15px;
@@ -1026,98 +1015,43 @@ html.news-sheet-open {
     animation: hc-blink 1.6s ease-in-out infinite;
   }
 }
-/* карточка группы «Радио Зоны» во ВКонтакте под шапкой эфира и в конце листа (news.js: vkGroup):
-   вся карточка - ссылка, «Подписаться» выглядит кнопкой, чтобы действие было понятно без чтения */
+/* группа «Радио Зоны» во ВКонтакте (news.js: vkGroup): тихая ссылка со знаком ВК в строке эфира и в конце листа.
+   Кнопкой подписка оформлена только на первом экране (.hero-vk) */
 .zn-vk {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  margin: 0 0 14px;
-  padding: 10px 12px;
-  border: 1px solid rgba(96, 165, 255, 0.42);
-  border-radius: 6px;
-  background: linear-gradient(90deg, rgba(31, 111, 214, 0.3), rgba(31, 111, 214, 0.1));
-  color: #f1f6fb;
+  gap: 8px;
+  color: #a9cbf5;
   text-decoration: none;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
 }
-.zn-vk-ic {
-  position: relative;
+.zn-vk svg {
   flex: none;
-  width: 52px;
-  height: 52px;
-}
-.zn-vk-ic img {
-  display: block;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-}
-.zn-vk-ic svg {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   padding: 3px;
-  border-radius: 6px;
-  background: #1f6fd6;
-  fill: #fff;
-  box-shadow: 0 0 0 2px #101b2a;
-}
-.zn-vk-tx {
-  display: grid;
-  flex: 1;
-  gap: 3px;
-  min-width: 0;
-}
-.zn-vk-tx b {
-  font: 600 16px/1.25 var(--f-display, inherit);
-  letter-spacing: 0.02em;
-}
-.zn-vk-tx small {
-  font-size: 13px;
-  line-height: 1.35;
-  color: #b9c7d4;
-}
-.zn-vk-btn {
-  flex: none;
-  padding: 11px 16px;
   border-radius: 5px;
   background: #1f6fd6;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.2;
-  transition: background 0.15s;
+  fill: #fff;
 }
-.zn-vk:hover,
-.zn-vk:focus-visible {
-  border-color: #8fc0ff;
+.zn-vk:hover span,
+.zn-vk:focus-visible span {
   color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.zn-vk:hover .zn-vk-btn,
-.zn-vk:focus-visible .zn-vk-btn {
-  background: #3380e6;
+.zn-vk-line {
+  min-height: 32px;
+  margin-left: auto;
+}
+@media (max-width: 480px) {
+  .zn-vk-line {
+    margin-left: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-play,
-  .hero-vk,
-  .zn-vk,
-  .zn-vk-btn {
+  .hero-vk {
     transition: none;
-  }
-}
-/* телефон: кнопка уходит под текст во всю ширину карточки */
-@media (max-width: 480px) {
-  .zn-vk {
-    flex-wrap: wrap;
-  }
-  .zn-vk-btn {
-    flex: 1 0 100%;
-    text-align: center;
   }
 }
 .zn-list {
@@ -2338,9 +2272,14 @@ html.news-sheet-open {
   padding: 8px 12px;
   font-size: 12.5px;
 }
-/* кнопка «Радио Зоны» в ВК внизу открытой новости: ведёт в группу ВК, по виду как полоса под шапкой эфира */
+/* ссылка на группу «Радио Зоны» последней строкой открытой новости */
 .zn-sheet .zn-vk-sheet {
+  display: flex;
   margin: 20px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--panel-line);
+  font-size: 14px;
+  line-height: 1.4;
 }
 @media (max-width: 760px) {
   .zn-sheet .zn-sheet-banner {
