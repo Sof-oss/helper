@@ -147,6 +147,10 @@ function playerActivity({ dates = [], players, metrics }, talCost) {
   return result;
 }
 
+/* период, на котором открывается «Рейтинг активности»; клиент берёт его из нажатой кнопки */
+const RANK_PERIOD = "d30";
+const RANK_HINT = "Индекс активности: среднее по приросту показателей за месяц, лучший результат по каждому - 100";
+
 /* Балл активности группировок за последние days дней: прирост из rankHistory, среднее по показателям,
    лучший результат по каждому - 100. Тот же расчёт, что у рейтинга за период в factions.js:
    порядок карточек «за 30 дней» должен совпадать с периодом «Месяц». */
@@ -341,40 +345,6 @@ function factionsMarkup(ROOT) {
     '<svg id="fxEmblems" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true" focusable="false"><defs>' +
     symbols.join("") +
     "</defs></svg>";
-  const rankRows = ranked
-    .map((f, i) => {
-      const attrs = activeMetrics.map(m => " data-" + m.key + '="' + Math.round(f.totals[m.key]) + '"').join("");
-      const members = f.members || 0,
-        v = visuals.get(f.c.name) || { color: "#8fa3b4", use: "" };
-      return (
-        '<li class="fx-rank-row" data-activity="' +
-        f.activity +
-        '"' +
-        attrs +
-        ' data-members="' +
-        members +
-        '"><span class="fx-rank-place" aria-hidden="true">' +
-        (i + 1) +
-        '</span><span class="fx-rank-emblem" aria-hidden="true">' +
-        v.use +
-        '</span><a class="fx-rank-name" href="/f/' +
-        esc(slugOf(f.c.name)) +
-        '" data-fc-open="' +
-        esc(slugOf(f.c.name)) +
-        '" data-anchor="' +
-        anchor(f.c.name) +
-        '">' +
-        esc(f.c.name) +
-        "<small>" +
-        plural(members, "боец", "бойца", "бойцов") +
-        '</small></a><b class="fx-rank-value" data-rank-value>' +
-        num(f.activity) +
-        '</b><span class="fx-rank-bar" aria-hidden="true"><i data-rank-bar style="width:' +
-        Math.max(2, f.activity) +
-        '%"></i></span></li>'
-      );
-    })
-    .join("");
   const updated = String(data.updated || "").split(" ")[0];
 
   const histRaw = Array.isArray(data.dates) ? data.dates : [];
@@ -438,6 +408,43 @@ function factionsMarkup(ROOT) {
   const ranked30 = list
     .slice()
     .sort((a, b) => b.activity30 - a.activity30 || b.members - a.members || a.c.name.localeCompare(b.c.name, "ru"));
+  /* рейтинг открывается на периоде «Месяц» (RANK_PERIOD): места, баллы и полосы сразу за 30 дней,
+     data-* строк - суммы за всё время для переключения периода в factions.js */
+  const barWidth = v => (v > 0 ? Math.max(2, v) : 0);
+  const rankRows = ranked30
+    .map((f, i) => {
+      const attrs = activeMetrics.map(m => " data-" + m.key + '="' + Math.round(f.totals[m.key]) + '"').join("");
+      const members = f.members || 0,
+        v = visuals.get(f.c.name) || { color: "#8fa3b4", use: "" };
+      return (
+        '<li class="fx-rank-row" data-activity="' +
+        f.activity +
+        '"' +
+        attrs +
+        ' data-members="' +
+        members +
+        '"><span class="fx-rank-place" aria-hidden="true">' +
+        (i + 1) +
+        '</span><span class="fx-rank-emblem" aria-hidden="true">' +
+        v.use +
+        '</span><a class="fx-rank-name" href="/f/' +
+        esc(slugOf(f.c.name)) +
+        '" data-fc-open="' +
+        esc(slugOf(f.c.name)) +
+        '" data-anchor="' +
+        anchor(f.c.name) +
+        '">' +
+        esc(f.c.name) +
+        "<small>" +
+        plural(members, "боец", "бойца", "бойцов") +
+        '</small></a><b class="fx-rank-value" data-rank-value>' +
+        num(f.activity30) +
+        '</b><span class="fx-rank-bar" aria-hidden="true"><i data-rank-bar style="width:' +
+        barWidth(f.activity30) +
+        '%"></i></span></li>'
+      );
+    })
+    .join("");
   const firstDate = histDates[0] || "",
     lastDate = histDates[histDates.length - 1] || "",
     defaultFrom = histDates.length ? histDates[Math.max(0, histDates.length - 8)] : "";
@@ -452,13 +459,13 @@ function factionsMarkup(ROOT) {
     '<div class="fx-rank-periods" role="group" aria-label="Период рейтинга"><span class="fx-rank-period-label">Период</span>' +
     periods
       .map(
-        (p, i) =>
+        p =>
           '<button type="button" class="fx-rank-period' +
-          (i === 0 ? " on" : "") +
+          (p.key === RANK_PERIOD ? " on" : "") +
           '" data-rank-period="' +
           p.key +
           '" aria-pressed="' +
-          (i === 0) +
+          (p.key === RANK_PERIOD) +
           '">' +
           p.label +
           "</button>"
@@ -497,7 +504,7 @@ function factionsMarkup(ROOT) {
         "</button>"
     )
     .join("");
-  const compactCards = ranked
+  const compactCards = ranked30
     .slice(0, 5)
     .map((f, i) => {
       const v = visuals.get(f.c.name) || { color: "#8fa3b4", use: "" };
@@ -517,9 +524,9 @@ function factionsMarkup(ROOT) {
         "</b><small>" +
         plural(f.members || 0, "боец", "бойца", "бойцов") +
         "</small><strong data-card-value>" +
-        num(f.activity) +
+        num(f.activity30) +
         '</strong><span class="fx-rank-card-bar" aria-hidden="true"><i data-card-bar style="width:' +
-        Math.max(2, f.activity) +
+        barWidth(f.activity30) +
         '%"></i></span></a>'
       );
     })
@@ -536,7 +543,7 @@ function factionsMarkup(ROOT) {
     "</div>" +
     customHtml +
     '<p class="fx-rank-hint" data-fx-rank-hint role="status" aria-live="polite">' +
-    esc(rankTabs[0].hint) +
+    esc(RANK_HINT) +
     '</p><div class="fx-rank-cards" data-fx-rank-cards>' +
     compactCards +
     '</div><button type="button" class="fx-rank-open" data-open-rank>Весь рейтинг · ' +
@@ -552,7 +559,7 @@ function factionsMarkup(ROOT) {
     "</div>" +
     customHtml +
     '<p class="fx-rank-hint" data-fx-rank-hint role="status" aria-live="polite">' +
-    esc(rankTabs[0].hint) +
+    esc(RANK_HINT) +
     '</p><div class="fx-rank-dialog-body"><ol class="fx-rank-list" data-fx-rank-list>' +
     rankRows +
     '</ol><p class="fx-rank-note">Всё время - текущие суммы по составу, за период - прирост, который боец сделал, пока числился в группировке. Активность - среднее по семи показателям, лучший результат по каждому принят за 100.</p></div></section></div>';

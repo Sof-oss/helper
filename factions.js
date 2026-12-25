@@ -144,7 +144,12 @@
       lastDate = histDates[histDates.length - 1] || (rankTos[0] && rankTos[0].max) || "",
       state = {
         metric: "activity",
-        period: "all",
+        /* период по умолчанию задаёт сборка: RANK_PERIOD в build-factions.js */
+        period: (
+          rankPeriods.filter(function (b) {
+            return b.getAttribute("aria-pressed") === "true";
+          })[0] || { dataset: { rankPeriod: "all" } }
+        ).dataset.rankPeriod,
         from:
           (rankFroms[0] && rankFroms[0].value) ||
           (histDates.length ? histDates[Math.max(0, histDates.length - 8)] : ""),
@@ -234,6 +239,10 @@
       anchorOf = function (row) {
         var a = row.querySelector(".fx-rank-name");
         return a ? a.dataset.anchor || a.getAttribute("href").slice(1) : "";
+      },
+      rankName = function (row) {
+        var a = row.querySelector(".fx-rank-name");
+        return a ? a.firstChild.textContent.trim() : "";
       },
       gainFor = function (anchor, key, info) {
         if (!info || !hist || !hist.factions[anchor] || !hist.factions[anchor][key]) return 0;
@@ -347,7 +356,7 @@
           return (
             b.v - a.v ||
             Number(b.row.dataset.members || 0) - Number(a.row.dataset.members || 0) ||
-            a.row.textContent.localeCompare(b.row.textContent, "ru")
+            rankName(a.row).localeCompare(rankName(b.row), "ru")
           );
         });
         values.forEach(function (x, i) {
@@ -410,6 +419,14 @@
               : metricLabel(metric) + ": суммарно за всё время по текущему составу"
           );
       },
+      /* за период нужна история: грузим её при первом переключении, стартовый вид уже посчитан сборкой */
+      refreshRank = function () {
+        if (state.period === "all" || hist) return updateRank();
+        setHints("Загружаем историю…");
+        ensureHistory().then(updateRank, function () {
+          setHints("Не удалось загрузить историю. Проверьте соединение и попробуйте ещё раз.");
+        });
+      },
       clearForCard = function (e) {
         /* карточка группировки (faction-card.js) открывается поверх страницы - окно рейтинга под ней не нужно */
         if (e.target.closest && e.target.closest("[data-fc-open]")) {
@@ -449,7 +466,7 @@
       btn.addEventListener("click", function () {
         state.metric = btn.dataset.rankMetric;
         syncMetricTabs();
-        updateRank();
+        refreshRank();
       });
     });
     rankPeriods.forEach(function (btn) {
@@ -458,19 +475,7 @@
         updatePeriodButtons();
         showCustom(state.period === "custom");
         syncCustom();
-        if (state.period !== "all" && !hist) {
-          setHints("Загружаем историю…");
-          ensureHistory().then(
-            function () {
-              updateRank();
-            },
-            function () {
-              setHints("Не удалось загрузить историю. Проверьте соединение и попробуйте ещё раз.");
-            }
-          );
-          return;
-        }
-        updateRank();
+        refreshRank();
       });
     });
     rankApplies.forEach(function (btn) {
@@ -508,7 +513,6 @@
     updatePeriodButtons();
     showCustom(false);
     syncCustom();
-    updateRank();
     if (rankCards) rankCards.addEventListener("click", clearForCard);
     rankList.addEventListener("click", clearForCard);
     rankFroms.concat(rankTos).forEach(function (inp) {

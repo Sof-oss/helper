@@ -595,6 +595,28 @@ test("порядок карточек: по умолчанию активнос�
       ["f-old", "3", "1", "#3 за 30 дней"]
     ]);
     const html = fs.readFileSync(path.join(ROOT, "factions.html"), "utf8");
+    const top = [
+      ...res.rank.matchAll(/class="fx-rank-card" href="[^"]*"[\s\S]*?<b>([^<]+)<\/b>[\s\S]*?data-card-value>(\d+)</g)
+    ];
+    assert.deepEqual(
+      top.map(m => Number(m[2])),
+      [100, 50, 0],
+      "топ-5 сразу за месяц, в порядке карточек"
+    );
+    const rows = [...res.rank.matchAll(/data-anchor="(f-[^"]+)"[\s\S]*?data-rank-value>(\d+)</g)];
+    assert.deepEqual(
+      rows.map(m => [m[1], m[2]]),
+      [
+        ["f-fresh", "100"],
+        ["f-half", "50"],
+        ["f-old", "0"]
+      ]
+    );
+    assert.deepEqual(
+      [...res.rank.matchAll(/data-rank-period="(\w+)" aria-pressed="true"/g)].map(m => m[1]),
+      ["d30", "d30"],
+      "период по умолчанию - месяц в блоке и в окне"
+    );
     assert.match(html, /<select id="fxSort"[^>]*><option value="rank30">/, "сортировка по умолчанию - за 30 дней");
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
