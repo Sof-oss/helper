@@ -118,7 +118,7 @@ function newsItems() {
         bg: "../assets/preview-news-site.jpg",
         avatar: "../assets/avatar-linza.webp",
         onair: "В мастерской",
-        who: "Сайт «Сердце Зоны» · механик <b>Линза</b>",
+        who: "Сайт «Сердце Зоны» · техник <b>Линза</b>",
         date: fmtNewsDate(e.date),
         title: e.title,
         lead: excerpt(text, 150),

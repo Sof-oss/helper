@@ -4348,7 +4348,7 @@ input[type="checkbox"] {
   stroke-width: 1.7;
   stroke-linecap: round;
 }
-/* шапка мастерской в «Новостях сайта» (changelog.js): сайт и механик */
+/* шапка мастерской в «Новостях сайта» (changelog.js): сайт и техник */
 .news-shop {
   display: flex;
   flex-wrap: wrap;
