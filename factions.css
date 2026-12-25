@@ -1016,7 +1016,12 @@ body.fx-rank-lock {
   background: color-mix(in srgb, var(--accent) 30%, rgba(8, 13, 20, 0.9));
   color: #fff;
 }
+.fx-sort {
+  max-width: 100%;
+}
 .fx-sort select {
+  min-width: 0;
+  text-overflow: ellipsis;
   margin: 0 -4px 0 0;
   padding: 0 2px;
   border: 0;

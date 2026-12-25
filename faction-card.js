@@ -292,7 +292,7 @@
       ["Репутация", num(f.t.reputation)],
       ["Боссы", num(f.t.bosses)],
       ["Вылазки", num(f.t.expeditions)],
-      ["Рейтинг активности", "#" + f.rank]
+      ["Активность за всё время", "#" + f.rank]
     ];
     const kv = [];
     if (f.lead) kv.push(["Лидер", '<b class="fc-leader">' + CROWN + " " + who(leadId, f.lead.n) + "</b>"]);

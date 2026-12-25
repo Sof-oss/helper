@@ -78,15 +78,18 @@
     if (count) count.textContent = shown === cards.length ? plural(shown) : shown + " из " + cards.length;
   }
   function order() {
-    var key = sort ? sort.value : "rank";
+    var key = sort ? sort.value : "rank30",
+      place = key === "rank" ? "rank" : "rank30";
     cards
       .slice()
       .sort(function (a, b) {
-        var d = key === "rank" ? 0 : numOf(b, key) - numOf(a, key);
+        var d = key === place ? 0 : numOf(b, key) - numOf(a, key);
         if (!d && key === "level") d = numOf(b, "members") - numOf(a, "members");
-        return d || numOf(a, "rank") - numOf(b, "rank");
+        return d || numOf(a, place) - numOf(b, place);
       })
       .forEach(function (card) {
+        var el = card.querySelector("[data-fx-place]");
+        if (el) el.textContent = "#" + numOf(card, place) + (place === "rank" ? " за всё время" : " за 30 дней");
         list.appendChild(card);
       });
   }
@@ -546,6 +549,6 @@
     });
   }
   /* поле поиска браузер может восстановить после «Назад» */
-  if (sort && sort.value !== "rank") order();
+  if (sort && sort.value !== "rank30") order();
   apply();
 })();

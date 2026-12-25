@@ -147,6 +147,28 @@ function playerActivity({ dates = [], players, metrics }, talCost) {
   return result;
 }
 
+/* Балл активности группировок за последние days дней: прирост из rankHistory, среднее по показателям,
+   лучший результат по каждому - 100. Тот же расчёт, что у рейтинга за период в factions.js:
+   порядок карточек «за 30 дней» должен совпадать с периодом «Месяц». */
+function recentActivity({ dates, metrics, factions }, days) {
+  const names = Object.keys(factions);
+  const score = Object.fromEntries(names.map(n => [n, 0]));
+  if (dates.length < 2 || !metrics.length) return score;
+  const to = dates.length - 1;
+  const start = new Date(Date.parse(dates[to]) - days * 864e5).toISOString().slice(0, 10);
+  const from = Math.max(
+    0,
+    dates.findLastIndex(d => d <= start)
+  );
+  for (const m of metrics) {
+    const gain = n => Math.max(0, factions[n][m][to] - factions[n][m][from]);
+    const best = Math.max(1, ...names.map(gain));
+    for (const n of names) score[n] += gain(n) / best;
+  }
+  for (const n of names) score[n] = Math.round((score[n] / metrics.length) * 100);
+  return score;
+}
+
 function factionsMarkup(ROOT) {
   /* фото базы для карточки - assets/bg-<тема>-card.webp (720×260, кадр из фона темы), с ?v=<хэш>, как у остальных картинок. */
   const cardBg = key => {
@@ -409,6 +431,13 @@ function factionsMarkup(ROOT) {
         for (let i = 1; i < arr.length; i++) arr[i] += arr[i - 1];
       }
   }
+  const recent = recentActivity(rankHistory, 30);
+  list.forEach(f => {
+    f.activity30 = recent[anchor(f.c.name)];
+  });
+  const ranked30 = list
+    .slice()
+    .sort((a, b) => b.activity30 - a.activity30 || b.members - a.members || a.c.name.localeCompare(b.c.name, "ru"));
   const firstDate = histDates[0] || "",
     lastDate = histDates[histDates.length - 1] || "",
     defaultFrom = histDates.length ? histDates[Math.max(0, histDates.length - 8)] : "";
@@ -670,7 +699,7 @@ function factionsMarkup(ROOT) {
      Вся карточка открывает штаб группировки (faction-card.js), подробности - там.
      Ники бойцов лежат в data-players, чтобы поиск «Группировка или игрок» находил группировку по бойцу */
   const CROWN = '<svg class="fx-crown" viewBox="0 0 24 24" aria-hidden="true"><use href="#fxe-crown"/></svg>';
-  const cards = ranked.map(f => {
+  const cards = ranked30.map((f, i) => {
     const d = cardsData[list.indexOf(f)],
       v = visuals.get(d.n) || { use: d.e },
       name = d.n,
@@ -706,6 +735,8 @@ function factionsMarkup(ROOT) {
       esc(name.toLowerCase()) +
       '" data-players="' +
       esc(JSON.stringify(f.people.map(p => p.n))) +
+      '" data-rank30="' +
+      (i + 1) +
       '" data-rank="' +
       d.rank +
       '" data-level="' +
@@ -730,9 +761,9 @@ function factionsMarkup(ROOT) {
       esc(name) +
       '</a></h2><p class="fx-meta"><span class="fx-lvl">УР ' +
       d.lv +
-      "</span><span>#" +
-      d.rank +
-      " в рейтинге</span></p></div>" +
+      "</span><span data-fx-place>#" +
+      (i + 1) +
+      " за 30 дней</span></p></div>" +
       text +
       '<p class="fx-found" hidden></p><span class="fx-cap" aria-hidden="true"><i style="width:' +
       fill +
@@ -799,3 +830,4 @@ module.exports.anchor = anchor;
 module.exports.slugOf = slugOf;
 module.exports.slotCap = slotCap;
 module.exports.playerActivity = playerActivity;
+module.exports.recentActivity = recentActivity;

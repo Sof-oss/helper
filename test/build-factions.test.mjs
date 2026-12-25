@@ -557,3 +557,46 @@ test("Активность по дням: цена талантов, пропу�
   assert.deepEqual(result.activity[1], [1, 48, 4, 67]);
   assert.deepEqual(result.actPlayers[1], [67, 8]);
 });
+
+test("порядок карточек: по умолчанию активность за 30 дней, старый рост не считается", () => {
+  const { recentActivity } = factions;
+  assert.deepEqual(recentActivity({ dates: [], metrics: ["reputation"], factions: { "f-a": {} } }, 30), { "f-a": 0 });
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hotz-factions-30-"));
+  const write = (file, data) => {
+    fs.mkdirSync(path.dirname(path.join(tmp, file)), { recursive: true });
+    fs.writeFileSync(path.join(tmp, file), typeof data === "string" ? data : JSON.stringify(data));
+  };
+  const player = (g, values) => ({ n: g, g, l: 1, v: [values.at(-1)], s: values.map((v, i) => [i, 1, v]) });
+  try {
+    write("ui.js", fs.readFileSync(path.join(ROOT, "ui.js"), "utf8"));
+    write("top100/factions.json", {});
+    write("top100/clans.json", { clans: ["Old", "Fresh", "Half"].map(name => ({ name, level: 1, members: 1 })) });
+    write("factions-info.json", {});
+    write("top100-data.js", 'window.TOP100_HISTORY={"id":"2026-12-25"};');
+    write("top100-players.json", {
+      /* 25.11 - ровно за 30 дней до последней выгрузки: рост до неё в окно не входит */
+      dates: ["2026-10-10", "2026-11-25", "2026-11-26", "2026-12-25"].map(d => Date.parse(d)),
+      metrics: ["reputation"],
+      players: {
+        1: player("Old", [1000, 9000, 9000, 9000]),
+        2: player("Fresh", [0, 100, 200, 500]),
+        3: player("Half", [0, 1000, 1200, 1200])
+      }
+    });
+    const res = factions(tmp);
+    assert.deepEqual(recentActivity(res.rankHistory, 30), { "f-old": 0, "f-fresh": 100, "f-half": 50 });
+    const cards = [
+      ...res.list.matchAll(/id="(f-[^"]+)"[^>]*data-rank30="(\d+)" data-rank="(\d+)"[\s\S]*?data-fx-place>([^<]+)</g)
+    ].map(m => m.slice(1));
+    assert.deepEqual(cards, [
+      ["f-fresh", "1", "3", "#1 за 30 дней"],
+      ["f-half", "2", "2", "#2 за 30 дней"],
+      ["f-old", "3", "1", "#3 за 30 дней"]
+    ]);
+    const html = fs.readFileSync(path.join(ROOT, "factions.html"), "utf8");
+    assert.match(html, /<select id="fxSort"[^>]*><option value="rank30">/, "сортировка по умолчанию - за 30 дней");
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
