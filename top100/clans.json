@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T02:59:44+03:00",
+  "updated": "2026-12-26T03:00:47+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -32,7 +32,7 @@
     {
       "name": "Учёные",
       "level": 2,
-      "members": 24,
+      "members": 23,
       "leader": {
         "id": 1223,
         "name": "\"Учёные\"  СаХаРоК"
@@ -185,7 +185,7 @@
     {
       "name": "Военные Сталкеры",
       "level": 1,
-      "members": 18,
+      "members": 19,
       "leader": {
         "id": 3037,
         "name": "[Военстал] Крот"
@@ -248,7 +248,7 @@
     {
       "name": "Бандиты",
       "level": 1,
-      "members": 14,
+      "members": 15,
       "leader": {
         "id": 3178,
         "name": "OBREZZ"
@@ -320,7 +320,7 @@
     {
       "name": "Рассвет",
       "level": 1,
-      "members": 20,
+      "members": 19,
       "leader": {
         "id": 62,
         "name": "Меченый"
