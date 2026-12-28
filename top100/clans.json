@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27T02:59:05+03:00",
+  "updated": "2026-12-28T03:01:08+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -48,6 +48,15 @@
       }
     },
     {
+      "name": "𝐊𝐚𝐫𝐚𝐓𝐞𝐋𝐢",
+      "level": 1,
+      "members": 1,
+      "leader": {
+        "id": 11946,
+        "name": "[💀]𝐏𝐮𝐧𝐢𝐒𝐡𝐞𝐑🔪"
+      }
+    },
+    {
       "name": "Berserks",
       "level": 1,
       "members": 6,
@@ -77,7 +86,7 @@
     {
       "name": "𝐕𝐚𝐫𝐭𝐚",
       "level": 1,
-      "members": 6,
+      "members": 7,
       "leader": {
         "id": 11545,
         "name": "𝕊𝕠𝕜𝕠𝕃❤️‍🔥|𝐕𝐚𝐫𝐭𝐚💞"
@@ -113,7 +122,7 @@
     {
       "name": "Варта",
       "level": 1,
-      "members": 20,
+      "members": 19,
       "leader": {
         "id": 11413,
         "name": "𝐊𝐫𝐚𝐓𝐨$⚔️〖𝐖𝐚𝐑𝐓𝐀〗"
@@ -194,7 +203,7 @@
     {
       "name": "Военные Сталкеры",
       "level": 1,
-      "members": 19,
+      "members": 18,
       "leader": {
         "id": 3037,
         "name": "[Военстал] Крот"
@@ -230,7 +239,7 @@
     {
       "name": "Бродяги",
       "level": 1,
-      "members": 7,
+      "members": 8,
       "leader": {
         "id": 997,
         "name": "Лёха Патлатый"
