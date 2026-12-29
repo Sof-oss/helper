@@ -150,6 +150,19 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
 
     const bosses = read("info-bosses.html");
     assert.match(bosses, /data-boss-preview/);
+    /* уровень персонажа для нападения - в карточке каждого обычного босса */
+    const bossLevels = [...bosses.matchAll(/<article class="boss-card" data-boss="([^"]+)"[\s\S]*?<\/article>/g)].map(
+      m => [m[1], Number(/boss-req-level"><b>(\d+)<\/b>/.exec(m[0])?.[1])]
+    );
+    assert.deepEqual(bossLevels, [
+      ["rat", 1],
+      ["alpha", 1],
+      ["boar", 3],
+      ["swamp", 5],
+      ["ghoul", 8],
+      ["izlom", 12],
+      ["tabun", 20]
+    ]);
     assert.doesNotMatch(bosses, /boss-event-preview/);
     assert.match(bosses, /src="lightbox\.js\?v=/);
     const bossesCss = read(/href="\/?(bundle-[\w-]+\.css)\?v=/.exec(bosses)[1]);

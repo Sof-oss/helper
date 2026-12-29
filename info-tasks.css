@@ -688,6 +688,14 @@
     monospace;
   color: var(--c);
 }
+/* две строки требований: значки уровня и ключа стоят друг под другом и при двузначном уровне */
+.boss-card .boss-req b {
+  min-width: 2ch;
+}
+.boss-req-level {
+  --c: #ffcf8a;
+  margin-bottom: 6px;
+}
 .boss-req-none {
   color: #8ea3b4;
 }

@@ -15,6 +15,7 @@
     {
       key: "rat",
       name: "Крыса",
+      level: 1,
       hp: 1000,
       req: null,
       reward: { card: "green", exp: 25, bullets: 10, tokens: 1, rep: 10 },
@@ -23,6 +24,7 @@
     {
       key: "alpha",
       name: "Альфа-пёс",
+      level: 1,
       hp: 10000,
       req: "green",
       reward: { card: "blue", exp: 30, bullets: 100, tokens: 3, rep: 15 },
@@ -31,6 +33,7 @@
     {
       key: "boar",
       name: "Боров",
+      level: 3,
       hp: 50000,
       req: "blue",
       reward: { card: "purple", exp: 50, bullets: 300, tokens: 5, rep: 30 },
@@ -39,6 +42,7 @@
     {
       key: "swamp",
       name: "Болотная тварь",
+      level: 5,
       hp: 100000,
       req: "purple",
       reward: { card: "orange", exp: 100, bullets: 500, tokens: 7, rep: 60 },
@@ -47,6 +51,7 @@
     {
       key: "ghoul",
       name: "Упырь",
+      level: 8,
       hp: 500000,
       req: "orange",
       reward: { card: "red", exp: 200, bullets: 5000, rep: 120 },
@@ -55,6 +60,7 @@
     {
       key: "izlom",
       name: "Излом",
+      level: 12,
       hp: 2000000,
       req: "red",
       reward: { card: "cyan", exp: 1000, bullets: 10000, rep: 600 },
@@ -63,6 +69,7 @@
     {
       key: "tabun",
       name: "Табун",
+      level: 20,
       hp: 5000000,
       req: "cyan",
       reward: { card: "rust", exp: 3000, bullets: 3000, stew: 70, rep: 1800 },
@@ -276,6 +283,14 @@
         .filter(k => r[k])
         .map(k => lootItem(RES[k].icon, RES[k].cls, r[k], RES[k].label))
         .join("");
+    const level =
+      '<div class="boss-req boss-req-level"><b>' +
+      b.level +
+      '</b><i class="res-ico">' +
+      RES.exp.icon +
+      "</i><span>" +
+      (b.level > 1 ? "уровень персонажа или выше" : "уровень персонажа - доступен всем") +
+      "</span></div>";
     const req = b.req
       ? '<div class="boss-req" style="--c:' +
         CARDS[b.req].color +
@@ -304,6 +319,7 @@
       '</h2></div><div class="boss-hp"><span>Здоровье</span><b>' +
       n0(b.hp) +
       ' <small>HP</small></b></div><div class="boss-block"><h3>Требования</h3>' +
+      level +
       req +
       '</div><div class="boss-block"><h3>Награда</h3><ul class="boss-loot">' +
       loot +
@@ -596,7 +612,7 @@
       (EVENT_ENDED ? "выходил" : "появляется") +
       " по расписанию Хэллоуинского события (" +
       EVENT_RANGE +
-      "). Значок бронежилета в награде в игре - вещи комплекта с этого босса. Кроме ключей, для боя нужен определённый уровень персонажа: если его не хватает, игра пишет его на карточке босса.</p>";
+      "). Значок бронежилета в награде в игре - вещи комплекта с этого босса.</p>";
   if (root) startEventCountdown();
   if (root && root.addEventListener) {
     const openEventPreview = btn => {
