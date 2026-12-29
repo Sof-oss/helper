@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-29T02:59:56+03:00",
+  "updated": "2026-12-30T02:59:07+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
       "name": "Наёмники",
       "level": 4,
-      "members": 24,
+      "members": 21,
       "leader": {
         "id": 133,
         "name": "🦅          Ымгыр"
@@ -14,7 +14,7 @@
     {
       "name": "Долг",
       "level": 3,
-      "members": 24,
+      "members": 23,
       "leader": {
         "id": 43,
         "name": "🛡 Изгой"
@@ -41,16 +41,25 @@
     {
       "name": "Свобода",
       "level": 2,
-      "members": 25,
+      "members": 24,
       "leader": {
         "id": 388,
         "name": "«Cвобода» Чехов"
       }
     },
     {
+      "name": "Корпус",
+      "level": 1,
+      "members": 2,
+      "leader": {
+        "id": 1253,
+        "name": "Акер"
+      }
+    },
+    {
       "name": "𝐊𝐚𝐫𝐚𝐓𝐞𝐋𝐢",
       "level": 1,
-      "members": 3,
+      "members": 4,
       "leader": {
         "id": 11946,
         "name": "[💀]𝐏𝐮𝐧𝐢𝐒𝐡𝐞𝐑🔪"
@@ -86,7 +95,7 @@
     {
       "name": "𝐕𝐚𝐫𝐭𝐚",
       "level": 1,
-      "members": 6,
+      "members": 10,
       "leader": {
         "id": 11545,
         "name": "𝕊𝕠𝕜𝕠𝕃❤️‍🔥|𝐕𝐚𝐫𝐭𝐚💞"
@@ -212,7 +221,7 @@
     {
       "name": "МОНОЛИТ",
       "level": 1,
-      "members": 18,
+      "members": 17,
       "leader": {
         "id": 4817,
         "name": "❤️МОНОЛИТ❤️ХАРОН"
@@ -221,7 +230,7 @@
     {
       "name": "ИИГ",
       "level": 1,
-      "members": 16,
+      "members": 13,
       "leader": {
         "id": 4857,
         "name": "Квад"
@@ -257,7 +266,7 @@
     {
       "name": "Военные",
       "level": 1,
-      "members": 11,
+      "members": 12,
       "leader": {
         "id": 4438,
         "name": "\"Военные\" Дымка"
@@ -266,7 +275,7 @@
     {
       "name": "Бандиты",
       "level": 1,
-      "members": 15,
+      "members": 16,
       "leader": {
         "id": 3178,
         "name": "OBREZZ"
