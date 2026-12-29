@@ -62,6 +62,10 @@ html.fc-lock body {
   --fc-sat: 125%;
   --fc-lum: 0.62;
 }
+/* закат за плотиной и без того оранжевый: тонировка слабее, чтобы читалась подпись под именем */
+.fc-dialog[data-fc-key="vartaii"] {
+  --fc-tint: 20%;
+}
 .fc-body {
   position: relative;
   min-height: 100%;

@@ -81,7 +81,8 @@ window.__trapTab = function (box, e) {
   if (!d.documentElement || typeof d.createElement !== "function" || !d.body) return;
 
   /* title - как назвать тему в меню, если имя в игре набрано особыми символами;
-     menu: false - только шеврон и фон карточек, темы сайта у группировки нет */
+     menu: false - только шеврон и фон карточек, темы сайта у группировки нет;
+     pair - ключ первого состава: в меню оба стоят одной строкой из двух половин, squad - подпись половины */
   var THEMES = [
     { key: "merc", label: "Наёмники", color: "#5f8ac9", color2: "#9fb3c8", tint: "#070d18" },
     { key: "dolg", label: "Долг", color: "#d9483f", color2: "#d9b558", tint: "#120607" },
@@ -95,7 +96,7 @@ window.__trapTab = function (box, e) {
     { key: "clearsky", label: "Чистое небо", color: "#ee8a3c", color2: "#8fb4d8", tint: "#08101a" },
     { key: "bandits", label: "Бандиты", color: "#62dada", color2: "#d8cdb8", tint: "#061213" },
     { key: "military", label: "Военные", color: "#8be4b0", color2: "#e0a24b", tint: "#06120c" },
-    { key: "varta", label: "Варта", color: "#fd9319", color2: "#8fa9d8", tint: "#0d0a07" },
+    { key: "varta", label: "Варта", squad: "I состав", color: "#fd9319", color2: "#8fa9d8", tint: "#0d0a07" },
     {
       key: "mercs",
       label: "Mercs",
@@ -108,7 +109,16 @@ window.__trapTab = function (box, e) {
     { key: "authority", label: "Авторитеты", color: "#ea506a", color2: "#f5bf35", tint: "#12070a" },
     { key: "iig", label: "ИИГ", color: "#b079fa", color2: "#d6d0e4", tint: "#0a0714" },
     { key: "karateli", label: "𝐊𝐚𝐫𝐚𝐓𝐞𝐋𝐢", title: "Каратели", color: "#ff2f3a", color2: "#c3cad1", tint: "#0e0507" },
-    { key: "vartaii", label: "𝐕𝐚𝐫𝐭𝐚", menu: false, color: "#fd9319", color2: "#8fa9d8", tint: "#0d0a07" }
+    {
+      key: "vartaii",
+      label: "𝐕𝐚𝐫𝐭𝐚",
+      title: "Варта II",
+      pair: "varta",
+      squad: "II состав",
+      color: "#ffa63a",
+      color2: "#86b9b0",
+      tint: "#080d0d"
+    }
   ];
   var MENU = THEMES.filter(function (t) {
     return t.menu !== false;
@@ -295,7 +305,7 @@ window.__trapTab = function (box, e) {
     choices.setAttribute("role", "listbox");
     choices.setAttribute("aria-label", "Темы интерфейса");
     list.innerHTML = '<div class="tl-head"><i></i>Выбор группировки<span>' + MENU.length + "</span></div>";
-    MENU.forEach(function (t) {
+    var themeButton = function (t, name, note) {
       var b = d.createElement("button");
       b.type = "button";
       b.className = "theme-item";
@@ -308,12 +318,32 @@ window.__trapTab = function (box, e) {
         emblem(t.key) +
         "</svg></span>" +
         '<span class="ti-text"><b>' +
-        (t.title || t.label) +
+        name +
         "</b>" +
-        (t.note ? "<small>" + t.note + "</small>" : "") +
+        (note ? "<small>" + note + "</small>" : "") +
         "</span>" +
         '<svg class="ti-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
-      choices.appendChild(b);
+      return b;
+    };
+    MENU.forEach(function (t) {
+      if (t.pair) return;
+      var name = t.title || t.label;
+      var squads = MENU.filter(function (x) {
+        return x.pair === t.key;
+      });
+      if (!squads.length) {
+        choices.appendChild(themeButton(t, name, t.note));
+        return;
+      }
+      /* составы одной группировки - половины одной строки, у каждой своё фото, шеврон и выбор */
+      var row = d.createElement("div");
+      row.className = "theme-duo";
+      row.setAttribute("role", "group");
+      row.setAttribute("aria-label", name);
+      [t].concat(squads).forEach(function (x) {
+        row.appendChild(themeButton(x, name, x.squad));
+      });
+      choices.appendChild(row);
     });
     list.appendChild(choices);
     box.appendChild(list);

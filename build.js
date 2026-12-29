@@ -1033,7 +1033,8 @@ const INTRO_FLAG = () =>
     "mstalkers",
     "authority",
     "iig",
-    "karateli"
+    "karateli",
+    "vartaii"
   ];
   const map = {};
   for (const t of THEMES)

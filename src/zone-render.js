@@ -255,6 +255,22 @@ void main(){
         float rw=exp(-rx*rx/.0028)*fade(uWater.x,uWater.x-.32,sp.y)*gp;
         c+=vec3(.14,.92,.46)*rw*.16*sv;
       }
+    }else if(stype>6.5){
+      /* Варта, второй состав: вода падает из шлюзов плотины, у подножия поднимается водяная пыль */
+      vec2 wd=sp-uSpecial.xy;
+      float side=wd.x+wd.y*.13;
+      float fall=fade(uSpecial.z,uSpecial.z*.72,abs(side))*fade(.12,.095,wd.y)*smoothstep(-.17,-.06,wd.y)*smoothstep(.16,.42,baseLum);
+      if(fall>.01){
+        float jets=fbm(vec2(side*95.,sp.y*8.+uT*1.15))*.65+noise(vec2(side*210.,sp.y*17.+uT*2.3))*.35;
+        c*=1.+(jets-.42)*.95*fall*sv;
+      }
+      vec2 md=(wd-vec2(.025,-.13))*vec2(1.78,1.);
+      float mist=exp(-dot(md,md)/.0085);
+      if(mist>.02) c+=vec3(1.,.8,.58)*mist*fbm(sp*vec2(13.,15.)-vec2(uT*.05,uT*.2))*.17*sv;
+      /* несущий винт вертолёта над гребнем */
+      vec2 rd=(wd-vec2(.0785,.21))*vec2(1.78,1.)/vec2(.029,.0066);
+      float rr=length(rd);
+      if(rr<1.1) c=mix(c,vec3(.1,.08,.07),fade(1.08,.7,rr)*(.24+.3*pow(abs(cos(atan(rd.y,rd.x)*2.-uT*13.)),3.))*sv);
     }else{
       /* Рассвет и Чистое небо: плавно летящие силуэты птиц в рассветном небе */
       for(int b=0;b<2;b++){

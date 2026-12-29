@@ -87,6 +87,9 @@ body {
 :root[data-theme="karateli"] {
   --bg-img: url("assets/bg-karateli.webp");
 }
+:root[data-theme="vartaii"] {
+  --bg-img: url("assets/bg-vartaii.webp");
+}
 @media (max-width: 1366px) {
   :root {
     --bg-img: url("assets/bg-merc-1280.webp");
@@ -144,6 +147,9 @@ body {
   }
   :root[data-theme="karateli"] {
     --bg-img: url("assets/bg-karateli-1280.webp");
+  }
+  :root[data-theme="vartaii"] {
+    --bg-img: url("assets/bg-vartaii-1280.webp");
   }
 }
 @media (max-width: 1024px) and (max-aspect-ratio: 1/1) {
@@ -221,6 +227,10 @@ body {
   }
   :root[data-theme="karateli"] {
     --bg-img: url("assets/bg-karateli-m.webp");
+    --bg-x: 50%;
+  }
+  :root[data-theme="vartaii"] {
+    --bg-img: url("assets/bg-vartaii-m.webp");
     --bg-x: 50%;
   }
 }
@@ -1623,6 +1633,20 @@ svg.target-icon {
   --bg-dim: 0.24;
   --bg-lq: linear-gradient(160deg, #1a0a0c, #0b0607);
 }
+/* Варта, второй состав: медь закатного неба над плотиной, второй тон - зелёная мгла ущелья */
+:root[data-theme="vartaii"] {
+  --accent: #ffa63a;
+  --accent-2: #ffd7a0;
+  --accent-3: #86b9b0;
+  --accent-ink: #1c0e02;
+  --glass-line: rgba(255, 190, 120, 0.2);
+  --wash: rgba(255, 166, 58, 0.12);
+  --panel: #0e1312;
+  --panel-2: #080c0c;
+  --panel-line: #28322f;
+  --bg-dim: 0.26;
+  --bg-lq: linear-gradient(180deg, #4a3320, #12191a 30%, #080c0c);
+}
 body::after {
   content: "";
   position: fixed;
@@ -2051,6 +2075,9 @@ input[type="number"]:focus {
 .theme-item[data-theme-btn="karateli"] .ti-thumb {
   background-image: url("assets/bg-karateli-thumb.webp");
 }
+.theme-item[data-theme-btn="vartaii"] .ti-thumb {
+  background-image: url("assets/bg-vartaii-thumb.webp");
+}
 .theme-item:hover {
   transform: none;
   border-color: color-mix(in srgb, var(--t) 55%, transparent);
@@ -2162,6 +2189,41 @@ input[type="number"]:focus {
   .theme-list .ti-check {
     width: 16px;
     height: 16px;
+  }
+}
+/* группировка с двумя составами - одна строка меню из двух половин */
+.theme-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 6px;
+}
+.theme-list .theme-duo .theme-item {
+  margin: 0;
+  padding: 0 6px 0 10px;
+  gap: 8px;
+}
+.theme-duo .theme-item:first-child {
+  border-radius: var(--r-md) 0 0 var(--r-md);
+}
+.theme-duo .theme-item + .theme-item {
+  width: calc(100% + 1px);
+  margin-left: -1px;
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+}
+.theme-duo .theme-item:hover,
+.theme-duo .theme-item[aria-selected="true"] {
+  z-index: 1;
+}
+.theme-duo .ti-thumb::after {
+  background: linear-gradient(90deg, rgba(7, 9, 11, 0.9) 25%, rgba(7, 9, 11, 0.5) 75%, rgba(7, 9, 11, 0.2));
+}
+.theme-list .theme-duo .ti-check {
+  width: 14px;
+  height: 14px;
+}
+@media (min-width: 761px) {
+  .theme-duo {
+    margin-bottom: 0;
   }
 }
 /* телефон: одна колонка со скроллом и градиентом у нижнего края - подсказка, что ниже есть ещё темы */
