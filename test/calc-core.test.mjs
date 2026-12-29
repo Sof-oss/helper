@@ -8,6 +8,7 @@ import {
   ALL_ITEMS,
   ITEM_BIT_ORDER,
   gearFromMask,
+  gearToMask,
   clampLevel,
   clampArena,
   stepValue,
@@ -111,23 +112,33 @@ test("арена: бонусы по формуле", () => {
   assert.equal(clampArena("abc"), 0);
 });
 
-test("новый ивентовый комплект и разбивка по вещам", () => {
-  const set = SETS.find(s => s.code === "SET_013");
+test("новый комплект и разбивка по вещам", () => {
+  const set = SETS.find(s => s.code === "SET_014");
   assert.ok(set && set.isNew);
   assert.equal(SETS.filter(s => s.isNew).length, 1, "isNew должен быть ровно у одного комплекта");
   assert.deepEqual(
     set.items.map(i => i.name),
-    ["Кроличья шапка", "Бушлат с варежками", "Ватники с валенками"]
+    ["Панама «Перевал»", "Куртка «Перевал»", "Брюки «Перевал»"]
   );
-  assert.equal(ALL_ITEMS.length, 42);
+  for (const s of SETS)
+    for (const k of ["knife", "pistol", "auto", "grenade", "gl", "gauss"])
+      assert.equal(
+        s.bonuses[k] || 0,
+        s.items.reduce((a, i) => a + (i.bonuses[k] || 0), 0),
+        `${s.code}: сумма ${k} по вещам`
+      );
+  assert.equal(ALL_ITEMS.length, 45);
   assert.ok(ITEMS.every(i => !set.items.some(x => x.code === i.code)));
 });
 
-test("биты маски g не сдвинулись после добавления SET_013", () => {
-  /* JACKET_003 = бит 32, JACKET_011 = бит 35, WEAPON_001..003 = биты 36..38, SET_013 = биты 39..41 */
+test("биты маски g не сдвинулись после добавления SET_013 и SET_014", () => {
+  /* JACKET_003 = бит 32, JACKET_011 = бит 35, WEAPON_001..003 = биты 36..38, SET_013 = биты 39..41, SET_014 = биты 42..44 */
   assert.equal(ITEM_BIT_ORDER.indexOf("JACKET_011"), 35);
   assert.deepEqual(ITEM_BIT_ORDER.slice(36, 39), ["WEAPON_001", "WEAPON_002", "WEAPON_003"]);
-  assert.deepEqual(ITEM_BIT_ORDER.slice(39), ["HEAD_012", "JACKET_017", "PANTS_010"]);
+  assert.deepEqual(ITEM_BIT_ORDER.slice(39, 42), ["HEAD_012", "JACKET_017", "PANTS_010"]);
+  assert.deepEqual(ITEM_BIT_ORDER.slice(42), ["HEAD_013", "JACKET_018", "PANTS_011"]);
+  /* полная маска не теряет точность и читается обратно без потерь */
+  assert.deepEqual(gearFromMask(parseInt(gearToMask(ITEM_BIT_ORDER).toString(36), 36)), ITEM_BIT_ORDER);
   /* старая маска одиночных JACKET_003 (2^32) + JACKET_011 (2^35) должна читаться в те же коды */
   assert.deepEqual(gearFromMask(2 ** 32 + 2 ** 35), ["JACKET_003", "JACKET_011"]);
   assert.ok(ITEMS.filter(i => i.slot === "weapon").every(i => i.extras && i.icon.endsWith(i.code + ".webp")));
@@ -224,7 +235,7 @@ const GOLDEN = [
       arena: 1000,
       talents: Object.fromEntries(TALENTS.map(t => [t[0], 5]))
     },
-    { knife: 469, pistol: 524, auto: 641, grenade: 766, gl: 1568, gauss: 4961 },
+    { knife: 469, pistol: 524, auto: 641, grenade: 821, gl: 1680, gauss: 5321 },
     {
       first: [563, 629, 769],
       crit: [12, 11, 12],
@@ -237,9 +248,9 @@ const GOLDEN = [
       [46, 287, 86, 23, 27],
       [48, 300, 89, 24, 63],
       [54, 337, 100, 27, 123],
-      [55, 343, 311, 27, 30],
-      [113, 706, 633, 56, 60],
-      [360, 2248, 2023, 180, 150]
+      [55, 343, 366, 27, 30],
+      [113, 706, 745, 56, 60],
+      [360, 2248, 2383, 180, 150]
     ]
   ]
 ];

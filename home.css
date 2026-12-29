@@ -2133,6 +2133,13 @@ html.news-sheet-open {
 .zn-ev-newyear-kolos img {
   filter: brightness(1.06) contrast(1.04);
 }
+/* обновление 29.12 (event: "tabun"): новый босс «Табун» в прыжке, кадр из видео боя в игре, зелёная метка «Вышло» */
+.zn-ev-tabun {
+  --ev: #9be36a;
+}
+.zn-ev-tabun img {
+  filter: brightness(1.1) contrast(1.05);
+}
 /* «Завершён» (event: "halloween-end"): тыквенная метка, точка не мигает - событие уже прошло */
 .zn-ev-ended {
   --ev: #f0a050;

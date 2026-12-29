@@ -107,7 +107,10 @@ export const ITEM_BIT_ORDER = [
   "WEAPON_003",
   "HEAD_012",
   "JACKET_017",
-  "PANTS_010"
+  "PANTS_010",
+  "HEAD_013",
+  "JACKET_018",
+  "PANTS_011"
 ];
 /* индекс вещи -> бит в маске. */
 const itemIndex = new Map(ITEM_BIT_ORDER.map((code, i) => [code, i]));

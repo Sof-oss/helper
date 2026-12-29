@@ -1,4 +1,4 @@
-/* Снаряжение из ответа API игры (24.12.2026): 13 комплектов, одиночные вещи и оружие (slot: "weapon").
+/* Снаряжение из ответа API игры (29.12.2026): 14 комплектов, одиночные вещи и оружие (slot: "weapon").
    Новые вещи - только в конец ITEMS: порядок битов маски g в ссылке на билд фиксируется ITEM_BIT_ORDER в src/calc-core.js. */
 export const SETS = [
   {
@@ -388,7 +388,6 @@ export const SETS = [
   {
     code: "SET_013",
     name: "Комплект «Минус тридцать»",
-    isNew: true,
     bonuses: { grenade: 18, gl: 33, gauss: 108 },
     extras: {},
     items: [
@@ -417,6 +416,42 @@ export const SETS = [
         rarity: "rare",
         icon: "/assets/equipment/PANTS_010.webp",
         bonuses: { grenade: 6, gl: 11, gauss: 36 },
+        extras: {}
+      }
+    ]
+  },
+  {
+    code: "SET_014",
+    name: "Комплект «Перевал»",
+    isNew: true,
+    bonuses: { grenade: 55, gl: 112, gauss: 360 },
+    extras: {},
+    items: [
+      {
+        code: "HEAD_013",
+        name: "Панама «Перевал»",
+        slot: "head",
+        rarity: "rare",
+        icon: "/assets/equipment/HEAD_013.webp",
+        bonuses: { grenade: 19, gl: 38, gauss: 122 },
+        extras: {}
+      },
+      {
+        code: "JACKET_018",
+        name: "Куртка «Перевал»",
+        slot: "jacket",
+        rarity: "rare",
+        icon: "/assets/equipment/JACKET_018.webp",
+        bonuses: { grenade: 18, gl: 37, gauss: 119 },
+        extras: {}
+      },
+      {
+        code: "PANTS_011",
+        name: "Брюки «Перевал»",
+        slot: "pants",
+        rarity: "rare",
+        icon: "/assets/equipment/PANTS_011.webp",
+        bonuses: { grenade: 18, gl: 37, gauss: 119 },
         extras: {}
       }
     ]

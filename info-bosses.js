@@ -8,7 +8,8 @@
     purple: { color: "#a565e8", one: "Фиолетовый ключ", many: "фиолетовых ключа" },
     orange: { color: "#ff9a2e", one: "Оранжевый ключ", many: "оранжевых ключа" },
     red: { color: "#ec4b4f", one: "Красный ключ", many: "красных ключа" },
-    cyan: { color: "#35c9d6", one: "Бирюзовый ключ", many: "бирюзовых ключа" }
+    cyan: { color: "#35c9d6", one: "Бирюзовый ключ", many: "бирюзовых ключа" },
+    rust: { color: "#f2601f", one: "Рыжий ключ", many: "рыжих ключа" }
   };
   const BOSSES = [
     {
@@ -58,6 +59,14 @@
       req: "red",
       reward: { card: "cyan", exp: 1000, bullets: 10000, rep: 600 },
       set: { name: "Жестянка", img: "tin", items: ["Консервная банка", "Бронекуртка", "Штаны"] }
+    },
+    {
+      key: "tabun",
+      name: "Табун",
+      hp: 5000000,
+      req: "cyan",
+      reward: { card: "rust", exp: 3000, bullets: 3000, stew: 70, rep: 1800 },
+      set: { name: "Перевал", img: "pereval", items: ["Панама", "Куртка", "Брюки"] }
     }
   ];
   /* ивентовый босс: не входит в цепочку ключей, был доступен только в дни Хэллоуина.
@@ -146,6 +155,11 @@
       label: "Жетоны",
       cls: "tok",
       icon: '<img src="assets/rare_currency-D0tYVDkc.webp" alt="" width="81" height="96" loading="lazy" decoding="async">'
+    },
+    stew: {
+      label: "Консервы",
+      cls: "stew",
+      icon: '<img src="assets/bosses/stew.webp" alt="" width="96" height="96" loading="lazy" decoding="async">'
     },
     rep: {
       label: "Репутация",
@@ -258,7 +272,7 @@
       "</i><b>+1</b><span>" +
       card.one +
       "</span></li>" +
-      ["exp", "bullets", "tokens", "rep"]
+      ["exp", "bullets", "tokens", "stew", "rep"]
         .filter(k => r[k])
         .map(k => lootItem(RES[k].icon, RES[k].cls, r[k], RES[k].label))
         .join("");
@@ -272,7 +286,7 @@
         " - с босса «" +
         BOSSES[i - 1].name +
         "»</span></div>"
-      : '<div class="boss-req boss-req-none">Нет - бой доступен сразу</div>';
+      : '<div class="boss-req boss-req-none">Ключи не нужны</div>';
     const set = setBlock(b.set);
     return (
       '<article class="boss-card" data-boss="' +
@@ -582,7 +596,7 @@
       (EVENT_ENDED ? "выходил" : "появляется") +
       " по расписанию Хэллоуинского события (" +
       EVENT_RANGE +
-      "). Значок бронежилета в награде в игре - вещи комплекта, которые могут выпасть с босса.</p>";
+      "). Значок бронежилета в награде в игре - вещи комплекта с этого босса. Кроме ключей, для боя нужен определённый уровень персонажа: если его не хватает, игра пишет его на карточке босса.</p>";
   if (root) startEventCountdown();
   if (root && root.addEventListener) {
     const openEventPreview = btn => {
