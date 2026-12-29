@@ -379,6 +379,9 @@ test("боссы без шапок Деда Мороза, зимнее интр�
   assert.ok(nyJs.includes("nf-text"));
   assert.ok(introJs.includes("pda-ny"));
   assert.match(introCss, /\.pda-ny/);
-  /* снежная шапка на большом значке интро пересчитана в процентах, а не 21px от значка шапки */
-  assert.match(introCss, /html\.ny \.pda-mark \.rad-logo::after\s*\{[^}]*height:\s*40\.4%/);
+  /* зимний логотип: ледяной знак и сердце под снегом; размеры в процентах - значок копируется и в большое интро */
+  const css = read("styles.css");
+  assert.match(css, /html\.ny \.rad-logo::after \{[^}]*inset: -7%;[^}]*logo-sign\.webp/);
+  assert.match(css, /html\.ny \.rad-logo::after \{[^}]*logo-heart\.webp[^}]*animation: heart-beat/);
+  assert.doesNotMatch(introCss, /\.rad-logo::(before|after)/);
 });

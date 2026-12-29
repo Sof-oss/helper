@@ -6,7 +6,7 @@
 
 | Команда | Вход и результат | Отслеживаемые файлы |
 | --- | --- | --- |
-| `node build-logo.js` | `previews/logo.html`, `previews/site.html`, `src/zone-sign.js`, `src/zone-artifact.js`; иконки, сердце, обложки сайта/разделов | Да, включая `partials/header.html` |
+| `node build-logo.js` | `previews/logo.html`, `previews/site.html`, `src/zone-sign.js`, `src/zone-artifact.js`; иконки, сердце, обложки разделов | Да, включая `partials/header.html` |
 | `node build-guide-images.js` | Изображения в `guides/<slug>/`; копии `*-800w.webp` и обложки `og.jpg` | Да, вместе с гайдом; подробнее **guides** |
 | `node build-previews.js` | После `node build.js`: `dist/top100-players.json`, новости; `dist/og/p/*.jpg`, `dist/p/*.html`, `dist/og/n/*.jpg`, `dist/n/*.html` | Нет, обычный результат только в `dist/` |
 | `node build-previews.js --generic` | `previews/dossier.html`; общий `assets/preview-dossier.jpg` | Да |
@@ -21,7 +21,9 @@
 
 - `assets/heart-logo.webp`, `assets/heart-core.webp`; живой SVG-знак и кардиограмма из `src/zone-sign.js` переписываются в шапке.
 - `favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`.
-- `assets/preview.jpg` и `assets/preview-{calculator,top100,info,guides}.jpg`, 1200x628.
+- `assets/preview-{calculator,top100,info,guides}.jpg`, 1200x628.
+
+Генератор не трогает готовые рисунки: общее превью `assets/preview.jpg` (стела «Сердце Зоны», 1200x628) и зимние иконки `icon-winter-*.png`, `apple-touch-icon-winter.png`, `favicon-winter.svg`, `favicon-winter-32.png`. Меняешь их - подставляй файл того же размера. Когда зимние иконки включаются - **seasonal-events**.
 
 Новый раздел со своей обложкой: добавь ключ в `SECTION_PREVIEWS` в `build-logo.js`, при необходимости навигацию `.nav` в `previews/site.html`; поле `on` - номер подсвеченной ссылки. Поставь соответствующий абсолютный `og:image` в HTML. `assets/preview-build.jpg` этот генератор не рисует: это отдельный файл, который использует `BUILD_OG` в `build.js`.
 

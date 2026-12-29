@@ -136,14 +136,9 @@ const out = (name, data) => fs.writeFileSync(path.join(ROOT, name), data);
   for (const size of [16, 32, 48]) icons.push({ size, png: buf(await render({ size, small: true })) });
   out("favicon.ico", icoFile(icons));
 
-  /* общее превью сайта 1200×628 */
+  /* Общее превью сайта (assets/preview.jpg) и зимние иконки (*-winter*) - готовые рисунки, здесь не создаются.
+     Превью разделов: своя обложка у калькулятора, Топ-100, «Информации» и гайдов (previews/site.html с параметрами) */
   await page.setViewportSize({ width: 1200, height: 628 });
-  await page.goto(base + "/previews/site.html");
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: path.join(ROOT, "assets/preview.jpg"), type: "jpeg", quality: 88 });
-
-  /* превью разделов: своя обложка у калькулятора, Топ-100, «Информации» и гайдов (та же страница с параметрами) */
   for (const [name, o] of Object.entries(SECTION_PREVIEWS)) {
     await page.goto(base + "/previews/site.html?" + name + "#" + encodeURIComponent(JSON.stringify(o)));
     await page.evaluate(() => document.fonts.ready);

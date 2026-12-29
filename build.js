@@ -903,13 +903,33 @@ function version(url, from) {
   return url + "?v=" + fileHash(rel);
 }
 
+/* Зимние иконки: пока идёт новогодний сезон (даты - SEASON_NY в season-ny.js, день считается по Москве), приложение
+   и вкладка браузера получают снежный знак. Сайт собирается каждую ночь после выгрузки Топ-100, поэтому обычные
+   иконки вернутся сами, а на следующую зиму снежные включатся снова. BUILD_DATE=ГГГГ-ММ-ДД - только для тестов */
+const ny = require("./season-ny.js");
+const WINTER_ICONS = {
+  "favicon.svg": "favicon-winter.svg",
+  "favicon-32.png": "favicon-winter-32.png",
+  "apple-touch-icon.png": "apple-touch-icon-winter.png",
+  "icon-192.png": "icon-winter-192.png",
+  "icon-512.png": "icon-winter-512.png",
+  "icon-maskable-512.png": "icon-winter-maskable-512.png"
+};
+const buildDay =
+  process.env.BUILD_DATE || new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" }).format(new Date());
+const winterIcons = ny.inSeasonWindow(ny.SEASON_NY, new Date(buildDay + "T12:00:00"));
+const seasonIcon = url => {
+  const name = url.replace(/^\//, "");
+  return winterIcons && WINTER_ICONS[name] ? "/" + WINTER_ICONS[name] : url;
+};
+
 /* манифест: иконкам тоже ?v=<хэш>. Установленное приложение (Android) раз в день сверяет манифест: новый адрес
    иконки - сигнал обновить значок и заставку при запуске, а service worker не отдаст старую картинку из кэша.
    Манифест - раньше страниц: в них ссылка на него с ?v=<хэш>, и хэш должен быть уже от нового содержимого */
 {
   const file = path.join(OUT, "manifest.webmanifest");
   const m = JSON.parse(fs.readFileSync(file, "utf8"));
-  const ver = icons => (icons || []).forEach(i => (i.src = version(i.src, "manifest.webmanifest")));
+  const ver = icons => (icons || []).forEach(i => (i.src = version(seasonIcon(i.src), "manifest.webmanifest")));
   ver(m.icons);
   (m.shortcuts || []).forEach(x => ver(x.icons));
   fs.writeFileSync(file, JSON.stringify(m, null, 2) + "\n");
@@ -962,7 +982,6 @@ function initWinterHeader(season, inSeason, key, modes, ice) {
   header.setAttribute("blocking", "render");
   document.head.appendChild(header);
 }
-const ny = require("./season-ny.js");
 const iceUrl = version("/assets/newyear/icicles.webp", "шапка");
 const winterHeader = esbuild.transformSync(
   `(${initWinterHeader})(${JSON.stringify(ny.SEASON_NY)}, ${ny.inSeasonWindow}, ${JSON.stringify(ny.KEY)},
@@ -1131,6 +1150,7 @@ for (const name of fs.readdirSync(OUT).filter(f => f.endsWith(".html"))) {
   if (PRERENDER[name])
     html = PRERENDER[name].length > 1 ? PRERENDER[name](html, runPageScripts(html)) : PRERENDER[name](html);
   html = pwaTags(html, name)
+    .replace(/(<link rel="(?:apple-touch-)?icon"[^>]*?\shref=")([^"]+)(")/g, (m, a, u, b) => a + seasonIcon(u) + b)
     .replace(/(<link\b[^>]*?\shref=")([^"]+)(")/g, (m, a, u, b) => a + version(u, name) + b)
     .replace(/(<script\b[^>]*?\ssrc=")([^"]+)(")/g, (m, a, u, b) => a + version(u, name) + b)
     .replace(/(<img\b[^>]*?\ssrc=")(\/(?:assets|guide-img)\/[^"]+)(")/g, (m, a, u, b) => a + version(u, name) + b)
