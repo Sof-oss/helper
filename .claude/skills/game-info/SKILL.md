@@ -16,7 +16,7 @@ description: Бери для уровней, заданий, энергии и �
 
 - `info.html`: **четыре** раздела `levels|tasks|bosses|map`; кнопки `#infoSections [data-section]`, панели `[data-section-panel]`; корни `#infoTabs`, `#infoGroups`, `#infoProgress`, `#tasksRoot`, `#bossesRoot`, `#mapRoot`.
 - Уровни: `info-data.js` - таблицы; `info.js` - вкладки, график/план, таблицы, переход к уровню; `styles.css` - оформление. Точки расширения ниже.
-- `tasks-data.js`: `window.TASKS_DATA`; `info-tasks.js`: локации, этапы, `energyYield`, **маршрутизация всех разделов** (`SECTIONS`, `secFromPath`, `setSection`); `info-tasks.css`: задания/боссы/разделы.
+- `tasks-data.js`: `window.TASKS_DATA`; `info-tasks.js`: лист «Распоряжение» (фотографии локаций, задания, итоги), `energyYield`, **маршрутизация всех разделов** (`SECTIONS`, `secFromPath`, `setSection`); `info-tasks.css`: задания/боссы/разделы.
 - Боссы: `info-bosses.js`; медиа - `assets/bosses/`. Общие ресурсы - `ICON` заданий и `RES` боссов, энергетик - `assets/energy-drink.webp`; переиспользуй иконки.
 - Карта: `info-map.css`, скрипты в конце `info.html`; для её изменений бери также `site-dev`, читай код/тесты. Не ломай четвёртый раздел общей правкой.
 - Скрипты `info.html`: `ui.js`, `info-data.js`, `info.js`, `tasks-data.js`, `info-tasks.js`, **`lightbox.js`**, `info-bosses.js`, `map-data.js`, `map-scene.js`, `zone-map-core.js`, `info-map.js`, `nav.js`, `tour.js`. Lightbox нужен до боссов.
@@ -51,11 +51,11 @@ description: Бери для уровней, заданий, энергии и �
 `tasks-data.js` также вне Prettier/ESLint: одна строка JSON после `window.TASKS_DATA=`.
 
 - `locations` - названия в порядке колонок (обычные двойные кавычки внутри названия рендерятся как «ёлочки»).
-- `stages[]`: `{n, exp:[], bullets:[], rep:[], energy:[], reps:[]}`. Ресурсы и энергия - за **одно** задание, `reps` - число повторов (квадратиков).
+- `stages[]`: `{n, name:[], exp:[], bullets:[], rep:[], energy:[], reps:[]}`. `name` - названия задания по локациям, дословно из игры, обычным регистром (заглавными их делает CSS); без названия выводится «Задание N». Ресурсы и энергия - за **одно** задание, `reps` - число повторов (квадратиков).
 - `reward`: `{exp:[], bullets:[], rep:[], tokens:[]}` - награда за целую локацию.
 - `total`: `{exp:[], bullets:[], rep:[], energy:[]}` - хранится явно. Пересчитай `total[k][i] = Σ stage[k][i]*stage.reps[i] + reward[k][i]`, для энергии без награды. Жетоны не входят в `total`: берутся из `reward.tokens`.
-- Длина массивов = `locations.length`; сейчас 5 локаций, 7 этапов. Новая локация: все массивы, `LOC_IMG` (`outskirts/swamps/dump/north/bar`), `assets/loc-<ключ>.webp` 480×420, `.ec-locs` (5 колонок). Новый этап: `.tl-stage-list` (8 колонок = 7 + награда), адаптив/подписи в `info-tasks.css`.
-- Выгода/ранги/«лучшая»/число заданий вычисляются в `info-tasks.js`; ранги округлены до сотых. `energyYield`: полные проходы + остаток по этапам **по порядку**, без финального бонуса. Энергетик: `DRINK_ENERGY = 100`, `DRINK_PRICE = 15` жетонов; число банок округляется вверх.
+- Длина массивов = `locations.length`; сейчас 5 локаций, 7 этапов. Новая локация: все массивы, `LOC_IMG` (`outskirts/swamps/dump/north/bar`), `assets/loc-<ключ>.webp` 480×420, наклон в `TILT`, `.tq-photos` (5 колонок). Новый этап добавляется только в данных; «семь заданий» есть в тексте `tour.js`.
+- Лист: стили `.tq-*`, рукописный шрифт `assets/fonts/caveat-tasks.woff2` (`TaskHand`, урезан: русские буквы, цифры, знаки - латиницы нет), `assets/tasks-paper.webp`, `assets/tasks-clip.webp`. Выбор локации и энергия - в `gameHelperEnergyCalc`; `gameHelperTasksLoc` только читается как прежний выбор. `energyYield`: полные проходы + остаток по этапам **по порядку**, без финального бонуса. Энергетик: `DRINK_ENERGY = 100`, `DRINK_PRICE = 15` жетонов; число банок округляется вверх.
 
 ## Боссы
 
@@ -144,6 +144,6 @@ JS
 - Для кода: `npm test && npm run lint && npm run format:check`, `node build.js` (`verify-and-ship`). Для Markdown не запускай Prettier: `*.md` игнорируется.
 - Арифметика таблиц/заданий отдельно не тестируется. `test/build.test.mjs` проверяет сборку, превью боссов/lightbox и страницу карты/ресурсы/sitemap, не заменяет инварианты и ручную проверку.
 - Локальный сервер (`verify-and-ship`), компьютер/телефон до 460px: `/info` - оба вида/якоря, график/план, переход к введённому/текущему уровню, подсветка из калькулятора/«С уровня».
-- `/info-tasks`: карточки/этапы/сравнение, сохранение выбора; энергия 0, полный проход, остаток.
+- `/info-tasks`: фотографии/задания/награда по нажатию, сохранение выбора; энергия 0, ровно полный проход (лист закрыт целиком), остаток.
 - `/info-bosses`: ключи/награды/комплекты, видео/пауза; оба ивента до/после конца, раскрытие/превью мышью и клавиатурой. Не сломай `/info-map`.
 - Прямые адреса/клики/Back/Forward, h1/title/canonical, меню/тур, консоль/CSP; `dist/info-bosses.html` без чужого пререндера, `#hcInfo` на главной на месте. `git diff`/`git status`: только нужные правки.

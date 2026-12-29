@@ -1,461 +1,226 @@
-/* вкладка «Задания» на странице «Информация». */
+/* вкладка «Задания» на странице «Информация»: лист «Распоряжение», как в игре. */
 (function () {
   "use strict";
   const D = window.TASKS_DATA,
-    L = D.locations.map(l => l.replace(/"([^"]*)"/g, "«$1»"));
+    L = D.locations.map(l => l.replace(/"([^"]*)"/g, "«$1»")),
+    N = D.stages.length;
   const SEC_KEY = "gameHelperInfoSection";
-  /* короткие подписи показываются на телефоне, длинные - на компьютере */
-  const R = {
-    exp: { full: "Опыт", short: "Опыт", cls: "exp" },
-    bullets: { full: "Пули", short: "Пули", cls: "bul" },
-    rep: { full: "Репутация", short: "Репутация", cls: "rep" },
-    energy: { full: "Затраты энергии", short: "Энергия", cls: "en" },
-    tokens: { full: "Жетоны", short: "Жетоны", cls: "tok" }
-  };
-  /* иконки ресурсов из игры */
+  /* фотографии локаций: assets/loc-<ключ>.webp, по порядку TASKS_DATA.locations */
+  const LOC_IMG = ["outskirts", "swamps", "dump", "north", "bar"];
+  /* наклон фотографий, градусы */
+  const TILT = [-2.2, 1.4, -1, 2, -1.6];
+  /* иконки ресурсов из игры: файл, ширина, высота, название для чтения вслух */
   const ICON = {
-    exp: '<img src="assets/xp.webp" alt="" width="256" height="296" loading="lazy" decoding="async">',
-    bullets:
-      '<img src="assets/common_currency-BGqetmZE.webp" alt="" width="83" height="96" loading="lazy" decoding="async">',
-    rep: '<img src="assets/reputation-DqOMMtrl.webp" alt="" width="96" height="92" loading="lazy" decoding="async">',
-    energy: '<img src="assets/energy-5drpfC6V.webp" alt="" width="52" height="96" loading="lazy" decoding="async">',
-    tokens:
-      '<img src="assets/rare_currency-D0tYVDkc.webp" alt="" width="81" height="96" loading="lazy" decoding="async">'
+    exp: ["xp", 256, 296, "опыта"],
+    bullets: ["common_currency-BGqetmZE", 83, 96, "пуль"],
+    rep: ["reputation-DqOMMtrl", 96, 92, "репутации"],
+    tokens: ["rare_currency-D0tYVDkc", 81, 96, "жетонов"],
+    energy: ["energy-5drpfC6V", 52, 96, "энергии"]
   };
-  const n0 = v => v.toLocaleString("ru-RU"),
-    n2 = v => v.toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const gain = k => L.map((_, i) => D.total[k][i] / D.total.energy[i]);
-  const round2 = v => Math.round(v * 100) / 100;
-  const card = (led, title, body) =>
-    '<div class="info-group"><div class="info-group-title"><i class="info-led" style="--led:' +
-    led +
-    '"></i><b>' +
-    title +
-    "</b></div>" +
-    body +
-    "</div>";
+  const GAINS = ["exp", "bullets", "rep"],
+    GAINS_ALL = GAINS.concat("tokens");
+  const DRINK_ENERGY = 100,
+    DRINK_PRICE = 15;
 
-  const combined = {
-    exp: D.total.exp,
-    bullets: D.total.bullets,
-    rep: D.total.rep,
-    tokens: D.reward.tokens,
-    energy: D.total.energy
-  };
-  const gainRows = { exp: gain("exp"), bullets: gain("bullets"), rep: gain("rep") };
-  /* сколько заданий в локации: сумма повторов всех этапов */
-  const tasksCount = L.map((_, i) => D.stages.reduce((a, s) => a + s.reps[i], 0));
-  const max = a => Math.max.apply(null, a);
-  /* место локации среди пяти по ресурсу (больше - лучше); одинаковые значения делят место */
-  const rank = (arr, i) => 1 + arr.filter(v => round2(v) > round2(arr[i])).length;
-  const isBest = (arr, i) => round2(arr[i]) === round2(max(arr));
-  const ico = k => '<i class="res-ico res-' + R[k].cls + '">' + ICON[k] + "</i>";
-  const bar = (v, m) => '<span class="tl-bar"><i style="width:' + Math.round((v / m) * 100) + '%"></i></span>';
+  const n0 = v => v.toLocaleString("ru-RU");
   const plural = (n, a, b, c) => {
     const m10 = n % 10,
       m100 = n % 100;
     return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c;
   };
+  const times = n => n0(n) + " " + plural(n, "раз", "раза", "раз");
+  const ico = k =>
+    `<img class="tq-ico" src="assets/${ICON[k][0]}.webp" alt="${ICON[k][3]}" width="${ICON[k][1]}" height="${ICON[k][2]}" decoding="async">`;
+  /* ряд наград: value(ключ) - сколько */
+  const gains = (keys, value) => keys.map(k => `<span class="tq-gain">${n0(value(k))}${ico(k)}</span>`).join("");
+  const stageName = (s, i) => (s.name && s.name[i]) || "Задание " + s.n;
 
-  /* карточки локаций */
-  const OPEN_KEY = "gameHelperTasksLoc";
-  let openLoc = null;
+  /* выбранная локация и энергия; ключи хранения прежние, чтобы у игроков не пропал выбор */
+  const CALC_KEY = "gameHelperEnergyCalc",
+    OPEN_KEY = "gameHelperTasksLoc";
+  const state = { loc: 0, energy: DRINK_ENERGY };
+  const isLoc = v => Number.isInteger(v) && v >= 0 && v < L.length;
   try {
-    const v = Number(localStorage.getItem(OPEN_KEY));
-    if (localStorage.getItem(OPEN_KEY) !== null && Number.isInteger(v) && v >= 0 && v < L.length) openLoc = v;
+    const c = JSON.parse(localStorage.getItem(CALC_KEY) || "null"),
+      opened = localStorage.getItem(OPEN_KEY);
+    if (c && isLoc(c.loc)) state.loc = c.loc;
+    else if (opened !== null && isLoc(Number(opened))) state.loc = Number(opened);
+    if (c && Number.isFinite(c.energy) && c.energy >= 0) state.energy = Math.floor(c.energy);
   } catch {}
-
-  function locCard(i) {
-    const on = openLoc === i;
-    const pair = (k, arr) => '<span class="tl-v">' + ico(k) + "<b>" + n0(arr[i]) + "</b></span>";
-    const gainRow = k => {
-      const best = isBest(gainRows[k], i);
-      return (
-        '<span class="tl-gr res-' +
-        R[k].cls +
-        (best ? " best" : "") +
-        '">' +
-        ico(k) +
-        bar(gainRows[k][i], max(gainRows[k])) +
-        "<b>" +
-        n2(gainRows[k][i]) +
-        "</b></span>"
-      );
-    };
-    return (
-      '<button type="button" class="tl-card' +
-      (on ? " active" : "") +
-      '" data-tl-loc="' +
-      i +
-      '" aria-expanded="' +
-      on +
-      '" aria-controls="tlDetail">' +
-      '<span class="tl-img"' +
-      (LOC_IMG[i] ? ' style="--loc-img:url(assets/loc-' + LOC_IMG[i] + '.webp)"' : "") +
-      '><span class="tl-en" title="Энергия на все задания локации">' +
-      ico("energy") +
-      n0(combined.energy[i]) +
-      '</span><span class="tl-name"><b>' +
-      L[i] +
-      "</b><small>" +
-      D.stages.length +
-      " этапов · " +
-      tasksCount[i] +
-      " " +
-      plural(tasksCount[i], "задание", "задания", "заданий") +
-      "</small></span></span>" +
-      '<span class="tl-sec"><span class="tl-h">Награда за прохождение</span><span class="tl-grid">' +
-      ["exp", "bullets", "rep", "tokens"].map(k => pair(k, D.reward[k])).join("") +
-      "</span></span>" +
-      '<span class="tl-sec"><span class="tl-h">Итого: задания + награда</span><span class="tl-grid">' +
-      ["exp", "bullets", "rep", "tokens"].map(k => pair(k, combined[k])).join("") +
-      "</span></span>" +
-      '<span class="tl-sec"><span class="tl-h">Выгода на 1 энергии</span><span class="tl-gain">' +
-      ["exp", "bullets", "rep"].map(gainRow).join("") +
-      "</span></span>" +
-      '<span class="tl-more"><span class="tl-more-t">' +
-      (on ? "Скрыть этапы" : "Этапы и сравнение") +
-      '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>' +
-      "</button>"
-    );
-  }
-
-  function locDetail(i) {
-    const row = (k, arr, fmt) => {
-      const best = isBest(arr, i);
-      return (
-        '<div class="tl-r res-' +
-        R[k].cls +
-        (best ? " best" : "") +
-        '">' +
-        ico(k) +
-        '<span class="tl-lbl">' +
-        R[k].full +
-        "</span><b>" +
-        fmt(arr[i]) +
-        "</b><small>" +
-        bar(arr[i], max(arr)) +
-        (best ? "лучшая" : rank(arr, i) + "-е из " + L.length) +
-        "</small></div>"
-      );
-    };
-    const col = (led, title, keys, items, fmt) =>
-      '<div class="tl-col"><div class="tl-ch"><i style="--led:' +
-      led +
-      '"></i>' +
-      title +
-      "</div>" +
-      keys.map(k => row(k, items[k], fmt)).join("") +
-      "</div>";
-    const stage = s => {
-      const r = s.reps[i],
-        val = k =>
-          '<span class="tl-sv">' + ico(k) + "<b>" + n0(s[k][i]) + "</b><small>→ " + n0(s[k][i] * r) + "</small></span>";
-      return (
-        '<li class="tl-stage"><span class="tl-sh">Этап ' +
-        s.n +
-        "<b>×" +
-        r +
-        '</b></span><span class="tl-boxes" aria-label="' +
-        r +
-        " " +
-        plural(r, "раз", "раза", "раз") +
-        '">' +
-        "<i></i>".repeat(r) +
-        '</span><span class="tl-per">за раз: ' +
-        ico("energy") +
-        n0(s.energy[i]) +
-        "</span>" +
-        val("exp") +
-        val("bullets") +
-        val("rep") +
-        '<span class="tl-se">' +
-        ico("energy") +
-        n0(s.energy[i] * r) +
-        " на этап</span></li>"
-      );
-    };
-    const fin =
-      '<li class="tl-stage tl-fin"><span class="tl-sh">Награда</span><span class="tl-per">за всю локацию</span>' +
-      ["exp", "bullets", "rep", "tokens"]
-        .map(k => '<span class="tl-sv">' + ico(k) + "<b>" + n0(D.reward[k][i]) + "</b></span>")
-        .join("") +
-      "</li>";
-    return (
-      '<div class="tl-ban"' +
-      (LOC_IMG[i] ? ' style="--loc-img:url(assets/loc-' + LOC_IMG[i] + '.webp)"' : "") +
-      '><div><h3 class="tl-title">' +
-      L[i] +
-      '</h3><div class="tl-pills"><span class="tl-pill tl-pill-en">' +
-      ico("energy") +
-      n0(combined.energy[i]) +
-      " энергии на все задания</span>" +
-      '<span class="tl-pill">' +
-      D.stages.length +
-      " этапов · " +
-      tasksCount[i] +
-      " " +
-      plural(tasksCount[i], "задание", "задания", "заданий") +
-      "</span>" +
-      '<span class="tl-pill">' +
-      ico("tokens") +
-      D.reward.tokens[i] +
-      " " +
-      plural(D.reward.tokens[i], "жетон", "жетона", "жетонов") +
-      " за прохождение</span></div></div>" +
-      '<button type="button" class="tl-close" data-tl-close aria-label="Скрыть этапы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-      '<div class="tl-cols">' +
-      col("#ffb74d", "Награда за прохождение", ["exp", "bullets", "rep", "tokens"], D.reward, n0) +
-      col("#54bfff", "Итого: задания + награда", ["exp", "bullets", "rep", "tokens"], combined, n0) +
-      col("#27db88", "Выгода на 1 энергии", ["exp", "bullets", "rep"], gainRows, n2) +
-      "</div>" +
-      '<div class="tl-stages"><div class="tl-ch"><i style="--led:#ffd65a"></i>Этапы: награда за одно задание → за весь этап</div>' +
-      '<ol class="tl-stage-list">' +
-      D.stages.map(stage).join("") +
-      fin +
-      "</ol></div>"
-    );
-  }
-
-  function locsMarkup() {
-    return card(
-      "#ffb74d",
-      "Локации: награды и выгода",
-      '<div class="tl-cards">' +
-        L.map((_, i) => locCard(i)).join("") +
-        "</div>" +
-        '<div class="tl-detail" id="tlDetail" role="region"' +
-        (openLoc === null ? " hidden" : ' aria-label="' + L[openLoc] + '"') +
-        ">" +
-        (openLoc === null ? "" : locDetail(openLoc)) +
-        "</div>" +
-        '<p class="tasks-note">Итого - за все задания всех этапов вместе с наградой за прохождение, ' +
-        ico("energy") +
-        " - энергия на все задания. Выгода - итого на единицу энергии, зелёным отмечена лучшая локация. " +
-        "Нажмите на карточку - откроются этапы: сколько раз выполнить задание и что оно даёт.</p>"
-    );
-  }
-  function setOpen(i, scroll) {
-    openLoc = openLoc === i ? null : i;
+  const save = () => {
     try {
-      if (openLoc === null) localStorage.removeItem(OPEN_KEY);
-      else localStorage.setItem(OPEN_KEY, String(openLoc));
-    } catch {}
-    /* карточки не перерисовываются, чтобы фокус оставался на нажатой */
-    root.querySelectorAll("[data-tl-loc]").forEach(c => {
-      const on = Number(c.dataset.tlLoc) === openLoc;
-      c.classList.toggle("active", on);
-      c.setAttribute("aria-expanded", on);
-      const m = c.querySelector(".tl-more-t");
-      if (m) m.textContent = on ? "Скрыть этапы" : "Этапы и сравнение";
-    });
-    const det = document.getElementById("tlDetail");
-    if (!det) return;
-    det.hidden = openLoc === null;
-    det.innerHTML = openLoc === null ? "" : locDetail(openLoc);
-    if (openLoc === null) det.removeAttribute("aria-label");
-    else det.setAttribute("aria-label", L[openLoc]);
-    if (scroll && openLoc !== null)
-      det.scrollIntoView({
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-        block: "nearest"
-      });
-  }
-  /* калькулятор энергии */
-  const DRINK_ENERGY = 100,
-    DRINK_PRICE = 15;
-  /* картинка энергетика «Сердце Зоны» (банка 100 энергии) */
-  const DRINK_IMG =
-    '<img src="assets/energy-drink.webp" alt="Энергетик" width="103" height="180" loading="lazy" decoding="async">';
-  const CALC_KEY = "gameHelperEnergyCalc";
-  const calcState = { loc: 0, energy: 1000 };
-  try {
-    const c = JSON.parse(localStorage.getItem(CALC_KEY) || "null");
-    if (c) {
-      if (Number.isInteger(c.loc) && c.loc >= 0 && c.loc < L.length) calcState.loc = c.loc;
-      ["energy"].forEach(k => {
-        if (Number.isFinite(c[k]) && c[k] >= 0) calcState[k] = Math.floor(c[k]);
-      });
-    }
-  } catch {}
-  const saveCalc = () => {
-    try {
-      localStorage.setItem(CALC_KEY, JSON.stringify(calcState));
+      localStorage.setItem(CALC_KEY, JSON.stringify(state));
     } catch {}
   };
 
+  /* что даст энергия e на локации i: полные прохождения с бонусом, остаток - по заданиям по порядку */
   function energyYield(i, e) {
-    const cost = combined.energy[i],
+    const cost = D.total.energy[i],
       runs = Math.floor(e / cost),
-      out = { runs: runs, left: e - runs * cost, tasks: 0 };
-    ["exp", "bullets", "rep"].forEach(k => (out[k] = runs * combined[k][i]));
-    out.tokens = runs * combined.tokens[i];
-    for (let j = 0; j < D.stages.length; j++) {
+      out = { runs: runs, left: e - runs * cost, tokens: runs * D.reward.tokens[i], done: D.stages.map(() => 0) };
+    GAINS.forEach(k => (out[k] = runs * D.total[k][i]));
+    for (let j = 0; j < N; j++) {
       const s = D.stages[j],
         k = Math.min(s.reps[i], Math.floor(out.left / s.energy[i]));
-      ["exp", "bullets", "rep"].forEach(r => (out[r] += k * s[r][i]));
+      GAINS.forEach(r => (out[r] += k * s[r][i]));
       out.left -= k * s.energy[i];
-      out.tasks += k;
+      out.done[j] = k;
       if (k < s.reps[i]) break;
     }
+    /* энергии хватило ровно на прохождение: лист показываем закрытым, а не пустым */
+    out.whole = runs > 0 && !out.done[0];
+    if (out.whole) out.done = D.stages.map(s => s.reps[i]);
     return out;
   }
-
-  function calcResultMarkup() {
-    const i = calcState.loc,
-      e = calcState.energy,
-      y = energyYield(i, e);
-    const drinks = Math.ceil(e / DRINK_ENERGY),
-      spent = drinks * DRINK_PRICE,
-      net = y.tokens - spent;
-    const res = (k, v) =>
-      '<div class="ec-res res-' +
-      R[k].cls +
-      '"><i class="res-ico">' +
-      ICON[k] +
-      "</i><span><b>" +
-      v +
-      "</b><small>" +
-      R[k].full +
-      "</small></span></div>";
-    const runsTxt = !e
-      ? "Укажите, сколько энергии потратить"
-      : y.runs
-        ? "Полных прохождений: <b>" + n0(y.runs) + "</b>"
-        : "На полное прохождение нужно " +
-          n0(combined.energy[i]) +
-          " энергии. Заданий выполнено: <b>" +
-          n0(y.tasks) +
-          "</b>";
-    return (
-      '<div class="ec-results">' +
-      res("exp", n0(y.exp)) +
-      res("bullets", n0(y.bullets)) +
-      res("rep", n0(y.rep)) +
-      res("tokens", n0(y.tokens)) +
-      '</div><p class="ec-runs">' +
-      runsTxt +
-      "</p>" +
-      '<div class="ec-buy"><i class="ec-drink">' +
-      DRINK_IMG +
-      (drinks ? '<b class="ec-drink-n">×' + n0(drinks) + "</b>" : "") +
-      '</i><div class="ec-buy-text">' +
-      (e
-        ? "<span>Купить энергии: <b>" +
-          n0(e) +
-          "</b> → энергетиков: <b>" +
-          n0(drinks) +
-          "</b></span>" +
-          '<span class="ec-cost">Стоимость: <b>' +
-          n0(spent) +
-          '</b> <i class="res-ico res-tok">' +
-          ICON.tokens +
-          "</i>жетонов</span>" +
-          (y.tokens
-            ? '<span class="ec-net">' +
-              (net >= 0 ? "Итог: в плюсе на" : "Итог: потратите") +
-              ' <b class="' +
-              (net >= 0 ? "up" : "down") +
-              '">' +
-              n0(Math.abs(net)) +
-              "</b> жетонов<small>стоимость энергетиков минус жетоны, полученные за прохождения</small></span>"
-            : "") +
-          (drinks * DRINK_ENERGY > e
-            ? '<span class="ec-left">Останется ' + n0(drinks * DRINK_ENERGY - e) + " энергии</span>"
-            : "")
-        : "<span>Энергии хватает - покупать энергетики не нужно</span>") +
-      "</div></div>"
-    );
-  }
-  /* картинки вкладок локаций калькулятора: assets/loc-<ключ>.webp, по порядку TASKS_DATA.locations */
-  const LOC_IMG = ["outskirts", "swamps", "dump", "north", "bar"];
-  /* число с пробелами между разрядами - для полей ввода (ui.js форматирует их и при наборе) */
-  const grp = n => String(Math.max(0, Math.floor(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  function calcMarkup() {
-    const locs = L.map(
-      (l, i) =>
-        '<button type="button" class="top100-tab ec-loc' +
-        (i === calcState.loc ? " active" : "") +
-        '" data-ec-loc="' +
-        i +
-        '" aria-pressed="' +
-        (i === calcState.loc) +
-        '"' +
-        (LOC_IMG[i] ? ' style="--loc-img:url(assets/loc-' + LOC_IMG[i] + '.webp)"' : "") +
-        "><span>" +
-        l +
-        "</span></button>"
-    ).join("");
-    return card(
-      "#ff6b6f",
-      "Калькулятор энергии",
-      '<div class="ec-locs" role="group" aria-label="Локация">' +
-        locs +
-        "</div>" +
-        '<div class="ec-inputs">' +
-        '<label class="ec-field"><span><i class="res-ico res-en">' +
-        ICON.energy +
-        '</i>Сколько энергии потратить</span><input type="text" inputmode="numeric" autocomplete="off" maxlength="10" data-group-digits id="ecEnergy" value="' +
-        grp(calcState.energy) +
-        '"></label>' +
-        '</div><div id="ecResult">' +
-        calcResultMarkup() +
-        "</div>" +
-        '<p class="tasks-note">Энергетик даёт ' +
-        DRINK_ENERGY +
-        " энергии и стоит " +
-        DRINK_PRICE +
-        " жетонов. Жетоны дают только за полное прохождение локации, остаток энергии считается по заданиям этапов по порядку.</p>"
-    );
-  }
-  function updateCalc() {
-    const el = document.getElementById("ecResult");
-    if (el) el.innerHTML = calcResultMarkup();
-  }
-  const num = v => {
-    const n = Math.floor(Number(String(v).replace(/\D/g, "")));
-    return Number.isFinite(n) && n >= 0 ? Math.min(n, 10000000) : 0;
+  /* задание, на котором закончится энергия */
+  const currentStage = y => {
+    const j = y.done.findIndex((k, x) => k < D.stages[x].reps[state.loc]);
+    return j < 0 ? N - 1 : j;
   };
-  document.addEventListener("input", e => {
-    if (e.target.id !== "ecEnergy") return;
-    calcState.energy = num(e.target.value);
-    saveCalc();
-    updateCalc();
-  });
-  document.addEventListener("click", e => {
-    const t = e.target.closest("[data-tl-loc], [data-tl-close]");
-    if (t) {
-      const was = openLoc;
-      setOpen(t.dataset.tlClose !== undefined ? openLoc : Number(t.dataset.tlLoc), t.dataset.tlClose === undefined);
-      /* после закрытия крестиком фокус возвращается на карточку */
-      if (t.dataset.tlClose !== undefined) {
-        const c = root.querySelector('[data-tl-loc="' + was + '"]');
-        if (c) c.focus({ preventScroll: true });
-      }
-      return;
-    }
-    const b = e.target.closest("[data-ec-loc]");
-    if (b) {
-      calcState.loc = Number(b.dataset.ecLoc);
-      saveCalc();
-      document.querySelectorAll("[data-ec-loc]").forEach(x => {
-        const on = x === b;
-        x.classList.toggle("active", on);
-        x.setAttribute("aria-pressed", on);
-      });
-      updateCalc();
-      return;
-    }
-  });
 
-  function tasksBody() {
-    return locsMarkup() + calcMarkup();
+  /* линии «от руки»: случайные, но одинаковые при каждой отрисовке */
+  const jitter = seed => {
+    let s = seed;
+    return a => {
+      s = (s * 16807) % 2147483647;
+      return ((s - 1) / 2147483646 - 0.5) * a;
+    };
+  };
+  const pt = (x, y) => x.toFixed(1) + " " + y.toFixed(1);
+  /* квадратик повтора: пустой или заштрихованный */
+  function box(on, seed) {
+    const j = jitter(seed * 97 + 13),
+      p = (x, y, a) => pt(x + j(a), y + j(a));
+    let frame = "",
+      hatch = "";
+    for (let k = 0; k < 2; k++) frame += `M${p(2, 2, 1.6)}L${p(22, 2, 1.6)}L${p(22, 16, 1.6)}L${p(2, 16, 1.6)}Z`;
+    for (let x = -6.6; on && x < 21; x += 3.4) {
+      const x1 = Math.max(2, x),
+        x2 = Math.min(22, x + 12.6);
+      hatch += `M${p(x1, 16 - (x1 - x) * 1.1, 1)}L${p(x2, 16 - (x2 - x) * 1.1, 1)}`;
+    }
+    return `<svg viewBox="0 0 24 18" aria-hidden="true"><path d="${frame}"/>${hatch ? `<path class="tq-hatch" d="${hatch}"/>` : ""}</svg>`;
   }
+  const OVAL =
+    '<svg class="tq-oval" viewBox="0 0 330 150" preserveAspectRatio="none" aria-hidden="true"><path d="M22 84C10 34 92 8 176 9c86 1 146 26 144 66-2 44-82 66-164 65C78 139 14 118 14 74 14 36 84 14 168 15"/><path d="M30 92C24 44 100 14 180 15c78 1 132 26 131 62-1 40-74 58-150 57C92 133 32 116 30 80"/></svg>';
+
+  /* открытое задание (номер по порядку с нуля, -1 - все свёрнуты) и сколько повторов было закрыто на листе */
+  let open = currentStage(energyYield(state.loc, state.energy)),
+    drawn = null;
+
+  function photosMarkup() {
+    return L.map(
+      (l, i) =>
+        `<button type="button" class="tq-photo" data-tq-loc="${i}" aria-pressed="${i === state.loc}" style="--tilt:${TILT[i % TILT.length]}deg${LOC_IMG[i] ? `;--loc-img:url(assets/loc-${LOC_IMG[i]}.webp)` : ""}"><span class="tq-pic"></span><span class="tq-cap">${l}</span></button>`
+    ).join("");
+  }
+  function stageMarkup(s, j, y) {
+    const i = state.loc,
+      reps = s.reps[i],
+      k = y.done[j],
+      full = k === reps,
+      on = open === j;
+    const cls = [full ? "done" : "", full && drawn && drawn[j] < reps ? "fresh" : "", on ? "on" : ""];
+    const boxes = Array.from({ length: reps }, (_, x) => box(x < k, (j + 1) * 20 + x)).join("");
+    return `<li class="${cls.filter(Boolean).join(" ")}"><button type="button" data-tq-stage="${j}" aria-expanded="${on}">
+<span class="tq-name"><span>${s.n}. ${stageName(s, i)}</span></span>
+<span class="tq-boxes" role="img" aria-label="Повторить ${times(reps)}, энергии хватит на ${k}">${boxes}</span>
+<span class="tq-cost">-${n0(s.energy[i])}${ico("energy")}</span></button>${
+      on
+        ? `<div class="tq-more"><span><i>За один раз:</i>${gains(GAINS, r => s[r][i])}</span><span><i>За все ${times(reps)}:</i>${gains(GAINS, r => s[r][i] * reps)}</span></div>`
+        : ""
+    }</li>`;
+  }
+  function resultMarkup(y) {
+    const i = state.loc,
+      e = state.energy,
+      cost = D.total.energy[i],
+      first = D.stages[0].energy[i];
+    if (!e) return '<p class="tq-hint">Впишите свою энергию - и увидите, какие задания успеете закрыть.</p>';
+    if (e < first) return `<p class="tq-hint">Мало: первое задание стоит <b>${n0(first)}</b> энергии за раз.</p>`;
+    const need = cost - (e % cost),
+      drinks = Math.ceil(need / DRINK_ENERGY),
+      price = drinks * DRINK_PRICE;
+    const more = !y.runs
+      ? "До конца локации не хватает"
+      : `Локация пройдена ${times(y.runs)}. ` +
+        (y.whole ? "До следующего прохождения не хватает" : "На листе - следующий проход, до его конца не хватает");
+    return `<p class="tq-sub">Получите:</p><div class="tq-gains">${gains(y.tokens ? GAINS_ALL : GAINS, k => y[k])}</div>
+<p class="tq-hint">${more} <b>${n0(need)}</b> энергии. Это ${n0(drinks)} ${plural(drinks, "энергетик", "энергетика", "энергетиков")} за ${n0(price)} ${plural(price, "жетон", "жетона", "жетонов")}.</p>`;
+  }
+  function totalsMarkup() {
+    const i = state.loc,
+      total = k => (k === "tokens" ? D.reward.tokens[i] : D.total[k][i]);
+    return `<div><b>Бонус, когда закрыты все ${N} ${plural(N, "задание", "задания", "заданий")}</b><span class="tq-gains">${gains(GAINS_ALL, k => D.reward[k][i])}</span></div>
+<div><b>Всего за локацию вместе с бонусом</b><span class="tq-gains">${gains(GAINS_ALL, total)}<span class="tq-gain tq-red">-${n0(D.total.energy[i])}${ico("energy")}</span></span></div>`;
+  }
+  /* ширина колонки квадратиков - по самому длинному заданию локации */
+  const maxReps = () => Math.max(...D.stages.map(s => s.reps[state.loc]));
+  const titleText = () => "Распоряжение: " + L[state.loc];
+  /* число с пробелами между разрядами - для поля ввода (ui.js форматирует его и при наборе) */
+  const grp = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  /* поле шириной в число: чернила подчёркивают только его */
+  const inputWidth = text => Math.max(3, text.length) * 0.46 + 0.5 + "em";
 
   const root = document.getElementById("tasksRoot");
   function renderTasks() {
-    root.innerHTML = tasksBody();
+    const y = energyYield(state.loc, state.energy),
+      energy = grp(state.energy);
+    root.innerHTML = `<div class="tq"><div class="tq-photos" role="group" aria-label="Локация">${photosMarkup()}</div>
+<div class="tq-frame"><div class="tq-sheet"><h3 class="tq-title" id="tqTitle">${titleText()}</h3>
+<div class="tq-main" id="tqMain" style="--reps:${maxReps()}"><div class="tq-cols"><span>нажмите на задание - <br>увидите награду</span><span aria-hidden="true">сколько раз <br>повторить</span><span aria-hidden="true">энергии <br>за раз</span></div>
+<ol id="tqList" aria-labelledby="tqTitle">${D.stages.map((s, j) => stageMarkup(s, j, y)).join("")}</ol></div>
+<div class="tq-side"><div class="tq-energy">${OVAL}<label for="tqEnergy">У меня энергии:</label><span><input type="text" id="tqEnergy" inputmode="numeric" autocomplete="off" maxlength="9" data-group-digits style="width:${inputWidth(energy)}" value="${energy}">${ico("energy")}</span></div>
+<div id="tqResult" aria-live="polite">${resultMarkup(y)}</div></div>
+<div class="tq-totals" id="tqTotals">${totalsMarkup()}</div></div></div></div>`;
+    drawn = y.done;
   }
+  function update() {
+    const y = energyYield(state.loc, state.energy);
+    document.getElementById("tqList").innerHTML = D.stages.map((s, j) => stageMarkup(s, j, y)).join("");
+    document.getElementById("tqResult").innerHTML = resultMarkup(y);
+    drawn = y.done;
+  }
+  /* на телефоне фотографии листаются вбок: выбранная всегда на виду */
+  function showPhoto(smooth) {
+    const photo = root.querySelector('.tq-photo[aria-pressed="true"]'),
+      row = photo.parentElement;
+    row.scrollTo({
+      left: photo.offsetLeft - (row.clientWidth - photo.offsetWidth) / 2,
+      behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto"
+    });
+  }
+  function setLoc(i) {
+    if (i === state.loc) return;
+    state.loc = i;
+    save();
+    root.querySelectorAll("[data-tq-loc]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.tqLoc) === i));
+    document.getElementById("tqTitle").textContent = titleText();
+    document.getElementById("tqTotals").innerHTML = totalsMarkup();
+    document.getElementById("tqMain").style.setProperty("--reps", maxReps());
+    open = currentStage(energyYield(i, state.energy));
+    drawn = null;
+    update();
+    showPhoto(true);
+  }
+  document.addEventListener("input", e => {
+    if (e.target.id !== "tqEnergy") return;
+    state.energy = Number(e.target.value.replace(/\D/g, ""));
+    e.target.style.width = inputWidth(e.target.value);
+    save();
+    update();
+  });
+  document.addEventListener("click", e => {
+    const photo = e.target.closest("[data-tq-loc]");
+    if (photo) return setLoc(Number(photo.dataset.tqLoc));
+    const row = e.target.closest("[data-tq-stage]");
+    if (!row) return;
+    const j = Number(row.dataset.tqStage);
+    open = open === j ? -1 : j;
+    update();
+    /* список перерисован - возвращаем фокус на нажатое задание */
+    root.querySelector('[data-tq-stage="' + j + '"]').focus({ preventScroll: true });
+  });
 
   /* переключатель разделов «Прогресс по уровням» / «Задания» / «Боссы» / «Карта Зоны». */
   const SECTIONS = {
@@ -538,6 +303,7 @@
       window.__vt ? window.__vt(() => setSection(k)) : setSection(k);
     });
   renderTasks();
+  if (hasLoc) window.addEventListener("zone:info-section", e => e.detail === "tasks" && showPhoto());
   const sec = secFromPath();
   setSection(sec);
   try {
