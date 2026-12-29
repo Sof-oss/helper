@@ -96,6 +96,11 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
       calcChunks.every(f => precache.includes("/calc/" + f)),
       "куски калькулятора входят в оболочку"
     );
+    /* 3D-значок: версия подставлена в achievements.js, файл лежит в сборке и в оболочке SW */
+    const badge = /"(\/badge-3d\.js\?v=[0-9a-f]{8})"/.exec(read("achievements.js"));
+    assert.ok(badge, "в achievements.js должен быть адрес badge-3d.js с версией");
+    assert.ok(precache.includes(badge[1]), "badge-3d.js входит в оболочку");
+    assert.match(read("badge-3d.js"), /export\s*\{[^}]*mountBadge/);
     assert.match(read("calculator.html"), /<script type="module" src="calculator\.js\?v=/);
     /* тур - через загрузчик: tour.js не в <script src>, но в оболочке SW */
     assert.doesNotMatch(index, /<script[^>]*src="[^"]*tour\.js/);
@@ -133,7 +138,7 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     const achData = JSON.parse(read("achievements-data.json"));
     assert.equal(achData.top.length, 100);
     assert.ok(achData.totalPlayers > 100);
-    assert.equal(achData.totalAchievements, 220);
+    assert.equal(achData.totalAchievements, 224);
     assert.ok(achData.firsts && Object.keys(achData.firsts).length > 0, "первые получатели считаются по журналу дат");
     assert.ok(achData.rankDistribution && typeof achData.rankDistribution["Легенда Зоны"] === "number");
     /* три вкладки: открыты награды, рейтинг и звания скрыты до выбора */

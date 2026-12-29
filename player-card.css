@@ -2439,8 +2439,7 @@ html body .pc-dialog .pc-periods .top100-tab.active {
   max-width: none;
   object-fit: contain;
 }
-.ach-img.is-off,
-.achm-img.is-off {
+.ach-img.is-off {
   filter: grayscale(1) brightness(0.55) contrast(0.9);
   opacity: 0.8;
 }
@@ -2798,7 +2797,7 @@ html:has(.achm:not([hidden])) {
 .achm-box {
   position: relative;
   box-sizing: border-box;
-  width: min(540px, 100%);
+  width: min(880px, 100%);
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   overflow: auto;
@@ -2838,16 +2837,180 @@ html:has(.achm:not([hidden])) {
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
 }
-.achm-top {
+.achm-grid {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: 20px;
-  align-items: center;
+  /* на низком экране (телефон боком) значок целиком помещается по высоте */
+  grid-template-columns: minmax(0, clamp(200px, 100vh - 110px, 400px)) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+/* .achm-view держит место, пока .achm-stage раскрыта на весь экран */
+.achm-view {
+  position: sticky;
+  top: 0;
+  aspect-ratio: 1;
+}
+.achm-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  background:
+    radial-gradient(38% 7% at 50% 93%, rgba(0, 0, 0, 0.55), transparent),
+    radial-gradient(62% 58% at 50% 46%, color-mix(in srgb, var(--rar) 24%, transparent), transparent), #0a131d;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* вертикальный жест листает окно, горизонтальный вертит значок */
+  touch-action: pan-y;
+}
+.achm-stage.is-held {
+  cursor: grabbing;
+}
+.achm-stage:focus-visible {
+  outline: 2px solid #8fbcf5;
+  outline-offset: 2px;
+}
+.achm-img,
+.achm-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .achm-img {
+  margin: auto;
+  object-fit: contain;
+}
+.achm-img.is-off {
+  filter: grayscale(0.75) brightness(0.72);
+}
+.achm-gl,
+.is-live > .achm-img {
+  visibility: hidden;
+}
+.is-live > .achm-gl {
+  visibility: visible;
+}
+.achm-hint {
+  position: absolute;
+  left: 16px;
+  right: 112px; /* место кнопок */
+  bottom: 21px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #b9c8d6;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.is-touched > .achm-hint {
+  opacity: 0;
+}
+.achm-stage:not(.is-live, .is-flat) :is(.achm-hint, [data-achm-flip]) {
+  visibility: hidden;
+}
+.achm-cap {
+  display: none;
+}
+.achm-tools {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 4px;
+}
+.achm .achm-tools button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(48, 67, 87, 0.7);
+  color: #dbe6ef;
+}
+.achm .achm-tools button:hover {
+  background: rgba(82, 108, 134, 0.9);
+  color: #fff;
+}
+.achm-tools .ach-ico:has(.achm-ico-out),
+.is-big .achm-tools .ach-ico:has(.achm-ico-in) {
+  display: none;
+}
+.is-big .achm-tools .ach-ico:has(.achm-ico-out) {
   display: block;
-  width: 100%;
+}
+/* крупный вид */
+.is-big .achm-view {
+  z-index: 2;
+}
+.achm.is-big .achm-close {
+  position: fixed;
+  z-index: 3;
+  top: 14px;
+  right: 14px;
+  background: rgba(8, 15, 23, 0.72);
+}
+.achm-stage.is-big {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
   height: auto;
+  border-radius: 0;
+  background:
+    radial-gradient(52% 46% at 50% 46%, color-mix(in srgb, var(--rar) 26%, transparent), transparent),
+    radial-gradient(90% 80% at 50% 45%, #14212f, #04080d);
+  touch-action: none;
+  animation: achm-big 0.3s ease-out;
+}
+@keyframes achm-big {
+  from {
+    background-color: transparent;
+    opacity: 0.35;
+  }
+}
+.is-big .achm-img {
+  width: min(94vw, 80vh);
+  height: 84%;
+}
+.is-big .achm-tools {
+  right: 14px;
+  bottom: 14px;
+}
+.is-big .achm-cap {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  display: block;
+  max-width: min(520px, 100% - 150px);
+  margin: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 6px #000;
+}
+.achm-cap b {
+  display: block;
+  font:
+    600 24px/1.2 "Oswald",
+    sans-serif;
+  color: #fff;
+}
+.achm-cap span {
+  color: #c8d5e0;
+}
+.is-big .achm-hint {
+  right: 0;
+  left: 0;
+  top: 30px;
+  bottom: auto;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .achm-stage.is-big {
+    animation: none;
+  }
 }
 .achm h2 {
   margin: 0;
@@ -3033,13 +3196,18 @@ html:has(.achm:not([hidden])) {
   .achm {
     padding: 10px;
   }
+  .achm-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .achm-view {
+    position: relative;
+    height: clamp(220px, 42vh, 350px);
+    height: clamp(220px, 42dvh, 350px);
+    aspect-ratio: auto;
+  }
   .achm-box {
     padding: 18px 16px 8px;
-  }
-  .achm-top {
-    grid-template-columns: 108px minmax(0, 1fr);
-    gap: 14px;
-    margin-top: 28px;
   }
   .achm h2 {
     padding-right: 0;

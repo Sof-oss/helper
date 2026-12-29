@@ -21,6 +21,7 @@ const OUT = process.env.BUILD_OUT ? path.resolve(process.env.BUILD_OUT) : path.j
 
 /* модули: файл в dist -> точка входа и все исходники (по ним же считается дата страницы в sitemap). */
 const MODULES = {
+  "badge-3d.js": ["src/badge-3d.js"],
   "home-3d.js": [
     "src/home-3d.js",
     "src/zone-motion.js",
@@ -329,6 +330,18 @@ function guidesListMarkup() {
   );
   console.log("Живой фон: " + parts.join(", "));
 }
+
+/* значок награды в объёме: грузит achievements.js через import() при открытии окна награды */
+esbuild.buildSync({
+  entryPoints: [path.join(ROOT, "src", "badge-3d.js")],
+  outfile: path.join(OUT, "badge-3d.js"),
+  bundle: true,
+  format: "esm",
+  minify: true,
+  target: "es2020",
+  legalComments: "none",
+  charset: "utf8"
+});
 
 /* калькулятор app.js и talents.js - ES-модули с явными import/export (без общих глобальных имён).
    Окна талантов, жетонов и сравнения (src/calc-talents.js, calc-tokens.js, calc-compare.js) app.js подключает через
@@ -747,7 +760,8 @@ const LAZY_JS = {
     "src/zone-scenes.js",
     "src/zone-theme.js"
   ],
-  "calculator.js": ["src/calc-talents.js", "src/calc-tokens.js", "src/calc-compare.js"]
+  "calculator.js": ["src/calc-talents.js", "src/calc-tokens.js", "src/calc-compare.js"],
+  "achievements.js": ["src/badge-3d.js"]
 };
 const EVERY_PAGE_JS = ["season.js", "season-ny.js", "intro.js", "sw-register.js"];
 function pageWords(name, html) {
@@ -1080,6 +1094,13 @@ function pwaTags(html, from) {
   if (introPage(from) && !hasScript(html, "intro.js"))
     html = html.replace("</body>", '<script src="/intro.js" defer></script></body>');
   return html;
+}
+
+{
+  const f = path.join(OUT, "achievements.js"),
+    src = fs.readFileSync(f, "utf8");
+  if (!src.includes("__B3D_V__")) throw new Error("achievements.js: нет метки __B3D_V__ у badge-3d.js");
+  fs.writeFileSync(f, src.replace("__B3D_V__", fileHash("badge-3d.js")));
 }
 
 if (fs.existsSync(path.join(OUT, "season.js"))) {
@@ -1562,6 +1583,8 @@ function addCsp(file) {
       .filter(f => f.endsWith(".js"))
       .sort())
       urls.add("/calc/" + f);
+  /* 3D-значок награды: адрес стоит в achievements.js, а не на странице */
+  urls.add("/badge-3d.js?v=" + fileHash("badge-3d.js"));
   for (const f of fs
     .readdirSync(path.join(OUT, "assets", "bosses"))
     .filter(f => /\.webp$/.test(f))

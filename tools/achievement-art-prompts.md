@@ -806,3 +806,16 @@ Row 3 Left: Heavy dark-titanium and weathered copper OCTAGONAL Black-Ops seal fr
 Row 3 Center: Heavy dark-titanium and weathered copper OCTAGONAL Black-Ops seal frame with fine unnumbered dosimeter bezel ticks and restrained amber aura (Special; do not use purple, teal or gold laurel frame). Inside: An archival rotary card-file drum with thick weathered folders fanning around its hub, a large amber medal seal at its center, warm archive lighting. No writing on folders, no books or codex.
 Row 3 Right: Heavy dark-titanium and weathered copper OCTAGONAL Black-Ops seal frame with fine unnumbered dosimeter bezel ticks and restrained amber aura (Special; do not use purple, teal or gold laurel frame). Inside: A single first bootprint pressed into pristine dark soil, a young luminous amber seedling rising from the heel impression and a small sunrise behind; the earliest pioneer, not a flag or explorer silhouette.
 ```
+
+## Sheet 26 - Табун (29.12.2026)
+
+Лист в наборе условный: четыре значка нарисованы по одному, образцами служили готовый значок той же редкости (рамка) и `assets/bosses/tabun.webp` (облик босса).
+
+| Позиция | ID | Достижение | Рамка | Рисунок |
+| --- | --- | --- | --- | --- |
+| Row 1 Left | `tabun-1` | Объездчик | Epic, шестиугольник | Голова и грива Табуна у сломанного загона, фиолетовая гроза |
+| Row 1 Center | `tabun-5` | Укротитель Табуна | Legendary, щит с лаврами | Табун прыгает через забор, на шее светящееся лассо |
+| Row 1 Right | `tabun-10` | Стальная узда | Legendary, щит с лаврами | Сталкер целится в Табуна, вставшего на дыбы |
+| Row 2 Left | `tabun-25` | Бледный всадник | Legendary, щит с лаврами | Череп Табуна в короне внутри золотой подковы |
+
+Тогда же перерисованы значки, на которых было видно шесть боссов: `boss-all-5`, `boss-all-10`, `boss-all-25`, `day-types-6`. Теперь трофеев семь. Старые листы их не содержат: не нарезайте эти ID заново.

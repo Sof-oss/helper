@@ -4,8 +4,10 @@
    Формулы здесь не дублируются: условия проверяет achievements.js, а этот файл проигрывает снимки
    top100/players по порядку и считает то, чего нет в профиле (player.ax: лучшая неделя, дни в топе и т. п.).
 
-   { since, last, ids, p: { "<id игрока>": { r: "день появления в Зоне", a: { "": "...", "2026-12-21": "col-150" } } } }
-   ключ "" в a - награда уже была в самом первом снимке, точной даты нет. */
+   { since, last, ids, bestiary, p: { "<id игрока>": { r: "день появления в Зоне", a: { "": "...", "2026-12-21": "col-150" } } } }
+   ключ "" в a - награда уже была в самом первом снимке, точной даты нет.
+   bestiary - боссы, по которым выданы награды «за каждого босса». Появился новый босс - эти награды снимаются
+   со всех и выдаются заново тем, кто выполнил условие с полным списком; награды за число наград пересчитываются. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -131,13 +133,6 @@ function commanderInfo(commanders, id, ms) {
   return info.length > 1 ? info : null;
 }
 
-/* Видов боссов за сутки. Новый босс идёт в счёт, но «все 6 видов» - только прежняя шестёрка целиком:
-   Табун вместо одного из них даёт не больше пяти. */
-function dayTypes(beaten) {
-  const six = ZA.BESTIARY.length;
-  return ZA.BESTIARY.every(name => beaten.includes(name)) ? six : Math.min(beaten.length, six - 1);
-}
-
 /* Проходит историю одного игрока. onSnap(i, профиль на этот день, ax) зовётся для каждого снимка с номером >= from.
    Возвращает ax на последний снимок. */
 function replay(id, snaps, metrics, bosses, registered, from, onSnap) {
@@ -203,7 +198,12 @@ function replay(id, snaps, metrics, bosses, registered, from, onSnap) {
       }
       /* окно длиннее суток раздувает рекорд дня, как и в dailyBursts */
       if (ms - snaps[j].ms >= 23 * HOUR && ms - snaps[j].ms <= 25 * HOUR)
-        best("dayTypes", dayTypes(bosses.filter((_, k) => c.b[k] !== null && q.b[k] !== null && c.b[k] > q.b[k])));
+        best(
+          "dayTypes",
+          bosses.filter(
+            (name, k) => ZA.BESTIARY.includes(name) && c.b[k] !== null && q.b[k] !== null && c.b[k] > q.b[k]
+          ).length
+        );
     }
 
     /* лучшая неделя: от самого старого снимка не дальше 7 суток */
@@ -286,7 +286,14 @@ function updateLog(rootDir) {
 
   const catalog = ZA.DEFINITIONS.map(d => d.id);
   const known = new Set(log.ids);
-  const fresh = new Set(catalog.filter(id => !known.has(id)));
+  const bestiary = [...ZA.BESTIARY].sort();
+  /* Сменился список боссов: снимаем награды за полный список, а с ними и награды за число наград - их стало меньше. */
+  const revoked = new Set(
+    (log.bestiary || []).join() === bestiary.join()
+      ? []
+      : ZA.DEFINITIONS.filter(d => d.bestiary || d.series === "meta").map(d => d.id)
+  );
+  const fresh = new Set(catalog.filter(id => !known.has(id) || revoked.has(id)));
   /* Новая награда может задним числом довести коллекцию до 50/100/150. */
   if (fresh.size) for (const def of ZA.DEFINITIONS) if (def.series === "meta") fresh.add(def.id);
   const permanent = new Set(ZA.DEFINITIONS.filter(d => !d.current).map(d => d.id));
@@ -300,6 +307,7 @@ function updateLog(rootDir) {
 
   const everyone = new Set(Object.keys(players));
   if (changed) for (const s of snaps.slice(from)) for (const id of Object.keys(s.p)) everyone.add(id);
+  if (revoked.size) for (const id of Object.keys(log.p)) everyone.add(id);
 
   for (const id of everyone) {
     let entry = log.p[id];
@@ -313,7 +321,8 @@ function updateLog(rootDir) {
     const registered = dayNo(entry.r);
     /* что было получено к каждому дню: нужно, когда новую награду считаем задним числом */
     const got = new Map();
-    for (const day of Object.keys(entry.a)) for (const key of entry.a[day].split(" ")) got.set(key, day);
+    for (const day of Object.keys(entry.a))
+      for (const key of entry.a[day].split(" ")) if (!revoked.has(key)) got.set(key, day);
 
     const x = replay(id, snaps, metrics, bosses, registered, from, (i, past, ax) => {
       const today = snaps[i].day;
@@ -368,6 +377,7 @@ function updateLog(rootDir) {
     log.since = log.since || iso(calendarDay(snaps[0].ms));
     log.last = snaps[last].id;
     log.ids = catalog;
+    log.bestiary = bestiary;
   }
   return { log, extras, first, changed };
 }

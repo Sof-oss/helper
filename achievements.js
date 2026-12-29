@@ -5,9 +5,9 @@
 
   const DAY_MS = 864e5;
 
-  /* Боссы, по которым считаются награды «за каждого из 6» и «все 6 видов». Новый постоянный босс (Табун, 29.12.2026)
-     в выгрузке есть, но сюда не входит: иначе условие изменится для тех, кто его уже выполнил или к нему идёт. */
-  const BESTIARY = ["Крыса", "Альфа-пёс", "Боров", "Болотная тварь", "Упырь", "Излом"];
+  /* Постоянные боссы, по которым считаются награды «за каждого из 7» и «все 7 видов». Табун входит с 29.12.2026.
+     Награды с bestiary: true выдаются только за полный список: сменился он - журнал снимает их и считает заново. */
+  const BESTIARY = ["Крыса", "Альфа-пёс", "Боров", "Болотная тварь", "Упырь", "Излом", "Табун"];
 
   /* категории достижений */
   const CATEGORIES = [
@@ -405,9 +405,10 @@
       boar: bossOf("Боров"),
       swamp: bossOf("Болотная тварь"),
       ghoul: bossOf("Упырь"),
-      izlom: bossOf("Излом")
+      izlom: bossOf("Излом"),
+      tabun: bossOf("Табун")
     };
-    const bossList = [bossMap.rat, bossMap.alpha, bossMap.boar, bossMap.swamp, bossMap.ghoul, bossMap.izlom];
+    const bossList = BESTIARY.map(bossOf);
     const bossesAtLeast5 = bossList.filter(x => x >= 5).length;
     const bossesAtLeast10 = bossList.filter(x => x >= 10).length;
     const bossesAtLeast25 = bossList.filter(x => x >= 25).length;
@@ -1585,8 +1586,9 @@
       rarity: "epic",
       points: 65,
       name: "Полный бестиарий",
-      desc: "Победить каждого из 6 боссов хотя бы по разу",
-      target: 6,
+      desc: "Победить каждого из 7 боссов хотя бы по разу",
+      target: BESTIARY.length,
+      bestiary: true,
       unit: "боссов",
       icon: "bestiary",
       value: s => s.bossesTypesDefeated
@@ -1677,8 +1679,9 @@
       rarity: "epic",
       points: 80,
       name: "Опытный бестиарий",
-      desc: "Победить каждого из 6 боссов не менее 5 раз",
-      target: 6,
+      desc: "Победить каждого из 7 боссов не менее 5 раз",
+      target: BESTIARY.length,
+      bestiary: true,
       unit: "боссов",
       icon: "bestiary-5",
       value: s => s.bossesAtLeast5
@@ -1691,8 +1694,9 @@
       rarity: "legendary",
       points: 125,
       name: "Энциклопедия мутантов",
-      desc: "Победить каждого из 6 боссов не менее 10 раз",
-      target: 6,
+      desc: "Победить каждого из 7 боссов не менее 10 раз",
+      target: BESTIARY.length,
+      bestiary: true,
       unit: "боссов",
       icon: "bestiary-10",
       value: s => s.bossesAtLeast10
@@ -2641,6 +2645,59 @@
       icon: "boss-izlom-4",
       value: s => s.bosses.izlom
     },
+    /* Табун: бой открывают три ключа с Излома, поэтому пороги ниже, чем у Излома */
+    {
+      id: "tabun-1",
+      category: "bosses",
+      series: "boss-tabun",
+      tier: 1,
+      rarity: "epic",
+      points: 60,
+      name: "Объездчик",
+      desc: "Победить Табуна хотя бы 1 раз",
+      target: 1,
+      icon: "boss-tabun-1",
+      value: s => s.bosses.tabun
+    },
+    {
+      id: "tabun-5",
+      category: "bosses",
+      series: "boss-tabun",
+      tier: 2,
+      rarity: "legendary",
+      points: 125,
+      name: "Укротитель Табуна",
+      desc: "Победить Табуна 5 раз",
+      target: 5,
+      icon: "boss-tabun-2",
+      value: s => s.bosses.tabun
+    },
+    {
+      id: "tabun-10",
+      category: "bosses",
+      series: "boss-tabun",
+      tier: 3,
+      rarity: "legendary",
+      points: 155,
+      name: "Стальная узда",
+      desc: "Победить Табуна 10 раз",
+      target: 10,
+      icon: "boss-tabun-3",
+      value: s => s.bosses.tabun
+    },
+    {
+      id: "tabun-25",
+      category: "bosses",
+      series: "boss-tabun",
+      tier: 4,
+      rarity: "legendary",
+      points: 205,
+      name: "Бледный всадник",
+      desc: "Победить Табуна 25 раз",
+      target: 25,
+      icon: "boss-tabun-4",
+      value: s => s.bosses.tabun
+    },
     {
       id: "boss-all-25",
       category: "bosses",
@@ -2649,8 +2706,9 @@
       rarity: "legendary",
       points: 170,
       name: "Мастер бестиария",
-      desc: "Победить каждый из 6 видов боссов не меньше 25 раз",
-      target: 6,
+      desc: "Победить каждый из 7 видов боссов не меньше 25 раз",
+      target: BESTIARY.length,
+      bestiary: true,
       unit: "видов",
       icon: "bestiary-25",
       value: s => s.bossesAtLeast25
@@ -2663,8 +2721,9 @@
       rarity: "legendary",
       points: 215,
       name: "Абсолютный охотник",
-      desc: "Победить каждый из 6 видов боссов не меньше 50 раз",
-      target: 6,
+      desc: "Победить каждый из 7 видов боссов не меньше 50 раз",
+      target: BESTIARY.length,
+      bestiary: true,
       unit: "видов",
       icon: "bestiary-50",
       value: s => s.bossesAtLeast50
@@ -2951,8 +3010,9 @@
       rarity: "epic",
       points: 85,
       name: "Полная обойма",
-      desc: "Победить боссов всех 6 видов за одни сутки",
-      target: 6,
+      desc: "Победить боссов всех 7 видов за одни сутки",
+      target: BESTIARY.length,
+      bestiary: true,
       icon: "day-types-6",
       value: s => s.hist.dayTypes
     },
@@ -3465,9 +3525,10 @@
     { category: "bosses", name: "Болотная тварь", ids: ["swamp-10", "swamp-75", "swamp-150", "swamp-500"] },
     { category: "bosses", name: "Упырь", ids: ["ghoul-5", "ghoul-20", "ghoul-50", "ghoul-150"] },
     { category: "bosses", name: "Излом", ids: ["izlom-1", "izlom-10", "izlom-15", "izlom-50"] },
+    { category: "bosses", name: "Табун", ids: ["tabun-1", "tabun-5", "tabun-10", "tabun-25"] },
     {
       category: "bosses",
-      name: "Каждый из 6 боссов",
+      name: "Каждый из 7 боссов",
       ids: ["boss-all", "boss-all-5", "boss-all-10", "boss-all-25", "boss-all-50"]
     },
     {
@@ -3538,6 +3599,7 @@
 
   /* Расчёт всех достижений игрока: статусы unlocked / in_progress / locked, очки, дата получения, сводка.
      Полученное не пропадает: запись в журнале держит награду, даже если условие больше не выполняется.
+     Награды за каждого босса при новом боссе снимает сам журнал (build-awards-log.js).
      day: "2026-12-21", "" - раньше начала истории, null - журнала нет. */
   function evaluate(player, ctx) {
     const stats = extractStats(player || {}, ctx || {});
@@ -3858,6 +3920,10 @@
     "swamp-500": "/assets/achievements/swamp-500.webp",
     "ghoul-150": "/assets/achievements/ghoul-150.webp",
     "izlom-50": "/assets/achievements/izlom-50.webp",
+    "tabun-1": "/assets/achievements/tabun-1.webp",
+    "tabun-5": "/assets/achievements/tabun-5.webp",
+    "tabun-10": "/assets/achievements/tabun-10.webp",
+    "tabun-25": "/assets/achievements/tabun-25.webp",
     "boss-all-25": "/assets/achievements/boss-all-25.webp",
     "boss-all-50": "/assets/achievements/boss-all-50.webp",
     "tal-first": "/assets/achievements/tal-first.webp",
@@ -3954,7 +4020,7 @@
   const UNIT_BY_ID = [
     [/^(?:lvl-|fac-lone-30$)/, "ур."],
     [/^(?:rep-|fac-lone-rep)/, "репутации"],
-    [/^(?:boss-(?:first|\d)|rat-|alpha-|boar-|swamp-|ghoul-|izlom-)/, "босса"],
+    [/^(?:boss-(?:first|\d)|rat-|alpha-|boar-|swamp-|ghoul-|izlom-|tabun-)/, "босса"],
     [/^stash-/, "тайник"],
     [/^tal-/, "талант"],
     [/^col-/, "коллекция"],
@@ -4071,12 +4137,27 @@
     el.setAttribute("aria-labelledby", "achmTitle");
     el.innerHTML =
       '<div class="achm-box"><button type="button" class="achm-close" data-achm-close aria-label="Закрыть">×</button>' +
-      '<div id="achmBody"></div>' +
+      '<div class="achm-grid"><div class="achm-view"><div class="achm-stage" id="achmStage" role="group" tabindex="0">' +
+      '<p class="achm-hint" id="achmHint" aria-hidden="true"></p><p class="achm-cap" id="achmCap" aria-hidden="true"></p>' +
+      '<div class="achm-tools"><button type="button" data-achm-flip aria-label="Другая сторона" title="Другая сторона">' +
+      icon(
+        '<path d="M4 11a8 8 0 0 1 14-4.5L20 9"/><path d="M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15"/><path d="M4 20v-5h5"/>'
+      ) +
+      '</button><button type="button" data-achm-big>' +
+      icon('<path class="achm-ico-in" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>') +
+      icon('<path class="achm-ico-out" d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/>') +
+      "</button></div></div></div>" +
+      '<div id="achmBody"></div></div>' +
       '<div class="achm-nav" id="achmNav"><button type="button" data-achm-dir="-1" aria-label="Предыдущая награда">‹</button>' +
       '<span id="achmPos"></span><button type="button" data-achm-dir="1" aria-label="Следующая награда">›</button></div></div>';
 
     el.addEventListener("click", e => {
-      if (e.target === el || e.target.closest("[data-achm-close]")) return closeBadgeModal();
+      if (e.target.closest("[data-achm-close]")) return isBig() ? setBig(false) : closeBadgeModal();
+      if (e.target === el) return closeBadgeModal();
+      if (e.target.closest("[data-achm-flip]")) return viewer?.flip();
+      if (e.target.closest("[data-achm-big]")) return setBig(!isBig());
+      /* без 3D (нет сети или WebGL) нажатие на значок просто увеличивает его */
+      if (!viewer && e.target.closest(".achm-stage")) return setBig(!isBig());
       /* владелец из списка: окно закрываем, досье откроет player-card.js */
       if (e.target.closest("[data-pc-open]")) return closeBadgeModal();
       const dir = e.target.closest("[data-achm-dir]");
@@ -4093,10 +4174,19 @@
       "keydown",
       e => {
         if (!modalEl || modalEl.hidden) return;
+        const stage = modalEl.querySelector("#achmStage");
         if (e.key === "Escape") {
           e.preventDefault();
           e.stopImmediatePropagation();
-          closeBadgeModal();
+          if (isBig()) setBig(false);
+          else closeBadgeModal();
+        } else if ((isBig() || document.activeElement === stage) && viewer?.key(e)) {
+          e.preventDefault(); // стрелки, +, - и 0 вертят и приближают значок
+        } else if (document.activeElement === stage && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          setBig(!isBig());
+        } else if (isBig() && e.key.startsWith("Arrow")) {
+          e.preventDefault();
         } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
           e.preventDefault();
           moveModal(e.key === "ArrowRight" ? 1 : -1);
@@ -4111,6 +4201,79 @@
     document.body.appendChild(el);
     modalEl = el;
     return el;
+  }
+
+  /* Значок в объёме - src/badge-3d.js. Версию файла подставляет build.js; не загрузился - остаётся картинка. */
+  let viewer = null;
+  let viewerLoad = null;
+  function loadViewer() {
+    viewerLoad =
+      viewerLoad ||
+      import("/badge-3d.js?v=__B3D_V__").then(
+        m => (viewer = m.mountBadge(modalEl.querySelector("#achmStage"), { onTap: () => setBig(true) })),
+        () => (viewerLoad = null)
+      );
+    return viewerLoad;
+  }
+
+  let slowTimer = 0;
+  function showBadge(def, rar, got, muted) {
+    const stage = modalEl.querySelector("#achmStage");
+    const { name, items } = modalState;
+    const img = new Image(512, 512);
+    img.className = "achm-img" + (muted ? " is-off" : "");
+    img.alt = "";
+    img.draggable = false;
+    img.src = BADGE_IMAGES[def.id];
+    const old = stage.querySelector(".achm-img");
+    if (old) old.replaceWith(img);
+    else stage.prepend(img);
+    stage.style.setProperty("--rar", rar.color);
+    stage.setAttribute(
+      "aria-label",
+      "Значок «" + def.name + "» в объёме. Стрелки поворачивают, плюс и минус меняют размер, Enter открывает крупно"
+    );
+    modalEl.querySelector("#achmCap").innerHTML =
+      "<b>" + escHtml(def.name) + "</b><span>" + escHtml(def.desc) + "</span>";
+    /* прежнюю медаль держим, пока готовится новая, но не дольше четверти секунды */
+    clearTimeout(slowTimer);
+    slowTimer = setTimeout(() => stage.classList.remove("is-live"), 250);
+    const lines = [rar.label + ", +" + fmtInt(def.points) + " очк."];
+    if (got) lines.push(...(name ? [name] : []), dayText(items[def.id].day || ""));
+    else lines.push("Сердце Зоны");
+    if (got && items[def.id].day === null) lines.pop();
+    Promise.resolve(loadViewer())
+      .then(v => v && v.show({ img, name: def.name, lines, mute: muted }))
+      .catch(() => {}) // картинка не загрузилась: остаётся текст окна
+      .finally(() => img.isConnected && clearTimeout(slowTimer));
+  }
+
+  /* крупный вид: значок на весь экран */
+  const isBig = () => Boolean(modalEl) && modalEl.classList.contains("is-big");
+  function setBig(on) {
+    const stage = modalEl.querySelector("#achmStage");
+    if (on === isBig()) return;
+    const from = stage.getBoundingClientRect();
+    modalEl.classList.toggle("is-big", on);
+    stage.classList.toggle("is-big", on);
+    stage.classList.remove("is-touched");
+    for (const x of modalEl.querySelectorAll("#achmBody, #achmNav")) x.inert = on;
+    stageTexts();
+    viewer?.resize(from);
+    stage.focus({ preventScroll: true });
+  }
+  function stageTexts() {
+    const big = isBig(),
+      touch = window.matchMedia("(pointer: coarse)").matches;
+    const label = big ? "Уменьшить" : "Увеличить";
+    const btn = modalEl.querySelector("[data-achm-big]");
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+    modalEl.querySelector("#achmHint").textContent = !big
+      ? "Потяните, чтобы повернуть"
+      : touch
+        ? "Вертите пальцем, приближайте двумя"
+        : "Вертите мышью, приближайте колесом";
   }
 
   function moveModal(dir) {
@@ -4128,11 +4291,7 @@
     const rar = RARITIES[def.rarity];
     const track = TRACK_OF[id];
     let html =
-      '<div class="achm-top"><img class="achm-img' +
-      (mine && !got ? " is-off" : "") +
-      '" src="' +
-      escHtml(BADGE_IMAGES[id]) +
-      '" alt="" width="512" height="512" decoding="async"><div><h2 id="achmTitle">' +
+      '<div class="achm-top"><h2 id="achmTitle">' +
       escHtml(def.name) +
       "</h2><p>" +
       escHtml(def.desc) +
@@ -4142,7 +4301,7 @@
       rar.label +
       ", +" +
       fmtInt(def.points) +
-      " очк.</p></div></div>";
+      " очк.</p></div>";
 
     if (mine) {
       const state = got
@@ -4231,6 +4390,8 @@
     if (on) steps.scrollLeft = on.offsetLeft - (steps.clientWidth - on.offsetWidth) / 2;
     modalEl.querySelector("#achmNav").hidden = list.length < 2;
     modalEl.querySelector("#achmPos").textContent = list.indexOf(id) + 1 + " из " + list.length;
+    if (modalState.drawn !== id) showBadge(def, rar, got, Boolean(mine && !got));
+    modalState.drawn = id;
   }
 
   /* opts: list - id наград для листания, items - {id: награда игрока}, name - чьи награды, board, trigger */
@@ -4240,13 +4401,17 @@
     const el = ensureModal();
     if (!el) return;
     modalState = { ...o, id, list: o.list && o.list.includes(id) ? o.list : [id] };
+    el.hidden = false; // раньше отрисовки: значку нужен размер коробки
+    stageTexts();
     renderModal();
-    el.hidden = false;
     el.querySelector("[data-achm-close]").focus({ preventScroll: true });
   }
 
   function closeBadgeModal() {
     if (!modalEl || modalEl.hidden) return;
+    setBig(false);
+    clearTimeout(slowTimer);
+    viewer?.stop();
     modalEl.hidden = true;
     const tr = modalState && modalState.trigger;
     modalState = null;

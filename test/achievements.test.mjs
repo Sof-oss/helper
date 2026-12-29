@@ -8,7 +8,7 @@ import ZA from "../achievements.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const METRICS = ["talents", "defense", "expeditions", "collections", "stashes", "reputation", "bosses"];
-const BOSSES = ["Альфа-пёс", "Болотная тварь", "Боров", "Излом", "Крыса", "Упырь"];
+const BOSSES = ["Альфа-пёс", "Болотная тварь", "Боров", "Излом", "Крыса", "Упырь", "Табун"];
 
 test("каталог достижений: уникальные id, картинки, непустые поля и рост очков по сложности", () => {
   assert.ok(ZA.DEFINITIONS.length >= 60, "в каталоге должно быть не меньше 60 достижений");
@@ -167,7 +167,7 @@ test("evaluate: разделение на unlocked / in_progress / locked, це�
   assert.equal(byId["boar-15"].pct, 93);
   assert.equal(byId["izlom-1"].status, "locked");
   assert.equal(byId["boss-all"].status, "in_progress");
-  assert.equal(byId["boss-all"].pct, 50);
+  assert.equal(byId["boss-all"].pct, 42); // три босса из семи
 
   /* рейтинги: лучший #87 -> rank-100 получен, rank-10 в процессе, rank-1 закрыт */
   assert.equal(byId["rank-100"].status, "unlocked");
@@ -262,8 +262,8 @@ test("Легендой Зоны можно стать и в одиночку, и
   }
 });
 
-test("Новые достижения: 220 записей, одиночка, возвращение, суточные рекорды и особые испытания", () => {
-  assert.equal(ZA.DEFINITIONS.length, 220);
+test("Новые достижения: 224 записи, одиночка, возвращение, суточные рекорды и особые испытания", () => {
+  assert.equal(ZA.DEFINITIONS.length, 224);
   const d = 864e5;
   const t0 = Date.UTC(2026, 9, 1);
   const dates = [t0, t0 + d, t0 + 2 * d, t0 + 3 * d];
@@ -275,7 +275,7 @@ test("Новые достижения: 220 записей, одиночка, в�
     z: "6 месяцев",
     l: 22,
     v: [10, 50, 60, 12, 500, 55000, 400],
-    b: [10, 6, 8, 5, 100, 7],
+    b: [10, 6, 8, 5, 100, 7, 5],
     r: [80, 90, 95, 120, 88, 64, 72],
     gh: [],
     nh: []
@@ -472,7 +472,44 @@ test("все пороги званий проверяются до, на и по
     assert.equal(ZA.rankProgress(rank.points).rankTitle, rank.title);
     assert.equal(ZA.rankProgress(rank.points + 1).rankTitle, rank.title);
   }
-  assert.equal(ZA.TOTAL_POINTS, 18580);
+  assert.equal(ZA.TOTAL_POINTS, 19125);
+});
+
+test("Табун: ступени лестницы и награды за всех семерых", () => {
+  const at = (b, extra) =>
+    Object.fromEntries(
+      ZA.evaluate({ b, ...extra }, { metrics: METRICS, bosses: BOSSES, dates: [] }).items.map(x => [x.id, x])
+    );
+  for (const n of [1, 5, 10, 25]) {
+    assert.equal(at([0, 0, 0, 0, 0, 0, n - 1])["tabun-" + n].day, null);
+    assert.notEqual(at([0, 0, 0, 0, 0, 0, n - 1])["tabun-" + n].status, "unlocked");
+    assert.equal(at([0, 0, 0, 0, 0, 0, n])["tabun-" + n].status, "unlocked");
+  }
+  assert.equal(ZA.leftText(at([0, 0, 0, 0, 0, 0, 3])["tabun-5"]), "ещё 2 босса");
+  assert.deepEqual(ZA.TRACKS.find(t => t.name === "Табун").ids, ["tabun-1", "tabun-5", "tabun-10", "tabun-25"]);
+
+  for (const [id, n] of [
+    ["boss-all", 1],
+    ["boss-all-5", 5],
+    ["boss-all-10", 10],
+    ["boss-all-25", 25],
+    ["boss-all-50", 50]
+  ]) {
+    const six = at([n, n, n, n, n, n, n - 1])[id];
+    assert.equal(six.current, 6);
+    assert.notEqual(six.status, "unlocked", id + " без Табуна не выдаётся");
+    assert.equal(at([n, n, n, n, n, n, n])[id].status, "unlocked");
+  }
+  /* расчёт верит журналу; при новом боссе эти награды снимает сам журнал (awards-log.test.mjs) */
+  assert.deepEqual(
+    ZA.DEFINITIONS.filter(d => d.bestiary).map(d => d.id),
+    ["boss-all", "boss-all-5", "boss-all-10", "boss-all-25", "boss-all-50", "day-types-6"]
+  );
+  const kept = at([10, 10, 10, 10, 10, 10, 0], { aw: { "": "boss-all boss-all-5", "2026-12-20": "day-types-6" } });
+  assert.equal(kept["boss-all"].status, "unlocked");
+  assert.equal(kept["boss-all-5"].status, "unlocked");
+  assert.equal(kept["day-types-6"].day, "2026-12-20");
+  assert.notEqual(kept["boss-all-10"].status, "unlocked");
 });
 
 test("новые накопительные награды: соседние значения каждого порога", () => {

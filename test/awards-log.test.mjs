@@ -123,18 +123,10 @@ test("новая награда каталога считается по про�
   assert.equal(days["meta-50"], "2026-10-05");
 });
 
-test("Табун: старые снимки без него не ломают счёт, «все 6 видов» - только прежняя шестёрка", t => {
-  const { root } = fixture(t, [
-    ["2026-10-05", { 1: {}, 2: {}, 3: {} }],
-    ["2026-10-06", { 1: {}, 2: {}, 3: {} }],
-    ["2026-10-07", { 1: {}, 2: {}, 3: {} }]
-  ]);
+/* Табун появился в выгрузке позже остальных: дописывает его колонку последней в снимки за указанные дни.
+   Порядок побед: BOSSES + Табун - альфа, тварь, боров, излом, крыса, упырь, табун. */
+function addTabun(root, kills) {
   const dir = path.join(root, "top100", "players");
-  /* BOSSES + Табун последним: альфа, тварь, боров, излом, крыса, упырь, табун */
-  const kills = {
-    "2026-10-06": { 1: [0, 0, 0, 0, 0, 0, 5], 2: [0, 0, 0, 0, 0, 0, 0], 3: [0, 0, 0, 0, 0, 0, 0] },
-    "2026-10-07": { 1: [1, 1, 1, 0, 0, 0, 6], 2: [1, 1, 1, 1, 0, 1, 1], 3: [1, 1, 1, 1, 1, 1, 1] }
-  };
   for (const [day, byId] of Object.entries(kills)) {
     const file = path.join(dir, idAt(day) + ".json");
     const snap = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -145,19 +137,98 @@ test("Табун: старые снимки без него не ломают с
   const dataFile = path.join(root, "top100-players.json");
   const data = JSON.parse(fs.readFileSync(dataFile, "utf8"));
   data.bosses.push("Табун");
-  for (const [id, b] of Object.entries(kills["2026-10-07"])) data.players[id].b = b;
+  for (const [id, b] of Object.entries(Object.values(kills).at(-1))) data.players[id].b = b;
   fs.writeFileSync(dataFile, JSON.stringify(data));
+}
+
+test("Табун: старые снимки без него не ломают счёт, «все 7 видов» - только вместе с ним", t => {
+  const { root } = fixture(t, [
+    ["2026-10-05", { 1: {}, 2: {}, 3: {} }],
+    ["2026-10-06", { 1: {}, 2: {}, 3: {} }],
+    ["2026-10-07", { 1: {}, 2: {}, 3: {} }]
+  ]);
+  addTabun(root, {
+    "2026-10-06": { 1: [0, 0, 0, 0, 0, 0, 5], 2: [0, 0, 0, 0, 0, 0, 0], 3: [0, 0, 0, 0, 0, 0, 0] },
+    "2026-10-07": { 1: [1, 1, 1, 0, 0, 0, 6], 2: [1, 1, 1, 1, 0, 1, 1], 3: [1, 1, 1, 1, 1, 1, 1] }
+  });
 
   const { log, extras } = updateLog(root);
   assert.deepEqual(
     [1, 2, 3].map(id => extras[id].dayTypes || 0),
-    [4, 5, 6]
+    [4, 6, 7]
   );
   assert.equal(daysOf(log.p[1])["day-types-4"], "2026-10-06");
   assert.equal(daysOf(log.p[2])["day-types-6"], undefined);
   assert.equal(daysOf(log.p[2])["boss-all"], undefined);
   assert.equal(daysOf(log.p[3])["day-types-6"], "2026-10-06");
   assert.equal(daysOf(log.p[3])["boss-all"], "2026-10-06");
+});
+
+test("новый босс: награды «за каждого» снимаются и возвращаются по факту, остальные не меняются", t => {
+  const six = [6, 6, 6, 6, 6, 6];
+  const { root } = fixture(t, [
+    ["2026-10-05", { 1: { b: six }, 2: { b: six }, 3: { b: six } }],
+    ["2026-10-06", { 1: { b: six }, 2: { b: six }, 3: { b: six } }],
+    ["2026-10-07", { 1: { b: six }, 2: { b: six } }]
+  ]);
+  const taken = ["boss-all", "boss-all-5", "day-types-6"];
+  const plain = ZA.DEFINITIONS.filter(d => d.series !== "meta" && d.id !== "meta-first" && !d.current && !d.bestiary);
+  /* у первого и третьего ровно 50 вместе со снимаемыми, у второго запас */
+  const entry = (count, extra) => ({
+    r: "2026-10-01",
+    a: {
+      "": plain
+        .slice(0, count)
+        .map(d => d.id)
+        .join(" "),
+      "2026-10-05": extra.join(" ")
+    }
+  });
+  writeLog(root, {
+    since: "2026-10-05",
+    last: idAt("2026-10-07"),
+    ids: ZA.DEFINITIONS.map(d => d.id),
+    p: {
+      1: entry(47, [...taken, "meta-50"]),
+      2: entry(60, [...taken, "meta-50"]),
+      3: entry(47, [...taken, "meta-50"])
+    }
+  });
+
+  /* Табуна в выгрузке ещё нет: по факту награды нет ни у кого, даже у выпавшего из последнего снимка */
+  const before = updateLog(root);
+  assert.equal(before.changed, true);
+  assert.deepEqual(before.log.bestiary, [...ZA.BESTIARY].sort());
+  for (const id of [1, 2, 3]) {
+    const days = daysOf(before.log.p[id]);
+    for (const key of taken) assert.equal(days[key], undefined, id + " " + key);
+    for (const d of plain.slice(0, 47)) assert.equal(days[d.id], "", id + " " + d.id);
+  }
+  assert.equal(daysOf(before.log.p[1])["meta-50"], undefined);
+  assert.equal(daysOf(before.log.p[2])["meta-50"], "");
+  assert.equal(daysOf(before.log.p[3])["meta-50"], undefined);
+
+  /* Табун появился: пять побед есть только у второго */
+  addTabun(root, { "2026-10-07": { 1: [...six, 0], 2: [...six, 5] } });
+  const after = updateLog(root);
+  assert.deepEqual(
+    [1, 2].map(id => taken.map(key => daysOf(after.log.p[id])[key])),
+    [
+      [undefined, undefined, undefined],
+      ["2026-10-06", "2026-10-06", undefined]
+    ]
+  );
+
+  /* список боссов тот же - награда снова постоянна, даже если колонка из выгрузки пропала */
+  writeLog(root, after.log);
+  const dataFile = path.join(root, "top100-players.json");
+  const data = JSON.parse(fs.readFileSync(dataFile, "utf8"));
+  data.bosses.pop();
+  for (const p of Object.values(data.players)) if (p.b.length > BOSSES.length) p.b.pop();
+  fs.writeFileSync(dataFile, JSON.stringify(data));
+  const again = updateLog(root);
+  assert.equal(again.changed, false);
+  assert.equal(daysOf(again.log.p[2])["boss-all"], "2026-10-06");
 });
 
 test("виды боссов: короткое окно и окно длиннее 25 часов не становятся рекордом суток", t => {
