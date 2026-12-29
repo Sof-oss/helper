@@ -425,6 +425,34 @@
     };
   }
 
+  /* Снег один на весь сайт: раскладку даёт общее зерно, а место в полёте - часы. На следующей странице
+     каждая снежинка продолжает падать оттуда, где была на прошлой. now - секунды. */
+  function snowFlakes(seed, count, now) {
+    var state = seed >>> 0;
+    var rnd = function () {
+      state = (state + 0x6d2b79f5) >>> 0;
+      var t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    var list = [];
+    for (var i = 0; i < count; i++) {
+      var depth = rnd();
+      var fall = Math.round((8 + (1 - depth) * 16) * 10) / 10;
+      var sway = Math.round((4 + rnd() * 5) * 10) / 10;
+      list.push({
+        depth: depth,
+        left: rnd() * 100,
+        top: rnd() * 100,
+        fall: fall,
+        sway: sway,
+        fallAt: (now + rnd() * fall) % fall,
+        swayAt: (now + rnd() * sway) % sway
+      });
+    }
+    return list;
+  }
+
   var GARLAND_MODES = ["wave", "fire", "chase", "steady", "off"];
   var GARLAND_MODE_LABELS = {
     wave: "Плавная волна",
@@ -508,6 +536,7 @@
     WEAPON_ORDER: WEAPON_ORDER,
     DEFAULT_CALC: DEFAULT_CALC,
     SNOWMAN_MAX_HP: SNOWMAN_MAX_HP,
+    snowFlakes: snowFlakes,
     GARLAND_MODES: GARLAND_MODES,
     GARLAND_MODE_LABELS: GARLAND_MODE_LABELS,
     inSeasonWindow: inSeasonWindow,
@@ -568,6 +597,9 @@
   function load() {
     if (loaded) return;
     loaded = true;
+    /* Оформление было включено ещё при загрузке - стили и скрипт уже подключены в <head> (winterDecor в build.js).
+       Ниже - случай, когда его включили кнопкой или сезон начался в открытой вкладке. */
+    if (d.querySelector('link[rel="stylesheet"][href^="/newyear.css"]')) return;
     /* фото стола в бункере для .home-hero с хэшем версии */
     docEl.style.setProperty("--ny-hero", 'url("' + asset("bunker-hero") + '")');
     docEl.style.setProperty("--ny-hero-800", 'url("' + asset("bunker-hero-800") + '")');

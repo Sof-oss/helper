@@ -110,9 +110,18 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
       "tour.js входит в оболочку"
     );
     /* Новый год: загрузчик стоит в <head> (иначе поздно просит стили и фото), версия подставлена */
-    assert.match(index, /<script src="\/season-ny\.js\?v=[\w-]+" defer><\/script><\/head>/);
-    assert.match(read("info.html"), /<script src="\/season-ny\.js\?v=[\w-]+" defer><\/script><\/head>/);
     const seasonNy = read("season-ny.js");
+    /* следом - декор первого кадра: после всех стилей страницы, с той же версией, что у загрузчика */
+    for (const html of [index, read("info.html"), read("404.html")]) {
+      const decor =
+        /<script src="\/season-ny\.js\?v=[\w-]+" defer><\/script><script>(\(function[\s\S]*?newyear\.css[\s\S]*?)<\/script><\/head>/.exec(
+          html
+        );
+      assert.ok(decor, "winterDecor в конце <head>");
+      const v = /\("([0-9a-f]{10})"\);?$/.exec(decor[1]);
+      assert.ok(v && seasonNy.includes('"' + v[1] + '"'), "версия зимнего декора одна");
+      assert.match(decor[1], /blocking="render"/);
+    }
     assert.doesNotMatch(seasonNy, /__NY_V__/, "версия декора должна быть подставлена");
     /* окно дат берём из исходника, а не из литерала: иначе тест падает каждый раз, когда владелец двигает сроки */
     const nySrc = fs.readFileSync(path.join(ROOT, "season-ny.js"), "utf8");

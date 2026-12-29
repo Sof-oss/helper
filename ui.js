@@ -248,7 +248,10 @@ window.__trapTab = function (box, e) {
       tgl.style.setProperty("--t", t.color);
       tgl.style.setProperty("--t2", t.color2 || t.color);
       var badge = tgl.querySelector(".tp-badge svg");
-      if (badge) badge.innerHTML = emblem(t.key);
+      if (badge && badge.dataset.k !== t.key) {
+        badge.innerHTML = emblem(t.key);
+        badge.dataset.k = t.key;
+      }
       var nm = tgl.querySelector(".tp-name");
       if (nm) nm.textContent = name;
       tgl.setAttribute(
@@ -256,11 +259,11 @@ window.__trapTab = function (box, e) {
         "Тема и фон сайта: " + name + (t.note ? " (" + t.note + ")" : "") + " (нажмите, чтобы сменить)"
       );
       tgl.setAttribute("aria-label", "Тема интерфейса: " + name + ". Нажмите, чтобы выбрать другую");
-      /* встроенный скрипт шапки (partials/header.html) на следующей странице ставит цвета и подпись до отрисовки */
+      /* встроенный скрипт шапки (partials/header.html) на следующей странице ставит цвета, подпись и шеврон до отрисовки */
       try {
         localStorage.setItem(
           "zoneThemeBadge",
-          JSON.stringify({ k: t.key, c: t.color, c2: t.color2 || t.color, l: name })
+          JSON.stringify({ k: t.key, c: t.color, c2: t.color2 || t.color, l: name, s: emblem(t.key) })
         );
       } catch (e) {}
     }

@@ -28,19 +28,37 @@ const readJson = (file, def) => {
 };
 /* только http(s)-ссылки: адреса пишут люди руками, javascript: и прочее на страницу не пускаем */
 const safeUrl = u => (/^https:\/\/[^\s"<>]+$/i.test(String(u || "")) ? String(u) : "");
-/* якорь карточки: латиница/цифры как есть, остальное - по номеру символа (стабильно между сборками) */
-const anchor = name =>
-  "f-" +
-  String(name)
+/* имя обычными буквами: «𝐕𝐚𝐫𝐭𝐚» набрана математическими символами, а не буквами - в адрес и в превью ссылки идёт «Varta» */
+const plainName = name => String(name).normalize("NFKC");
+const translit = name =>
+  name
     .toLowerCase()
     .replace(/[^a-z0-9а-яё]+/gi, "-")
     .replace(/^-|-$/g, "")
     .replace(/[а-яё]/g, ch => TRANSLIT[ch] || "")
     .replace(/-+/g, "-");
-/* адрес карточки группировки: /f/<slug> (тот же якорь без «f-») */
-const slugOf = name =>
-  anchor(name).replace(/^f-/, "") ||
-  "g" + [...String(name)].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7).toString(36);
+/* якорь карточки: латиница/цифры как есть, кириллица - транслитом (стабильно между сборками) */
+const anchor = name => "f-" + translit(plainName(name));
+/* адрес карточки группировки: /f/<slug> (тот же якорь без «f-»); имя без букв и цифр получает код */
+const codeSlug = name => "g" + [...String(name)].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7).toString(36);
+const slugOf = name => translit(plainName(name)) || codeSlug(name);
+/* Адреса всех группировок разом: имя -> { slug, old }. Одинаковые разводим номером («Варта» - varta, «𝐕𝐚𝐫𝐭𝐚» - varta-2),
+   имена обычными буквами берут адрес первыми. old - прежний адрес имени с особыми символами: его ссылки уже разошлись. */
+function slugMap(names) {
+  const map = new Map(),
+    used = new Set();
+  const styled = n => plainName(n) !== n;
+  for (const name of [...new Set(names)].sort((a, b) => styled(a) - styled(b) || (a < b ? -1 : 1))) {
+    const base = slugOf(name);
+    let slug = base;
+    for (let i = 2; used.has(slug); i++) slug = base + "-" + i;
+    used.add(slug);
+    const old = translit(String(name)) || codeSlug(name);
+    map.set(name, { slug, old: old !== slug && styled(name) ? old : null });
+  }
+  for (const v of map.values()) if (used.has(v.old)) v.old = null;
+  return map;
+}
 /* места в группировке: 20 с самого начала, расширение до 25 / 30 / 40 можно взять на 2 / 5 / 10 уровне
    (а можно выбрать другое улучшение). Лимит берём наименьший из доступных по уровню, в который помещались все бойцы;
    если подходит больше одного варианта - лимит неизвестен (null) */
@@ -374,13 +392,15 @@ function factionsMarkup(ROOT) {
     }
     return g;
   };
+  const slugs = slugMap(list.map(f => f.c.name));
+  const slugFor = name => slugs.get(name).slug;
   const rankHistory = { dates: histDates, metrics: activeMetrics.map(m => m.key), factions: {} };
   list.forEach(f => {
     const series = {};
     activeMetrics.forEach(m => {
       series[m.key] = histRaw.map(() => 0);
     });
-    rankHistory.factions[anchor(f.c.name)] = series;
+    rankHistory.factions["f-" + slugFor(f.c.name)] = series;
   });
   if (histRaw.length > 1) {
     for (const p of Object.values(data.players)) {
@@ -390,7 +410,7 @@ function factionsMarkup(ROOT) {
       for (let di = Math.max(1, s[0][0] + 1); di < histRaw.length; di++) {
         const group = groupAt(p, di);
         if (!group || group !== groupAt(p, di - 1)) continue;
-        const target = rankHistory.factions[anchor(group)];
+        const target = slugs.has(group) && rankHistory.factions["f-" + slugFor(group)];
         if (!target) continue;
         activeMetrics.forEach(m => {
           const mi = metricIdx[m.key],
@@ -409,7 +429,7 @@ function factionsMarkup(ROOT) {
   }
   const recent = recentActivity(rankHistory, 30);
   list.forEach(f => {
-    f.activity30 = recent[anchor(f.c.name)];
+    f.activity30 = recent["f-" + slugFor(f.c.name)];
   });
   const ranked30 = list
     .slice()
@@ -434,11 +454,11 @@ function factionsMarkup(ROOT) {
         '</span><span class="fx-rank-emblem" aria-hidden="true">' +
         v.use +
         '</span><a class="fx-rank-name" href="/f/' +
-        esc(slugOf(f.c.name)) +
+        esc(slugFor(f.c.name)) +
         '" data-fc-open="' +
-        esc(slugOf(f.c.name)) +
-        '" data-anchor="' +
-        anchor(f.c.name) +
+        esc(slugFor(f.c.name)) +
+        '" data-anchor="f-' +
+        esc(slugFor(f.c.name)) +
         '">' +
         esc(f.c.name) +
         "<small>" +
@@ -516,9 +536,9 @@ function factionsMarkup(ROOT) {
       const v = visuals.get(f.c.name) || { color: "#8fa3b4", use: "" };
       return (
         '<a class="fx-rank-card" href="/f/' +
-        esc(slugOf(f.c.name)) +
+        esc(slugFor(f.c.name)) +
         '" data-fc-open="' +
-        esc(slugOf(f.c.name)) +
+        esc(slugFor(f.c.name)) +
         '" style="--fx:' +
         esc(v.color) +
         '"><span class="fx-rank-card-medal" aria-hidden="true">' +
@@ -666,7 +686,8 @@ function factionsMarkup(ROOT) {
       vkUrl = add.vk && safeUrl(add.vk.url);
     const key = keyOf(name);
     return {
-      s: slugOf(name),
+      s: slugFor(name),
+      ...(slugs.get(name).old ? { old: slugs.get(name).old } : {}),
       n: name,
       c: v.color,
       k: key && GLYPHS[key] ? key : null,
@@ -743,8 +764,8 @@ function factionsMarkup(ROOT) {
     return (
       '<article class="fx-card' +
       (d.recruit ? " fx-hiring" : "") +
-      '" id="' +
-      anchor(name) +
+      '" id="f-' +
+      esc(slugFor(name)) +
       '" data-name="' +
       esc(name.toLowerCase()) +
       '" data-players="' +
@@ -844,6 +865,8 @@ module.exports.esc = esc;
 module.exports.safeUrl = safeUrl;
 module.exports.anchor = anchor;
 module.exports.slugOf = slugOf;
+module.exports.slugMap = slugMap;
+module.exports.plainName = plainName;
 module.exports.slotCap = slotCap;
 module.exports.playerActivity = playerActivity;
 module.exports.recentActivity = recentActivity;

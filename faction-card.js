@@ -137,6 +137,7 @@
           data.byName = {};
           for (const f of d.factions || []) {
             data.bySlug[f.s] = f;
+            if (f.old) data.bySlug[f.old] = f;
             data.byName[f.n] = f;
           }
           return d;

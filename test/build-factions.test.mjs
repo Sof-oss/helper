@@ -188,6 +188,21 @@ test("места: 20 сначала, 25 / 30 / 40 - необязательные
   assert.match(slugOf("★★★"), /^g[0-9a-z]+$/);
 });
 
+test("адреса штабов: имя особыми символами читается буквами, одинаковые разведены, прежний адрес сохранён", () => {
+  const { slugMap, plainName } = factions;
+  const varta = "\u{1D415}\u{1D41A}\u{1D42B}\u{1D42D}\u{1D41A}",
+    karateli = "\u{1D40A}\u{1D41A}\u{1D42B}\u{1D41A}\u{1D413}\u{1D41E}\u{1D40B}\u{1D422}";
+  assert.equal(plainName(varta), "Varta");
+  const map = slugMap([varta, "Варта", karateli, "Наёмники", "★★★"]);
+  assert.deepEqual(map.get("Варта"), { slug: "varta", old: null });
+  assert.deepEqual(map.get(varta), { slug: "varta-2", old: "g1bpk424" });
+  assert.deepEqual(map.get(karateli), { slug: "karateli", old: "g12uzqyw" });
+  assert.deepEqual(map.get("Наёмники"), { slug: "naemniki", old: null });
+  assert.match(map.get("★★★").slug, /^g[0-9a-z]+$/);
+  /* порядок имён в выгрузке на адреса не влияет */
+  assert.deepEqual(slugMap(["Варта", "★★★", "Наёмники", karateli, varta]).get(varta), map.get(varta));
+});
+
 test("карточки группировок: вступления, уходы, уровень, места и лидер", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hotz-factions-cards-"));
   const write = (file, data) => {

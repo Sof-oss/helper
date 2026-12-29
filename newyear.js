@@ -69,6 +69,19 @@
     relayoutRaf = 0;
   var GREET_KEY = CORE.GREET_KEY || "hotzNyGreeted:postcards-v2";
 
+  /* Отметка «декор этой версии уже в кэше»: по ней build.js (winterDecor) ставит его прямо в первый кадр страницы. */
+  var WARM_KEY = "hotzNyWarm";
+  var warm = false;
+  try {
+    warm = !!window.HOTZ_NY_V && localStorage.getItem(WARM_KEY) === window.HOTZ_NY_V;
+  } catch (e) {}
+  function markWarm() {
+    if (warm || !window.HOTZ_NY_V) return;
+    try {
+      localStorage.setItem(WARM_KEY, window.HOTZ_NY_V);
+    } catch (e) {}
+  }
+
   /* проверка видимых блоков для инея и пасхалки */
   function solid(e) {
     if (!e || !e.isConnected || e.closest("[hidden], dialog, .modal")) return false;
@@ -143,21 +156,21 @@
   function buildSnow(box) {
     var n = narrow.matches ? 24 : 120;
     if (rm.matches) n = Math.round(n * 0.45);
-    for (var i = 0; i < n; i++) {
+    CORE.snowFlakes(20261201, n, Date.now() / 1000).forEach(function (flake) {
       var f = el("i");
-      var depth = Math.random();
+      var depth = flake.depth;
       var size = 1.6 + depth * 4.6;
-      f.style.left = rnd(0, 100).toFixed(2) + "%";
+      f.style.left = flake.left.toFixed(2) + "%";
       f.style.width = f.style.height = size.toFixed(1) + "px";
       f.style.opacity = (0.4 + depth * 0.55).toFixed(2);
       if (depth < 0.3 && !narrow.matches) f.style.filter = "blur(.8px)";
-      if (rm.matches) f.style.top = rnd(0, 100).toFixed(2) + "%";
+      if (rm.matches) f.style.top = flake.top.toFixed(2) + "%";
       else {
-        f.style.animationDuration = (8 + (1 - depth) * 16).toFixed(1) + "s, " + rnd(4, 9).toFixed(1) + "s";
-        f.style.animationDelay = "-" + rnd(0, 24).toFixed(1) + "s, -" + rnd(0, 6).toFixed(1) + "s";
+        f.style.animationDuration = flake.fall + "s, " + flake.sway + "s";
+        f.style.animationDelay = "-" + flake.fallAt.toFixed(2) + "s, -" + flake.swayAt.toFixed(2) + "s";
       }
       box.appendChild(f);
-    }
+    });
   }
 
   function startFireworks(immediateSalvo) {
@@ -369,6 +382,11 @@
   }
 
   /* 3. Натуральный кристаллический иней на верхних кромках блоков и модальных окон */
+  function seatFrost(cap, r) {
+    cap.style.left = Math.round(r.left + window.scrollX) + "px";
+    cap.style.top = Math.round(r.top + window.scrollY) + "px";
+    cap.style.width = Math.round(r.width) + "px";
+  }
   function placeFrost() {
     if (!fxLayer) return;
     /* При прокрутке не пересоздаём картинки на каждом кадре. */
@@ -395,9 +413,9 @@
         cap = el(
           "div",
           "ny-frost-cap",
-          '<img class="ny-frost-l" alt="" src="' +
+          '<img class="ny-frost-l" alt="" decoding="sync" src="' +
             cornerSrc +
-            '"><img class="ny-frost-r" alt="" src="' +
+            '"><img class="ny-frost-r" alt="" decoding="sync" src="' +
             cornerSrc +
             '">'
         );
@@ -408,12 +426,11 @@
       if (r.width >= 480 && !mid) {
         mid = el("img", "ny-frost-m");
         mid.alt = "";
+        mid.decoding = "sync";
         mid.src = edgeSrc;
         cap.insertBefore(mid, cap.lastChild);
       } else if (r.width < 480 && mid) mid.remove();
-      cap.style.left = Math.round(r.left + window.scrollX) + "px";
-      cap.style.top = Math.round(r.top + window.scrollY) + "px";
-      cap.style.width = Math.round(r.width) + "px";
+      seatFrost(cap, r);
       cap.style.setProperty("--frost-w", cornerW + "px");
     });
     frostCaps.forEach(function (cap, host) {
@@ -614,7 +631,7 @@
     sidor = el(
       "button",
       "ny-sidor",
-      '<img alt="" src="' +
+      '<img alt="" decoding="sync" src="' +
         img("sidorovich-ded") +
         '"><span class="ny-sidor-bubble" role="status" aria-live="polite"></span>'
     );
@@ -635,9 +652,11 @@
     };
     d.addEventListener("click", onDocClickForSidor);
     d.addEventListener("keydown", onDocKeyForSidor);
+    /* выглядывает из-за стола один раз, дальше уже сидит на месте */
+    var seated = rm.matches || warm;
+    sidor.classList.toggle("up", seated);
     hero.appendChild(sidor);
-    if (rm.matches) sidor.classList.add("up");
-    else
+    if (!seated)
       later(function () {
         if (sidor) sidor.classList.add("up");
       }, 450);
@@ -877,7 +896,7 @@
           "</span>" +
           '<span class="ny-target-tag">Аномальный снеговик</span>' +
           "</span>" +
-          '<span class="ny-target-body"><img alt="" src="' +
+          '<span class="ny-target-body"><img alt="" decoding="sync" src="' +
           img("snowman-target") +
           '"><span class="ny-target-holes" aria-hidden="true"></span></span>'
       );
@@ -1378,7 +1397,11 @@
   }
   function spawnEgg() {
     if (!eggPage()) return;
-    egg = el("button", "ny-egg", '<img alt="" src="' + img("ny-stash") + '"><span class="ny-bubble"></span>');
+    egg = el(
+      "button",
+      "ny-egg",
+      '<img alt="" decoding="sync" src="' + img("ny-stash") + '"><span class="ny-bubble"></span>'
+    );
     egg.type = "button";
     egg.querySelector(".ny-bubble").setAttribute("role", "status");
     egg.setAttribute("aria-label", "Новогодний тайник");
@@ -2030,11 +2053,30 @@
       lastLayoutSig = d.documentElement.scrollHeight + "x" + window.innerWidth;
     });
   }
+  /* Пока страница дорисовывает свои блоки, её высота меняется. Иней сдвигаем в том же кадре, полный пересчёт - следом. */
+  function onBodyResize() {
+    frostCaps.forEach(function (cap, host) {
+      seatFrost(cap, host.getBoundingClientRect());
+    });
+    relayout();
+  }
+  /* Декор ставится до скриптов страницы. Всё, что зависит от их разметки, - после них, сразу по готовой странице. */
+  function whenPageReady(fn) {
+    var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (d.readyState === "complete" || (nav && nav.domContentLoadedEventStart > 0)) fn();
+    else
+      d.addEventListener(
+        "DOMContentLoaded",
+        function () {
+          if (running) fn();
+        },
+        { once: true }
+      );
+  }
   function start() {
     if (running || root.classList.contains("intro")) return;
     running = true;
     root.classList.add("ny");
-    newsButton(true);
 
     bgLayer = el("div", "ny-layer");
     bgLayer.setAttribute("aria-hidden", "true");
@@ -2053,19 +2095,26 @@
     refreshObstacles();
     placeFrost();
     startModalWatcher();
-    spawnEgg();
     spawnSidorovich();
     spawnCharacters();
     syncDay();
+    whenPageReady(function () {
+      newsButton(true);
+      refreshObstacles();
+      placeFrost();
+      spawnEgg();
+    });
     later(maybeShowGreeting, 420);
 
     window.addEventListener("resize", relayout);
     window.addEventListener("scroll", onScroll, { passive: true });
     if (window.ResizeObserver) {
-      ro = new ResizeObserver(relayout);
+      ro = new ResizeObserver(onBodyResize);
       ro.observe(d.body);
       if (garland) ro.observe(garland.parentNode);
     }
+    if (d.readyState === "complete") markWarm();
+    else window.addEventListener("load", markWarm, { once: true });
     later(relayout, 800);
     later(relayout, 2400);
     (function watch() {

@@ -113,6 +113,7 @@ for (const name of fs.readdirSync(ROOT)) {
 }
 /* Одни и те же баллы для досье, штаба и графика. Историю отдаём только в шардах. */
 const fx = require("./build-factions.js")(ROOT);
+const { plainName } = require("./build-factions.js");
 /* когда и кто получил награды: журнал top100/achievements-log.json, отставшие снимки досчитываются в памяти */
 let awards = null;
 try {
@@ -603,46 +604,49 @@ function writeFactionCards(cards) {
   const ogImg = SITE + "/assets/preview.jpg?v=3";
   for (const c of cards.factions) {
     const target = "/factions#f=" + encodeURIComponent(c.s);
-    const title = c.n + " - группировка";
+    /* в превью ссылки - обычные буквы: особые символы имён в мессенджерах часто видны пустыми квадратами */
+    const name = plainName(c.n);
+    const title = name + " - группировка";
     const desc = [
+      c.note,
       "Уровень " + c.lv,
       plural(c.m, "боец", "бойца", "бойцов"),
-      c.lead ? "лидер " + c.lead.n : "",
+      c.lead ? "лидер " + plainName(c.lead.n) : "",
       c.motto ? "«" + c.motto + "»" : ""
     ]
       .filter(Boolean)
       .join(" · ");
     const url = SITE + "/f/" + encodeURIComponent(c.s);
     const js = "location.replace(" + JSON.stringify(target) + ")";
-    fs.writeFileSync(
-      path.join(OUT, "f", c.s + ".html"),
+    const page =
       '<!doctype html>\n<html lang="ru"><head><meta charset="utf-8">\n<title>' +
-        esc(title) +
-        " · Сердце Зоны</title>\n" +
-        '<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="robots" content="noindex,follow">\n' +
-        '<meta name="description" content="' +
-        esc(desc) +
-        '">\n<link rel="canonical" href="' +
-        url +
-        '">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="Сердце Зоны">\n' +
-        '<meta property="og:title" content="' +
-        esc(title) +
-        '">\n<meta property="og:description" content="' +
-        esc(desc) +
-        '">\n<meta property="og:url" content="' +
-        url +
-        '">\n<meta property="og:image" content="' +
-        ogImg +
-        '">\n<meta property="og:locale" content="ru_RU">\n<meta name="twitter:card" content="summary_large_image">\n' +
-        '<meta name="theme-color" content="#070d18">\n<script>' +
-        js +
-        '</script>\n</head><body style="background:#07090b;color:#dfe7ee;font:16px system-ui,sans-serif;padding:40px;text-align:center">' +
-        '<a href="' +
-        target +
-        '" style="color:#aec8ec">Открыть карточку группировки ' +
-        esc(c.n) +
-        "</a></body></html>\n"
-    );
+      esc(title) +
+      " · Сердце Зоны</title>\n" +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="robots" content="noindex,follow">\n' +
+      '<meta name="description" content="' +
+      esc(desc) +
+      '">\n<link rel="canonical" href="' +
+      url +
+      '">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="Сердце Зоны">\n' +
+      '<meta property="og:title" content="' +
+      esc(title) +
+      '">\n<meta property="og:description" content="' +
+      esc(desc) +
+      '">\n<meta property="og:url" content="' +
+      url +
+      '">\n<meta property="og:image" content="' +
+      ogImg +
+      '">\n<meta property="og:locale" content="ru_RU">\n<meta name="twitter:card" content="summary_large_image">\n' +
+      '<meta name="theme-color" content="#070d18">\n<script>' +
+      js +
+      '</script>\n</head><body style="background:#07090b;color:#dfe7ee;font:16px system-ui,sans-serif;padding:40px;text-align:center">' +
+      '<a href="' +
+      target +
+      '" style="color:#aec8ec">Открыть карточку группировки ' +
+      esc(name) +
+      "</a></body></html>\n";
+    /* прежний адрес (код вместо названия) ведёт в тот же штаб */
+    for (const s of [c.s, c.old].filter(Boolean)) fs.writeFileSync(path.join(OUT, "f", s + ".html"), page);
   }
 }
 
@@ -968,9 +972,29 @@ for (const name of fs.readdirSync(OUT).filter(f => f.endsWith(".js") && !MODULES
   if (out !== js) fs.writeFileSync(file, out);
 }
 
+/* Версия зимнего декора: общая у стилей, скрипта и картинок. Нужна и загрузчику, и встроенным скриптам в <head>. */
+const NY_V = (() => {
+  if (!fs.existsSync(path.join(OUT, "season-ny.js"))) return "";
+  const dir = path.join(OUT, "assets", "newyear");
+  const hash = crypto.createHash("sha256");
+  ["newyear.css", "newyear.js"]
+    .map(f => path.join(OUT, f))
+    .concat(
+      fs.existsSync(dir)
+        ? fs
+            .readdirSync(dir)
+            .sort()
+            .map(f => path.join(dir, f))
+        : []
+    )
+    .filter(f => fs.existsSync(f))
+    .forEach(f => hash.update(fs.readFileSync(f)));
+  return hash.digest("hex").slice(0, 10);
+})();
+
 /* Лёд запрашиваем параллельно с основным CSS и только при включённом оформлении.
    Даты, проверка сезона и допустимые режимы общие с отложенным загрузчиком. */
-function initWinterHeader(season, inSeason, key, modes, ice) {
+function initWinterHeader(season, inSeason, key, modes, ice, v) {
   const root = document.documentElement;
   root.style.setProperty("--ny-icicles", `url("${ice}")`);
   if (!inSeason(season)) return;
@@ -988,6 +1012,32 @@ function initWinterHeader(season, inSeason, key, modes, ice) {
   link.href = ice;
   link.fetchPriority = "high";
   document.head.appendChild(link);
+  const photo = name => `/assets/newyear/${name}.webp?v=${v}`;
+  root.style.setProperty("--ny-hero", `url("${photo("bunker-hero")}")`);
+  root.style.setProperty("--ny-hero-800", `url("${photo("bunker-hero-800")}")`);
+  /* Сами стили подключает winterDecor после стилей страницы, а просим их вместе со всеми. */
+  const css = document.createElement("link");
+  css.rel = "preload";
+  css.as = "style";
+  css.href = `/newyear.css?v=${v}`;
+  document.head.appendChild(css);
+  /* Декор уже в кэше (отметку ставит newyear.js): достаём картинки заранее, чтобы они попали в первый кадр.
+     При первом визите не трогаем - там важнее стили и фото страницы. */
+  try {
+    if (localStorage.getItem("hotzNyWarm") === v) {
+      const page = location.pathname;
+      const list = ["frost-corner", "frost-edge", "ny-stash"];
+      if (/^\/(index(\.html)?)?$/.test(page))
+        list.push(matchMedia("(max-width: 760px)").matches ? "bunker-hero-800" : "bunker-hero", "sidorovich-ded");
+      if (/^\/calculator/.test(page)) list.push("snowman-target");
+      window.HOTZ_NY_IMG = list.map(name => {
+        const image = new Image();
+        image.src = photo(name);
+        image.decode().catch(() => {});
+        return image;
+      });
+    }
+  } catch (e) {}
   /* При потоковой загрузке не снимаем кадр перехода посередине шапки.
      Ждём только закрывающий тег, а не загрузку скриптов или всего документа. */
   const header = document.createElement("link");
@@ -999,9 +1049,26 @@ function initWinterHeader(season, inSeason, key, modes, ice) {
 const iceUrl = version("/assets/newyear/icicles.webp", "шапка");
 const winterHeader = esbuild.transformSync(
   `(${initWinterHeader})(${JSON.stringify(ny.SEASON_NY)}, ${ny.inSeasonWindow}, ${JSON.stringify(ny.KEY)},
-    ${JSON.stringify(ny.GARLAND_MODES)}, ${JSON.stringify(iceUrl)});`,
+    ${JSON.stringify(ny.GARLAND_MODES)}, ${JSON.stringify(iceUrl)}, ${JSON.stringify(NY_V)});`,
   { minify: true, target: "es2020" }
 ).code;
+
+/* Снег, иней и стол в бункере - часть первого кадра, а не догрузка после него. Стили держат отрисовку всегда,
+   скрипт (blocking="render") - только когда он уже в кэше: иначе первый визит ждал бы его на медленной сети.
+   document.write здесь даёт обычные теги разметки: добавленные через DOM стили и скрипты отрисовку не держат. */
+function initWinterDecor(v) {
+  if (!document.documentElement.classList.contains("ny")) return;
+  let warm = false;
+  try {
+    warm = localStorage.getItem("hotzNyWarm") === v;
+  } catch (e) {}
+  document.write(
+    `<link rel="stylesheet" href="/newyear.css?v=${v}"><script src="/newyear.js?v=${v}" defer${warm ? ' blocking="render"' : ""}></script>`
+  );
+}
+const winterDecor = esbuild
+  .transformSync(`(${initWinterDecor})(${JSON.stringify(NY_V)});`, { minify: true, target: "es2020" })
+  .code.trim();
 
 function introPage(name) {
   return name !== "404.html" && name !== "offline.html" && fs.existsSync(path.join(OUT, "intro.js"));
@@ -1090,7 +1157,10 @@ function pwaTags(html, from) {
     html = html.replace("</body>", '<script src="/season.js" defer></script></body>');
   /* Новый год - в <head>: чем раньше скрипт найдут, тем раньше он попросит свои стили и фото. */
   if (!hasScript(html, "season-ny.js") && fs.existsSync(path.join(OUT, "season-ny.js")))
-    html = html.replace("</head>", '<script src="/season-ny.js" defer></script></head>');
+    html = html.replace(
+      "</head>",
+      () => '<script src="/season-ny.js" defer></script><script>' + winterDecor + "</script></head>"
+    );
   /* интро для новичков: стили подключает встроенный скрипт в <head> (INTRO_FLAG), скрипт - в конце */
   if (introPage(from) && !hasScript(html, "intro.js"))
     html = html.replace("</body>", '<script src="/intro.js" defer></script></body>');
@@ -1122,22 +1192,9 @@ if (fs.existsSync(path.join(OUT, "season.js"))) {
   fs.writeFileSync(seasonFile, fs.readFileSync(seasonFile, "utf8").replace("__HW_V__", hh.digest("hex").slice(0, 10)));
 }
 
-if (fs.existsSync(path.join(OUT, "season-ny.js"))) {
-  const nh = crypto.createHash("sha256");
-  const nyDir = path.join(OUT, "assets", "newyear");
-  const nyFiles = ["newyear.css", "newyear.js"]
-    .map(f => path.join(OUT, f))
-    .concat(
-      fs.existsSync(nyDir)
-        ? fs
-            .readdirSync(nyDir)
-            .sort()
-            .map(f => path.join(nyDir, f))
-        : []
-    );
-  nyFiles.filter(f => fs.existsSync(f)).forEach(f => nh.update(fs.readFileSync(f)));
+if (NY_V) {
   const nyFile = path.join(OUT, "season-ny.js");
-  fs.writeFileSync(nyFile, fs.readFileSync(nyFile, "utf8").replace("__NY_V__", nh.digest("hex").slice(0, 10)));
+  fs.writeFileSync(nyFile, fs.readFileSync(nyFile, "utf8").replace("__NY_V__", NY_V));
 }
 
 /* Тур (tour.js, ~28 КБ) нужен редко, поэтому вместо <script src="tour.js"> на странице - маленький загрузчик. Он грузит

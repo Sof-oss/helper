@@ -215,6 +215,22 @@ test("drawSidorLine: случайный порядок без повторов �
   assert.equal(new Set(cycle2).size, lines.length, "во втором круге тоже показаны все реплики без повторов");
 });
 
+test("снег на следующей странице продолжается с того же места", () => {
+  const at = ny.snowFlakes(20261201, 120, 1000);
+  const later = ny.snowFlakes(20261201, 120, 1003.5);
+  assert.equal(at.length, 120);
+  at.forEach((f, i) => {
+    const g = later[i];
+    assert.equal(g.left, f.left);
+    assert.equal(g.fall, f.fall);
+    assert.ok(f.left >= 0 && f.left <= 100 && f.fall >= 8 && f.fall <= 24 && f.sway >= 4 && f.sway <= 9);
+    assert.ok(f.fallAt >= 0 && f.fallAt < f.fall);
+    const step = (((g.fallAt - f.fallAt - 3.5) % f.fall) + f.fall) % f.fall;
+    assert.ok(Math.min(step, f.fall - step) < 1e-6);
+  });
+  assert.ok(new Set(at.map(f => Math.round(f.left))).size > 40, "снежинки разбросаны по ширине");
+});
+
 test("Гирлянда и лёд входят в общую шапку до загрузки сезонных эффектов", () => {
   const header = read("partials/header.html").split("</header>")[0];
   const css = read("styles.css");
