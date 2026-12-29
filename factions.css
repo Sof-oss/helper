@@ -1184,10 +1184,11 @@ body.fx-rank-lock {
   font-style: italic;
   line-height: 1.45;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
 }
 .fx-motto-rec {
   font-style: normal;
+  -webkit-line-clamp: 2;
 }
 .fx-muted {
   color: #7f93a4;
