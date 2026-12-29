@@ -21,13 +21,36 @@ test("живой фон работает без карт глубины и па�
 test("у каждой темы с фото есть сцена анимации объектов", () => {
   const styles = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
   const photos = new Set([...styles.matchAll(/assets\/bg-([a-z]+)\.webp/g)].map(m => m[1]));
-  assert.ok(photos.size >= 17);
+  assert.ok(photos.size >= 18);
   for (const t of photos) {
     assert.ok(SCENES[t], "нет сцены анимаций в src/zone-scenes.js для темы " + t);
   }
 });
 
-test("zone-scenes.js: все координаты и параметры 17 тем в допустимых пределах", () => {
+test("у каждой группировки из ui.js на месте картинки, а в меню - только те, у кого есть тема сайта", () => {
+  const ui = fs.readFileSync(path.join(ROOT, "ui.js"), "utf8");
+  const styles = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
+  const from = ui.indexOf("var THEMES = [");
+  const list = ui.slice(from, ui.indexOf("];", from));
+  const themes = [...list.matchAll(/\{\s*key:\s*"([a-z]+)",[^}]*\}/g)].map(m => ({
+    key: m[1],
+    menu: !/menu:\s*false/.test(m[0])
+  }));
+  assert.equal(themes.length, 19);
+  assert.deepEqual(
+    themes.filter(t => !t.menu).map(t => t.key),
+    ["vartaii"]
+  );
+  for (const { key, menu } of themes) {
+    for (const size of menu ? ["", "-1280", "-m", "-card", "-thumb"] : ["-1280", "-m", "-card"])
+      assert.ok(fs.existsSync(path.join(ROOT, "assets", `bg-${key}${size}.webp`)), `нет assets/bg-${key}${size}.webp`);
+    assert.equal(styles.includes(`:root[data-theme="${key}"]`), menu, key + ": палитра в styles.css");
+  }
+  for (const [, file] of ui.matchAll(/href="\/(assets\/emblem-[a-z]+\.webp)"/g))
+    assert.ok(fs.existsSync(path.join(ROOT, file)), "нет " + file);
+});
+
+test("zone-scenes.js: все координаты и параметры 18 тем в допустимых пределах", () => {
   for (const [key, s] of Object.entries(SCENES)) {
     assert.ok(s.mobileCropX >= 0 && s.mobileCropX <= 0.6, key + ": mobileCropX");
     assert.ok(s.fires.length <= 3, key + ": fires <= 3");

@@ -1149,6 +1149,12 @@ body.fx-rank-lock {
   border-color: var(--fx);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--fx) 45%, transparent);
 }
+.fx-note {
+  margin: 3px 0 0;
+  color: color-mix(in srgb, var(--fx) 72%, #fff);
+  font-size: 13px;
+  font-weight: 600;
+}
 .fx-meta {
   display: flex;
   flex-wrap: wrap;

@@ -268,7 +268,7 @@
     const e = g && window.__factionEmblem && window.__factionEmblem(g);
     if (e && e.svg) return '<svg viewBox="0 0 64 72" aria-hidden="true">' + e.svg + "</svg>";
     const c = esc(color),
-      ch = esc(((g || nick || "").replace(/[^\p{L}\p{N}]/gu, "")[0] || "?").toUpperCase());
+      ch = esc(((g || nick || "").normalize("NFKC").replace(/[^\p{L}\p{N}]/gu, "")[0] || "?").toUpperCase());
     return (
       '<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M7 3h50a3 3 0 0 1 3 3v34c0 14-12 24-28 30C16 64 4 54 4 40V6a3 3 0 0 1 3-3z" fill="#0b0f14" stroke="' +
       c +

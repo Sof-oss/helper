@@ -51,6 +51,7 @@ test("рендер: ники, девизы и ссылки из данных н�
     write("top100-data.js", 'window.TOP100_HISTORY={"id":"2026-10-25"};');
     write("factions-info.json", {
       Evil: {
+        note: "<i>второй состав</i>",
         motto: "<script>motto</script>",
         recruit: "<b>набор</b>",
         post: "javascript:alert(1)",
@@ -81,6 +82,12 @@ test("рендер: ники, девизы и ссылки из данных н�
     assert.match(res.list, /data-rank="1"/);
     assert.match(res.list, /data-free="\d+"/);
     assert.match(res.list, /fx-tag">Набор открыт/);
+    assert.match(res.list, /class="fx-note">&lt;i&gt;второй состав&lt;\/i&gt;/);
+    assert.equal(
+      res.cards.factions[0].note,
+      "<i>второй состав</i>",
+      "в штаб уходит текст, экранирует его faction-card.js"
+    );
     assert.equal(res.history, "2026-10-25");
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

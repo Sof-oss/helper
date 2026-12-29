@@ -63,7 +63,13 @@ const TRANSLIT = Object.fromEntries(
 /* щиток в цвете группировки с первой буквой - как нашивка в карточке игрока (player-card.js) */
 function shield(name, color) {
   const c = esc(color),
-    ch = esc((String(name).replace(/[^\p{L}\p{N}]/gu, "")[0] || "?").toUpperCase());
+    ch = esc(
+      (
+        String(name)
+          .normalize("NFKC")
+          .replace(/[^\p{L}\p{N}]/gu, "")[0] || "?"
+      ).toUpperCase()
+    );
   return (
     '<path d="M7 3h50a3 3 0 0 1 3 3v34c0 14-12 24-28 30C16 64 4 54 4 40V6a3 3 0 0 1 3-3z" fill="#0b0f14" stroke="' +
     c +
@@ -198,7 +204,7 @@ function factionsMarkup(ROOT) {
   const GLYPHS = Object.fromEntries(
     [
       ...uiSrc.matchAll(
-        /^\s*(merc|dolg|svoboda|science|monolith|rassvet|loners|traders|renegades|clearsky|bandits|military|varta|mercs|mstalkers|authority|iig):\s*'(.*)',?\s*$/gm
+        /^\s*(merc|dolg|svoboda|science|monolith|rassvet|loners|traders|renegades|clearsky|bandits|military|varta|mercs|mstalkers|authority|iig|karateli|vartaii):\s*'(.*)',?\s*$/gm
       )
     ].map(m => [m[1], m[2]])
   );
@@ -211,7 +217,7 @@ function factionsMarkup(ROOT) {
         .trim()
         .toLowerCase()
     ];
-  if (Object.keys(GLYPHS).length < 17 || Object.keys(KEY).length < 17)
+  if (Object.keys(GLYPHS).length < 19 || Object.keys(KEY).length < 19)
     throw new Error("build-factions: не удалось прочитать эмблемы группировок из ui.js");
 
   const REP = data.metrics.indexOf("reputation");
@@ -673,6 +679,7 @@ function factionsMarkup(ROOT) {
         : c.leader && c.leader.name
           ? { id: null, n: c.leader.name }
           : null,
+      note: add.note || "",
       motto: add.motto || "",
       recruit: add.recruit || "",
       /* условия приёма - в общем тексте объявления (recruit), после плашки «Открыт» ничего не выводится */
@@ -766,7 +773,9 @@ function factionsMarkup(ROOT) {
       open +
       ">" +
       esc(name) +
-      '</a></h2><p class="fx-meta"><span class="fx-lvl">УР ' +
+      "</a></h2>" +
+      (d.note ? '<p class="fx-note">' + esc(d.note) + "</p>" : "") +
+      '<p class="fx-meta"><span class="fx-lvl">УР ' +
       d.lv +
       "</span><span data-fx-place>#" +
       (i + 1) +

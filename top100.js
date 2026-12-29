@@ -96,7 +96,7 @@ function emblemSymbol(f) {
   const e = window.__factionEmblem && window.__factionEmblem(f.label);
   if (e && e.svg) return e.svg;
   const c = escAttr(f.color),
-    ch = esc((f.label.replace(/[^\p{L}\p{N}]/gu, "")[0] || "?").toUpperCase());
+    ch = esc((f.label.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu, "")[0] || "?").toUpperCase());
   return (
     '<path d="M7 3h50a3 3 0 0 1 3 3v34c0 14-12 24-28 30C16 64 4 54 4 40V6a3 3 0 0 1 3-3z" fill="#0b0f14" stroke="' +
     c +

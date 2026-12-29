@@ -475,7 +475,7 @@ function factionEmblem(name) {
         m[1]
       ])
     );
-    if (Object.keys(glyphs).length < 17 || Object.keys(keys).length < 17)
+    if (Object.keys(glyphs).length < 19 || Object.keys(keys).length < 19)
       throw new Error("build: не удалось прочитать эмблемы группировок из ui.js");
     factionEmblemFn = n => {
       const k =
@@ -1018,7 +1018,8 @@ const INTRO_FLAG = () =>
     "mercs",
     "mstalkers",
     "authority",
-    "iig"
+    "iig",
+    "karateli"
   ];
   const map = {};
   for (const t of THEMES)

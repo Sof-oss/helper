@@ -433,6 +433,7 @@
 
     const dialog = root.querySelector(".fc-dialog");
     dialog.setAttribute("style", "--c:" + f.c + theme);
+    dialog.dataset.fcKey = f.k || "";
     dialog.classList.toggle("fc-nobg", !f.k);
     document.getElementById("fcBody").innerHTML =
       '<div class="fc-top"><span class="fc-glass fc-pill">Группировка // Штаб</span><span class="fc-tools">' +
@@ -442,7 +443,9 @@
       f.e +
       '</div><h2 id="fcTitle">' +
       esc(f.n) +
-      '</h2><div class="fc-ring"><span class="fc-lvl">УР ' +
+      "</h2>" +
+      (f.note ? '<p class="fc-squad">' + esc(f.note) + "</p>" : "") +
+      '<div class="fc-ring"><span class="fc-lvl">УР ' +
       f.lv +
       "</span><span>" +
       places +

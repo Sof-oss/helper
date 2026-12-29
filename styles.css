@@ -84,6 +84,9 @@ body {
 :root[data-theme="iig"] {
   --bg-img: url("assets/bg-iig.webp");
 }
+:root[data-theme="karateli"] {
+  --bg-img: url("assets/bg-karateli.webp");
+}
 @media (max-width: 1366px) {
   :root {
     --bg-img: url("assets/bg-merc-1280.webp");
@@ -138,6 +141,9 @@ body {
   }
   :root[data-theme="iig"] {
     --bg-img: url("assets/bg-iig-1280.webp");
+  }
+  :root[data-theme="karateli"] {
+    --bg-img: url("assets/bg-karateli-1280.webp");
   }
 }
 @media (max-width: 1024px) and (max-aspect-ratio: 1/1) {
@@ -211,6 +217,10 @@ body {
   }
   :root[data-theme="iig"] {
     --bg-img: url("assets/bg-iig-m.webp");
+    --bg-x: 50%;
+  }
+  :root[data-theme="karateli"] {
+    --bg-img: url("assets/bg-karateli-m.webp");
     --bg-x: 50%;
   }
 }
@@ -1599,6 +1609,20 @@ svg.target-icon {
   --bg-dim: 0.14;
   --bg-lq: linear-gradient(160deg, #100c1c, #0a0713);
 }
+/* Каратели: алый с черепа на знамени, пепельная сталь, чёрный асфальт под красным небом выброса */
+:root[data-theme="karateli"] {
+  --accent: #ff4048;
+  --accent-2: #ffb3b5;
+  --accent-3: #c3cad1;
+  --accent-ink: #190305;
+  --glass-line: rgba(255, 130, 135, 0.2);
+  --wash: rgba(255, 47, 58, 0.14);
+  --panel: #130b0d;
+  --panel-2: #0b0607;
+  --panel-line: #3a1a1e;
+  --bg-dim: 0.24;
+  --bg-lq: linear-gradient(160deg, #1a0a0c, #0b0607);
+}
 body::after {
   content: "";
   position: fixed;
@@ -2023,6 +2047,9 @@ input[type="number"]:focus {
 }
 .theme-item[data-theme-btn="iig"] .ti-thumb {
   background-image: url("assets/bg-iig-thumb.webp");
+}
+.theme-item[data-theme-btn="karateli"] .ti-thumb {
+  background-image: url("assets/bg-karateli-thumb.webp");
 }
 .theme-item:hover {
   transform: none;
