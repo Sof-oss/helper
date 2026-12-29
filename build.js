@@ -86,6 +86,7 @@ const SKIP = new Set([
   "build-chrome.js",
   "build-factions.js",
   "build-achievements.js",
+  "build-awards-log.js",
   "build-news-links.js",
   "factions-info.json",
   "previews",
@@ -111,7 +112,15 @@ for (const name of fs.readdirSync(ROOT)) {
 }
 /* Одни и те же баллы для досье, штаба и графика. Историю отдаём только в шардах. */
 const fx = require("./build-factions.js")(ROOT);
-require("./build-shards.js").buildShards(ROOT, OUT, fx.activity, fx.cards.leaders);
+/* когда и кто получил награды: журнал top100/achievements-log.json, отставшие снимки досчитываются в памяти */
+let awards = null;
+try {
+  awards = require("./build-awards-log.js").updateLog(ROOT);
+} catch (e) {
+  /* Сбой журнала не должен лишать сайт свежих профилей и рейтингов. Старый файл не трогаем. */
+  console.warn("WARN журнал достижений недоступен, сборка без дат:", e.message);
+}
+require("./build-shards.js").buildShards(ROOT, OUT, fx.activity, fx.cards.leaders, awards);
 /* ники игроков и группировки для автоматических ссылок в новостях (news-links.js) */
 const newsLinksData = require("./build-news-links.js")(ROOT, fx);
 fs.writeFileSync(path.join(OUT, "news-links-data.js"), "window.NEWS_LINKS=" + JSON.stringify(newsLinksData) + ";\n");
@@ -643,14 +652,14 @@ const PRERENDER = {
   },
   /* «Достижения»: рейтинг по очкам и статистика редкости по всем игрокам выгрузки */
   "achievements.html": html => {
-    const a = require("./build-achievements.js")(ROOT, { leaders: fx.cards.leaders });
+    const a = require("./build-achievements.js")(ROOT, { leaders: fx.cards.leaders, awards });
     html = html.replaceAll("__ACH_COUNT__", String(a.data.totalAchievements));
     html = html.replace(
       'id="main" data-history=""',
       'id="main" data-history="' + a.history + '" data-fcards="' + factionCardsVer(fx.cards) + '"'
     );
     fs.writeFileSync(path.join(OUT, "achievements-data.json"), JSON.stringify(a.data));
-    return fill(fill(html, "achpStats", a.statsHtml), "achpTbody", a.rowsHtml);
+    return fill(html, "achpTop", a.rowsHtml);
   },
 
   "index.html": html => {

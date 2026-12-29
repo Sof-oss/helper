@@ -544,3 +544,16 @@ require("./build-players.js").buildPlayers({
   updated: stamp,
   factionColors
 });
+
+/* Журнал достижений: кто что получил за эти сутки. Сбой не роняет выгрузку: build.js досчитает недостающее в памяти. */
+const siteRoot = path.dirname(path.resolve(outputFile));
+if (path.resolve(inputDir) === path.join(siteRoot, "top100")) {
+  try {
+    const { updateLog, writeLog } = require("./build-awards-log.js");
+    const res = updateLog(siteRoot);
+    if (res.changed) writeLog(siteRoot, res.log);
+    console.log("Журнал достижений:", res.changed ? "дописан" : "без изменений");
+  } catch (e) {
+    console.error("WARN журнал достижений не дописан:", e);
+  }
+}

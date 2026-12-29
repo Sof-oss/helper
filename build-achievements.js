@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const ZA = require("./achievements.js");
+const { attachAwards } = require("./build-awards-log.js");
 
 const esc = s =>
   String(s == null ? "" : s)
@@ -24,7 +25,7 @@ function factionColor(name, factionsMap) {
 }
 
 /* чистая функция расчёта: принимает top100-players.json и карту лидеров -> данные рейтинга и статистики */
-function computeAchievementsBoard(playersData, leadersMap, topLimit) {
+function computeAchievementsBoard(playersData, leadersMap, topLimit, awards) {
   const limit = Number(topLimit) > 0 ? Number(topLimit) : 100;
   const players = (playersData && playersData.players) || {};
   const metrics = (playersData && playersData.metrics) || [];
@@ -109,26 +110,14 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit) {
     factions[row.g] = (factions[row.g] || 0) + 1;
   }
 
-  /* Самое редкое из уже полученных достижений. */
   const totalPlayers = rows.length;
-  const defsWithCount = ZA.DEFINITIONS.map(d => ({
-    id: d.id,
-    name: d.name,
-    rarity: d.rarity,
-    points: d.points,
-    count: counts[d.id] || 0
-  }));
-  const rarestPool = defsWithCount.filter(d => d.count > 0);
-  rarestPool.sort((a, b) => a.count - b.count || b.points - a.points || a.name.localeCompare(b.name, "ru"));
-  const rarestItem = rarestPool[0] || null;
-  const rarest = rarestItem
-    ? {
-        id: rarestItem.id,
-        name: rarestItem.name,
-        count: rarestItem.count,
-        pctText: ZA.formatOwnership(rarestItem.count, totalPlayers).pctText
-      }
-    : null;
+
+  /* кто получил награду раньше всех: только если день известен */
+  const firsts = {};
+  for (const [key, f] of Object.entries((awards && awards.first) || {})) {
+    const known = f.ids.filter(id => ranks[id]).sort((a, b) => ranks[a] - ranks[b]);
+    if (known.length) firsts[key] = { day: f.day, n: f.ids.length, name: String(players[known[0]].n || "") };
+  }
 
   return {
     updated: (playersData && playersData.updated) || "",
@@ -141,219 +130,46 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit) {
     leaders: leadersMap || {},
     owners,
     ownerNames,
-    rarest,
+    firsts,
     factions,
     ranks,
     top
   };
 }
 
-function renderHeroStats(board) {
-  const lastTop = board.top[board.top.length - 1];
-  const threshCard = lastTop
-    ? '<div class="achp-stat">' +
-      '<span class="achp-stat-lbl">Порог Топ-' +
-      board.top.length +
-      "</span>" +
-      '<b class="achp-stat-val">' +
-      fmt(lastTop.pts) +
-      " <small>очк.</small></b>" +
-      '<span class="achp-stat-sub">' +
-      lastTop.r +
-      "-е место · " +
-      lastTop.u +
-      "/" +
-      board.totalAchievements +
-      " наград</span>" +
-      "</div>"
-    : "";
-
-  const rarestCard = board.rarest
-    ? '<div class="achp-stat is-rarest">' +
-      '<span class="achp-stat-lbl">Редчайший трофей</span>' +
-      '<button type="button" class="achp-stat-link" data-achp-jump="' +
-      esc(board.rarest.id) +
-      '">' +
-      esc(board.rarest.name) +
-      "</button>" +
-      '<span class="achp-stat-sub">' +
-      esc(board.rarest.pctText) +
-      " сталкеров (" +
-      fmt(board.rarest.count) +
-      ")</span>" +
-      "</div>"
-    : "";
-
-  const rarCounts = { common: 0, rare: 0, epic: 0, legendary: 0 };
-  for (const d of ZA.DEFINITIONS) {
-    if (rarCounts[d.rarity] !== undefined) rarCounts[d.rarity]++;
-  }
-  const tot = Math.max(1, ZA.DEFINITIONS.length);
-  const rarityCard =
-    '<div class="achp-stat is-spectrum">' +
-    '<span class="achp-stat-lbl">Спектр каталога · ' +
-    board.totalAchievements +
-    " наград</span>" +
-    '<div class="achp-rar-bar" aria-hidden="true">' +
-    '<i class="r-common" style="width:' +
-    ((rarCounts.common / tot) * 100).toFixed(1) +
-    '%"></i>' +
-    '<i class="r-rare" style="width:' +
-    ((rarCounts.rare / tot) * 100).toFixed(1) +
-    '%"></i>' +
-    '<i class="r-epic" style="width:' +
-    ((rarCounts.epic / tot) * 100).toFixed(1) +
-    '%"></i>' +
-    '<i class="r-legendary" style="width:' +
-    ((rarCounts.legendary / tot) * 100).toFixed(1) +
-    '%"></i>' +
-    "</div>" +
-    '<div class="achp-rar-nums">' +
-    '<span class="r-common"><i></i>' +
-    rarCounts.common +
-    "</span>" +
-    '<span class="r-rare"><i></i>' +
-    rarCounts.rare +
-    "</span>" +
-    '<span class="r-epic"><i></i>' +
-    rarCounts.epic +
-    "</span>" +
-    '<span class="r-legendary"><i></i>' +
-    rarCounts.legendary +
-    "</span>" +
-    "</div>" +
-    "</div>";
-
-  const places = board.top
-    .slice(0, 3)
-    .map((r, i) => {
-      const pct = board.totalAchievements ? Math.round((r.u / board.totalAchievements) * 100) : 0;
-      const fcStyle = r.col ? ' style="--fc:' + esc(r.col) + '"' : "";
-      const crown =
-        i === 0
-          ? '<path d="M15 9l4 4 6-6 6 6 4-4-2 7H17z" fill="currentColor" opacity=".95"/>'
-          : '<path d="M16 12h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/>';
-      return (
-        '<button type="button" class="achp-podium is-p' +
-        (i + 1) +
-        '" data-pc-open="' +
-        esc(r.id) +
-        '" data-pc-open-tab="achievements"' +
-        fcStyle +
-        ">" +
-        '<span class="achp-podium-crest" aria-hidden="true">' +
-        '<svg viewBox="0 0 50 58">' +
-        '<path d="M5 7L25 2 45 7V35L25 55 5 35Z" fill="currentColor" opacity=".14"/>' +
-        '<path d="M6 8L25 3 44 8V35L25 54 6 35Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
-        crown +
-        '<text x="25" y="38" text-anchor="middle" font-size="20" fill="currentColor">' +
-        (i + 1) +
-        "</text>" +
-        "</svg></span>" +
-        '<span class="achp-podium-info">' +
-        "<small>" +
-        esc(r.g || "Одиночка") +
-        "</small>" +
-        "<b>" +
-        esc(r.n) +
-        "</b>" +
-        "<em>" +
-        fmt(r.pts) +
-        " очк.</em>" +
-        '<span class="achp-podium-prog"><i style="width:' +
-        pct +
-        '%"></i></span>' +
-        '<span class="achp-podium-sub">' +
-        r.u +
-        "/" +
-        board.totalAchievements +
-        " (" +
-        pct +
-        "%)</span>" +
-        "</span></button>"
-      );
-    })
-    .join("");
-
-  return (
-    '<div class="achp-places" aria-label="Тройка лидеров">' +
-    places +
-    "</div>" +
-    '<div class="achp-stat-row">' +
-    threshCard +
-    rarestCard +
-    rarityCard +
-    "</div>"
-  );
-}
-
+/* Рейтинг по очкам. Первые TOP_VISIBLE видны сразу, остальные открывает кнопка (achievements-page.js рисует так же). */
+const TOP_VISIBLE = 20;
 function renderTopRows(board) {
-  const sleepSvg =
-    '<span class="t100-off" title="Не заходил в игру больше 5 дней" aria-hidden="true">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>';
   return board.top
-    .map(row => {
-      const medal =
-        row.r <= 3
-          ? '<span class="achp-medal m' + row.r + '" aria-label="' + row.r + ' место">' + row.r + "</span>"
-          : '<span class="achp-pos">' + row.r + "</span>";
-      const pct = board.totalAchievements ? Math.round((row.u / board.totalAchievements) * 100) : 0;
-      const dotStyle = row.col ? ' style="--fc:' + esc(row.col) + '"' : "";
-      const facCell = row.g
-        ? '<span class="achp-fac"' + dotStyle + "><i></i>" + esc(row.g) + "</span>"
-        : '<span class="achp-fac none">Одиночка</span>';
-      return (
-        '<tr class="' +
-        (row.r <= 3 ? "is-top" + row.r : "") +
-        (row.off ? " is-off" : "") +
-        '" data-achp-id="' +
+    .map(
+      row =>
+        "<li" +
+        (row.r > TOP_VISIBLE ? " hidden" : "") +
+        '><button type="button" class="achp-row" data-pc-open="' +
         esc(row.id) +
-        '">' +
-        '<td class="c-rank">' +
-        medal +
-        "</td>" +
-        '<td class="c-name"><div class="achp-name-stack"><div class="achp-name-line"><button type="button" class="achp-player" data-pc-open="' +
-        esc(row.id) +
-        '" data-pc-open-tab="achievements">' +
+        '" data-pc-open-tab="achievements"><b class="achp-place">' +
+        row.r +
+        '</b><span class="achp-who"><b>' +
         esc(row.n) +
-        "</button>" +
-        (row.off ? sleepSvg : "") +
-        '</div><span class="achp-mob-sub">' +
+        '</b><small style="--fc:' +
+        esc(row.col || "#8196a9") +
+        '">' +
         esc(row.g || "Одиночка") +
-        " · ур. " +
-        row.lv +
-        "</span></div></td>" +
-        '<td class="c-fac">' +
-        facCell +
-        "</td>" +
-        '<td class="c-lvl"><span class="achp-lvl-pill">' +
-        row.lv +
-        "</span></td>" +
-        '<td class="c-cnt"><div class="achp-cnt-top"><span class="achp-cnt-val">' +
+        '</small></span><span class="achp-cnt">' +
         row.u +
-        "/" +
-        board.totalAchievements +
-        '</span><span class="achp-cnt-pct">' +
-        pct +
-        '%</span></div><span class="achp-cnt-bar" aria-hidden="true"><i style="width:' +
-        pct +
-        '%"></i></span></td>' +
-        '<td class="c-rk">' +
-        ZA.rankBadgeHtml(row.rk) +
-        "</td>" +
-        '<td class="c-pts"><b>' +
+        "<small>" +
+        ZA.awardWord(row.u) +
+        '</small></span><b class="achp-pts">' +
         fmt(row.pts) +
-        "</b></td>" +
-        "</tr>"
-      );
-    })
+        "</b></button></li>"
+    )
     .join("");
 }
 
 function buildAchievements(rootDir, opts) {
   const playersPath = path.join(rootDir, "top100-players.json");
-  const playersData = JSON.parse(fs.readFileSync(playersPath, "utf8"));
+  const awards = (opts && opts.awards) || null;
+  const playersData = attachAwards(JSON.parse(fs.readFileSync(playersPath, "utf8")), awards);
   let leadersMap = opts && opts.leaders ? opts.leaders : null;
   if (!leadersMap) {
     try {
@@ -363,18 +179,16 @@ function buildAchievements(rootDir, opts) {
       leadersMap = {};
     }
   }
-  const board = computeAchievementsBoard(playersData, leadersMap, 100);
+  const board = computeAchievementsBoard(playersData, leadersMap, 100, awards);
   const dates = Array.isArray(playersData.dates) ? playersData.dates : [];
   const history = dates.length ? String(dates[dates.length - 1]) : "";
   return {
     data: board,
     history,
-    statsHtml: renderHeroStats(board),
     rowsHtml: renderTopRows(board)
   };
 }
 
 module.exports = buildAchievements;
 module.exports.computeAchievementsBoard = computeAchievementsBoard;
-module.exports.renderHeroStats = renderHeroStats;
 module.exports.renderTopRows = renderTopRows;

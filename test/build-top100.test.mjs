@@ -195,3 +195,35 @@ test("тёзки в старых снимках: история ветерана
   assert.equal(homonym.s[0][7], 10);
   fs.rmSync(dir, { recursive: true });
 });
+
+test("выгрузка дописывает журнал и не падает при его повреждении", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hotz-export-awards-"));
+  const dir = path.join(root, "top100");
+  fs.mkdirSync(dir);
+  fs.mkdirSync(path.join(dir, "history"));
+  try {
+    fs.writeFileSync(
+      path.join(dir, "heart-of-the-zone-top100-all.csv"),
+      [HEAD.join(";"), row(1, "Тестер", 12, 50, { id: "746" })].join("\n") + "\n"
+    );
+    const out = path.join(root, "top100-data.js");
+    let log = execFileSync(process.execPath, [SCRIPT, dir, out], { encoding: "utf8" });
+    const journal = path.join(dir, "achievements-log.json");
+    assert.match(log, /Журнал достижений: дописан/);
+    const before = JSON.parse(fs.readFileSync(journal, "utf8"));
+    assert.ok(before.p["746"]);
+    assert.ok(before.ids.includes("lvl-15"));
+    fs.writeFileSync(journal, "broken");
+    log = execFileSync(process.execPath, [SCRIPT, dir, out], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    assert.match(log, /Готово:/);
+    assert.ok(JSON.parse(fs.readFileSync(path.join(root, "top100-players.json"), "utf8")).players["746"]);
+    assert.equal(fs.readFileSync(journal, "utf8"), "broken");
+    const workflow = fs.readFileSync(path.join(path.dirname(SCRIPT), ".github", "workflows", "top100.yml"), "utf8");
+    assert.match(
+      workflow,
+      /if \[ -f top100\/achievements-log\.json \]; then git add top100\/achievements-log\.json; fi/
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

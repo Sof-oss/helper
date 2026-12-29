@@ -50,7 +50,7 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     assert.match(homeCss, /\.zn-raid-summary/);
     assert.match(homeCss, /\.zn-raid-ranking\[open\]/);
     assert.match(homeCss, /\.pc-dialog/);
-    assert.match(homeCss, /\.pc-ach-card/);
+    assert.match(homeCss, /\.pca-row/);
 
     const top100 = read("top100.html");
     assert.match(top100, /id="top100Results" role="status"/);
@@ -58,7 +58,7 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     assert.match(top100, /achievements\.js\?v=/);
     const top100Css = read(/href="\/?(bundle-[\w-]+\.css)\?v=/.exec(top100)[1]);
     assert.match(top100Css, /\.pc-card-tabs/);
-    assert.match(top100Css, /\.pc-ach-grid/);
+    assert.match(top100Css, /\.pca-row/);
     /* сводка в шапке, строки-капсулы и спрайт эмблем - сразу в HTML; эмблемы из ui.js, а не только щитки с буквой */
     assert.match(top100, /class="t100-stat lead"/);
     assert.match(top100, /<tr role="row" class="t100-row/);
@@ -122,20 +122,21 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     assert.ok(!precache.some(u => /^\/achievements-data\.json/.test(u)), "данные достижений не входят в оболочку");
 
     const achHtml = read("achievements.html");
-    assert.match(achHtml, /id="achpStats"/);
-    assert.match(achHtml, /class="achp-stat"/);
+    assert.match(achHtml, /id="achpLadders"/);
+    assert.match(achHtml, /id="achpTop"/);
     assert.match(achHtml, /data-pc-open="\d+" data-pc-open-tab="achievements"/);
     assert.match(achHtml, /achievements-page\.js\?v=/);
     const achCss = read(/href="\/?(bundle-[\w-]+\.css)\?v=/.exec(achHtml)[1]);
-    assert.match(achCss, /\.achp-table/);
-    assert.match(achCss, /\.pc-ach-own/);
-    assert.match(top100Css, /\.pc-ach-own/);
+    assert.match(achCss, /\.achp-step/);
+    assert.match(achCss, /\.achm-box/);
+    assert.match(top100Css, /\.achm-box/);
     const achData = JSON.parse(read("achievements-data.json"));
     assert.equal(achData.top.length, 100);
     assert.ok(achData.totalPlayers > 100);
-    assert.equal(achData.totalAchievements, 184);
+    assert.equal(achData.totalAchievements, 220);
+    assert.ok(achData.firsts && Object.keys(achData.firsts).length > 0, "первые получатели считаются по журналу дат");
     assert.ok(achData.rankDistribution && typeof achData.rankDistribution["Легенда Зоны"] === "number");
-    assert.match(achHtml, /id="achpTabGuide"/);
+    assert.match(achHtml, /id="ranks"/);
     assert.match(achHtml, /id="achpRanks"/);
     assert.doesNotMatch(achHtml, /__ACH_COUNT__/);
     assert.equal(Object.keys(achData.ranks).length, achData.totalPlayers);

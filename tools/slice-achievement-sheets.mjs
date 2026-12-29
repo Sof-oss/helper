@@ -9,6 +9,7 @@
      --sheets-dir DIR   папка с листами (по умолчанию tools/sheets)
      --out-dir DIR      куда сохранять значки (по умолчанию assets/achievements)
      --size N           итоговый размер квадрата в пикселях (по умолчанию 512)
+     Копия 160x160 сохраняется рядом в s/<id>.webp автоматически.
      --quality N        качество WebP 0..100 (по умолчанию 88)
      --threshold N      порог яркости чёрного фона 0..60 (по умолчанию 22)
      --keep-bg          не удалять чёрный фон вокруг медальона
@@ -181,7 +182,18 @@ async function sliceInPage({ dataUrl, ids, cols, rows, size, quality, threshold,
     fctx.imageSmoothingEnabled = true;
     fctx.imageSmoothingQuality = "high";
     fctx.drawImage(cell, minX, minY, bw, bh, Math.floor((size - nw) / 2), Math.floor((size - nh) / 2), nw, nh);
-    out.push({ id, dataUrl: final.toDataURL("image/webp", quality) });
+    const small = document.createElement("canvas");
+    small.width = 160;
+    small.height = 160;
+    const smallCtx = small.getContext("2d");
+    smallCtx.imageSmoothingEnabled = true;
+    smallCtx.imageSmoothingQuality = "high";
+    smallCtx.drawImage(final, 0, 0, 160, 160);
+    out.push({
+      id,
+      dataUrl: final.toDataURL("image/webp", quality),
+      smallDataUrl: small.toDataURL("image/webp", 0.74)
+    });
   }
   return { width: sw, height: sh, out };
 }
@@ -200,10 +212,11 @@ async function main() {
   const [cols, rows] = manifest.grid || [3, 3];
   const sheets = manifest.sheets || {};
   fs.mkdirSync(outDir, { recursive: true });
+  fs.mkdirSync(path.join(outDir, "s"), { recursive: true });
 
   if (!fs.existsSync(sheetsDir)) {
     fs.mkdirSync(sheetsDir, { recursive: true });
-    console.log(`Создана папка ${sheetsDir}. Положите туда sheet-01.png .. sheet-21.png и запустите скрипт снова.`);
+    console.log(`Создана папка ${sheetsDir}. Положите туда sheet-01.png .. sheet-25.png и запустите скрипт снова.`);
     return 0;
   }
 
@@ -246,6 +259,8 @@ async function main() {
         }
         const b64 = item.dataUrl.slice(item.dataUrl.indexOf(",") + 1);
         fs.writeFileSync(path.join(outDir, item.id + ".webp"), Buffer.from(b64, "base64"));
+        const smallB64 = item.smallDataUrl.slice(item.smallDataUrl.indexOf(",") + 1);
+        fs.writeFileSync(path.join(outDir, "s", item.id + ".webp"), Buffer.from(smallB64, "base64"));
         count++;
       }
       processedSheets++;

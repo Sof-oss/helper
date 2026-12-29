@@ -52,6 +52,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add top100-data.js top100-players.json top100/history top100/players top100/factions.json top100/clans.json top100/clans-history.json
+          # Первый пересчёт журнала может завершиться с ошибкой: свежие данные всё равно сохраняем.
+          if [ -f top100/achievements-log.json ]; then git add top100/achievements-log.json; fi
           if git diff --cached --quiet; then
             echo "Данные не изменились"
             echo "changed=false" >> "$GITHUB_OUTPUT"

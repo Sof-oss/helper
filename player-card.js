@@ -61,8 +61,6 @@
     metric = null,
     period = null,
     cardTab = "stats",
-    achStatus = "all",
-    achCat = "all",
     lastFocus = null;
 
   function load() {
@@ -282,7 +280,6 @@
   /* На странице рейтинга используем уже загруженную сводку. На других страницах
      запрашиваем её только при открытии вкладки. Ошибка не мешает личному прогрессу. */
   let achGlobalData = null;
-  let lastAchFiltered = [];
   function requestBoard(seq) {
     if (achGlobalData || !window.ZoneAchievements) return;
     window.ZoneAchievements.loadBoard(ver).then(
@@ -424,34 +421,34 @@
         if (cardTab === "achievements") requestBoard(openSeq);
         return;
       }
-      const zBtn = e.target.closest("[data-ach-zoom]");
-      if (zBtn && window.ZoneAchievements && typeof window.ZoneAchievements.openBadgeModal === "function") {
-        const id = zBtn.dataset.achZoom;
-        const item = lastAchFiltered.find(x => x.id === id);
-        if (item) {
-          const p = data && data.players ? data.players[cur] : null;
-          window.ZoneAchievements.openBadgeModal(item, {
-            list: lastAchFiltered,
-            board: achGlobalData,
-            playerName: p ? p.n : "",
-            trigger: zBtn
-          });
-        }
+      const month = e.target.closest("[data-pca-month]");
+      if (month) {
+        goToMonth(month.dataset.pcaMonth);
         return;
       }
-      const filter = e.target.closest("[data-ach-status],[data-ach-cat],[data-ach-reset],[data-ach-go]");
-      if (!filter) return;
-      const { achStatus: status, achCat: category, achGo: goal } = filter.dataset;
-      if (status) achStatus = status;
-      else if (category) achCat = category;
-      else achStatus = achCat = "all";
-      refreshAchievements();
-      if (goal) {
-        const target = root.querySelector(`[data-ach-item="${goal}"]`);
-        target?.focus({ preventScroll: true });
-        target?.scrollIntoView({ block: "center" });
-      } else if (!status && !category) root.querySelector('[data-ach-status="all"]')?.focus();
+      const award = e.target.closest("[data-pca-id]");
+      if (!award || !currentAwards) return;
+      const ZA = window.ZoneAchievements;
+      const box = award.closest("[data-pca-list]");
+      ZA.openBadgeModal(award.dataset.pcaId, {
+        list: Array.from(box.querySelectorAll("[data-pca-id]"), x => x.dataset.pcaId),
+        items: Object.fromEntries(currentAwards.items.map(it => [it.id, it])),
+        name: data.players[cur].n,
+        board: achGlobalData,
+        trigger: award
+      });
     });
+    const dialog = root.querySelector(".pc-dialog");
+    dialog.addEventListener("scrollend", unlockMonth);
+    let tick = 0;
+    dialog.addEventListener(
+      "scroll",
+      () => {
+        cancelAnimationFrame(tick);
+        tick = requestAnimationFrame(markMonth);
+      },
+      { passive: true }
+    );
     const inp = document.getElementById("pcSearch");
     inp.addEventListener("input", () => suggest(inp.value));
     inp.addEventListener("keydown", e => {
@@ -535,8 +532,6 @@
     currentAwards = null;
     cur = null;
     cardTab = "stats";
-    achStatus = "all";
-    achCat = "all";
     /* адрес страницы рейтинга возвращаем на место (см. open) */
     if (/^\/p\//.test(location.pathname) || /^#p=/.test(location.hash))
       history.replaceState(null, "", basePath + baseSearch);
@@ -587,7 +582,6 @@
         if (id && !data.players[id]) {
           id = null;
         }
-        if (cur !== id) achStatus = achCat = "all";
         cur = id;
         if (opts && opts.tab) cardTab = opts.tab === "achievements" ? "achievements" : "stats";
         document.getElementById("pcShare").hidden = !id;
@@ -635,12 +629,7 @@
         root.querySelector(".pc-dialog").scrollTop = 0;
         if (opts?.award && cardTab === "achievements") {
           const jump = () => {
-            if (seq !== openSeq || cardTab !== "achievements") return;
-            const target = Array.from(root.querySelectorAll("[data-ach-item]")).find(
-              x => x.dataset.achItem === opts.award
-            );
-            target?.focus({ preventScroll: true });
-            target?.scrollIntoView({ block: "center" });
+            if (seq === openSeq && cardTab === "achievements") showAward(opts.award);
           };
           jump();
           if (!actData) loadAct().then(jump, () => {});
@@ -871,286 +860,199 @@
     k === "level" ? { label: "Уровень", accent: "#e7f0f8" } : TAB[k] || { label: k, accent: "#54bfff" };
   const cur_ = (p, mi) => (mi < 0 ? p.l : p.v[mi]);
 
-  /* Фильтры заменяют только содержимое вкладки, не закрывая график активности
-     и не пересчитывая статистику, боссов и графики игрока на каждый клик. */
+  /* Достижения: сводка, ближайшие цели и лента наград по дням, свежие сверху.
+     Статистика всех игроков приходит позже: меняем только вкладку, а не всю карточку. */
   let currentAwards = null;
   function refreshAchievements() {
-    const wrap = root.querySelector(".pc-ach-root");
+    const wrap = root.querySelector(".pca");
     if (!wrap || !currentAwards) return;
-    const focus = wrap.contains(document.activeElement) ? document.activeElement.dataset : null;
+    const active = wrap.contains(document.activeElement) ? document.activeElement.dataset : {};
     wrap.outerHTML = renderAchievements(currentAwards);
-    if (focus) {
-      for (const key of ["achStatus", "achCat", "achGo", "achItem"]) {
-        if (!focus[key]) continue;
-        const el = Array.from(root.querySelectorAll(".pc-ach-root [tabindex], .pc-ach-root button")).find(
-          x => x.dataset[key] === focus[key]
-        );
-        el?.focus({ preventScroll: true });
+    const again = active.pcaId
+      ? root.querySelector(`.pca [data-pca-id="${active.pcaId}"]`)
+      : active.pcaMonth && root.querySelector(`.pca [data-pca-month="${active.pcaMonth}"]`);
+    again?.focus({ preventScroll: true });
+    markMonth();
+  }
+
+  /* Прокручивается окно досье, а не страница. Сверху его закрывает панель поиска, на телефоне - ещё и лента месяцев. */
+  function feedTop() {
+    const rail = root.querySelector(".pca-rail");
+    const phone = rail && getComputedStyle(rail).display === "flex";
+    return root.querySelector(".pc-bar").offsetHeight + (phone ? rail.offsetHeight : 0) + 12;
+  }
+  /* пока окно едет к выбранному месяцу, промежуточные не подсвечиваем */
+  let monthLock = 0;
+  const unlockMonth = () => {
+    clearTimeout(monthLock);
+    monthLock = 0;
+  };
+  function setMonth(key) {
+    const rail = root.querySelector(".pca-rail");
+    for (const b of rail.children) {
+      const on = b.dataset.pcaMonth === key;
+      if (on === (b.getAttribute("aria-current") === "true")) continue;
+      if (!on) b.removeAttribute("aria-current");
+      else {
+        b.setAttribute("aria-current", "true");
+        rail.scrollLeft = b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2;
       }
     }
   }
-  function goalHint(it) {
-    if (it.kind === "rank") return `Сейчас #${fmt(it.bestRank)} · цель #${it.target}`;
-    if (it.series === "trail")
-      return `Серия сейчас: ${currentAwards.stats.rhythm.current} дн. · рекорд ${it.current}/${it.target}`;
-    if (it.id === "boss-all") {
-      const p = data.players[cur];
-      const left = (data.bosses || []).filter((_, i) => !p.b?.[i]);
-      if (left.length) return "Остались: " + left.join(", ");
-    }
-    if (it.category === "bursts") return `Рекорд за сутки: ${fmt(it.current)} из ${fmt(it.target)}`;
-    if (it.series === "pulse" || it.series === "fac-stay" || it.id === "fac-frequent")
-      return `Рекорд: ${it.current} из ${it.target}`;
-    return `Не хватает: ${fmt(it.target - it.current)}${it.unit ? " " + it.unit : ""}`;
+  function markMonth() {
+    const months = root ? [...root.querySelectorAll("[data-pca-sec]")] : [];
+    if (!months.length || !root.querySelector(".pca-rail") || monthLock) return;
+    const dialog = root.querySelector(".pc-dialog");
+    const line = dialog.getBoundingClientRect().top + feedTop() + 24;
+    const passed = months.filter(x => x.getBoundingClientRect().top <= line);
+    const atEnd = dialog.scrollTop > 0 && dialog.scrollTop + dialog.clientHeight >= dialog.scrollHeight - 4;
+    setMonth((atEnd ? months.at(-1) : passed.at(-1) || months[0]).dataset.pcaSec);
   }
-  function spotlight(achEval) {
+  function goToMonth(key) {
+    const target = root.querySelector(`[data-pca-sec="${key}"]`);
+    const dialog = root.querySelector(".pc-dialog");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    clearTimeout(monthLock);
+    monthLock = setTimeout(unlockMonth, calm ? 100 : 2000);
+    setMonth(key);
+    dialog.scrollTo({
+      top: dialog.scrollTop + target.getBoundingClientRect().top - dialog.getBoundingClientRect().top - feedTop(),
+      behavior: calm ? "auto" : "smooth"
+    });
+  }
+  function showAward(id) {
+    const target = [...root.querySelectorAll(".pca-feed [data-pca-id]")].find(x => x.dataset.pcaId === id);
+    if (!target) return;
+    const dialog = root.querySelector(".pc-dialog");
+    target.classList.add("is-target");
+    target.focus({ preventScroll: true });
+    const box = target.getBoundingClientRect(),
+      view = dialog.getBoundingClientRect();
+    dialog.scrollTop += box.top - view.top - (view.height - box.height) / 2;
+  }
+
+  const upFirst = s => s[0].toUpperCase() + s.slice(1);
+  const dayPart = (day, opts) => new Date(day + "T00:00:00Z").toLocaleDateString("ru-RU", { ...opts, timeZone: "UTC" });
+
+  function awardGoals(achEval) {
     const ZA = window.ZoneAchievements;
-    const close =
-      ZA.filterItems(achEval.items, "in_progress", "all")[0] ||
-      ZA.filterItems(achEval.items, "locked", "all").find(it => it.kind === "numeric" && it.tier === 1);
-    const stats = achGlobalData?.stats;
-    const rare =
-      stats &&
-      achEval.items
-        .filter(x => x.status === "unlocked" && stats[x.id] > 0)
-        .sort((a, b) => stats[a.id] - stats[b.id] || b.points - a.points)[0];
-    const tile = (
-      it,
-      label,
-      sub
-    ) => `<button class="pc-ach-pick" type="button" data-ach-go="${it.id}" style="--ac:${it.color};--abg:${it.bg}">
-      ${ZA.badgeHtml(it)}<span><small>${label}</small><b>${esc(it.name)}</b><span>${esc(sub)}</span></span><i aria-hidden="true">›</i></button>`;
-    const next = achEval.summary.nextRank;
-    const message = next
-      ? `До звания «${esc(next.title)}»: <b>${fmt(next.remaining)} очк.</b>`
-      : "Высшее звание получено";
-    const goals =
-      (close ? tile(close, "Ближайшая цель · +" + close.points, goalHint(close)) : "") +
-      (rare
-        ? tile(rare, "Самая редкая награда", ZA.formatOwnership(stats[rare.id], achGlobalData.totalPlayers).label)
-        : "");
-    return `<div class="pc-ach-next">${message}</div>` + (goals ? `<div class="pc-ach-picks">${goals}</div>` : "");
+    const goals = ZA.nearestGoals(achEval.items, 3);
+    /* у новичка почти всё ещё на нуле: дополняем первыми ступенями */
+    if (achEval.summary.unlocked < 5)
+      for (const id of ["lvl-5", "boss-first", "stash-10", "exp-first"]) {
+        const it = achEval.items.find(x => x.id === id);
+        if (goals.length < 3 && it.status !== "unlocked" && !goals.includes(it)) goals.push(it);
+      }
+    if (!goals.length) return "";
+    return (
+      '<section class="pca-goals"><h3>Ближе всего</h3><div data-pca-list>' +
+      goals
+        .map(
+          it =>
+            `<button type="button" class="pca-goal" data-pca-id="${it.id}">${ZA.badgeHtml(it, 60)}<span><b>${esc(it.name)}</b>` +
+            `<small>${esc(it.desc)}</small><span class="pca-left"><i class="ach-bar"><i style="width:${it.pct}%"></i></i>${esc(ZA.leftText(it))}</span></span></button>`
+        )
+        .join("") +
+      "</div></section>"
+    );
   }
+
   function renderAchievements(achEval) {
     const ZA = window.ZoneAchievements;
     if (!ZA || !achEval) return "";
     currentAwards = achEval;
     const sum = achEval.summary;
-    const catLabels = Object.fromEntries(ZA.CATEGORIES.map(c => [c.key, c.label]));
-    const statusTabs = [
-      { key: "all", label: "Все", count: sum.total },
-      { key: "unlocked", label: "Получены", count: sum.unlocked },
-      { key: "in_progress", label: "В процессе", count: sum.inProgress },
-      { key: "locked", label: "Не получены", count: sum.locked }
-    ];
-    const catCounts = {};
-    for (const c of ZA.CATEGORIES) catCounts[c.key] = { u: 0, t: 0 };
-    for (const it of achEval.items) {
-      if (!catCounts[it.category]) continue;
-      catCounts[it.category].t++;
-      if (it.status === "unlocked") catCounts[it.category].u++;
+    const list = ZA.byDate(achEval.items, achGlobalData?.stats);
+    const place = achGlobalData?.ranks?.[String(cur)];
+    const from = ZA.MILESTONES.find(m => sum.earnedPoints >= m.points).points;
+    const next = sum.nextRank;
+    const done = next ? ((sum.earnedPoints - from) / (next.points - from)) * 100 : 100;
+    const nick = data.players[cur].n;
+    const thisYear = dayPart(new Date(data.dates.at(-1)).toISOString().slice(0, 10), { year: "numeric" });
+    const count = n => fmt(n) + " " + ZA.awardWord(n);
+
+    let html =
+      `<div class="pca"><div class="pca-sum"><p class="pca-num"><b>${sum.unlocked}</b> из ${count(sum.total)}</p>` +
+      `<div><p class="pca-rank"><b>${esc(sum.rankTitle)}</b><span>${fmt(sum.earnedPoints)} очк.${place ? ` · ${fmt(place)}-е место` : ""}</span></p>` +
+      `<i class="ach-bar"><i style="width:${done.toFixed(1)}%"></i></i>` +
+      `<p class="pca-next"><span>${next ? `До звания «${esc(next.title)}» ещё ${fmt(next.remaining)} очк.` : "Высшее звание получено"}</span>` +
+      '<a href="/achievements">Все награды и рейтинг</a></p></div></div>' +
+      awardGoals(achEval);
+
+    if (!list.length)
+      return (
+        html +
+        '<div class="pca-none"><h3>Наград пока нет</h3><p>Первые приходят быстро: за уровень, первого босса и тайники. Сайт проверяет прогресс раз в сутки, и новая награда появится здесь с датой.</p></div></div>'
+      );
+
+    /* месяц -> день -> награды; в конце то, у чего точной даты нет */
+    const months = [];
+    /* журнал есть, а даты нет только у «Действующего командира»: он держится, пока игрок командует, и стоит первым */
+    const logged = list.some(it => it.day !== null);
+    for (const it of logged ? [...list].sort((a, b) => (b.day === null) - (a.day === null)) : list) {
+      const key = it.day ? it.day.slice(0, 7) : it.day === "" ? "early" : logged ? "now" : "undated";
+      let m = months.find(x => x.key === key);
+      if (!m) {
+        const year = key.slice(0, 4);
+        const title =
+          key === "early"
+            ? upFirst(ZA.dayText(""))
+            : key === "undated"
+              ? "Без даты"
+              : key === "now"
+                ? "Сейчас"
+                : upFirst(dayPart(it.day, { month: "long" })) + (year === thisYear ? "" : " " + year);
+        months.push((m = { key, title, rail: key === "early" ? "Раньше" : title, items: [], days: new Map() }));
+      }
+      m.items.push(it);
+      if (it.day) m.days.set(it.day, [...(m.days.get(it.day) || []), it]);
     }
-    const filtered = ZA.filterItems(achEval.items, achStatus, achCat);
-    lastAchFiltered = filtered;
-    const { current, best, breadth } = achEval.stats.rhythm;
-    const bursts = achEval.stats.bursts || { activeDays: 0, maxDayRep: 0, maxDayBosses: 0, maxDayStashes: 0 };
-    const rhythmNote =
-      achCat === "rhythm"
-        ? `<div class="pc-ach-rhythm">
-      <div><span>Серия сейчас</span><b>${current} дн.</b></div><div><span>Лучшая серия</span><b>${best} дн.</b></div><div><span>Рост за день</span><b>${breadth} из 7</b></div><div><span>Дней с ростом</span><b>${bursts.activeDays} дн.</b></div>
-      <p>Считаем дни с ростом хотя бы одного из семи показателей по последним снимкам суток (МСК). Пропуск прерывает серию, но рекорд сохраняется в пределах доступной истории.</p></div>`
-        : achCat === "bursts"
-          ? `<div class="pc-ach-rhythm">
-      <div><span>Репутация / сутки</span><b>+${fmt(bursts.maxDayRep)}</b></div><div><span>Боссы / сутки</span><b>+${fmt(bursts.maxDayBosses)}</b></div><div><span>Тайники / сутки</span><b>+${fmt(bursts.maxDayStashes)}</b></div>
-      <p>Личные суточные рекорды считаются по приросту между последними снимками соседних дней (МСК). В зачёт идёт лучший рывок за всю доступную историю.</p></div>`
+    const row = it => {
+      const first = achGlobalData?.firsts?.[it.id];
+      const mark =
+        first && first.day === it.day && first.name === nick
+          ? `<em>${first.n > 1 ? "в числе первых" : "первым в Зоне"}</em>`
           : "";
-
-    const statusLine = it => {
-      const u = it.unit ? " " + it.unit : "";
-      if (it.status === "unlocked") {
-        if (it.kind === "rank") return "Получено · лучшее место #" + fmt(it.bestRank);
-        if (it.kind === "boolean") return "Получено";
-        return "Получено · " + fmt(it.current) + " / " + fmt(it.target) + u;
-      }
-      if (it.status === "in_progress") {
-        if (it.series === "trail" || it.series === "pulse") return goalHint(it) + " · " + it.pct + "%";
-        if (it.kind === "rank") return "В процессе · сейчас #" + fmt(it.bestRank) + ", цель Топ-" + fmt(it.target);
-        return "В процессе · " + fmt(it.current) + " / " + fmt(it.target) + u + " (" + it.pct + "%)";
-      }
-      if (it.kind === "rank")
-        return it.bestRank ? "Не получено · сейчас #" + fmt(it.bestRank) : "Не получено · вне рейтингов";
-      if (it.kind === "boolean") return "Не получено";
-      return "Не получено · " + fmt(it.current) + " / " + fmt(it.target) + u;
+      return (
+        `<button type="button" class="pca-row" data-pca-id="${it.id}">${ZA.badgeHtml(it, 68)}` +
+        `<span><b>${esc(it.name)}</b><small>${esc(it.desc)}</small>${mark}</span><span class="pca-pts">+${it.points}</span></button>`
+      );
     };
-
-    const achRank = achGlobalData && achGlobalData.ranks ? achGlobalData.ranks[String(cur)] : null;
-    const totalPlayers = achGlobalData && achGlobalData.totalPlayers ? Number(achGlobalData.totalPlayers) : 0;
-
-    const ownHtml = it => {
-      if (achGlobalData && achGlobalData.stats && totalPlayers > 0) {
-        const cnt = Number(achGlobalData.stats[it.id]) || 0;
-        const own = ZA.formatOwnership(cnt, totalPlayers);
-        if (!cnt) return '<div class="pc-ach-own">Пока никто не получил</div>';
-        return '<div class="pc-ach-own"><span>Есть у <b>' + esc(own.label) + "</b></span></div>";
-      }
-      return "";
-    };
-
-    const cardsHtml = filtered.length
-      ? '<ul class="pc-ach-grid">' +
-        filtered
-          .map(it => {
-            const barW = it.pct;
-            return (
-              `<li tabindex="-1" data-ach-item="${it.id}" class="pc-ach-card st-` +
-              it.status +
-              " r-" +
-              it.rarity +
-              '" style="--ac:' +
-              escAttr(it.color) +
-              ";--abg:" +
-              escAttr(it.bg) +
-              '">' +
-              '<div class="pc-ach-main">' +
-              ZA.badgeHtml(it, { zoomable: true }) +
-              '<div class="pc-ach-info">' +
-              '<div class="pc-ach-top">' +
-              '<h4 class="pc-ach-name">' +
-              esc(it.name) +
-              "</h4>" +
-              '<span class="pc-ach-pts" title="Очки за достижение">' +
-              (it.status === "unlocked" ? '<span class="pc-ach-check" aria-hidden="true">✓</span> ' : "") +
-              "+" +
-              fmt(it.points) +
-              "</span>" +
-              "</div>" +
-              '<p class="pc-ach-desc">' +
-              esc(it.desc) +
-              "</p>" +
-              '<div class="pc-ach-prog">' +
-              (it.kind === "numeric"
-                ? `<div class="pc-ach-bar" aria-hidden="true"><i style="width:${barW}%"></i></div>`
-                : "") +
-              '<span class="pc-ach-state">' +
-              esc(statusLine(it)) +
-              (it.status === "in_progress" && !["trail", "pulse"].includes(it.series) && it.kind !== "rank"
-                ? `<strong>${esc(goalHint(it))}</strong>`
-                : "") +
-              "</span>" +
-              "</div>" +
-              '<div class="pc-ach-meta">' +
-              '<span class="pc-ach-rar">' +
-              esc(it.rarityLabel) +
-              "</span>" +
-              '<span aria-hidden="true">·</span>' +
-              "<span>" +
-              esc(catLabels[it.category] || it.category) +
-              "</span>" +
-              "</div>" +
-              "</div>" +
-              "</div>" +
-              ownHtml(it) +
-              "</li>"
-            );
-          })
-          .join("") +
-        "</ul>"
-      : '<div class="pc-ach-empty"><p>По выбранным фильтрам достижений не найдено.</p><button type="button" class="pc-ach-reset" data-ach-reset>Показать все достижения</button></div>';
-
-    return (
-      '<div class="pc-ach-root">' +
-      '<section class="pc-section pc-ach-summary" aria-label="Сводка достижений">' +
-      '<div class="pc-ach-sum-head">' +
-      '<div class="pc-ach-score">' +
-      '<span class="pc-ach-rank-lbl">' +
-      esc(sum.rankTitle) +
-      (achRank ? " · #" + fmt(achRank) + " в рейтинге" : "") +
-      "</span>" +
-      '<div class="pc-ach-score-val"><b>' +
-      fmt(sum.earnedPoints) +
-      "</b><span>из " +
-      fmt(sum.totalPoints) +
-      " очков</span></div>" +
-      "</div>" +
-      '<div class="pc-ach-counts">' +
-      "<span>Получено: <b>" +
-      fmt(sum.unlocked) +
-      "</b></span>" +
-      '<span aria-hidden="true">·</span>' +
-      "<span>В процессе: <b>" +
-      fmt(sum.inProgress) +
-      "</b></span>" +
-      '<span aria-hidden="true">·</span>' +
-      "<span>Не получено: <b>" +
-      fmt(sum.locked) +
-      "</b></span>" +
-      "</div>" +
-      "</div>" +
-      '<div class="pc-ach-meter" aria-hidden="true"><i style="width:' +
-      sum.pctPoints +
-      '%"></i></div>' +
-      '<div class="pc-ach-sum-foot">' +
-      '<p class="pc-ach-sum-note">Открыто ' +
-      fmt(sum.unlocked) +
-      " из " +
-      fmt(sum.total) +
-      " достижений (" +
-      sum.pctCount +
-      "%) · " +
-      sum.pctPoints +
-      "% очков каталога</p>" +
-      '<a class="pc-ach-board-link" href="/achievements">Рейтинг по очкам →</a>' +
-      "</div>" +
-      spotlight(achEval) +
-      "</section>" +
-      '<div class="pc-ach-controls">' +
-      '<div class="pc-ach-filters" role="group" aria-label="Статус достижений">' +
-      statusTabs
+    html +=
+      '<div class="pca-log"><nav class="pca-rail" aria-label="Месяцы">' +
+      months
         .map(
-          st =>
-            '<button type="button" class="pc-ach-fbtn' +
-            (achStatus === st.key ? " active" : "") +
-            '" data-ach-status="' +
-            st.key +
-            '" aria-pressed="' +
-            (achStatus === st.key) +
-            '">' +
-            esc(st.label) +
-            " <b>" +
-            fmt(st.count) +
-            "</b></button>"
+          (m, i) =>
+            `<button type="button" data-pca-month="${m.key}"${i ? "" : ' aria-current="true"'}><span>${m.rail}</span> <b>${m.items.length}</b></button>`
         )
         .join("") +
-      "</div>" +
-      '<div class="pc-ach-cats" role="group" aria-label="Категории достижений">' +
-      '<button type="button" class="pc-ach-cbtn' +
-      (achCat === "all" ? " active" : "") +
-      '" data-ach-cat="all" aria-pressed="' +
-      (achCat === "all") +
-      '">Все категории</button>' +
-      ZA.CATEGORIES.map(
-        c =>
-          '<button type="button" class="pc-ach-cbtn' +
-          (achCat === c.key ? " active" : "") +
-          '" data-ach-cat="' +
-          c.key +
-          '" aria-pressed="' +
-          (achCat === c.key) +
-          '">' +
-          esc(c.label) +
-          " <span>" +
-          catCounts[c.key].u +
-          "/" +
-          catCounts[c.key].t +
-          "</span></button>"
-      ).join("") +
-      "</div>" +
-      "</div>" +
-      rhythmNote +
-      `<div class="pc-ach-matches" role="status">Показано: ${filtered.length} из ${sum.total} ${achStatus !== "all" || achCat !== "all" ? '<button type="button" data-ach-reset>Сбросить</button>' : ""}</div>` +
-      cardsHtml +
-      "</div>"
-    );
+      '</nav><div class="pca-feed" data-pca-list>';
+    for (const m of months) {
+      html += `<section data-pca-sec="${m.key}"><h3>${m.title}<span>${count(m.items.length)}</span></h3>`;
+      if (m.days.size)
+        for (const [day, awards] of m.days)
+          html +=
+            `<div class="pca-day"><time datetime="${day}"><b>${Number(day.slice(8))}</b><span class="pca-wd">${dayPart(day, { weekday: "long" })}</span><span class="pca-wd-s">${dayPart(day, { weekday: "short" })}</span></time>` +
+            `<div class="${awards.length > 1 ? "pca-rows is-two" : "pca-rows"}">${awards.map(row).join("")}</div></div>`;
+      else
+        html +=
+          `<p>${
+            m.key === "now"
+              ? "Эта награда держится, пока игрок командует группировкой."
+              : (m.key === "early"
+                  ? "Ежедневная история начинается 5 октября 2026. Эти награды уже были у игрока, точный день неизвестен."
+                  : "Для этих наград день получения не записан.") + " Сначала самые редкие."
+          }</p><div class="pca-old">` +
+          m.items
+            .map(
+              it =>
+                `<button type="button" data-pca-id="${it.id}" title="${escAttr(it.desc)}">${ZA.badgeHtml(it, 64)}<span>${esc(it.name)}</span></button>`
+            )
+            .join("") +
+          "</div>";
+      html += "</section>";
+    }
+    return html + "</div></div></div>";
   }
 
   function renderCard() {
@@ -1597,8 +1499,6 @@
   document.addEventListener("keydown", e => {
     if (!root || root.hidden) return;
     if (e.key === "Escape") {
-      const zm = document.getElementById("achZoomModal");
-      if (zm && !zm.hidden) return;
       const opened = root.querySelector('.pc-act-num[aria-expanded="true"]');
       if (opened) {
         toggleActivity(opened);

@@ -6,18 +6,18 @@
 <meta name="theme-color" content="#070d18">
 <script>/* тема до первой отрисовки, чтобы не мигало */(function(){try{var t=localStorage.getItem("zoneTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
 <script>/* адрес без .html: /calculator.html -> /calculator, /index.html -> / (на GitHub Pages нет серверных переадресаций, канонический адрес указан в rel=canonical) */(function(){var p=location.pathname;if(/\.html$/.test(p))history.replaceState(null,"",p.replace(/(^|\/)index\.html$/,"$1").replace(/\.html$/,"")+location.search+location.hash)})();</script>
-<title>Сердце Зоны - Зал славы и достижения</title>
-<meta name="description" content="Зал славы сталкеров «Сердце Зоны»: рейтинг по очкам достижений, каталог всех __ACH_COUNT__ наград, шкала званий и статистика редкости.">
+<title>Сердце Зоны - Достижения Зоны</title>
+<meta name="description" content="Достижения сталкеров «Сердце Зоны»: все __ACH_COUNT__ наград по ступеням, у скольких игроков они есть, рейтинг по очкам и звания.">
 <link rel="canonical" href="https://heart-of-the-zone.ru/achievements">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Сердце Зоны">
-<meta property="og:title" content="Зал славы и достижения - Сердце Зоны">
-<meta property="og:description" content="Топ-100 сталкеров по очкам достижений и каталог всех __ACH_COUNT__ наград Зоны.">
+<meta property="og:title" content="Достижения Зоны - Сердце Зоны">
+<meta property="og:description" content="Все __ACH_COUNT__ наград Зоны по ступеням, рейтинг по очкам и звания.">
 <meta property="og:url" content="https://heart-of-the-zone.ru/achievements">
 <meta property="og:image" content="https://heart-of-the-zone.ru/assets/preview-top100.jpg?v=1">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="628">
-<meta property="og:image:alt" content="Сердце Зоны - Зал славы и достижения">
+<meta property="og:image:alt" content="Сердце Зоны - Достижения Зоны">
 <meta property="og:locale" content="ru_RU">
 <meta name="twitter:card" content="summary_large_image">
 <!-- структурированные данные для поисковиков: хлебные крошки -->
@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="/player-card.css">
 <link rel="stylesheet" href="/faction-card.css">
 <link rel="stylesheet" href="/top100-sort.css">
+<link rel="stylesheet" href="/zone-players.css">
 <link rel="stylesheet" href="/achievements-page.css">
 <link rel="stylesheet" href="/sector.css">
 </head>
@@ -39,190 +40,81 @@
 <!-- @include header active="/top100" -->
 
 <main class="content top100-content achp-content" id="main" data-history="">
-  <section class="achp-hero" aria-label="Зал славы сталкеров">
-    <div class="achp-pda-strip">
-      <div class="achp-pda-left">
-        <span class="achp-led" aria-hidden="true"></span>
-        <span class="achp-pda-code">ПДА // ЗАЛ СЛАВЫ И НАГРАД ЗОНЫ</span>
-      </div>
-      <div id="achpMeta" class="achp-meta"></div>
+  <header class="achp-head">
+    <div class="achp-title">
+      <h1>Достижения Зоны</h1>
+      <nav class="achp-nav" aria-label="Разделы страницы">
+        <a href="#rating">Рейтинг</a>
+        <a href="#ranks">Звания и правила</a>
+        <a href="/top100">Топ-100</a>
+      </nav>
     </div>
+    <div class="achp-me" id="achpMe"></div>
+  </header>
 
-    <div class="achp-hero-body">
-      <div class="achp-hero-text">
-        <a class="achp-crumb" href="/top100">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-          Назад в Топ-100
-        </a>
-        <div class="achp-headline">
-          <span class="achp-hero-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/>
-              <path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3"/>
-              <path d="M12 13v4M9 20h6M10 17h4"/>
-            </svg>
-          </span>
-          <h1>Достижения Зоны</h1>
-        </div>
-        <p class="achp-intro">__ACH_COUNT__ награды в 8 направлениях - от первых шагов новичка и охоты на боссов до суточных рекордов и особых испытаний. Нажмите на любой значок, чтобы рассмотреть его поближе, или на сталкера, чтобы открыть его коллекцию.</p>
-
-        <div class="achp-hero-actions">
-          <button type="button" hidden id="achpMe" class="achp-me-card" data-pc-open-tab="achievements"></button>
-          <button type="button" class="achp-cta-btn" id="achpHeroFind" data-pc-open="" data-pc-open-tab="achievements">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-            <span>Найти своё досье</span>
-          </button>
-          <button type="button" class="achp-ghost-btn" data-achp-view="catalog">
-            <span>Открыть каталог (__ACH_COUNT__)</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="achp-stats" id="achpStats" aria-label="Тройка лидеров и сводка"></div>
+  <div class="achp-panel">
+    <div class="achp-start">
+      <p class="achp-lead">Каждая строка - одна цель, ступени идут от простой к самой трудной. <span id="achpHint">Под значком видно, у скольких игроков он есть.</span></p>
+      <label class="achp-field achp-find">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" id="achpFind" placeholder="Найти награду" aria-label="Найти награду по названию или условию" autocomplete="off">
+      </label>
     </div>
-  </section>
+    <p class="achp-problem" id="achpProblem" role="status" hidden>Не удалось загрузить, у кого какие награды. <button type="button" id="achpRetry">Повторить</button></p>
 
-  <section class="achp-panel" aria-label="Рейтинг, каталог и звания">
-    <div class="achp-bar">
-      <div class="achp-tabs" role="tablist" aria-label="Разделы зала славы">
-        <button type="button" class="achp-tab active" role="tab" aria-selected="true" aria-controls="achpPanelRank" id="achpTabRank" data-achp-view="rank">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M12 13v4M9 20h6"/></svg>
-          <span>Топ-100</span>
-        </button>
-        <button type="button" class="achp-tab" role="tab" aria-selected="false" aria-controls="achpPanelCatalog" id="achpTabCatalog" tabindex="-1" data-achp-view="catalog">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 19 7v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7Z"/><path d="m9.5 12 1.8 1.8 3.5-3.8"/></svg>
-          <span>Каталог</span>
-          <b id="achpTotalCnt">__ACH_COUNT__</b>
-        </button>
-        <button type="button" class="achp-tab" role="tab" aria-selected="false" aria-controls="achpPanelGuide" id="achpTabGuide" tabindex="-1" data-achp-view="guide">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16l-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></svg>
-          <span>Звания и правила</span>
-        </button>
+    <section aria-label="Лестницы наград">
+      <div class="achp-tabs" id="achpTabs" role="tablist" aria-label="Направления"></div>
+      <div class="achp-ladders" id="achpLadders" role="tabpanel" aria-live="polite"></div>
+    </section>
+
+    <section class="achp-sec" id="rating" aria-labelledby="achpRatingTitle">
+      <div class="achp-sec-head">
+        <h2 id="achpRatingTitle">Рейтинг по очкам</h2>
+        <label class="achp-field">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          <input type="search" id="achpNick" placeholder="Ник игрока" aria-label="Ник игрока из первой сотни" autocomplete="off">
+        </label>
+        <select id="achpFaction" class="achp-select" aria-label="Группировка"><option value="">Все группировки</option></select>
       </div>
-      <button type="button" class="achp-find-btn" data-pc-open="" data-pc-open-tab="achievements">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.6-3.6 3.4-5.6 7-5.6s6.4 2 7 5.6" /></svg>
-        Найти игрока
-      </button>
-    </div>
+      <button type="button" class="achp-row achp-mine" id="achpMine" data-pc-open-tab="achievements" hidden></button>
+      <ol class="achp-top" id="achpTop">Рейтинг загружается…</ol>
+      <p class="achp-empty" id="achpNoTop" role="status" hidden></p>
+      <button type="button" class="achp-more" id="achpMore">Показать первые 100</button>
+    </section>
 
-    <div id="achpProblem" role="status" hidden>Статистика временно недоступна. <button type="button" id="achpRetry">Повторить</button></div>
-
-    <!-- Вкладка 1: Топ-100 сталкеров -->
-    <div class="achp-view" id="achpPanelRank" role="tabpanel" aria-labelledby="achpTabRank">
-      <div class="achp-tools">
-        <div class="achp-tools-row">
-          <label class="achp-search">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
-            <input id="achpSearch" type="search" placeholder="Поиск по нику, группировке или званию..." autocomplete="off" aria-label="Поиск по нику, группировке или званию">
-          </label>
-          <button type="button" class="achp-active-toggle" id="achpActiveOnly" aria-pressed="false" title="Скрыть игроков, не заходивших в игру более 5 дней">
-            <span class="achp-toggle-dot" aria-hidden="true"></span>
-            <span>Только активные</span>
-            <b id="achpActiveCnt"></b>
-          </button>
-        </div>
-        <div class="achp-factions" id="achpFactions" role="group" aria-label="Фильтр по группировке"></div>
+    <section class="achp-sec" id="ranks" aria-labelledby="achpRanksTitle">
+      <div class="achp-sec-head"><h2 id="achpRanksTitle">Звания и правила</h2></div>
+      <div class="achp-guide">
+        <ol class="achp-ranks" id="achpRanks"></ol>
+        <dl class="achp-rules">
+          <div>
+            <dt>Когда появляются награды</dt>
+            <dd>Сайт получает данные из игры раз в сутки, ночью, и сразу проверяет все условия.</dd>
+          </div>
+          <div>
+            <dt>Что значит дата</dt>
+            <dd>Это сутки по Москве, за которые условие было выполнено. Ежедневная история начинается 5 октября 2026: у наград, полученных раньше, стоит «до 5 октября». Дни стажа в Зоне известны и за прошлое.</dd>
+          </div>
+          <div>
+            <dt>Полученное остаётся навсегда</dt>
+            <dd>Награда не пропадёт, даже если место в рейтинге потеряно или отряд сменился. Исключение одно: «Действующий командир» есть только у тех, кто командует сейчас.</dd>
+          </div>
+          <div>
+            <dt>Равные очки</dt>
+            <dd>Выше тот, у кого больше наград, затем - больше репутации, затем - выше уровень.</dd>
+          </div>
+          <div>
+            <dt>Дни подряд</dt>
+            <dd>День засчитан, если за сутки вырос хотя бы один из семи показателей: репутация, боссы, тайники, таланты, коллекции, вылазки или защита лагеря. Пропуск начинает счёт заново, полученные награды остаются.</dd>
+          </div>
+          <div>
+            <dt>Рекорды за сутки</dt>
+            <dd>Считается лучший результат за одни сутки. Добирать награду частями в разные дни нельзя.</dd>
+          </div>
+        </dl>
       </div>
-
-      <div class="achp-filter-foot">
-        <span class="achp-counter" id="achpResults" role="status" aria-live="polite"></span>
-        <span class="achp-hint-inline">
-          <span class="t100-off" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
-          нет входа &gt; 5 дн. · клик по строке откроет награды
-        </span>
-        <button type="button" id="achpResetRank" hidden>Сбросить фильтры</button>
-      </div>
-
-      <div class="achp-table-wrap">
-        <table class="achp-table" id="achpTable">
-          <thead>
-            <tr>
-              <th scope="col" class="c-rank">#</th>
-              <th scope="col" class="c-name">Сталкер</th>
-              <th scope="col" class="c-fac">Группировка</th>
-              <th scope="col" class="c-lvl" aria-sort="none"><button type="button" class="achp-sort-btn" data-achp-sort="lv">Ур.<i></i></button></th>
-              <th scope="col" class="c-cnt" aria-sort="none"><button type="button" class="achp-sort-btn" data-achp-sort="u">Прогресс<i></i></button></th>
-              <th scope="col" class="c-rk">Звание</th>
-              <th scope="col" class="c-pts" aria-sort="descending"><button type="button" class="achp-sort-btn active desc" data-achp-sort="pts">Очки<i></i></button></th>
-            </tr>
-          </thead>
-          <tbody id="achpTbody"></tbody>
-        </table>
-      </div>
-      <p class="achp-empty" id="achpEmpty" hidden>По выбранным фильтрам сталкеров не найдено.</p>
-    </div>
-
-    <!-- Вкладка 2: Витрина всех достижений -->
-    <div class="achp-view" id="achpPanelCatalog" role="tabpanel" aria-labelledby="achpTabCatalog" hidden>
-      <div class="achp-cat-deck">
-        <div class="achp-cat-btns" id="achpCatBtns" role="group" aria-label="Категории достижений"></div>
-
-        <div class="achp-cat-bar">
-          <label class="achp-search">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-            <input type="search" id="achpFind" aria-label="Название или условие награды" placeholder="Найти награду по названию, боссу или условию..." autocomplete="off">
-          </label>
-          <div class="achp-rare-pills" id="achpRarePills" role="group" aria-label="Фильтр по редкости"></div>
-          <label class="achp-cat-sort">
-            <span>Сортировка</span>
-            <select id="achpCatSort" aria-label="Сортировка достижений">
-              <option value="default">По категориям</option>
-              <option value="rare">Сначала редкие</option>
-              <option value="common">Сначала частые</option>
-              <option value="points">По очкам</option>
-            </select>
-          </label>
-          <select id="achpRare" class="sr-only" aria-label="Редкость"><option value="all">Любая</option></select>
-        </div>
-
-        <div class="achp-my-pills" id="achpMyPills" role="group" aria-label="Личный прогресс" hidden></div>
-      </div>
-
-      <div class="achp-filter-foot">
-        <span id="achpFound" role="status"></span>
-        <button type="button" id="achpReset" hidden>Сбросить фильтры</button>
-      </div>
-
-      <p id="achpNoMatch" class="achp-empty" hidden>Ничего не найдено. Попробуйте изменить запрос или сбросить фильтры.</p>
-      <ul class="achp-cat-grid" id="achpCatGrid"></ul>
-    </div>
-
-    <!-- Вкладка 3: Шкала званий и дружелюбная справка -->
-    <div class="achp-view" id="achpPanelGuide" role="tabpanel" aria-labelledby="achpTabGuide" hidden>
-      <div class="achp-guide-sec">
-        <div class="achp-guide-head">
-          <h2>Шкала сталкерских званий</h2>
-          <p>Звание зависит от суммы очков за открытые награды. Пороги фиксированы. Награды одиночек и бойцов группировок частично исключают друг друга, но стать «Легендой Зоны» можно на любом из этих путей.</p>
-        </div>
-        <div class="achp-rank-ladder" id="achpRanks"></div>
-      </div>
-
-      <div class="achp-guide-sec">
-        <div class="achp-guide-head">
-          <h2>Как устроены достижения</h2>
-          <p>Все награды считаются автоматически по ежедневной выгрузке игроков и их истории развития.</p>
-        </div>
-        <div class="achp-rules-grid">
-          <article class="achp-rule-card">
-            <h3>Очки, редкость и место</h3>
-            <p>У каждой награды свой вес и цвет рамки: обычная (голубая), редкая (бирюзовая), эпическая (фиолетовая) и легендарная (золотая). При равенстве очков выше в рейтинге стоит сталкер с большим числом наград, затем с большей репутацией и уровнем.</p>
-          </article>
-          <article class="achp-rule-card">
-            <h3>Цепочки и ближайшие цели</h3>
-            <p>Многоступенчатые награды объединены в серии (например, боссы I, II и III ступени). В вашем личном деле во вкладке «В процессе» показывается именно следующая достижимая ступень, чтобы удобно планировать охоту.</p>
-          </article>
-          <article class="achp-rule-card">
-            <h3>«Ритм Зоны»</h3>
-            <p>Учитывает прирост хотя бы одного из 7 показателей между соседними днями по Москве: репутация, боссы, тайники, таланты, коллекции, вылазки и защита лагеря. Пропуск дня прерывает текущую серию, но ваш личный рекорд сохраняется.</p>
-          </article>
-          <article class="achp-rule-card">
-            <h3>«Рекорды дня» и редкость</h3>
-            <p>Фиксирует лучший рывок за одни сутки по репутации, боссам и тайникам. Процент владельцев на каждой карточке рассчитывается по всей базе сталкеров, а раскрыв «Владельцев», можно сразу открыть досье лидеров.</p>
-          </article>
-        </div>
-      </div>
-    </div>
-  </section>
+    </section>
+  </div>
 </main>
 
 <!-- @include footer -->

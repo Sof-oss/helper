@@ -2,7 +2,7 @@
 """Автоматическая нарезка сгенерированных 3x3 листов достижений в assets/achievements/<id>.webp.
 
 Использование:
-  1. Положите сгенерированные картинки в tools/sheets/ с именами sheet-01.png .. sheet-21.png
+  1. Положите сгенерированные картинки в tools/sheets/ с именами sheet-01.png .. sheet-25.png
      (поддерживаются форматы .png, .webp, .jpg, .jpeg).
   2. Запустите из корня репозитория:
        python3 tools/slice-achievement-sheets.py
@@ -13,6 +13,7 @@
     --sheets-dir DIR   папка с листами (по умолчанию tools/sheets)
     --out-dir DIR      куда сохранять значки (по умолчанию assets/achievements)
     --size N           итоговый размер квадрата в пикселях (по умолчанию 512)
+    Копия 160x160 сохраняется рядом в s/<id>.webp автоматически.
     --keep-bg          не удалять чёрный фон вокруг медальона
     --threshold N      порог яркости чёрного фона 0..60 (по умолчанию 22)
     --only sheet-01    нарезать только указанный лист
@@ -105,7 +106,8 @@ def fit_square(img: Image.Image, size: int, pad_ratio: float = 0.05) -> Image.Im
     nh = max(1, int(round(h * scale)))
     resized = img.resize((nw, nh), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    canvas.paste(resized, ((size - nw) // 2, (size - nh) // 2), resized)
+    # Без маски: исходная альфа уже есть в resized, повторная маска затемняет полупрозрачный край.
+    canvas.paste(resized, ((size - nw) // 2, (size - nh) // 2))
     return canvas
 
 
@@ -139,10 +141,12 @@ def main() -> int:
     sheets_dir = Path(args.sheets_dir)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    small_dir = out_dir / "s"
+    small_dir.mkdir(parents=True, exist_ok=True)
 
     if not sheets_dir.exists():
         sheets_dir.mkdir(parents=True, exist_ok=True)
-        print(f"Создана папка {sheets_dir}. Положите туда sheet-01.png .. sheet-21.png и запустите скрипт снова.")
+        print(f"Создана папка {sheets_dir}. Положите туда sheet-01.png .. sheet-25.png и запустите скрипт снова.")
         return 0
 
     processed_sheets = 0
@@ -183,6 +187,9 @@ def main() -> int:
             final = fit_square(cell, args.size)
             out_path = out_dir / f"{ach_id}.webp"
             final.save(out_path, "WEBP", quality=args.quality, method=6)
+            final.resize((160, 160), Image.Resampling.LANCZOS).save(
+                small_dir / f"{ach_id}.webp", "WEBP", quality=74, method=6
+            )
             count_here += 1
             processed_badges += 1
 

@@ -143,11 +143,12 @@ test("evaluate: разделение на unlocked / in_progress / locked, це�
   const res = ZA.evaluate(player, { metrics: METRICS, bosses: BOSSES, dates, leaderInfo: null });
   const byId = Object.fromEntries(res.items.map(x => [x.id, x]));
 
-  /* уровень 12: 5 и 10 получены, 20 - в процессе (следующая ступень), 25 и 30 - не получены */
+  /* уровень 12: 5 и 10 получены, 15 - ближайшая ступень, 20 и следующие - закрыты */
   assert.equal(byId["lvl-5"].status, "unlocked");
   assert.equal(byId["lvl-10"].status, "unlocked");
-  assert.equal(byId["lvl-20"].status, "in_progress");
-  assert.equal(byId["lvl-20"].pct, 60);
+  assert.equal(byId["lvl-15"].status, "in_progress");
+  assert.equal(byId["lvl-20"].status, "locked");
+  assert.equal(byId["lvl-15"].pct, 80);
   assert.equal(byId["lvl-25"].status, "locked");
   assert.equal(byId["lvl-30"].status, "locked");
 
@@ -179,18 +180,9 @@ test("evaluate: разделение на unlocked / in_progress / locked, це�
   assert.equal(res.summary.earnedPoints, manualPts);
   assert.ok(res.summary.earnedPoints > 0 && res.summary.earnedPoints < res.summary.totalPoints);
 
-  /* фильтрация и сортировка */
-  const inProg = ZA.filterItems(res.items, "in_progress", "all");
-  assert.equal(inProg.length, res.summary.inProgress);
-  for (let i = 1; i < inProg.length; i++) {
-    assert.ok(inProg[i - 1].pct >= inProg[i].pct, "достижения «В процессе» сортируются по убыванию процента");
-  }
-  const bossUnlocked = ZA.filterItems(res.items, "unlocked", "bosses");
-  assert.ok(bossUnlocked.every(x => x.status === "unlocked" && x.category === "bosses"));
-
-  /* badgeHtml рендерит WebP-медальон и кнопку увеличения при zoomable: true */
-  assert.match(ZA.badgeHtml(byId["lvl-5"]), /<img src="\/assets\/achievements\/lvl-5\.webp"/);
-  assert.match(ZA.badgeHtml(byId["rat-50"], { zoomable: true }), /<button type="button"[^>]+data-ach-zoom="rat-50"/);
+  /* Хроника и ближайшие цели используют общий расчёт, без старых UI-фильтров. */
+  assert.equal(ZA.byDate(res.items).length, res.summary.unlocked);
+  assert.ok(ZA.nearestGoals(res.items, 3).every(it => it.status !== "unlocked" && it.pct > 0));
 });
 
 test("Ритм: учитывается рост, но не уровень, пропуск, снижение или первое наблюдение", () => {
@@ -270,8 +262,8 @@ test("Легендой Зоны можно стать и в одиночку, и
   }
 });
 
-test("Новые достижения: 184 записей, одиночка, возвращение, суточные рекорды и особые испытания", () => {
-  assert.equal(ZA.DEFINITIONS.length, 184);
+test("Новые достижения: 220 записей, одиночка, возвращение, суточные рекорды и особые испытания", () => {
+  assert.equal(ZA.DEFINITIONS.length, 220);
   const d = 864e5;
   const t0 = Date.UTC(2026, 9, 1);
   const dates = [t0, t0 + d, t0 + 2 * d, t0 + 3 * d];
@@ -432,4 +424,75 @@ test("Суточные рекорды: нерегулярные окна сни�
   assert.equal(gold2["day-stash-90"].current, 1);
   const gold3 = evalAt(goldRows, goldDates);
   assert.equal(gold3["day-stash-90"].status, "unlocked");
+});
+
+test("журнал сохраняет награды, но действующий командир остаётся временным", () => {
+  const player = {
+    l: 1,
+    g: "Долг",
+    gh: [[0, "Долг"]],
+    leaderInfo: [0, "Долг"],
+    aw: { "": "lvl-20 rank-1 fac-lone-20 spec-clean-record fac-leader-now fac-leader-ever" }
+  };
+  const result = ZA.evaluate(player, { metrics: METRICS, bosses: BOSSES });
+  const items = Object.fromEntries(result.items.map(it => [it.id, it]));
+  for (const id of ["lvl-20", "rank-1", "fac-lone-20", "spec-clean-record", "fac-leader-ever"]) {
+    assert.equal(items[id].status, "unlocked", id);
+    assert.equal(items[id].day, "", id);
+  }
+  assert.equal(items["fac-leader-now"].status, "locked");
+  const now = ZA.evaluate({ ...player, leaderInfo: [1, "Долг"] }, {}).items;
+  assert.equal(now.find(it => it.id === "fac-leader-now").status, "unlocked");
+  assert.equal(ZA.evaluate({ l: 20 }, {}).items.find(it => it.id === "lvl-20").day, null);
+});
+
+test("Хроника: сначала новые даты, затем неизвестные, в один день редкие перед обычными", () => {
+  const items = [
+    { id: "a", name: "А", day: "", points: 100, status: "unlocked" },
+    { id: "b", name: "Б", day: "2026-11-01", points: 80, status: "unlocked" },
+    { id: "c", name: "В", day: "2026-11-02", points: 10, status: "unlocked" },
+    { id: "d", name: "Г", day: "2026-11-01", points: 20, status: "unlocked" },
+    { id: "e", name: "Д", day: "2026-12-01", points: 90, status: "locked" }
+  ];
+  assert.deepEqual(
+    ZA.byDate(items, { b: 100, d: 1 }).map(it => it.id),
+    ["c", "d", "b", "a"]
+  );
+  assert.deepEqual(
+    ZA.byDate(items).map(it => it.id),
+    ["c", "b", "d", "a"]
+  );
+  assert.equal(items[0].id, "a", "исходный список не переставляется");
+});
+
+test("все пороги званий проверяются до, на и после границы", () => {
+  for (let i = 0; i < ZA.MILESTONES.length - 1; i++) {
+    const rank = ZA.MILESTONES[i];
+    assert.equal(ZA.rankProgress(rank.points - 1).rankTitle, ZA.MILESTONES[i + 1].title);
+    assert.equal(ZA.rankProgress(rank.points).rankTitle, rank.title);
+    assert.equal(ZA.rankProgress(rank.points + 1).rankTitle, rank.title);
+  }
+  assert.equal(ZA.TOTAL_POINTS, 18580);
+});
+
+test("новые накопительные награды: соседние значения каждого порога", () => {
+  const cases = [
+    ["lvl-15", "l", 15],
+    ["lvl-35", "l", 35],
+    ["rep-150k", "reputation", 150000],
+    ["rep-300k", "reputation", 300000],
+    ["tal-100", "talents", 100],
+    ["col-80", "collections", 80],
+    ["exp-50", "expeditions", 50],
+    ["def-50", "defense", 50]
+  ];
+  for (const [id, key, target] of cases) {
+    for (const value of [target - 1, target, target + 1]) {
+      const player = { v: METRICS.map(metric => (metric === key ? value : 0)) };
+      if (key === "l") player.l = value;
+      const item = ZA.evaluate(player, { metrics: METRICS }).items.find(it => it.id === id);
+      assert.ok(item, id);
+      assert.equal(item.status === "unlocked", value >= target, `${id}: ${value}`);
+    }
+  }
 });

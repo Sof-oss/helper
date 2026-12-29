@@ -77,3 +77,43 @@ test("build.js синхронизирует счётчик снаряжения,
     fs.rmSync(out, { recursive: true, force: true });
   }
 });
+
+test("шарды и полный резервный профиль сохраняют даты, историю и одинаковое звание", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hotz-award-shards-"));
+  const out = path.join(dir, "out");
+  fs.mkdirSync(out);
+  try {
+    const source = {
+      metrics: ["reputation"],
+      bosses: [],
+      dates: [1],
+      updated: "тест",
+      players: { 746: { n: "Тестер", l: 1, v: [1], r: [null], s: [[0, 1, 1]] } }
+    };
+    fs.writeFileSync(path.join(dir, "top100-players.json"), JSON.stringify(source));
+    const awards = {
+      log: { p: { 746: { a: { "": "lvl-20", "2026-11-01": "rank-1" } } } },
+      extras: { 746: { weekBosses: 200 } }
+    };
+    buildShards(dir, out, {}, { 746: [1, "Долг"] }, awards);
+    const full = JSON.parse(fs.readFileSync(path.join(out, "top100-players.json"), "utf8"));
+    const shard = JSON.parse(fs.readFileSync(path.join(out, "top100-shards", shardOf("746") + ".json"), "utf8"));
+    const index = JSON.parse(fs.readFileSync(path.join(out, "top100-index.json"), "utf8"));
+    assert.deepEqual(shard.players[746], full.players[746]);
+    assert.deepEqual(full.players[746].aw, awards.log.p[746].a);
+    assert.deepEqual(full.players[746].ax, awards.extras[746]);
+    assert.deepEqual(full.players[746].leaderInfo, [1, "Долг"]);
+    assert.equal(index.players[746].aw, undefined);
+    assert.equal(index.players[746].ax, undefined);
+    const ZA = require("../achievements.js");
+    const board = require("../build-achievements.js").computeAchievementsBoard(full, { 746: [1, "Долг"] });
+    const summary = ZA.evaluate(full.players[746], full).summary;
+    assert.equal(summary.earnedPoints, board.top[0].pts);
+    assert.equal(summary.rankTitle, board.top[0].rk);
+    /* Сравнение и OG вызывают именно evaluate(p, data) с этим полным профилем. */
+    for (const file of ["compare.js", "build-previews.js"])
+      assert.match(fs.readFileSync(path.join(ROOT, file), "utf8"), /ZA\.evaluate\(p, data\)/, file);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

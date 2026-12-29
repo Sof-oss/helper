@@ -227,6 +227,7 @@
     let leftCount = 0;
     let switchCount = 0;
     let maxStayDays = 0;
+    let stayDays = 0;
 
     const cleanName = g => (g && g !== "-" ? String(g).trim() : "");
 
@@ -246,6 +247,7 @@
           const to = i + 1 < gh.length && typeof dates[gh[i + 1][0]] === "number" ? dates[gh[i + 1][0]] : lastMs;
           const days = Math.max(0, (to - from) / DAY_MS);
           if (days > maxStayDays) maxStayDays = days;
+          if (i + 1 === gh.length && g === curGroup) stayDays = days;
         }
       }
     }
@@ -309,12 +311,39 @@
       factionChanges,
       maxSwitchesIn30d,
       maxStayDays: Math.floor(maxStayDays),
+      stayDays: Math.floor(stayDays),
       distinctFactions: visitedFactions.size,
       returnedToOldFaction,
       isCurrentLeader,
       everLeader
     };
   }
+
+  /* То, чего нет в самом профиле: считает build-awards-log.js по ежедневным снимкам и кладёт в player.ax
+     (только ненулевое). weekBosses/weekRep/weekStashes - лучший прирост за 7 дней, dayTypes - видов боссов за сутки,
+     weekends - выходных с ростом подряд, comeback - дней тишины перед возвращением, hold* - дней подряд в топе
+     (hold*Now - текущая серия), climb - мест за неделю, facPlace - место по репутации в группировке. */
+  const NO_HISTORY = {
+    weekBosses: 0,
+    weekRep: 0,
+    weekStashes: 0,
+    dayTypes: 0,
+    weekends: 0,
+    comeback: 0,
+    hold100: 0,
+    hold10: 0,
+    hold1: 0,
+    hold100Now: 0,
+    hold10Now: 0,
+    hold1Now: 0,
+    climb: 0,
+    fast10: 0,
+    facPlace: 0,
+    newYear: 0,
+    halloween: 0,
+    friday13: 0,
+    firsts: 0
+  };
 
   /* извлечение всех показателей игрока в единый снимок */
   function extractStats(player, ctx) {
@@ -380,9 +409,8 @@
     const collections = metricOf("collections");
     const expeditions = metricOf("expeditions");
     const defense = metricOf("defense");
-    const allMetricsActive = [reputation, bossesTotal, stashes, talents, collections, expeditions, defense].filter(
-      x => x > 0
-    ).length;
+    const allMetrics = [reputation, bossesTotal, stashes, talents, collections, expeditions, defense];
+    const allMetricsActive = allMetrics.filter(x => x > 0).length;
 
     const fac = analyzeFactions(player, dates, ctx?.leaderInfo ?? player.leaderInfo);
 
@@ -400,6 +428,7 @@
       defense,
       fieldOps: expeditions + defense,
       allMetricsActive,
+      metricsAtLeast25: allMetrics.filter(x => x >= 25).length,
       bosses: bossMap,
       bossesTypesTotal: bosses.length || 6,
       bossesTypesDefeated,
@@ -415,7 +444,9 @@
       top3Count,
       top1Count,
       nickChanges: Array.isArray(player.nh) ? player.nh.length : 0,
-      factions: fac
+      factions: fac,
+      hist: { ...NO_HISTORY, ...player.ax },
+      awardCount: 0 /* заполняет evaluate: награды за награды считаются после остальных */
     };
   }
 
@@ -451,10 +482,24 @@
       value: s => s.level
     },
     {
-      id: "lvl-20",
+      id: "lvl-15",
       category: "path",
       series: "level",
       tier: 3,
+      rarity: "rare",
+      points: 30,
+      name: "Свой в Зоне",
+      desc: "Достичь 15 уровня",
+      target: 15,
+      unit: "ур.",
+      icon: "lvl-15",
+      value: s => s.level
+    },
+    {
+      id: "lvl-20",
+      category: "path",
+      series: "level",
+      tier: 4,
       rarity: "rare",
       points: 40,
       name: "Ветеран Зоны",
@@ -468,7 +513,7 @@
       id: "lvl-25",
       category: "path",
       series: "level",
-      tier: 4,
+      tier: 5,
       rarity: "epic",
       points: 65,
       name: "Мастер Зоны",
@@ -482,7 +527,7 @@
       id: "lvl-30",
       category: "path",
       series: "level",
-      tier: 5,
+      tier: 6,
       rarity: "legendary",
       points: 100,
       name: "Легенда Зоны",
@@ -496,7 +541,7 @@
       id: "lvl-35",
       category: "path",
       series: "level",
-      tier: 6,
+      tier: 7,
       rarity: "legendary",
       points: 140,
       name: "Повелитель периметра",
@@ -517,6 +562,18 @@
       target: 1,
       icon: "zone-pass",
       value: s => (s.zoneDays >= 1 && s.level >= 2 ? 1 : 0)
+    },
+    {
+      id: "fast-10",
+      category: "path",
+      rarity: "rare",
+      points: 35,
+      name: "Быстрый старт",
+      desc: "Достичь 10 уровня за первые 30 дней в Зоне",
+      kind: "boolean",
+      target: 1,
+      icon: "fast-10",
+      value: s => s.hist.fast10
     },
     {
       id: "time-60",
@@ -680,10 +737,23 @@
       value: s => s.reputation
     },
     {
-      id: "rep-150k",
+      id: "rep-100k",
       category: "reputation",
       series: "rep",
       tier: 4,
+      rarity: "epic",
+      points: 65,
+      name: "Громкое имя",
+      desc: "Набрать 100 000 репутации",
+      target: 100000,
+      icon: "rep-100k",
+      value: s => s.reputation
+    },
+    {
+      id: "rep-150k",
+      category: "reputation",
+      series: "rep",
+      tier: 5,
       rarity: "epic",
       points: 80,
       name: "Имя на слуху",
@@ -696,7 +766,7 @@
       id: "rep-300k",
       category: "reputation",
       series: "rep",
-      tier: 5,
+      tier: 6,
       rarity: "legendary",
       points: 120,
       name: "Миф Зоны",
@@ -709,7 +779,7 @@
       id: "rep-350k",
       category: "reputation",
       series: "rep",
-      tier: 6,
+      tier: 7,
       rarity: "legendary",
       points: 150,
       name: "Живая легенда",
@@ -829,6 +899,62 @@
       unit: "рейт.",
       icon: "multi-7",
       value: s => s.top100Count
+    },
+    {
+      id: "hold-100",
+      category: "reputation",
+      series: "hold",
+      tier: 1,
+      rarity: "epic",
+      points: 70,
+      name: "Удержать высоту",
+      desc: "Продержаться в Топ-100 любого рейтинга 30 дней подряд",
+      target: 30,
+      unit: "дн.",
+      icon: "hold-100",
+      value: s => s.hist.hold100,
+      streak: s => s.hist.hold100Now
+    },
+    {
+      id: "hold-10",
+      category: "reputation",
+      series: "hold",
+      tier: 2,
+      rarity: "legendary",
+      points: 125,
+      name: "Прописка в элите",
+      desc: "Продержаться в Топ-10 любого рейтинга 30 дней подряд",
+      target: 30,
+      unit: "дн.",
+      icon: "hold-10",
+      value: s => s.hist.hold10,
+      streak: s => s.hist.hold10Now
+    },
+    {
+      id: "hold-1",
+      category: "reputation",
+      series: "hold",
+      tier: 3,
+      rarity: "legendary",
+      points: 175,
+      name: "Бессменный чемпион",
+      desc: "Удерживать 1-е место любого рейтинга 30 дней подряд",
+      target: 30,
+      unit: "дн.",
+      icon: "hold-1",
+      value: s => s.hist.hold1,
+      streak: s => s.hist.hold1Now
+    },
+    {
+      id: "climb-100",
+      category: "reputation",
+      rarity: "rare",
+      points: 45,
+      name: "Стремительный взлёт",
+      desc: "Подняться на 100 мест в рейтинге репутации за 7 дней и войти в Топ-500",
+      target: 100,
+      icon: "climb-100",
+      value: s => s.hist.climb
     },
     {
       id: "nick-change",
@@ -970,7 +1096,8 @@
       kind: "boolean",
       target: 1,
       icon: "fac-cmd",
-      value: s => (s.factions.isCurrentLeader ? 1 : 0)
+      value: s => (s.factions.isCurrentLeader ? 1 : 0),
+      current: true /* только пока командует: снял знаки - награда ушла, «бывшая» остаётся в fac-leader-ever */
     },
     {
       id: "fac-leader-ever",
@@ -996,7 +1123,8 @@
       target: 7,
       unit: "дн.",
       icon: "stay-1",
-      value: s => s.factions.maxStayDays
+      value: s => s.factions.maxStayDays,
+      streak: s => s.factions.stayDays
     },
     {
       id: "fac-stay-14",
@@ -1010,7 +1138,8 @@
       target: 14,
       unit: "дн.",
       icon: "stay-2",
-      value: s => s.factions.maxStayDays
+      value: s => s.factions.maxStayDays,
+      streak: s => s.factions.stayDays
     },
     {
       id: "fac-stay-30",
@@ -1024,13 +1153,29 @@
       target: 30,
       unit: "дн.",
       icon: "stay-3",
-      value: s => s.factions.maxStayDays
+      value: s => s.factions.maxStayDays,
+      streak: s => s.factions.stayDays
+    },
+    {
+      id: "fac-stay-60",
+      category: "factions",
+      series: "fac-stay",
+      tier: 4,
+      rarity: "epic",
+      points: 65,
+      name: "Боевое братство",
+      desc: "Пробыть 60 дней подряд в одной группировке",
+      target: 60,
+      unit: "дн.",
+      icon: "fac-stay-60",
+      value: s => s.factions.maxStayDays,
+      streak: s => s.factions.stayDays
     },
     {
       id: "fac-stay-90",
       category: "factions",
       series: "fac-stay",
-      tier: 4,
+      tier: 5,
       rarity: "epic",
       points: 85,
       name: "Хранитель знамени",
@@ -1038,13 +1183,14 @@
       target: 90,
       unit: "дн.",
       icon: "stay-4",
-      value: s => s.factions.maxStayDays
+      value: s => s.factions.maxStayDays,
+      streak: s => s.factions.stayDays
     },
     {
       id: "fac-stay-180",
       category: "factions",
       series: "fac-stay",
-      tier: 5,
+      tier: 6,
       rarity: "legendary",
       points: 130,
       name: "Несгибаемый ветеран",
@@ -1052,7 +1198,8 @@
       target: 180,
       unit: "дн.",
       icon: "stay-5",
-      value: s => s.factions.maxStayDays
+      value: s => s.factions.maxStayDays,
+      streak: s => s.factions.stayDays
     },
     {
       id: "fac-lone-15",
@@ -1201,10 +1348,23 @@
       value: s => s.bossesTotal
     },
     {
-      id: "boss-1500",
+      id: "boss-1000",
       category: "bosses",
       series: "boss-total",
       tier: 4,
+      rarity: "epic",
+      points: 70,
+      name: "Тысяча трофеев",
+      desc: "Победить 1 000 любых боссов",
+      target: 1000,
+      icon: "boss-1000",
+      value: s => s.bossesTotal
+    },
+    {
+      id: "boss-1500",
+      category: "bosses",
+      series: "boss-total",
+      tier: 5,
       rarity: "epic",
       points: 85,
       name: "Гроза мутантов",
@@ -1228,7 +1388,7 @@
       id: "boss-2500",
       category: "bosses",
       series: "boss-total",
-      tier: 5,
+      tier: 6,
       rarity: "legendary",
       points: 125,
       name: "Истребитель Зоны",
@@ -1241,7 +1401,7 @@
       id: "boss-3000",
       category: "bosses",
       series: "boss-total",
-      tier: 6,
+      tier: 7,
       rarity: "legendary",
       points: 150,
       name: "Абсолютный хищник",
@@ -1262,8 +1422,6 @@
       name: "Крысолов",
       desc: "Победить 50 Крыс",
       target: 50,
-      bossImg: "/assets/bosses/rat-cut.webp",
-      tierMark: "I",
       icon: "boss-rat-1",
       value: s => s.bosses.rat
     },
@@ -1277,8 +1435,6 @@
       name: "Гроза подземелий",
       desc: "Победить 500 Крыс",
       target: 500,
-      bossImg: "/assets/bosses/rat-cut.webp",
-      tierMark: "II",
       icon: "boss-rat-2",
       value: s => s.bosses.rat
     },
@@ -1292,8 +1448,6 @@
       name: "Волкодав",
       desc: "Победить 25 Альфа-псов",
       target: 25,
-      bossImg: "/assets/bosses/alpha-cut.webp",
-      tierMark: "I",
       icon: "boss-alpha-1",
       value: s => s.bosses.alpha
     },
@@ -1307,8 +1461,6 @@
       name: "Вожак стаи",
       desc: "Победить 250 Альфа-псов",
       target: 250,
-      bossImg: "/assets/bosses/alpha-cut.webp",
-      tierMark: "II",
       icon: "boss-alpha-2",
       value: s => s.bosses.alpha
     },
@@ -1322,8 +1474,6 @@
       name: "Загонщик",
       desc: "Победить 15 Боровов",
       target: 15,
-      bossImg: "/assets/bosses/boar-cut.webp",
-      tierMark: "I",
       icon: "boss-boar-1",
       value: s => s.bosses.boar
     },
@@ -1337,8 +1487,6 @@
       name: "Король свалки",
       desc: "Победить 150 Боровов",
       target: 150,
-      bossImg: "/assets/bosses/boar-cut.webp",
-      tierMark: "II",
       icon: "boss-boar-2",
       value: s => s.bosses.boar
     },
@@ -1352,8 +1500,6 @@
       name: "Болотный следопыт",
       desc: "Победить 10 Болотных тварей",
       target: 10,
-      bossImg: "/assets/bosses/swamp-cut.webp",
-      tierMark: "I",
       icon: "boss-swamp-1",
       value: s => s.bosses.swamp
     },
@@ -1367,8 +1513,6 @@
       name: "Хозяин топей",
       desc: "Победить 75 Болотных тварей",
       target: 75,
-      bossImg: "/assets/bosses/swamp-cut.webp",
-      tierMark: "II",
       icon: "boss-swamp-2",
       value: s => s.bosses.swamp
     },
@@ -1382,8 +1526,6 @@
       name: "Ночной дозор",
       desc: "Победить 5 Упырей",
       target: 5,
-      bossImg: "/assets/bosses/ghoul-cut.webp",
-      tierMark: "I",
       icon: "boss-ghoul-1",
       value: s => s.bosses.ghoul
     },
@@ -1397,8 +1539,6 @@
       name: "Охотник на нежить",
       desc: "Победить 20 Упырей",
       target: 20,
-      bossImg: "/assets/bosses/ghoul-cut.webp",
-      tierMark: "II",
       icon: "boss-ghoul-2",
       value: s => s.bosses.ghoul
     },
@@ -1412,8 +1552,6 @@
       name: "Разлом",
       desc: "Победить Излома хотя бы 1 раз",
       target: 1,
-      bossImg: "/assets/bosses/izlom-cut.webp",
-      tierMark: "I",
       icon: "boss-izlom-1",
       value: s => s.bosses.izlom
     },
@@ -1427,8 +1565,6 @@
       name: "Покоритель Излома",
       desc: "Победить 10 Изломов",
       target: 10,
-      bossImg: "/assets/bosses/izlom-cut.webp",
-      tierMark: "II",
       icon: "boss-izlom-2",
       value: s => s.bosses.izlom
     },
@@ -1454,8 +1590,6 @@
       name: "Бич подземелий",
       desc: "Победить 1 000 Крыс",
       target: 1000,
-      bossImg: "/assets/bosses/rat-cut.webp",
-      tierMark: "III",
       icon: "boss-rat-3",
       value: s => s.bosses.rat
     },
@@ -1469,8 +1603,6 @@
       name: "Альфа-охотник",
       desc: "Победить 750 Альфа-псов",
       target: 750,
-      bossImg: "/assets/bosses/alpha-cut.webp",
-      tierMark: "III",
       icon: "boss-alpha-3",
       value: s => s.bosses.alpha
     },
@@ -1484,8 +1616,6 @@
       name: "Потрошитель свалки",
       desc: "Победить 400 Боровов",
       target: 400,
-      bossImg: "/assets/bosses/boar-cut.webp",
-      tierMark: "III",
       icon: "boss-boar-3",
       value: s => s.bosses.boar
     },
@@ -1499,8 +1629,6 @@
       name: "Властитель болот",
       desc: "Победить 150 Болотных тварей",
       target: 150,
-      bossImg: "/assets/bosses/swamp-cut.webp",
-      tierMark: "III",
       icon: "boss-swamp-3",
       value: s => s.bosses.swamp
     },
@@ -1514,8 +1642,6 @@
       name: "Рассветный страж",
       desc: "Победить 50 Упырей",
       target: 50,
-      bossImg: "/assets/bosses/ghoul-cut.webp",
-      tierMark: "III",
       icon: "boss-ghoul-3",
       value: s => s.bosses.ghoul
     },
@@ -1529,8 +1655,6 @@
       name: "Сокрушитель аномалии",
       desc: "Победить 15 Изломов",
       target: 15,
-      bossImg: "/assets/bosses/izlom-cut.webp",
-      tierMark: "III",
       icon: "boss-izlom-3",
       value: s => s.bosses.izlom
     },
@@ -1578,10 +1702,23 @@
       value: s => s.stashes
     },
     {
-      id: "stash-1000",
+      id: "stash-500",
       category: "activities",
       series: "stashes",
       tier: 2,
+      rarity: "common",
+      points: 20,
+      name: "Нюх на схроны",
+      desc: "Найти 500 тайников",
+      target: 500,
+      icon: "stash-500",
+      value: s => s.stashes
+    },
+    {
+      id: "stash-1000",
+      category: "activities",
+      series: "stashes",
+      tier: 3,
       rarity: "rare",
       points: 30,
       name: "Мародёр",
@@ -1591,10 +1728,23 @@
       value: s => s.stashes
     },
     {
+      id: "stash-2500",
+      category: "activities",
+      series: "stashes",
+      tier: 4,
+      rarity: "epic",
+      points: 50,
+      name: "Ночной кладовщик",
+      desc: "Найти 2 500 тайников",
+      target: 2500,
+      icon: "stash-2500",
+      value: s => s.stashes
+    },
+    {
       id: "stash-5000",
       category: "activities",
       series: "stashes",
-      tier: 3,
+      tier: 5,
       rarity: "epic",
       points: 75,
       name: "Хранитель схронов",
@@ -1617,10 +1767,23 @@
       value: s => s.talents
     },
     {
-      id: "tal-40",
+      id: "tal-25",
       category: "activities",
       series: "talents",
       tier: 2,
+      rarity: "rare",
+      points: 30,
+      name: "Подмастерье",
+      desc: "Изучить 25 талантов",
+      target: 25,
+      icon: "tal-25",
+      value: s => s.talents
+    },
+    {
+      id: "tal-40",
+      category: "activities",
+      series: "talents",
+      tier: 3,
       rarity: "rare",
       points: 45,
       name: "Мастер ремесла",
@@ -1630,10 +1793,23 @@
       value: s => s.talents
     },
     {
+      id: "tal-70",
+      category: "activities",
+      series: "talents",
+      tier: 4,
+      rarity: "epic",
+      points: 70,
+      name: "Рука мастера",
+      desc: "Изучить 70 талантов",
+      target: 70,
+      icon: "tal-70",
+      value: s => s.talents
+    },
+    {
       id: "tal-100",
       category: "activities",
       series: "talents",
-      tier: 3,
+      tier: 5,
       rarity: "legendary",
       points: 100,
       name: "Гений Зоны",
@@ -1656,10 +1832,23 @@
       value: s => s.collections
     },
     {
-      id: "col-50",
+      id: "col-25",
       category: "activities",
       series: "collections",
       tier: 2,
+      rarity: "rare",
+      points: 30,
+      name: "Охотник за редкостями",
+      desc: "Собрать 25 коллекций",
+      target: 25,
+      icon: "col-25",
+      value: s => s.collections
+    },
+    {
+      id: "col-50",
+      category: "activities",
+      series: "collections",
+      tier: 3,
       rarity: "rare",
       points: 50,
       name: "Антиквар",
@@ -1669,10 +1858,23 @@
       value: s => s.collections
     },
     {
+      id: "col-80",
+      category: "activities",
+      series: "collections",
+      tier: 4,
+      rarity: "epic",
+      points: 75,
+      name: "Хозяин витрины",
+      desc: "Собрать 80 коллекций",
+      target: 80,
+      icon: "col-80",
+      value: s => s.collections
+    },
+    {
       id: "col-120",
       category: "activities",
       series: "collections",
-      tier: 3,
+      tier: 5,
       rarity: "legendary",
       points: 95,
       name: "Хранитель артефактов",
@@ -1695,10 +1897,23 @@
       value: s => s.expeditions
     },
     {
-      id: "exp-100",
+      id: "exp-50",
       category: "activities",
       series: "expeditions",
       tier: 2,
+      rarity: "rare",
+      points: 30,
+      name: "Ходок по маршрутам",
+      desc: "Совершить 50 вылазок",
+      target: 50,
+      icon: "exp-50",
+      value: s => s.expeditions
+    },
+    {
+      id: "exp-100",
+      category: "activities",
+      series: "expeditions",
+      tier: 3,
       rarity: "rare",
       points: 45,
       name: "Проводник",
@@ -1711,7 +1926,7 @@
       id: "exp-200",
       category: "activities",
       series: "expeditions",
-      tier: 3,
+      tier: 4,
       rarity: "epic",
       points: 85,
       name: "Первопроходец",
@@ -1734,10 +1949,23 @@
       value: s => s.defense
     },
     {
-      id: "def-100",
+      id: "def-50",
       category: "activities",
       series: "defense",
       tier: 2,
+      rarity: "rare",
+      points: 30,
+      name: "Ночная вахта",
+      desc: "Провести 50 защит лагеря",
+      target: 50,
+      icon: "def-50",
+      value: s => s.defense
+    },
+    {
+      id: "def-100",
+      category: "activities",
+      series: "defense",
+      tier: 3,
       rarity: "rare",
       points: 45,
       name: "Защитник периметра",
@@ -1750,7 +1978,7 @@
       id: "def-200",
       category: "activities",
       series: "defense",
-      tier: 3,
+      tier: 4,
       rarity: "epic",
       points: 85,
       name: "Несокрушимый щит",
@@ -1774,7 +2002,7 @@
       id: "stash-10000",
       category: "activities",
       series: "stashes",
-      tier: 4,
+      tier: 6,
       rarity: "legendary",
       points: 130,
       name: "Владыка тайников",
@@ -1787,7 +2015,7 @@
       id: "tal-120",
       category: "activities",
       series: "talents",
-      tier: 4,
+      tier: 6,
       rarity: "legendary",
       points: 130,
       name: "Архитектор билдов",
@@ -1800,7 +2028,7 @@
       id: "col-150",
       category: "activities",
       series: "collections",
-      tier: 4,
+      tier: 6,
       rarity: "legendary",
       points: 130,
       name: "Музей Зоны",
@@ -1813,7 +2041,7 @@
       id: "exp-300",
       category: "activities",
       series: "expeditions",
-      tier: 4,
+      tier: 5,
       rarity: "legendary",
       points: 125,
       name: "Легенда рейдов",
@@ -1826,7 +2054,7 @@
       id: "def-300",
       category: "activities",
       series: "defense",
-      tier: 4,
+      tier: 5,
       rarity: "legendary",
       points: 125,
       name: "Бастион лагеря",
@@ -1873,7 +2101,8 @@
       tier: 1,
       icon: "trail-3",
       unit: "дн.",
-      value: s => s.rhythm.best
+      value: s => s.rhythm.best,
+      streak: s => s.rhythm.current
     },
     {
       id: "trail-7",
@@ -1887,7 +2116,23 @@
       tier: 2,
       icon: "trail-7",
       unit: "дн.",
-      value: s => s.rhythm.best
+      value: s => s.rhythm.best,
+      streak: s => s.rhythm.current
+    },
+    {
+      id: "trail-14",
+      category: "rhythm",
+      series: "trail",
+      tier: 3,
+      rarity: "rare",
+      points: 40,
+      name: "Две недели в деле",
+      desc: "Увеличивать хотя бы один показатель 14 дней подряд",
+      target: 14,
+      unit: "дн.",
+      icon: "trail-14",
+      value: s => s.rhythm.best,
+      streak: s => s.rhythm.current
     },
     {
       id: "trail-21",
@@ -1898,10 +2143,11 @@
       points: 55,
       target: 21,
       series: "trail",
-      tier: 3,
+      tier: 4,
       icon: "trail-21",
       unit: "дн.",
-      value: s => s.rhythm.best
+      value: s => s.rhythm.best,
+      streak: s => s.rhythm.current
     },
     {
       id: "pulse-4",
@@ -1932,6 +2178,46 @@
       value: s => s.rhythm.breadth
     },
     {
+      id: "weekend-4",
+      category: "rhythm",
+      rarity: "rare",
+      points: 45,
+      name: "Выходные в Зоне",
+      desc: "Расти в субботу и воскресенье 4 недели подряд",
+      target: 4,
+      unit: "нед.",
+      icon: "weekend-4",
+      value: s => s.hist.weekends
+    },
+    {
+      id: "comeback-14",
+      category: "rhythm",
+      series: "comeback",
+      tier: 1,
+      rarity: "common",
+      points: 20,
+      name: "Из тумана",
+      desc: "Вернуться в строй после 14 дней тишины",
+      target: 14,
+      unit: "дн.",
+      icon: "comeback-14",
+      value: s => s.hist.comeback
+    },
+    {
+      id: "comeback-30",
+      category: "rhythm",
+      series: "comeback",
+      tier: 2,
+      rarity: "rare",
+      points: 35,
+      name: "Считали пропавшим",
+      desc: "Вернуться в строй после 30 дней тишины",
+      target: 30,
+      unit: "дн.",
+      icon: "comeback-30",
+      value: s => s.hist.comeback
+    },
+    {
       id: "trail-45",
       name: "Железная дисциплина",
       desc: "Увеличивать хотя бы один показатель 45 дней подряд",
@@ -1940,10 +2226,11 @@
       points: 85,
       target: 45,
       series: "trail",
-      tier: 4,
+      tier: 5,
       icon: "trail-45",
       unit: "дн.",
-      value: s => s.rhythm.best
+      value: s => s.rhythm.best,
+      streak: s => s.rhythm.current
     },
     {
       id: "trail-60",
@@ -1954,10 +2241,11 @@
       points: 120,
       target: 60,
       series: "trail",
-      tier: 5,
+      tier: 6,
       icon: "trail-60",
       unit: "дн.",
-      value: s => s.rhythm.best
+      value: s => s.rhythm.best,
+      streak: s => s.rhythm.current
     },
     {
       id: "active-30",
@@ -2061,7 +2349,7 @@
       id: "lvl-40",
       category: "path",
       series: "level",
-      tier: 7,
+      tier: 8,
       rarity: "legendary",
       points: 165,
       name: "Покоритель Центра",
@@ -2074,7 +2362,7 @@
       id: "lvl-45",
       category: "path",
       series: "level",
-      tier: 8,
+      tier: 9,
       rarity: "legendary",
       points: 190,
       name: "Голос Монолита",
@@ -2087,7 +2375,7 @@
       id: "lvl-50",
       category: "path",
       series: "level",
-      tier: 9,
+      tier: 10,
       rarity: "legendary",
       points: 230,
       name: "Сердце Зоны",
@@ -2171,7 +2459,7 @@
       id: "fac-stay-365",
       category: "factions",
       series: "fac-stay",
-      tier: 6,
+      tier: 7,
       rarity: "legendary",
       points: 185,
       name: "Клятва на крови",
@@ -2179,7 +2467,36 @@
       target: 365,
       unit: "дн.",
       icon: "fac-365",
-      value: s => s.factions.maxStayDays
+      value: s => s.factions.maxStayDays,
+      streak: s => s.factions.stayDays
+    },
+    {
+      id: "fac-top-3",
+      category: "factions",
+      series: "fac-top",
+      tier: 1,
+      rarity: "rare",
+      points: 50,
+      name: "Правая рука",
+      desc: "Войти в тройку по репутации в группировке от 10 бойцов",
+      kind: "boolean",
+      target: 1,
+      icon: "fac-top-3",
+      value: s => (s.hist.facPlace && s.hist.facPlace <= 3 ? 1 : 0)
+    },
+    {
+      id: "fac-top-1",
+      category: "factions",
+      series: "fac-top",
+      tier: 2,
+      rarity: "epic",
+      points: 80,
+      name: "Гордость отряда",
+      desc: "Быть первым по репутации в группировке от 10 бойцов",
+      kind: "boolean",
+      target: 1,
+      icon: "fac-top-1",
+      value: s => (s.hist.facPlace === 1 ? 1 : 0)
     },
     {
       id: "fac-lone-30",
@@ -2246,8 +2563,6 @@
       desc: "Победить Крысу 2 500 раз",
       target: 2500,
       icon: "boss-rat-4",
-      bossImg: "/assets/bosses/rat-cut.webp",
-      tierMark: "IV",
       value: s => s.bosses.rat
     },
     {
@@ -2261,8 +2576,6 @@
       desc: "Победить Альфа-пса 1 500 раз",
       target: 1500,
       icon: "boss-alpha-4",
-      bossImg: "/assets/bosses/alpha-cut.webp",
-      tierMark: "IV",
       value: s => s.bosses.alpha
     },
     {
@@ -2276,8 +2589,6 @@
       desc: "Победить Борова 1 000 раз",
       target: 1000,
       icon: "boss-boar-4",
-      bossImg: "/assets/bosses/boar-cut.webp",
-      tierMark: "IV",
       value: s => s.bosses.boar
     },
     {
@@ -2291,8 +2602,6 @@
       desc: "Победить Болотную тварь 500 раз",
       target: 500,
       icon: "boss-swamp-4",
-      bossImg: "/assets/bosses/swamp-cut.webp",
-      tierMark: "IV",
       value: s => s.bosses.swamp
     },
     {
@@ -2306,8 +2615,6 @@
       desc: "Победить Упыря 150 раз",
       target: 150,
       icon: "boss-ghoul-4",
-      bossImg: "/assets/bosses/ghoul-cut.webp",
-      tierMark: "IV",
       value: s => s.bosses.ghoul
     },
     {
@@ -2321,8 +2628,6 @@
       desc: "Победить Излома 50 раз",
       target: 50,
       icon: "boss-izlom-4",
-      bossImg: "/assets/bosses/izlom-cut.webp",
-      tierMark: "IV",
       value: s => s.bosses.izlom
     },
     {
@@ -2407,7 +2712,7 @@
       id: "stash-20000",
       category: "activities",
       series: "stashes",
-      tier: 5,
+      tier: 7,
       rarity: "legendary",
       points: 180,
       name: "Империя схронов",
@@ -2420,7 +2725,7 @@
       id: "stash-50000",
       category: "activities",
       series: "stashes",
-      tier: 6,
+      tier: 8,
       rarity: "legendary",
       points: 225,
       name: "Бездонный рюкзак",
@@ -2433,7 +2738,7 @@
       id: "tal-135",
       category: "activities",
       series: "talents",
-      tier: 5,
+      tier: 7,
       rarity: "legendary",
       points: 170,
       name: "Предел мастерства",
@@ -2446,7 +2751,7 @@
       id: "col-200",
       category: "activities",
       series: "collections",
-      tier: 5,
+      tier: 7,
       rarity: "legendary",
       points: 170,
       name: "Архив артефактов",
@@ -2459,7 +2764,7 @@
       id: "exp-500",
       category: "activities",
       series: "expeditions",
-      tier: 5,
+      tier: 6,
       rarity: "legendary",
       points: 165,
       name: "Владыка маршрутов",
@@ -2472,7 +2777,7 @@
       id: "exp-1000",
       category: "activities",
       series: "expeditions",
-      tier: 6,
+      tier: 7,
       rarity: "legendary",
       points: 215,
       name: "Тысяча дорог",
@@ -2485,7 +2790,7 @@
       id: "def-500",
       category: "activities",
       series: "defense",
-      tier: 5,
+      tier: 6,
       rarity: "legendary",
       points: 165,
       name: "Цитадель Зоны",
@@ -2498,7 +2803,7 @@
       id: "def-1000",
       category: "activities",
       series: "defense",
-      tier: 6,
+      tier: 7,
       rarity: "legendary",
       points: 215,
       name: "Вечный гарнизон",
@@ -2513,7 +2818,7 @@
       id: "trail-90",
       category: "rhythm",
       series: "trail",
-      tier: 6,
+      tier: 7,
       rarity: "legendary",
       points: 155,
       name: "Сезон без сна",
@@ -2521,13 +2826,14 @@
       target: 90,
       unit: "дн.",
       icon: "trail-90",
-      value: s => s.rhythm.best
+      value: s => s.rhythm.best,
+      streak: s => s.rhythm.current
     },
     {
       id: "trail-180",
       category: "rhythm",
       series: "trail",
-      tier: 7,
+      tier: 8,
       rarity: "legendary",
       points: 195,
       name: "Полгода в ритме",
@@ -2535,7 +2841,8 @@
       target: 180,
       unit: "дн.",
       icon: "trail-180",
-      value: s => s.rhythm.best
+      value: s => s.rhythm.best,
+      streak: s => s.rhythm.current
     },
     {
       id: "active-120",
@@ -2578,6 +2885,65 @@
       tier: 3,
       icon: "day-boss-3",
       value: s => s.bursts.maxDayBosses
+    },
+    {
+      id: "week-boss-100",
+      category: "bursts",
+      rarity: "epic",
+      points: 65,
+      name: "Неделя охоты",
+      desc: "Победить 100 боссов за 7 дней",
+      target: 100,
+      icon: "week-boss-100",
+      value: s => s.hist.weekBosses
+    },
+    {
+      id: "week-rep-10k",
+      category: "bursts",
+      rarity: "epic",
+      points: 70,
+      name: "Неделя славы",
+      desc: "Набрать 10 000 репутации за 7 дней",
+      target: 10000,
+      icon: "week-rep-10k",
+      value: s => s.hist.weekRep
+    },
+    {
+      id: "week-stash-250",
+      category: "bursts",
+      rarity: "epic",
+      points: 60,
+      name: "Неделя кладоискателя",
+      desc: "Найти 250 тайников за 7 дней",
+      target: 250,
+      icon: "week-stash-250",
+      value: s => s.hist.weekStashes
+    },
+    {
+      id: "day-types-4",
+      category: "bursts",
+      series: "day-types",
+      tier: 1,
+      rarity: "rare",
+      points: 40,
+      name: "Большой обход",
+      desc: "Победить боссов 4 разных видов за одни сутки",
+      target: 4,
+      icon: "day-types-4",
+      value: s => s.hist.dayTypes
+    },
+    {
+      id: "day-types-6",
+      category: "bursts",
+      series: "day-types",
+      tier: 2,
+      rarity: "epic",
+      points: 85,
+      name: "Полная обойма",
+      desc: "Победить боссов всех 6 видов за одни сутки",
+      target: 6,
+      icon: "day-types-6",
+      value: s => s.hist.dayTypes
     },
     {
       id: "day-stash-90",
@@ -2751,6 +3117,17 @@
         (s.stashes >= 1000 ? 1 : 0)
     },
     {
+      id: "all-25",
+      category: "special",
+      rarity: "epic",
+      points: 75,
+      name: "Без слабых мест",
+      desc: "Поднять каждый из 7 показателей хотя бы до 25",
+      target: 7,
+      icon: "all-25",
+      value: s => s.metricsAtLeast25
+    },
+    {
       id: "spec-titan-slayer",
       category: "special",
       rarity: "legendary",
@@ -2908,37 +3285,273 @@
       unit: "усл.",
       icon: "spec-myth",
       value: s => (s.level >= 40 ? 1 : 0) + (s.reputation >= 500000 ? 1 : 0) + (s.bossesTotal >= 5000 ? 1 : 0)
+    },
+    {
+      id: "date-ny",
+      category: "special",
+      rarity: "rare",
+      points: 40,
+      name: "Новогодний караул",
+      desc: "Завершить вылазку или защиту лагеря 31 декабря или 1 января",
+      kind: "boolean",
+      target: 1,
+      icon: "date-ny",
+      value: s => s.hist.newYear
+    },
+    {
+      id: "date-hw",
+      category: "special",
+      rarity: "rare",
+      points: 40,
+      name: "Ночь всех теней",
+      desc: "Победить босса 31 октября",
+      kind: "boolean",
+      target: 1,
+      icon: "date-hw",
+      value: s => s.hist.halloween
+    },
+    {
+      id: "date-f13",
+      category: "special",
+      rarity: "epic",
+      points: 65,
+      name: "Пятница, 13-е",
+      desc: "Победить 13 боссов в пятницу 13-го",
+      target: 13,
+      icon: "date-f13",
+      value: s => s.hist.friday13
+    },
+    {
+      id: "meta-50",
+      category: "special",
+      series: "meta",
+      tier: 1,
+      rarity: "rare",
+      points: 40,
+      name: "Полсотни наград",
+      desc: "Собрать 50 достижений",
+      target: 50,
+      icon: "meta-50",
+      value: s => s.awardCount
+    },
+    {
+      id: "meta-100",
+      category: "special",
+      series: "meta",
+      tier: 2,
+      rarity: "epic",
+      points: 90,
+      name: "Сотня наград",
+      desc: "Собрать 100 достижений",
+      target: 100,
+      icon: "meta-100",
+      value: s => s.awardCount
+    },
+    {
+      id: "meta-150",
+      category: "special",
+      series: "meta",
+      tier: 3,
+      rarity: "legendary",
+      points: 165,
+      name: "Живой архив",
+      desc: "Собрать 150 достижений",
+      target: 150,
+      icon: "meta-150",
+      value: s => s.awardCount
+    },
+    {
+      id: "meta-first",
+      category: "special",
+      rarity: "legendary",
+      points: 150,
+      name: "Первопроходец Зоны",
+      desc: "Получить любое достижение раньше всех остальных игроков",
+      kind: "boolean",
+      target: 1,
+      icon: "meta-first",
+      value: s => (s.hist.firsts > 0 ? 1 : 0)
     }
   ];
 
   const TOTAL_POINTS = DEFINITIONS.reduce((sum, def) => sum + def.points, 0);
 
-  /* расчёт всех достижений игрока: статусы unlocked / in_progress / locked, очки, сводка */
+  /* С этого дня сайт хранит ежедневные снимки: даты более ранних наград неизвестны. */
+  const HISTORY_START = "2026-10-05";
+
+  /* Лестницы: ступени одной цели от простой к самой трудной. Награды, которых здесь нет, -
+     отдельные испытания, их страница показывает списком. */
+  const TRACKS = [
+    {
+      category: "path",
+      name: "Уровень",
+      ids: ["lvl-5", "lvl-10", "lvl-15", "lvl-20", "lvl-25", "lvl-30", "lvl-35", "lvl-40", "lvl-45", "lvl-50"]
+    },
+    {
+      category: "path",
+      name: "Дней в Зоне",
+      ids: ["time-7", "time-30", "time-60", "time-90", "time-180", "time-210", "time-365", "time-540"]
+    },
+    {
+      category: "reputation",
+      name: "Репутация",
+      ids: [
+        "rep-1k",
+        "rep-10k",
+        "rep-50k",
+        "rep-100k",
+        "rep-150k",
+        "rep-300k",
+        "rep-350k",
+        "rep-500k",
+        "rep-750k",
+        "rep-1m"
+      ]
+    },
+    {
+      category: "reputation",
+      name: "Лучшее место",
+      ids: ["rank-100", "rank-50", "rank-25", "rank-10", "rank-3", "rank-1"]
+    },
+    { category: "reputation", name: "Рейтингов в Топ-100", ids: ["multi-3", "multi-5", "multi-7"] },
+    { category: "reputation", name: "Рейтингов в Топ-10", ids: ["elite-3", "elite-5", "elite-7"] },
+    { category: "reputation", name: "30 дней на высоте", ids: ["hold-100", "hold-10", "hold-1"] },
+    { category: "reputation", name: "Смена позывного", ids: ["nick-change", "nick-3", "nick-5"] },
+    {
+      category: "factions",
+      name: "Верность отряду",
+      ids: ["fac-stay-7", "fac-stay-14", "fac-stay-30", "fac-stay-60", "fac-stay-90", "fac-stay-180", "fac-stay-365"]
+    },
+    {
+      category: "factions",
+      name: "Смена отрядов",
+      ids: ["fac-leave", "fac-nomad", "fac-frequent", "fac-veteran-5"]
+    },
+    { category: "factions", name: "Разные отряды", ids: ["fac-join", "fac-tri-flags", "fac-quad-flags"] },
+    { category: "factions", name: "Одиночка: уровень", ids: ["fac-lone-15", "fac-lone-20", "fac-lone-30"] },
+    { category: "factions", name: "Одиночка: репутация", ids: ["fac-lone-rep", "fac-lone-rep-100k"] },
+    { category: "factions", name: "Командование", ids: ["fac-leader-ever", "fac-leader-now"] },
+    { category: "factions", name: "Место в отряде", ids: ["fac-top-3", "fac-top-1"] },
+    {
+      category: "bosses",
+      name: "Все боссы",
+      ids: [
+        "boss-first",
+        "boss-10",
+        "boss-100",
+        "boss-500",
+        "boss-1000",
+        "boss-1500",
+        "boss-2500",
+        "boss-3000",
+        "boss-5000",
+        "boss-10000"
+      ]
+    },
+    { category: "bosses", name: "Крыса", ids: ["rat-50", "rat-500", "rat-1000", "rat-2500"] },
+    { category: "bosses", name: "Альфа-пёс", ids: ["alpha-25", "alpha-250", "alpha-750", "alpha-1500"] },
+    { category: "bosses", name: "Боров", ids: ["boar-15", "boar-150", "boar-400", "boar-1000"] },
+    { category: "bosses", name: "Болотная тварь", ids: ["swamp-10", "swamp-75", "swamp-150", "swamp-500"] },
+    { category: "bosses", name: "Упырь", ids: ["ghoul-5", "ghoul-20", "ghoul-50", "ghoul-150"] },
+    { category: "bosses", name: "Излом", ids: ["izlom-1", "izlom-10", "izlom-15", "izlom-50"] },
+    {
+      category: "bosses",
+      name: "Каждый из 6 боссов",
+      ids: ["boss-all", "boss-all-5", "boss-all-10", "boss-all-25", "boss-all-50"]
+    },
+    {
+      category: "activities",
+      name: "Тайники",
+      ids: [
+        "stash-10",
+        "stash-100",
+        "stash-500",
+        "stash-1000",
+        "stash-2500",
+        "stash-5000",
+        "stash-10000",
+        "stash-20000",
+        "stash-50000"
+      ]
+    },
+    {
+      category: "activities",
+      name: "Таланты",
+      ids: ["tal-first", "tal-10", "tal-25", "tal-40", "tal-70", "tal-100", "tal-120", "tal-135"]
+    },
+    {
+      category: "activities",
+      name: "Коллекции",
+      ids: ["col-first", "col-10", "col-25", "col-50", "col-80", "col-120", "col-150", "col-200"]
+    },
+    {
+      category: "activities",
+      name: "Вылазки",
+      ids: ["exp-first", "exp-25", "exp-50", "exp-100", "exp-200", "exp-300", "exp-500", "exp-1000"]
+    },
+    {
+      category: "activities",
+      name: "Защита лагеря",
+      ids: ["def-first", "def-25", "def-50", "def-100", "def-200", "def-300", "def-500", "def-1000"]
+    },
+    { category: "activities", name: "Вылазки и защиты", ids: ["field-100", "field-500"] },
+    {
+      category: "rhythm",
+      name: "Дней подряд с ростом",
+      ids: ["trail-3", "trail-7", "trail-14", "trail-21", "trail-45", "trail-60", "trail-90", "trail-180"]
+    },
+    { category: "rhythm", name: "Дней с ростом всего", ids: ["active-30", "active-60", "active-120"] },
+    { category: "rhythm", name: "Показателей выросло за день", ids: ["pulse-4", "pulse-7"] },
+    { category: "rhythm", name: "Возвращение", ids: ["comeback-14", "comeback-30"] },
+    { category: "bursts", name: "Репутация за сутки", ids: ["day-rep-2k", "day-rep-5k", "day-rep-10k"] },
+    { category: "bursts", name: "Боссы за сутки", ids: ["day-boss-20", "day-boss-35", "day-boss-50"] },
+    { category: "bursts", name: "Виды боссов за сутки", ids: ["day-types-4", "day-types-6"] },
+    { category: "bursts", name: "Тайники за сутки", ids: ["day-stash-60", "day-stash-90"] },
+    { category: "bursts", name: "Вылазки за сутки", ids: ["day-exp-3", "day-exp-4"] },
+    { category: "bursts", name: "Защиты за сутки", ids: ["day-def-3", "day-def-4"] },
+    { category: "special", name: "Собрано наград", ids: ["meta-50", "meta-100", "meta-150"] },
+    { category: "special", name: "Короны рейтингов", ids: ["spec-seven-crowns", "spec-double-crown"] }
+  ];
+  const TRACK_OF = {};
+  for (const t of TRACKS) for (const id of t.ids) TRACK_OF[id] = t;
+
+  /* Журнал игрока: player.aw = { "": "lvl-5 rep-1k", "2026-12-21": "col-150" } -> { id: дата }.
+     Пустая дата - награда получена до начала истории. */
+  function awardDays(player) {
+    const out = {};
+    const log = player && player.aw;
+    if (!log) return out;
+    for (const day of Object.keys(log)) for (const id of String(log[day]).split(" ")) if (id) out[id] = day;
+    return out;
+  }
+
+  /* Расчёт всех достижений игрока: статусы unlocked / in_progress / locked, очки, дата получения, сводка.
+     Полученное не пропадает: запись в журнале держит награду, даже если условие больше не выполняется.
+     day: "2026-12-21", "" - раньше начала истории, null - журнала нет. */
   function evaluate(player, ctx) {
     const stats = extractStats(player || {}, ctx || {});
+    const days = awardDays(player);
 
-    /* сначала вычисляем сырой факт выполнения каждого достижения */
-    const raw = DEFINITIONS.map(def => {
+    const measure = def => {
       const current = Number(def.value(stats)) || 0;
-      let unlocked = false;
-      let pct = 0;
-
-      if (def.kind === "rank") {
-        unlocked = Boolean(def.rankCheck(stats));
-        pct = unlocked ? 100 : 0;
-      } else if (def.kind === "boolean") {
-        unlocked = current >= 1;
-        pct = unlocked ? 100 : 0;
-      } else {
-        unlocked = current >= def.target;
-        pct = unlocked ? 100 : Math.min(99, Math.floor((Math.max(0, current) / def.target) * 100));
+      const met =
+        def.kind === "rank" ? Boolean(def.rankCheck(stats)) : current >= (def.kind === "boolean" ? 1 : def.target);
+      const unlocked = met || (days[def.id] !== undefined && !def.current);
+      let pct = unlocked ? 100 : 0;
+      if (!unlocked && def.kind !== "rank" && def.kind !== "boolean") {
+        const base = def.streak ? def.streak(stats) : current;
+        pct = Math.min(99, Math.floor((Math.max(0, base) / def.target) * 100));
       }
-
       return { def, current, unlocked, pct };
+    };
+    /* «Сотня наград» и другие награды за награды считаются по всем остальным */
+    const raw = DEFINITIONS.map(def => (def.series === "meta" ? null : measure(def)));
+    stats.awardCount = raw.filter(x => x && x.unlocked).length;
+    DEFINITIONS.forEach((def, i) => {
+      if (!raw[i]) raw[i] = measure(def);
     });
 
-    /* определяем активную следующую ступень в каждой цепочке (series), чтобы «В процессе» показывало
-       именно ближайшие достижимые цели, а далёкие будущие ступени оставались в «Не получено» */
+    /* активная следующая ступень в каждой цепочке (series): «в процессе» только ближайшая цель */
     const nextInSeries = {};
     for (const item of raw) {
       const ser = item.def.series;
@@ -2951,37 +3564,25 @@
     let earnedPoints = 0;
     let unlockedCount = 0;
     let inProgressCount = 0;
-    let lockedCount = 0;
 
     const items = raw.map(item => {
       const { def, current, unlocked, pct } = item;
+      const isNext = !def.series || nextInSeries[def.series] === def.tier;
       let status = "locked";
 
       if (unlocked) {
         status = "unlocked";
         earnedPoints += def.points;
         unlockedCount++;
-      } else if (def.kind === "rank") {
-        /* для рейтингов: если игрок уже в топ-100, следующий шаг (топ-10) - в процессе; если в топ-10, шаг #1 - в процессе */
-        const isNext = def.series ? nextInSeries[def.series] === def.tier : true;
-        if (isNext && stats.bestRank !== null && stats.bestRank <= def.target * 10) {
-          status = "in_progress";
-          inProgressCount++;
-        } else {
-          lockedCount++;
-        }
-      } else if (def.kind === "boolean") {
-        lockedCount++;
-      } else if (current > 0) {
-        const isNext = !def.series || nextInSeries[def.series] === def.tier;
-        if (isNext) {
-          status = "in_progress";
-          inProgressCount++;
-        } else {
-          lockedCount++;
-        }
-      } else {
-        lockedCount++;
+      } else if (
+        isNext &&
+        /* рейтинги: если игрок уже в топ-100, следующий шаг (топ-10) в процессе; если в топ-10 - шаг #1 */
+        (def.kind === "rank"
+          ? stats.bestRank !== null && stats.bestRank <= def.target * 10
+          : def.kind !== "boolean" && current > 0)
+      ) {
+        status = "in_progress";
+        inProgressCount++;
       }
 
       const rarityMeta = RARITIES[def.rarity] || RARITIES.common;
@@ -2993,7 +3594,6 @@
         rarity: def.rarity,
         rarityLabel: rarityMeta.label,
         color: rarityMeta.color,
-        bg: rarityMeta.bg,
         points: def.points,
         name: def.name,
         desc: def.desc,
@@ -3001,13 +3601,13 @@
         target: def.target,
         unit: def.unit || "",
         current,
+        streak: def.streak ? def.streak(stats) : null,
         bestRank: def.kind === "rank" ? stats.bestRank : null,
         pct,
         status,
+        day: unlocked ? (days[def.id] ?? null) : null,
         icon: def.icon,
-        img: BADGE_IMAGES[def.id] || def.bossImg || null,
-        bossImg: def.bossImg || null,
-        tierMark: def.tierMark || ""
+        img: BADGE_IMAGES[def.id]
       };
     });
 
@@ -3026,268 +3626,55 @@
         total: items.length,
         unlocked: unlockedCount,
         inProgress: inProgressCount,
-        locked: lockedCount
+        locked: items.length - unlockedCount - inProgressCount
       }
     };
   }
 
-  /* фильтрация и сортировка списка достижений */
-  const STATUS_ORDER = { in_progress: 0, unlocked: 1, locked: 2 };
-  function filterItems(items, statusFilter, categoryFilter) {
-    const out = items.filter(x => {
-      if (statusFilter && statusFilter !== "all" && x.status !== statusFilter) return false;
-      if (categoryFilter && categoryFilter !== "all" && x.category !== categoryFilter) return false;
-      return true;
-    });
-    return out.sort((a, b) => {
-      if (statusFilter === "unlocked") return b.points - a.points || a.name.localeCompare(b.name, "ru");
-      if (statusFilter === "in_progress") return b.pct - a.pct || b.points - a.points;
-      if (statusFilter === "locked") return a.points - b.points || a.name.localeCompare(b.name, "ru");
-      /* «Все»: сначала в процессе (ближайшие сверху), затем полученные (самые ценные сверху), затем закрытые */
-      if (a.status !== b.status) return STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
-      if (a.status === "in_progress") return b.pct - a.pct || b.points - a.points;
-      if (a.status === "unlocked") return b.points - a.points || a.name.localeCompare(b.name, "ru");
-      return a.points - b.points || a.name.localeCompare(b.name, "ru");
-    });
+  /* Полученные по порядку: свежие сверху, без даты - в конце. В пределах одного дня сначала самые редкие,
+     без статистики - самые дорогие. */
+  function byDate(items, stats) {
+    const own = it => (stats ? Number(stats[it.id]) || 0 : 0);
+    return items
+      .filter(it => it.status === "unlocked")
+      .sort((a, b) => {
+        const x = a.day || "",
+          y = b.day || "";
+        if (x !== y) return x < y ? 1 : -1;
+        return own(a) - own(b) || b.points - a.points || a.name.localeCompare(b.name, "ru");
+      });
   }
 
-  /* уникальные векторные символы (viewBox 0 0 64 64) для всех не-боссовых достижений */
-  const GLYPHS = {
-    "trail-3":
-      '<path d="M16 39h32M21 32a11 11 0 0122 0M32 14v4M18 20l3 3M46 20l-3 3M25 45h14" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/>',
-    "trail-7":
-      '<path d="M16 35l8-9 7 8 7-12 10 13M20 40h24M27 45h10" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="27" cy="20" r="4" fill="currentColor"/>',
-    "trail-21":
-      '<path d="M32 14l5 12 11 5-11 4-5 13-5-13-11-4 11-5Z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 23v16l5-8zM20 18l5 4-4 3zM44 18l-5 4 4 3z" fill="currentColor"/>',
-    "pulse-4":
-      '<path d="M18 31v8m9-15v15m10-20v20m9-12v12" stroke="currentColor" stroke-linecap="round" stroke-width="4.5"/>',
-    "pulse-7":
-      '<g stroke="currentColor" stroke-width="3" fill="none"><path d="M32 14l14 7 3 14-10 11H25L15 35l3-14z"/><path d="M17 31h8l4-7 6 14 4-7h8" stroke-linejoin="round"/></g>',
-    /* Уровень: от одного шеврона до легендарного герба с короной */
-    "lvl-1":
-      '<path d="M18 37l14-12 14 12" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="32" cy="43" r="3" fill="currentColor"/>',
-    "lvl-2":
-      '<path d="M17 31l15-12 15 12M17 42l15-12 15 12" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
-    "lvl-3":
-      '<path d="M32 14l4.6 9.5 10.4 1.5-7.5 7.3 1.8 10.4L32 37.8l-9.3 4.9 1.8-10.4-7.5-7.3 10.4-1.5z" fill="currentColor" opacity=".92"/><path d="M21 47l11-4 11 4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/>',
-    "lvl-4":
-      '<polygon points="32,12 48,22 44,44 32,52 20,44 16,22" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2.4"/><path d="M32 19l3.6 7.4 8.2 1.2-5.9 5.8 1.4 8.2-7.3-3.8-7.3 3.8 1.4-8.2-5.9-5.8 8.2-1.2z" fill="currentColor"/>',
-    "lvl-5":
-      '<path d="M15 26l6 15h22l6-15-9 7-8-13-8 13z" fill="currentColor"/><rect x="19" y="44" width="26" height="4.5" rx="2" fill="currentColor"/><circle cx="32" cy="15" r="2.8" fill="#fff"/>',
-
-    /* Время в Зоне */
-    "time-1":
-      '<circle cx="32" cy="34" r="14" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 26v8l6 4M26 16h12M32 16v4" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>',
-    "time-2":
-      '<rect x="16" y="19" width="32" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M16 28h32M24 15v7M40 15v7" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><text x="32" y="42" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="13" font-weight="700" fill="currentColor">30</text>',
-    "time-3":
-      '<path d="M21 16h22M21 48h22M24 16c0 9 8 11 8 16s-8 7-8 16M40 16c0 9-8 11-8 16s8 7 8 16" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" fill="none"/><path d="M27 44h10l-5-7z" fill="currentColor"/>',
-    "time-4":
-      '<circle cx="32" cy="32" r="16" fill="none" stroke="currentColor" stroke-width="2.6"/><polygon points="32,19 36,32 32,45 28,32" fill="currentColor" opacity=".88"/><circle cx="32" cy="32" r="3" fill="#0c1218"/><path d="M32 12v4M32 48v4M12 32h4M48 32h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
-    "time-5":
-      '<circle cx="32" cy="32" r="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="32" cy="32" r="12" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2.2"/><path d="M32 23v9l7 4" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M26 12l6-3 6 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/>',
-
-    /* Репутация */
-    "rep-1":
-      '<path d="M20 38c0-6 5-10 12-10s12 4 12 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="22" r="6" fill="currentColor"/><path d="M23 45h18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
-    "rep-2":
-      '<path d="M32 15l13 7v11c0 9-5.5 14.5-13 17-7.5-2.5-13-8-13-17V22z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6"/><path d="M25 32l5 5 10-10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
-    "rep-3":
-      '<path d="M18 42c-3-8-1-17 6-22M46 42c3-8 1-17-6-22" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M32 18l3.5 7 7.8 1.2-5.6 5.5 1.3 7.8L32 35.8l-7 3.7 1.3-7.8-5.6-5.5 7.8-1.2z" fill="currentColor"/>',
-    "rep-4":
-      '<circle cx="32" cy="32" r="15" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2.4"/><path d="M32 14l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="currentColor"/>',
-    "rep-5":
-      '<path d="M32 11l5 11 12 2-8.5 8 2 12L32 38.5 21.5 44l2-12-8.5-8 12-2z" fill="currentColor"/><circle cx="32" cy="30" r="5" fill="#10151c"/><path d="M20 49h24" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
-
-    /* Рейтинги и позывной */
-    "rank-100":
-      '<path d="M22 15h20l-4 12H26z" fill="currentColor" opacity=".5"/><circle cx="32" cy="36" r="13" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6"/><text x="32" y="40.5" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="11.5" font-weight="700" fill="currentColor">100</text>',
-    "rank-10":
-      '<path d="M21 14h22l-5 12H26z" fill="currentColor" opacity=".75"/><circle cx="32" cy="36" r="13" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="2.8"/><text x="32" y="41" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="14" font-weight="700" fill="currentColor">10</text>',
-    "rank-1":
-      '<path d="M20 17h24v10c0 7-5 12-12 14-7-2-12-7-12-14z" fill="currentColor"/><path d="M20 20h-5c0 6 2 9 5 10M44 20h5c0 6-2 9-5 10M32 41v7M24 48h16" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" fill="none"/><text x="32" y="31" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="13" font-weight="700" fill="#181205">1</text>',
-    "multi-3":
-      '<polygon points="32,14 48,44 16,44" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><circle cx="32" cy="24" r="3" fill="currentColor"/><circle cx="24" cy="39" r="3" fill="currentColor"/><circle cx="40" cy="39" r="3" fill="currentColor"/>',
-    "multi-7":
-      '<polygon points="32,12 45,18 50,32 43,45 32,50 21,45 14,32 19,18" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.4"/><text x="32" y="38" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="20" font-weight="700" fill="currentColor">7</text>',
-    dogtag:
-      '<rect x="21" y="16" width="22" height="32" rx="6" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2.6"/><circle cx="32" cy="22" r="2.2" fill="currentColor"/><path d="M26 31h12M26 37h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
-
-    /* Группировки */
-    "fac-join":
-      '<path d="M22 15v34" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M24 17h20l-4 8 4 8H24z" fill="currentColor"/>',
-    "fac-leave":
-      '<path d="M20 17h14v30H20z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M31 32h16M41 26l6 6-6 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
-    "fac-nomad":
-      '<circle cx="19" cy="42" r="4" fill="currentColor"/><circle cx="32" cy="22" r="4" fill="currentColor"/><circle cx="45" cy="42" r="4" fill="currentColor"/><path d="M22 39l8-14M35 25l8 14M24 42h16" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 2.5" fill="none"/>',
-    "fac-frequent":
-      '<path d="M20 26a14 14 0 0 1 22-4" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M40 16l4 7-8 .5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M44 38a14 14 0 0 1-22 4" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M24 48l-4-7 8-.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="32" cy="32" r="5" fill="currentColor"/>',
-    "fac-cmd":
-      '<rect x="19" y="16" width="26" height="32" rx="4" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6"/><path d="M32 22l2.6 5.2 5.8.8-4.2 4 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4 5.8-.8z" fill="currentColor"/><path d="M23 42h18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
-    "fac-leader":
-      '<path d="M16 39l4-17 12 9 12-9 4 17z" fill="currentColor"/><rect x="17" y="42" width="30" height="5" rx="2" fill="currentColor"/><circle cx="32" cy="18" r="3.2" fill="currentColor"/>',
-    "stay-1":
-      '<path d="M32 14l14 6v12c0 9.5-6 15.5-14 18.5C24 47.5 18 41.5 18 32V20z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2.6"/><text x="32" y="38" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="16" font-weight="700" fill="currentColor">7</text>',
-    "stay-2":
-      '<path d="M32 14l14 6v12c0 9.5-6 15.5-14 18.5C24 47.5 18 41.5 18 32V20z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6"/><text x="32" y="38" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="15" font-weight="700" fill="currentColor">14</text>',
-    "stay-3":
-      '<path d="M32 14l15 6v12c0 10-6.5 16-15 19-8.5-3-15-9-15-19V20z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="2.8"/><text x="32" y="38" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="15" font-weight="700" fill="currentColor">30</text>',
-    "stay-4":
-      '<path d="M32 13l15 6v13c0 10-6.5 16-15 19-8.5-3-15-9-15-19V19z" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="2.8"/><path d="M23 23h18" stroke="currentColor" stroke-width="2"/><text x="32" y="40" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="14" font-weight="700" fill="currentColor">90</text>',
-    "stay-5":
-      '<path d="M32 12l16 6.5V32c0 10.5-7 16.5-16 20-9-3.5-16-9.5-16-20V18.5z" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="3"/><text x="32" y="39" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="12.5" font-weight="700" fill="currentColor">180</text>',
-
-    /* Боссы: общие + бестиарий */
-    "boss-1": '<path d="M22 18c2 12 6 21 10 28 4-7 8-16 10-28-4 4-7 6-10 6s-6-2-10-6z" fill="currentColor"/>',
-    "boss-2":
-      '<circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="2.8"/><circle cx="32" cy="32" r="4" fill="currentColor"/><path d="M32 13v7M32 44v7M13 32h7M44 32h7" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
-    "boss-3":
-      '<path d="M18 46L44 18M46 46L20 18M17 40l7 7M47 40l-7 7" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
-    "boss-4":
-      '<path d="M20 31c0-8 5.2-14 12-14s12 6 12 14c0 5-2.5 8.5-5 10v5H25v-5c-2.5-1.5-5-5-5-10z" fill="currentColor" opacity=".88"/><circle cx="27" cy="31" r="2.7" fill="#0d131a"/><circle cx="37" cy="31" r="2.7" fill="#0d131a"/><path d="M29 42v4M32 42v4M35 42v4" stroke="#0d131a" stroke-width="1.8"/>',
-    "boss-5":
-      '<path d="M16 20l6 6 10-12 10 12 6-6-4 24H20z" fill="currentColor" opacity=".92"/><circle cx="27" cy="34" r="2.6" fill="#171106"/><circle cx="37" cy="34" r="2.6" fill="#171106"/><path d="M24 47h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
-    bestiary:
-      '<circle cx="32" cy="32" r="16" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="32" cy="19" r="3" fill="currentColor"/><circle cx="43" cy="25.5" r="3" fill="currentColor"/><circle cx="43" cy="38.5" r="3" fill="currentColor"/><circle cx="32" cy="45" r="3" fill="currentColor"/><circle cx="21" cy="38.5" r="3" fill="currentColor"/><circle cx="21" cy="25.5" r="3" fill="currentColor"/><circle cx="32" cy="32" r="4.5" fill="currentColor"/>',
-
-    /* Тайники */
-    "stash-1":
-      '<rect x="16" y="25" width="32" height="20" rx="3" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6"/><path d="M16 32h32M29 32v5h6v-5" stroke="currentColor" stroke-width="2.6" fill="none"/>',
-    "stash-2":
-      '<path d="M15 26l4-7h26l4 7v19a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="2.6"/><path d="M15 28h34M32 28v8" stroke="currentColor" stroke-width="2.8"/><circle cx="32" cy="37" r="2.6" fill="currentColor"/>',
-    "stash-3":
-      '<path d="M14 27l5-9h26l5 9v18a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="2.6"/><path d="M32 22l4 8-4 8-4-8z" fill="currentColor"/><path d="M21 15l3-3M43 15l-3-3M32 13v-3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
-
-    /* Таланты */
-    "tal-1":
-      '<circle cx="32" cy="32" r="6" fill="currentColor"/><circle cx="20" cy="22" r="3.5" fill="currentColor" opacity=".75"/><circle cx="44" cy="22" r="3.5" fill="currentColor" opacity=".75"/><path d="M23 24l6 5M41 24l-6 5" stroke="currentColor" stroke-width="2.4"/>',
-    "tal-2":
-      '<circle cx="32" cy="18" r="4" fill="currentColor"/><circle cx="19" cy="34" r="4" fill="currentColor"/><circle cx="45" cy="34" r="4" fill="currentColor"/><circle cx="32" cy="46" r="4.5" fill="currentColor"/><path d="M32 22v20M22 32l8-11M42 32l-8-11M22 36l7 8M42 36l-7 8" stroke="currentColor" stroke-width="2.2"/>',
-    "tal-3":
-      '<path d="M32 13l15 9v18l-15 9-15-9V22z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.4"/><path d="M32 19l8 13-8 13-8-13z" fill="currentColor"/><circle cx="32" cy="32" r="3.5" fill="#181205"/>',
-
-    /* Коллекции */
-    "col-1":
-      '<path d="M32 16l12 16-12 16-12-16z" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M24 32h16" stroke="currentColor" stroke-width="2"/>',
-    "col-2":
-      '<rect x="17" y="18" width="13" height="13" rx="2.5" fill="currentColor" opacity=".8"/><rect x="34" y="18" width="13" height="13" rx="2.5" fill="currentColor" opacity=".45"/><rect x="17" y="34" width="13" height="13" rx="2.5" fill="currentColor" opacity=".45"/><rect x="34" y="34" width="13" height="13" rx="2.5" fill="currentColor" opacity=".9"/>',
-    "col-3":
-      '<circle cx="32" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="5 3"/><path d="M32 17l9 15-9 15-9-15z" fill="currentColor"/><circle cx="32" cy="32" r="4" fill="#171106"/>',
-
-    /* Вылазки */
-    "exp-1":
-      '<path d="M16 44l10-22 10 14 12-18" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="48" cy="18" r="3.2" fill="currentColor"/>',
-    "exp-2":
-      '<circle cx="32" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M22 42l6-14 14-6-6 14z" fill="currentColor"/>',
-    "exp-3":
-      '<path d="M14 45l11-21 8 11 8-16 9 26z" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M41 19v-7l7 3.5-7 3.5" fill="currentColor"/>',
-
-    /* Защита лагеря */
-    "def-1":
-      '<path d="M32 15l14 5v12c0 9-6 14.5-14 17-8-2.5-14-8-14-17V20z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.8"/><path d="M32 23v16M24 31h16" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
-    "def-2":
-      '<path d="M18 46V24h6v5h5v-5h6v5h5v-5h6v22z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M28 46v-9h8v9" stroke="currentColor" stroke-width="2.4"/>',
-    "def-3":
-      '<path d="M32 12l16 6v14c0 10-6.5 16.5-16 20-9.5-3.5-16-10-16-20V18z" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="2.8"/><path d="M24 27l8-5 8 5v7c0 5-3.3 8.5-8 10-4.7-1.5-8-5-8-10z" fill="currentColor"/>',
-
-    /* Новые уникальные нашивки (50 новых достижений -> 44 векторных символа + 6 III ступеней боссов) */
-    "lvl-6":
-      '<path d="M14 25l6 14h24l6-14-9 6-9-14-9 14z" fill="currentColor"/><path d="M18 43h28M22 48h20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><polygon points="32,12 35,17 32,20 29,17" fill="#fff"/>',
-    "zone-pass":
-      '<rect x="16" y="18" width="32" height="28" rx="4" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2.6"/><circle cx="25" cy="30" r="4" fill="currentColor"/><path d="M20 39c1-3 3-4.5 5-4.5s4 1.5 5 4.5M34 27h9M34 33h9M34 39h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/>',
-    "time-60":
-      '<circle cx="32" cy="32" r="15" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2.6"/><text x="32" y="37" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="14" font-weight="700" fill="currentColor">60</text><path d="M32 13v4M32 47v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
-    "time-210":
-      '<path d="M38 17a15 15 0 1 0 0 30 11 11 0 1 1 0-30z" fill="currentColor" opacity=".88"/><circle cx="43" cy="24" r="2.2" fill="currentColor"/><circle cx="46" cy="33" r="1.8" fill="currentColor"/><circle cx="41" cy="41" r="2" fill="currentColor"/>',
-    "all-fronts":
-      '<polygon points="32,14 45,20 48,34 39,46 25,46 16,34 19,20" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.4"/><path d="M32 14v18M45 20L32 32M48 34l-16-2M39 46l-7-14M25 46l7-14M16 34l16-2M19 20l13 12" stroke="currentColor" stroke-width="1.8" opacity=".75"/><circle cx="32" cy="32" r="4" fill="currentColor"/>',
-    "iron-will":
-      '<path d="M20 20h24v15c0 8-5.5 13-12 15-6.5-2-12-7-12-15z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6"/><circle cx="27" cy="30" r="2.6" fill="currentColor"/><circle cx="37" cy="30" r="2.6" fill="currentColor"/><path d="M26 39h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
-    "rep-6":
-      '<circle cx="32" cy="32" r="17" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><path d="M32 13l4.8 10.5 11.4 1.6-8.3 8 2 11.4L32 39l-9.9 5.5 2-11.4-8.3-8 11.4-1.6z" fill="currentColor"/><circle cx="32" cy="31" r="3.5" fill="#171106"/>',
-    "rank-50":
-      '<path d="M22 15h20l-4 11H26z" fill="currentColor" opacity=".6"/><circle cx="32" cy="36" r="13" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6"/><text x="32" y="40.5" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="13.5" font-weight="700" fill="currentColor">50</text>',
-    "rank-25":
-      '<path d="M21 15h22l-4 11H25z" fill="currentColor" opacity=".7"/><circle cx="32" cy="36" r="13" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="2.7"/><text x="32" y="40.5" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="13.5" font-weight="700" fill="currentColor">25</text>',
-    "rank-3":
-      '<rect x="15" y="34" width="10" height="14" rx="1.5" fill="currentColor" opacity=".6"/><rect x="27" y="25" width="10" height="23" rx="1.5" fill="currentColor"/><rect x="39" y="38" width="10" height="10" rx="1.5" fill="currentColor" opacity=".5"/><path d="M32 14l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.3-4.5 2.3.9-5-3.6-3.5 5-.7z" fill="currentColor"/>',
-    "multi-5":
-      '<polygon points="32,13 48,25 42,45 22,45 16,25" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><text x="32" y="37" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="17" font-weight="700" fill="currentColor">5</text>',
-    "elite-3":
-      '<path d="M16 40l4-16 12 8 12-8 4 16z" fill="currentColor" opacity=".88"/><circle cx="20" cy="20" r="3" fill="currentColor"/><circle cx="32" cy="15" r="3.4" fill="currentColor"/><circle cx="44" cy="20" r="3" fill="currentColor"/><rect x="18" y="43" width="28" height="4" rx="2" fill="currentColor"/>',
-    "elite-5":
-      '<circle cx="32" cy="32" r="17" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2.6"/><path d="M32 15l3 8 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="currentColor"/><path d="M18 47h28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
-    "nick-3":
-      '<rect x="16" y="18" width="18" height="26" rx="4" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.4"/><rect x="30" y="22" width="18" height="26" rx="4" fill="currentColor" opacity=".32" stroke="currentColor" stroke-width="2.4"/><text x="39" y="39" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="12" font-weight="700" fill="currentColor">×3</text>',
-    "nick-5":
-      '<path d="M20 26c0-7 5-12 12-12s12 5 12 12v18l-4-3-4 3-4-3-4 3-4-3-4 3z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><circle cx="27" cy="27" r="2.5" fill="currentColor"/><circle cx="37" cy="27" r="2.5" fill="currentColor"/>',
-    "lone-1":
-      '<path d="M19 42l4-18 6 7 3-4 3 4 6-7 4 18-13 6z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><circle cx="27" cy="34" r="2.2" fill="currentColor"/><circle cx="37" cy="34" r="2.2" fill="currentColor"/>',
-    "lone-2":
-      '<circle cx="32" cy="23" r="8" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M17 44c2-8 8-12 15-12s13 4 15 12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="M24 14l8-4 8 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
-    "lone-top":
-      '<path d="M32 13l5 10 11 1.5-8 7.5 2 11-10-5.2L22 43l2-11-8-7.5 11-1.5z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="32" cy="30" r="4.5" fill="currentColor"/>',
-    "lone-rep":
-      '<path d="M32 14l15 7v12c0 9-6 14-15 17-9-3-15-8-15-17V21z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3"/><path d="M32 22l3 6 6.5 1-4.7 4.5 1.1 6.5L32 37l-5.9 3 1.1-6.5-4.7-4.5 6.5-1z" fill="currentColor"/>',
-    "fac-return":
-      '<path d="M22 24a13 13 0 1 1-1 16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M16 20l5 6 6-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="4" fill="currentColor"/>',
-    "fac-flags-3":
-      '<path d="M18 18v28M32 16v30M46 18v28" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M18 19h10l-2 5 2 5H18zM32 17h10l-2 5 2 5H32zM46 19h8l-2 4 2 4h-8z" fill="currentColor"/>',
-    "fac-flags-4":
-      '<rect x="17" y="17" width="13" height="13" rx="2" fill="currentColor" opacity=".88"/><rect x="34" y="17" width="13" height="13" rx="2" fill="currentColor" opacity=".52"/><rect x="17" y="34" width="13" height="13" rx="2" fill="currentColor" opacity=".52"/><rect x="34" y="34" width="13" height="13" rx="2" fill="currentColor" opacity=".88"/><circle cx="32" cy="32" r="4.5" fill="#121820" stroke="currentColor" stroke-width="2"/>',
-    "fac-vet-5":
-      '<path d="M16 24h26M36 18l6 6-6 6M48 40H22M28 34l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
-    "boss-0":
-      '<path d="M22 44L42 18M34 18h8v8M20 38l6 6" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
-    "boss-6":
-      '<path d="M18 22l7 6 7-13 7 13 7-6-3 22H21z" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M25 32l4 4-4 4M39 32l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
-    "bestiary-5":
-      '<polygon points="32,14 47,23 47,41 32,50 17,41 17,23" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6"/><text x="32" y="37" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="14" font-weight="700" fill="currentColor">6×5</text>',
-    "bestiary-10":
-      '<polygon points="32,12 49,22 49,42 32,52 15,42 15,22" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="2.8"/><text x="32" y="37" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-size="12.5" font-weight="700" fill="currentColor">6×10</text>',
-    "stash-0":
-      '<rect x="20" y="26" width="24" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M26 26v-4a6 6 0 0 1 12 0v4M32 33v4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/>',
-    "stash-4":
-      '<path d="M14 27l5-9h26l5 9v18a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="2.6"/><path d="M24 23l8-7 8 7-8 14z" fill="currentColor"/>',
-    "tal-4":
-      '<circle cx="32" cy="32" r="16" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M32 16v32M16 32h32M21 21l22 22M43 21L21 43" stroke="currentColor" stroke-width="2" opacity=".6"/><circle cx="32" cy="32" r="6" fill="currentColor"/>',
-    "col-4":
-      '<path d="M17 44h30M21 44V26M28 44V26M36 44V26M43 44V26M16 26l16-10 16 10z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
-    "exp-4":
-      '<circle cx="32" cy="32" r="16" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2.6"/><path d="M32 16l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="currentColor"/>',
-    "def-4":
-      '<path d="M16 46V22h7v6h6v-8h6v8h6v-6h7v24z" fill="currentColor" opacity=".3" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M26 46v-10h12v10M32 14v5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
-    "field-1":
-      '<path d="M20 42l12-24 12 24H20z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M32 25v12M26 33h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
-    "field-2":
-      '<path d="M32 13l15 6v13c0 9-6 15-15 18-9-3-15-9-15-18V19z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="2.6"/><path d="M23 36l6-11 5 6 7-10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
-    "trail-45":
-      '<path d="M15 38c6-12 11-12 17 0s11 12 17 0" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="32" cy="20" r="5" fill="currentColor"/><path d="M22 46h20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
-    "trail-60":
-      '<circle cx="32" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M32 14v6M32 44v6M14 32h6M44 32h6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M25 34l5 5 10-12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
-    "active-30":
-      '<rect x="16" y="18" width="32" height="28" rx="4" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2.5"/><path d="M22 26h4v4h-4zM30 26h4v4h-4zM38 26h4v4h-4zM22 34h4v4h-4zM30 34h4v4h-4zM38 34h4v4h-4z" fill="currentColor"/>',
-    "active-60":
-      '<rect x="15" y="17" width="34" height="30" rx="4" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="2.6"/><path d="M21 37l6-8 6 5 10-12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
-    "day-rep-1": '<path d="M35 14L20 34h11l-2 16 15-20H33z" fill="currentColor" opacity=".88"/>',
-    "day-rep-2":
-      '<circle cx="32" cy="32" r="16" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2.4"/><path d="M35 15L22 33h9l-2 15 13-18h-9z" fill="currentColor"/>',
-    "day-boss-1":
-      '<path d="M18 45L45 18M23 18h22v22" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="39" r="4" fill="currentColor"/>',
-    "day-boss-2":
-      '<circle cx="32" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M23 23l18 18M41 23L23 41" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="32" cy="32" r="5" fill="currentColor"/>',
-    "day-stash-1":
-      '<rect x="16" y="27" width="32" height="19" rx="3" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="2.6"/><path d="M34 15l-7 12h6l-2 11 8-13h-6z" fill="currentColor"/>'
-  };
+  /* Не советуем как «ближайшую цель»: здесь решает не усердие, а выбор, удача или прошлое. */
+  const NOT_A_GOAL = /^(?:fac-(?:lone|nomad|frequent|veteran|tri|quad)|path-iron|spec-|comeback|nick|climb|date-)/;
+  /* До чего игроку ближе всего: по одной ступени с каждой лестницы. */
+  function nearestGoals(items, limit) {
+    const byId = Object.fromEntries(items.map(it => [it.id, it]));
+    const seen = new Set();
+    return items
+      .filter(it => it.status !== "unlocked" && it.kind === "numeric" && it.pct > 0 && !NOT_A_GOAL.test(it.id))
+      .filter(it => {
+        const t = TRACK_OF[it.id];
+        return !t || t.ids.find(id => byId[id].status !== "unlocked" && byId[id].kind === "numeric") === it.id;
+      })
+      .sort((a, b) => b.pct - a.pct || a.points - b.points)
+      .filter(it => {
+        const t = TRACK_OF[it.id] || it.id;
+        return !seen.has(t) && seen.add(t);
+      })
+      .slice(0, limit);
+  }
 
   const BADGE_IMAGES = {
     "lvl-5": "/assets/achievements/lvl-5.webp",
     "lvl-10": "/assets/achievements/lvl-10.webp",
+    "lvl-15": "/assets/achievements/lvl-15.webp",
     "lvl-20": "/assets/achievements/lvl-20.webp",
     "lvl-25": "/assets/achievements/lvl-25.webp",
     "lvl-30": "/assets/achievements/lvl-30.webp",
     "lvl-35": "/assets/achievements/lvl-35.webp",
     "path-first-blood": "/assets/achievements/path-first-blood.webp",
+    "fast-10": "/assets/achievements/fast-10.webp",
     "time-60": "/assets/achievements/time-60.webp",
     "time-210": "/assets/achievements/time-210.webp",
     "path-all-fronts": "/assets/achievements/path-all-fronts.webp",
@@ -3300,6 +3687,7 @@
     "rep-1k": "/assets/achievements/rep-1k.webp",
     "rep-10k": "/assets/achievements/rep-10k.webp",
     "rep-50k": "/assets/achievements/rep-50k.webp",
+    "rep-100k": "/assets/achievements/rep-100k.webp",
     "rep-150k": "/assets/achievements/rep-150k.webp",
     "rep-300k": "/assets/achievements/rep-300k.webp",
     "rep-350k": "/assets/achievements/rep-350k.webp",
@@ -3311,6 +3699,10 @@
     "rank-1": "/assets/achievements/rank-1.webp",
     "multi-3": "/assets/achievements/multi-3.webp",
     "multi-7": "/assets/achievements/multi-7.webp",
+    "hold-100": "/assets/achievements/hold-100.webp",
+    "hold-10": "/assets/achievements/hold-10.webp",
+    "hold-1": "/assets/achievements/hold-1.webp",
+    "climb-100": "/assets/achievements/climb-100.webp",
     "nick-change": "/assets/achievements/nick-change.webp",
     "multi-5": "/assets/achievements/multi-5.webp",
     "elite-3": "/assets/achievements/elite-3.webp",
@@ -3326,6 +3718,7 @@
     "fac-stay-7": "/assets/achievements/fac-stay-7.webp",
     "fac-stay-14": "/assets/achievements/fac-stay-14.webp",
     "fac-stay-30": "/assets/achievements/fac-stay-30.webp",
+    "fac-stay-60": "/assets/achievements/fac-stay-60.webp",
     "fac-stay-90": "/assets/achievements/fac-stay-90.webp",
     "fac-stay-180": "/assets/achievements/fac-stay-180.webp",
     "fac-lone-15": "/assets/achievements/fac-lone-15.webp",
@@ -3339,6 +3732,7 @@
     "boss-10": "/assets/achievements/boss-10.webp",
     "boss-100": "/assets/achievements/boss-100.webp",
     "boss-500": "/assets/achievements/boss-500.webp",
+    "boss-1000": "/assets/achievements/boss-1000.webp",
     "boss-1500": "/assets/achievements/boss-1500.webp",
     "boss-first": "/assets/achievements/boss-first.webp",
     "boss-2500": "/assets/achievements/boss-2500.webp",
@@ -3365,18 +3759,26 @@
     "boss-all-5": "/assets/achievements/boss-all-5.webp",
     "boss-all-10": "/assets/achievements/boss-all-10.webp",
     "stash-100": "/assets/achievements/stash-100.webp",
+    "stash-500": "/assets/achievements/stash-500.webp",
     "stash-1000": "/assets/achievements/stash-1000.webp",
+    "stash-2500": "/assets/achievements/stash-2500.webp",
     "stash-5000": "/assets/achievements/stash-5000.webp",
     "tal-10": "/assets/achievements/tal-10.webp",
+    "tal-25": "/assets/achievements/tal-25.webp",
     "tal-40": "/assets/achievements/tal-40.webp",
+    "tal-70": "/assets/achievements/tal-70.webp",
     "tal-100": "/assets/achievements/tal-100.webp",
     "col-10": "/assets/achievements/col-10.webp",
+    "col-25": "/assets/achievements/col-25.webp",
     "col-50": "/assets/achievements/col-50.webp",
+    "col-80": "/assets/achievements/col-80.webp",
     "col-120": "/assets/achievements/col-120.webp",
     "exp-25": "/assets/achievements/exp-25.webp",
+    "exp-50": "/assets/achievements/exp-50.webp",
     "exp-100": "/assets/achievements/exp-100.webp",
     "exp-200": "/assets/achievements/exp-200.webp",
     "def-25": "/assets/achievements/def-25.webp",
+    "def-50": "/assets/achievements/def-50.webp",
     "def-100": "/assets/achievements/def-100.webp",
     "def-200": "/assets/achievements/def-200.webp",
     "stash-10": "/assets/achievements/stash-10.webp",
@@ -3389,9 +3791,13 @@
     "field-500": "/assets/achievements/field-500.webp",
     "trail-3": "/assets/achievements/trail-3.webp",
     "trail-7": "/assets/achievements/trail-7.webp",
+    "trail-14": "/assets/achievements/trail-14.webp",
     "trail-21": "/assets/achievements/trail-21.webp",
     "pulse-4": "/assets/achievements/pulse-4.webp",
     "pulse-7": "/assets/achievements/pulse-7.webp",
+    "weekend-4": "/assets/achievements/weekend-4.webp",
+    "comeback-14": "/assets/achievements/comeback-14.webp",
+    "comeback-30": "/assets/achievements/comeback-30.webp",
     "trail-45": "/assets/achievements/trail-45.webp",
     "trail-60": "/assets/achievements/trail-60.webp",
     "active-30": "/assets/achievements/active-30.webp",
@@ -3410,6 +3816,8 @@
     "rep-1m": "/assets/achievements/rep-1m.webp",
     "elite-7": "/assets/achievements/elite-7.webp",
     "fac-stay-365": "/assets/achievements/fac-stay-365.webp",
+    "fac-top-3": "/assets/achievements/fac-top-3.webp",
+    "fac-top-1": "/assets/achievements/fac-top-1.webp",
     "fac-lone-30": "/assets/achievements/fac-lone-30.webp",
     "fac-lone-rep-100k": "/assets/achievements/fac-lone-rep-100k.webp",
     "boss-5000": "/assets/achievements/boss-5000.webp",
@@ -3439,6 +3847,11 @@
     "active-120": "/assets/achievements/active-120.webp",
     "day-rep-10k": "/assets/achievements/day-rep-10k.webp",
     "day-boss-50": "/assets/achievements/day-boss-50.webp",
+    "week-boss-100": "/assets/achievements/week-boss-100.webp",
+    "week-rep-10k": "/assets/achievements/week-rep-10k.webp",
+    "week-stash-250": "/assets/achievements/week-stash-250.webp",
+    "day-types-4": "/assets/achievements/day-types-4.webp",
+    "day-types-6": "/assets/achievements/day-types-6.webp",
     "day-stash-90": "/assets/achievements/day-stash-90.webp",
     "day-exp-3": "/assets/achievements/day-exp-3.webp",
     "day-exp-4": "/assets/achievements/day-exp-4.webp",
@@ -3452,6 +3865,7 @@
     "spec-order-keeper": "/assets/achievements/spec-order-keeper.webp",
     "spec-shadow-magnate": "/assets/achievements/spec-shadow-magnate.webp",
     "spec-universal": "/assets/achievements/spec-universal.webp",
+    "all-25": "/assets/achievements/all-25.webp",
     "spec-titan-slayer": "/assets/achievements/spec-titan-slayer.webp",
     "spec-peoples-hero": "/assets/achievements/spec-peoples-hero.webp",
     "spec-faction-legend": "/assets/achievements/spec-faction-legend.webp",
@@ -3464,263 +3878,349 @@
     "spec-double-crown": "/assets/achievements/spec-double-crown.webp",
     "spec-seven-crowns": "/assets/achievements/spec-seven-crowns.webp",
     "spec-gold-vein": "/assets/achievements/spec-gold-vein.webp",
-    "spec-zone-myth": "/assets/achievements/spec-zone-myth.webp"
+    "spec-zone-myth": "/assets/achievements/spec-zone-myth.webp",
+    "date-ny": "/assets/achievements/date-ny.webp",
+    "date-hw": "/assets/achievements/date-hw.webp",
+    "date-f13": "/assets/achievements/date-f13.webp",
+    "meta-50": "/assets/achievements/meta-50.webp",
+    "meta-100": "/assets/achievements/meta-100.webp",
+    "meta-150": "/assets/achievements/meta-150.webp",
+    "meta-first": "/assets/achievements/meta-first.webp"
   };
 
   const ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const escHtml = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ESC_MAP[c]);
   const fmtInt = v => String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
-  const ZOOM_ICON_SVG =
-    '<span class="pc-ach-zoom-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m15.8 15.8 4.2 4.2M11 8.5v5M8.5 11h5"/></svg></span>';
+  const plural = (n, one, few, many) => {
+    const x = n % 10,
+      y = n % 100;
+    return x === 1 && y !== 11 ? one : x >= 2 && x <= 4 && (y < 12 || y > 14) ? few : many;
+  };
+  const awardWord = n => plural(n, "награда", "награды", "наград");
+  const UNIT_FORMS = {
+    босса: ["босс", "босса", "боссов"],
+    боссов: ["босс", "босса", "боссов"],
+    видов: ["вид", "вида", "видов"],
+    "усл.": ["условие", "условия", "условий"],
+    раз: ["раз", "раза", "раз"],
+    "напр.": ["показатель", "показателя", "показателей"],
+    "показ.": ["показатель", "показателя", "показателей"],
+    "рейт.": ["рейтинг", "рейтинга", "рейтингов"],
+    "отр.": ["отряд", "отряда", "отрядов"],
+    "ур.": ["уровень", "уровня", "уровней"],
+    "дн.": ["день", "дня", "дней"],
+    "нед.": ["неделя", "недели", "недель"],
+    тайник: ["тайник", "тайника", "тайников"],
+    талант: ["талант", "таланта", "талантов"],
+    коллекция: ["коллекция", "коллекции", "коллекций"],
+    вылазка: ["вылазка", "вылазки", "вылазок"],
+    защита: ["защита", "защиты", "защит"],
+    награда: ["награда", "награды", "наград"]
+  };
+  const unitOf = (unit, n) => (!unit ? "" : " " + (UNIT_FORMS[unit] ? plural(n, ...UNIT_FORMS[unit]) : unit));
 
-  /* рендер уникальной картинки-значка достижения (HTML-строка) */
-  function badgeHtml(item, opts) {
-    const cls = "pc-ach-badge pc-ach-badge-img r-" + item.rarity + " st-" + (item.status || "unlocked");
-    const srcImg = item.img || BADGE_IMAGES[item.id] || item.bossImg || "";
-    const zoomable = Boolean(opts && opts.zoomable);
-    if (srcImg) {
-      const imgTag =
-        '<img src="' +
-        escHtml(srcImg) +
-        '" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
-      if (zoomable) {
-        return (
-          '<button type="button" class="' +
-          cls +
-          ' is-zoomable" data-ach-zoom="' +
-          escHtml(item.id) +
-          '" aria-label="Увеличить значок «' +
-          escHtml(item.name || "") +
-          '»" title="Нажмите, чтобы рассмотреть значок поближе">' +
-          imgTag +
-          ZOOM_ICON_SVG +
-          "</button>"
-        );
-      }
-      return '<span class="' + cls + '" aria-hidden="true">' + imgTag + "</span>";
-    }
-    const glyph = GLYPHS[item.icon] || GLYPHS["lvl-1"];
+  /* В каталоге у части наград единица пустая: берём её из начала id */
+  const UNIT_BY_ID = [
+    [/^(?:lvl-|fac-lone-30$)/, "ур."],
+    [/^(?:rep-|fac-lone-rep)/, "репутации"],
+    [/^(?:boss-(?:first|\d)|rat-|alpha-|boar-|swamp-|ghoul-|izlom-)/, "босса"],
+    [/^stash-/, "тайник"],
+    [/^tal-/, "талант"],
+    [/^col-/, "коллекция"],
+    [/^exp-/, "вылазка"],
+    [/^def-/, "защита"],
+    [/^meta-/, "награда"]
+  ];
+  const unitFor = it => it.unit || (UNIT_BY_ID.find(([re]) => re.test(it.id)) || [])[1] || "";
+
+  /* Сколько осталось до награды. Для рекордов «ещё 7» неверно: нужен новый рывок целиком. */
+  const RECORDS = /^(?:week-|day-|pulse-|fac-frequent|climb-|comeback-|weekend-)/;
+  function leftText(it) {
+    if (it.status === "unlocked" || it.kind === "boolean") return "";
+    if (it.kind === "rank") return it.bestRank ? "сейчас " + fmtInt(it.bestRank) + "-е место" : "вне рейтинга";
+    if (RECORDS.test(it.id)) return "рекорд " + fmtInt(it.current) + " из " + fmtInt(it.target);
+    const rest = Math.max(1, Math.ceil(it.target - (it.streak ?? it.current)));
+    return "ещё " + fmtInt(rest) + unitOf(unitFor(it), rest) + (it.series === "trail" ? " подряд" : "");
+  }
+
+  /* Подпись под ступенью лестницы: число, к которому идём */
+  const STEP_LABELS = {
+    "boss-all": "по 1",
+    "day-stash-90": "60 + 25 боссов",
+    "day-exp-4": "3 + 3 защиты",
+    "fac-frequent": "3 за 30 дн.",
+    "fac-leader-ever": "был",
+    "fac-leader-now": "сейчас",
+    "fac-top-1": "1-й",
+    "fac-top-3": "тройка",
+    "spec-seven-crowns": "7 в Топ-25",
+    "spec-double-crown": "два 1-х"
+  };
+  function stepLabel(def) {
+    if (def.target >= 1e6) return fmtInt(def.target / 1e6) + " млн";
+    if (STEP_LABELS[def.id]) return STEP_LABELS[def.id];
+    if (def.id.startsWith("hold-")) return "Топ-" + def.id.slice(5);
+    if (def.id.startsWith("boss-all-")) return "по " + def.id.slice(9);
+    if (def.kind === "rank") return "Топ-" + def.target;
+    return def.target >= 1e4 ? fmtInt(def.target / 1e3) + " тыс." : fmtInt(def.target);
+  }
+
+  const MONTHS_OF = [
+    "января",
+    "февраля",
+    "марта",
+    "апреля",
+    "мая",
+    "июня",
+    "июля",
+    "августа",
+    "сентября",
+    "октября",
+    "ноября",
+    "декабря"
+  ];
+  /* «21 декабря 2026»; без даты - награда старше истории сайта */
+  function dayText(day) {
+    const [y, m, d] = (day || HISTORY_START).split("-").map(Number);
+    return (day ? "" : "до ") + d + " " + MONTHS_OF[m - 1] + " " + y;
+  }
+  /* «21 дек», за прошлые годы «21.12.2026» */
+  function dayShort(day, year) {
+    const [y, m, d] = (day || HISTORY_START).split("-");
+    const s = y === String(year) ? Number(d) + " " + MONTHS_OF[m - 1].slice(0, 3) : d + "." + m + "." + y;
+    return (day ? "" : "до ") + s;
+  }
+
+  /* Значок. В списках хватает копии 160 px (assets/achievements/s), полный размер - в окне награды. */
+  const smallImg = src => src.replace("/achievements/", "/achievements/s/");
+  function badgeHtml(item, size, off) {
     return (
-      '<span class="' +
-      cls +
-      '" aria-hidden="true"><svg viewBox="0 0 64 64" width="54" height="54" focusable="false"><path class="pc-ach-plate" d="M10 6h44a4 4 0 0 1 4 4v26c0 12-10.5 20-26 25C16.5 56 6 48 6 36V10a4 4 0 0 1 4-4z"/><g class="pc-ach-glyph">' +
-      glyph +
-      "</g></svg></span>"
+      '<img class="ach-img' +
+      (off ? " is-off" : "") +
+      '" src="' +
+      escHtml(smallImg(BADGE_IMAGES[item.id])) +
+      '" alt="" width="' +
+      size +
+      '" height="' +
+      size +
+      '" loading="lazy" decoding="async">'
     );
   }
 
-  /* ==================== ОКНО ОСМОТРА ЗНАЧКА (ЛАЙТБОКС 448×448) ==================== */
-  let zoomModalEl = null;
-  let zoomState = null;
+  const icon = body =>
+    '<svg class="ach-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    body +
+    "</svg>";
+  const CATEGORY_ICONS = {
+    path: icon('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.3 4.7-4.7 2.3 2.3-4.7Z"/>'),
+    reputation: icon('<path d="m12 3 2.6 5.4 6 .9-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.3-4.2 6-.9Z"/>'),
+    factions: icon('<path d="M5 3.5h14v7.6c0 4.6-3.1 7.7-7 9.4-3.9-1.7-7-4.8-7-9.4Z"/><path d="M5 7.5h14"/>'),
+    bosses: icon('<circle cx="12" cy="11" r="7"/><path d="M9 17v3h6v-3M9.5 11h.01M14.5 11h.01"/>'),
+    activities: icon('<path d="M4 10h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9Z"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'),
+    rhythm: icon('<path d="M3 12h4l3-7 4 14 3-7h4"/>'),
+    bursts: icon('<path d="M13 2 4 14h7l-1 8 10-12h-7Z"/>'),
+    special: icon(
+      '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8Z"/><path d="m12 8 1.4 2.8 3.1.5-2.2 2.2.5 3.1L12 15l-2.8 1.6.5-3.1-2.2-2.2 3.1-.5Z"/>'
+    )
+  };
 
-  function ensureZoomModal() {
+  /* ── Окно награды: крупный значок, дата, ступени лестницы, у кого есть ── */
+  let modalEl = null;
+  let modalState = null;
+
+  function ensureModal() {
     if (typeof document === "undefined" || !document.body) return null;
-    if (zoomModalEl && document.body.contains(zoomModalEl)) return zoomModalEl;
+    if (modalEl && document.body.contains(modalEl)) return modalEl;
     const el = document.createElement("div");
-    el.id = "achZoomModal";
-    el.className = "achz-backdrop";
+    el.id = "achModal";
+    el.className = "achm";
     el.hidden = true;
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
-    el.setAttribute("aria-labelledby", "achzTitle");
+    el.setAttribute("aria-labelledby", "achmTitle");
     el.innerHTML =
-      '<div class="achz-card">' +
-      '<button type="button" class="achz-close" data-achz-close aria-label="Закрыть осмотр">×</button>' +
-      '<div class="achz-stage">' +
-      '<div class="achz-glow" aria-hidden="true"></div>' +
-      '<img class="achz-img" id="achzImg" src="" alt="" width="448" height="448" decoding="async">' +
-      '<span class="achz-serial" id="achzSerial"></span>' +
-      "</div>" +
-      '<div class="achz-body">' +
-      '<div class="achz-tags" id="achzTags"></div>' +
-      '<h2 class="achz-title" id="achzTitle"></h2>' +
-      '<p class="achz-desc" id="achzDesc"></p>' +
-      '<div class="achz-status" id="achzStatus" hidden></div>' +
-      '<div class="achz-own" id="achzOwn" hidden></div>' +
-      '<div class="achz-nav" id="achzNav" hidden>' +
-      '<button type="button" class="achz-nav-btn" data-achz-dir="-1" aria-label="Предыдущий значок">← Предыдущая</button>' +
-      '<span class="achz-pos" id="achzPos"></span>' +
-      '<button type="button" class="achz-nav-btn" data-achz-dir="1" aria-label="Следующий значок">Следующая →</button>' +
-      "</div>" +
-      "</div>" +
-      "</div>";
+      '<div class="achm-box"><button type="button" class="achm-close" data-achm-close aria-label="Закрыть">×</button>' +
+      '<div id="achmBody"></div>' +
+      '<div class="achm-nav" id="achmNav"><button type="button" data-achm-dir="-1" aria-label="Предыдущая награда">‹</button>' +
+      '<span id="achmPos"></span><button type="button" data-achm-dir="1" aria-label="Следующая награда">›</button></div></div>';
 
     el.addEventListener("click", e => {
-      if (e.target === el || e.target.closest("[data-achz-close]")) {
-        closeBadgeModal();
-        return;
-      }
-      const nav = e.target.closest("[data-achz-dir]");
-      if (nav && zoomState && zoomState.list.length > 1) {
-        const dir = Number(nav.dataset.achzDir) || 0;
-        zoomState.idx = (zoomState.idx + dir + zoomState.list.length) % zoomState.list.length;
-        renderZoomContent();
-      }
+      if (e.target === el || e.target.closest("[data-achm-close]")) return closeBadgeModal();
+      /* владелец из списка: окно закрываем, досье откроет player-card.js */
+      if (e.target.closest("[data-pc-open]")) return closeBadgeModal();
+      const dir = e.target.closest("[data-achm-dir]");
+      if (dir) return moveModal(Number(dir.dataset.achmDir));
+      const step = e.target.closest("[data-achm-go]");
+      if (!step) return undefined;
+      const id = step.dataset.achmGo;
+      if (!modalState.list.includes(id)) modalState.list = TRACK_OF[id].ids;
+      modalState.id = id;
+      renderModal();
+      return el.querySelector('[data-achm-go="' + id + '"]')?.focus();
     });
-
-    /* Мягкий 3D-наклон медали при наведении мышью (отключается при prefers-reduced-motion) */
-    const stage = el.querySelector(".achz-stage");
-    const img = el.querySelector("#achzImg");
-    stage.addEventListener("pointermove", e => {
-      if (e.pointerType === "touch") return;
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const r = stage.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const dx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-      const dy = ((e.clientY - r.top) / r.height - 0.5) * 2;
-      img.style.transform =
-        "perspective(760px) rotateY(" +
-        (dx * 9).toFixed(1) +
-        "deg) rotateX(" +
-        (-dy * 9).toFixed(1) +
-        "deg) scale(1.03)";
-    });
-    stage.addEventListener("pointerleave", () => {
-      img.style.transform = "";
-    });
-
-    document.addEventListener("keydown", e => {
-      if (!zoomModalEl || zoomModalEl.hidden) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        closeBadgeModal();
-      } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && zoomState && zoomState.list.length > 1) {
-        e.preventDefault();
-        const dir = e.key === "ArrowRight" ? 1 : -1;
-        zoomState.idx = (zoomState.idx + dir + zoomState.list.length) % zoomState.list.length;
-        renderZoomContent();
-      }
-    });
-
+    document.addEventListener(
+      "keydown",
+      e => {
+        if (!modalEl || modalEl.hidden) return;
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          closeBadgeModal();
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          moveModal(e.key === "ArrowRight" ? 1 : -1);
+        } else if (e.key === "Tab" && window.__trapTab) {
+          /* под окном награды может быть открыто досье со своей ловушкой фокуса */
+          e.stopImmediatePropagation();
+          window.__trapTab(modalEl, e);
+        }
+      },
+      true
+    );
     document.body.appendChild(el);
-    zoomModalEl = el;
+    modalEl = el;
     return el;
   }
 
-  function renderZoomContent() {
-    if (!zoomModalEl || !zoomState) return;
-    const raw = zoomState.list[zoomState.idx];
-    if (!raw) return;
-    const defIdx = DEFINITIONS.findIndex(d => d.id === raw.id);
-    const def = defIdx >= 0 ? DEFINITIONS[defIdx] : raw;
-    const rar = RARITIES[raw.rarity || def.rarity] || RARITIES.common;
-    const cat = CATEGORIES.find(c => c.key === (raw.category || def.category));
-    const card = zoomModalEl.querySelector(".achz-card");
-    const isSpecial = (raw.category || def.category) === "special";
-    card.style.setProperty("--ac", isSpecial ? "#ff9b54" : rar.color);
-    card.style.setProperty("--abg", rar.bg);
-
-    const img = zoomModalEl.querySelector("#achzImg");
-    img.style.transform = "";
-    img.src = raw.img || BADGE_IMAGES[def.id] || def.bossImg || "";
-    img.alt = "Значок достижения «" + (raw.name || def.name || "") + "»";
-    img.className = "achz-img st-" + (raw.status || "unlocked");
-
-    zoomModalEl.querySelector("#achzSerial").textContent =
-      defIdx >= 0 ? "ЗОНА // №" + String(defIdx + 1).padStart(3, "0") + " из " + DEFINITIONS.length : "";
-
-    zoomModalEl.querySelector("#achzTags").innerHTML =
-      '<span class="achz-rar">' +
-      escHtml(rar.label) +
-      "</span>" +
-      (cat ? '<span class="achz-cat">' + escHtml(cat.label) + "</span>" : "") +
-      '<span class="achz-pts">+' +
-      fmtInt(raw.points || def.points) +
-      " очк.</span>";
-
-    zoomModalEl.querySelector("#achzTitle").textContent = raw.name || def.name || "";
-    zoomModalEl.querySelector("#achzDesc").textContent = raw.desc || def.desc || "";
-
-    const stEl = zoomModalEl.querySelector("#achzStatus");
-    const hasPersonal = Boolean(zoomState.playerName) || raw.current !== undefined;
-    if (hasPersonal && raw.status) {
-      const who = zoomState.playerName ? escHtml(zoomState.playerName) + ": " : "";
-      const u = raw.unit ? " " + escHtml(raw.unit) : "";
-      let cls = "is-locked",
-        txt = who + "ещё не получено";
-      if (raw.status === "unlocked") {
-        cls = "is-done";
-        txt = "✓ " + who + "достижение открыто";
-      } else if (raw.status === "in_progress") {
-        cls = "is-prog";
-        txt =
-          who +
-          "в процессе" +
-          (raw.kind === "numeric" && raw.target
-            ? " · " + fmtInt(raw.current) + " / " + fmtInt(raw.target) + u + " (" + (raw.pct || 0) + "%)"
-            : "");
-      }
-      stEl.className = "achz-status " + cls;
-      stEl.textContent = txt;
-      stEl.hidden = false;
-    } else {
-      stEl.hidden = true;
-    }
-
-    const ownEl = zoomModalEl.querySelector("#achzOwn");
-    const board = zoomState.board;
-    if (board && board.stats && board.totalPlayers > 0) {
-      const cnt = Number(board.stats[def.id]) || 0;
-      const own = formatOwnership(cnt, board.totalPlayers);
-      ownEl.innerHTML = cnt
-        ? '<div class="achz-own-row"><span>Есть у <b>' +
-          escHtml(own.label) +
-          "</b></span><span>из " +
-          fmtInt(board.totalPlayers) +
-          '</span></div><div class="achz-own-bar"><i style="width:' +
-          Math.max(1.2, own.pct).toFixed(2) +
-          '%"></i></div>'
-        : '<div class="achz-own-row"><span>Пока никто в Зоне не открыл эту награду</span><span>0%</span></div>';
-      ownEl.hidden = false;
-    } else {
-      ownEl.hidden = true;
-    }
-
-    const navEl = zoomModalEl.querySelector("#achzNav");
-    if (zoomState.list.length > 1) {
-      navEl.hidden = false;
-      zoomModalEl.querySelector("#achzPos").textContent = zoomState.idx + 1 + " / " + zoomState.list.length;
-    } else {
-      navEl.hidden = true;
-    }
+  function moveModal(dir) {
+    const { list, id } = modalState;
+    if (list.length < 2) return;
+    modalState.id = list[(list.indexOf(id) + dir + list.length) % list.length];
+    renderModal();
   }
 
-  function openBadgeModal(itemOrId, opts) {
-    const el = ensureZoomModal();
-    if (!el) return;
-    const o = opts || {};
-    const targetId = typeof itemOrId === "string" ? itemOrId : itemOrId && itemOrId.id;
-    let list = Array.isArray(o.list) && o.list.length ? o.list : null;
-    if (!list) {
-      const one = typeof itemOrId === "object" && itemOrId ? itemOrId : DEFINITIONS.find(d => d.id === targetId);
-      if (!one) return;
-      list = [one];
+  function renderModal() {
+    const { id, list, items, board, name } = modalState;
+    const def = DEFINITIONS.find(d => d.id === id);
+    const mine = items && items[id];
+    const got = mine && mine.status === "unlocked";
+    const rar = RARITIES[def.rarity];
+    const track = TRACK_OF[id];
+    let html =
+      '<div class="achm-top"><img class="achm-img' +
+      (mine && !got ? " is-off" : "") +
+      '" src="' +
+      escHtml(BADGE_IMAGES[id]) +
+      '" alt="" width="512" height="512" decoding="async"><div><h2 id="achmTitle">' +
+      escHtml(def.name) +
+      "</h2><p>" +
+      escHtml(def.desc) +
+      '</p><p class="achm-rar" style="color:' +
+      rar.color +
+      '">' +
+      rar.label +
+      ", +" +
+      fmtInt(def.points) +
+      " очк.</p></div></div>";
+
+    if (mine) {
+      const state = got
+        ? mine.day === null
+          ? "Получено"
+          : "Получено " + dayText(mine.day)
+        : leftText(mine)
+          ? leftText(mine)[0].toUpperCase() + leftText(mine).slice(1)
+          : "Ещё не получено";
+      html +=
+        '<p class="achm-state' +
+        (got ? " is-got" : "") +
+        '"><span>' +
+        escHtml(name || "") +
+        "</span><b>" +
+        escHtml(state) +
+        "</b></p>";
+      if (!got && mine.kind === "numeric") html += '<i class="ach-bar"><i style="width:' + mine.pct + '%"></i></i>';
     }
-    let idx = list.findIndex(x => x && x.id === targetId);
-    if (idx < 0) idx = 0;
-    zoomState = {
-      list,
-      idx,
-      board: o.board || null,
-      playerName: o.playerName || "",
-      trigger: o.trigger || null
-    };
-    renderZoomContent();
+    if (track)
+      html +=
+        '<div class="achm-steps" role="group" aria-label="' +
+        escHtml(track.name) +
+        '">' +
+        track.ids
+          .map(x => {
+            const step = DEFINITIONS.find(d => d.id === x);
+            return (
+              '<button type="button" data-achm-go="' +
+              x +
+              '"' +
+              (x === id ? ' aria-current="true"' : "") +
+              ' aria-label="' +
+              escHtml(step.name) +
+              '" title="' +
+              escHtml(step.name) +
+              '">' +
+              badgeHtml(step, 46, items && items[x].status !== "unlocked") +
+              "</button>"
+            );
+          })
+          .join("") +
+        "</div>";
+
+    if (board && board.stats && board.totalPlayers) {
+      const own = formatOwnership(board.stats[id], board.totalPlayers);
+      const first = board.firsts && board.firsts[id];
+      html +=
+        '<dl class="achm-facts"><div><dt>Есть у игроков</dt><dd>' +
+        (own.count ? fmtInt(own.count) + " из " + fmtInt(own.total) + " (" + own.pctText + ")" : "Пока ни у кого") +
+        "</dd></div>" +
+        (first
+          ? "<div><dt>" +
+            (first.n > 1 ? "Первыми получили" : "Первым получил") +
+            "</dt><dd>" +
+            escHtml(first.name) +
+            (first.n > 1 ? " и ещё " + (first.n - 1) : "") +
+            ", " +
+            dayText(first.day) +
+            "</dd></div>"
+          : "") +
+        "</dl>";
+      const owners = (board.owners && board.owners[id]) || [];
+      if (owners.length)
+        html +=
+          '<div class="achm-own"><span>' +
+          (own.count > owners.length ? "Лучшие по очкам из них" : "У кого есть") +
+          "</span>" +
+          owners
+            .map(
+              pid =>
+                '<button type="button" data-pc-open="' +
+                escHtml(pid) +
+                '" data-pc-open-tab="achievements" data-pc-award="' +
+                id +
+                '">' +
+                escHtml(board.ownerNames[pid] || "Сталкер") +
+                "</button>"
+            )
+            .join("") +
+          "</div>";
+    }
+    modalEl.querySelector("#achmBody").innerHTML = html;
+    const steps = modalEl.querySelector(".achm-steps"),
+      on = steps && steps.querySelector("[aria-current]");
+    if (on) steps.scrollLeft = on.offsetLeft - (steps.clientWidth - on.offsetWidth) / 2;
+    modalEl.querySelector("#achmNav").hidden = list.length < 2;
+    modalEl.querySelector("#achmPos").textContent = list.indexOf(id) + 1 + " из " + list.length;
+  }
+
+  /* opts: list - id наград для листания, items - {id: награда игрока}, name - чьи награды, board, trigger */
+  function openBadgeModal(id, opts) {
+    const o = opts || {};
+    if (!DEFINITIONS.some(d => d.id === id)) return;
+    const el = ensureModal();
+    if (!el) return;
+    modalState = { ...o, id, list: o.list && o.list.includes(id) ? o.list : [id] };
+    renderModal();
     el.hidden = false;
-    requestAnimationFrame(() => el.classList.add("is-open"));
-    const closeBtn = el.querySelector("[data-achz-close]");
-    if (closeBtn) closeBtn.focus({ preventScroll: true });
+    el.querySelector("[data-achm-close]").focus({ preventScroll: true });
   }
 
   function closeBadgeModal() {
-    if (!zoomModalEl || zoomModalEl.hidden) return;
-    zoomModalEl.classList.remove("is-open");
-    zoomModalEl.hidden = true;
-    const tr = zoomState && zoomState.trigger;
-    zoomState = null;
-    if (tr && typeof tr.focus === "function" && document.contains(tr)) tr.focus({ preventScroll: true });
+    if (!modalEl || modalEl.hidden) return;
+    modalEl.hidden = true;
+    const tr = modalState && modalState.trigger;
+    modalState = null;
+    if (tr && document.contains(tr)) tr.focus({ preventScroll: true });
   }
 
   /* форматирование распространённости достижения: «4,8% игроков (141)» */
@@ -3773,19 +4273,28 @@
   }
   const api = {
     loadBoard,
+    HISTORY_START,
     CATEGORIES,
     RARITIES,
     DEFINITIONS,
+    TRACKS,
     TOTAL_POINTS,
-    GLYPHS,
     BADGE_IMAGES,
+    CATEGORY_ICONS,
     openBadgeModal,
     closeBadgeModal,
     parseZoneDays,
     analyzeFactions,
     extractStats,
     evaluate,
-    filterItems,
+    awardDays,
+    byDate,
+    nearestGoals,
+    leftText,
+    stepLabel,
+    dayText,
+    dayShort,
+    awardWord,
     badgeHtml,
     scoreRank,
     rankProgress,

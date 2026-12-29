@@ -131,22 +131,24 @@
         : ""
     }</li>`;
   }
-  function resultMarkup(y) {
-    const i = state.loc,
-      e = state.energy,
-      cost = D.total.energy[i],
-      first = D.stages[0].energy[i];
-    if (!e) return '<p class="tq-hint">Впишите свою энергию - и увидите, какие задания успеете закрыть.</p>';
-    if (e < first) return `<p class="tq-hint">Мало: первое задание стоит <b>${n0(first)}</b> энергии за раз.</p>`;
-    const need = cost - (e % cost),
-      drinks = Math.ceil(need / DRINK_ENERGY),
+  /* сколько энергетиков купить, чтобы потратить столько энергии, и сколько это стоит */
+  function drinksMarkup(e) {
+    const drinks = Math.ceil(e / DRINK_ENERGY),
       price = drinks * DRINK_PRICE;
-    const more = !y.runs
-      ? "До конца локации не хватает"
-      : `Локация пройдена ${times(y.runs)}. ` +
-        (y.whole ? "До следующего прохождения не хватает" : "На листе - следующий проход, до его конца не хватает");
-    return `<p class="tq-sub">Получите:</p><div class="tq-gains">${gains(y.tokens ? GAINS_ALL : GAINS, k => y[k])}</div>
-<p class="tq-hint">${more} <b>${n0(need)}</b> энергии. Это ${n0(drinks)} ${plural(drinks, "энергетик", "энергетика", "энергетиков")} за ${n0(price)} ${plural(price, "жетон", "жетона", "жетонов")}.</p>`;
+    return `<div class="tq-drinks"><img src="assets/energy-drink.webp" alt="" width="103" height="180" decoding="async">
+<div><p>Чтобы потратить ${n0(e)} энергии:</p><b>${n0(drinks)} ${plural(drinks, "энергетик", "энергетика", "энергетиков")}</b><span class="tq-gain">${n0(price)}${ico("tokens")}</span></div></div>`;
+  }
+  function resultMarkup(y) {
+    const e = state.energy,
+      first = D.stages[0].energy[state.loc];
+    if (!e) return '<p class="tq-hint">Впишите свою энергию - и увидите, какие задания успеете закрыть.</p>';
+    const few = e < first,
+      runs = y.runs ? `<p class="tq-hint">Локация пройдена ${times(y.runs)}.</p>` : "";
+    return `${
+      few
+        ? `<p class="tq-hint">Мало: первое задание стоит <b>${n0(first)}</b> энергии за раз.</p>`
+        : `<p class="tq-sub">Получите:</p><div class="tq-gains">${gains(y.tokens ? GAINS_ALL : GAINS, k => y[k])}</div>${runs}`
+    }${drinksMarkup(e)}`;
   }
   function totalsMarkup() {
     const i = state.loc,

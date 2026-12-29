@@ -43,7 +43,7 @@ test("ZoneAchievements.formatOwnership: корректные проценты и
   assert.notEqual(ZA.formatOwnership(4155, 4156).pctText, "100%");
 });
 
-test("computeAchievementsBoard: сортировка по очкам, статистика владельцев, лидеры и редчайшая награда", () => {
+test("computeAchievementsBoard: сортировка по очкам, статистика владельцев, лидеры и владельцы", () => {
   const now = Date.UTC(2026, 10, 19);
   const d0 = now - 40 * 864e5;
   const playersData = {
@@ -115,20 +115,16 @@ test("computeAchievementsBoard: сортировка по очкам, стати
   assert.equal(summary.rankTitle, board.top[0].rk);
   /* уровень 5 есть у всех троих (6, 22, 30) */
   assert.equal(board.stats["lvl-5"], 3);
-  /* самое редкое из открытых - ровно 1 владелец */
-  assert.ok(board.rarest);
-  assert.equal(board.rarest.count, 1);
+  assert.deepEqual(board.owners["lvl-25"], ["101"]);
+  assert.equal(board.ownerNames["101"], "Ветеран");
 
   assert.deepEqual(board.factions, { Долг: 1, Свобода: 1 });
 
   /* пререндер HTML содержит ссылки на карточку с вкладкой достижений и без длинных тире */
-  const statsHtml = BA.renderHeroStats(board);
   const rowsHtml = BA.renderTopRows(board);
-  assert.match(statsHtml, /data-pc-open="101" data-pc-open-tab="achievements"/);
-  assert.match(statsHtml, /data-achp-jump="/);
-  assert.doesNotMatch(statsHtml, /В базе/);
+  assert.match(rowsHtml, /data-pc-open="101" data-pc-open-tab="achievements"/);
   assert.match(rowsHtml, /data-pc-open="303" data-pc-open-tab="achievements"/);
-  assert.doesNotMatch(statsHtml + rowsHtml, /\u2014/);
+  assert.doesNotMatch(rowsHtml, /\u2014/);
 });
 
 test("Место и первые пять владельцев по общему зачёту, в том числе вне топа", () => {
@@ -144,8 +140,33 @@ test("Место и первые пять владельцев по общему
   assert.deepEqual(board.owners["lvl-5"], ["8", "7", "6", "5", "4"]);
   assert.equal(board.stats["lvl-5"], 8);
   assert.equal(board.ownerNames["4"], "<3>");
-  assert.doesNotMatch(BA.renderHeroStats(board), /<7>/);
+  assert.doesNotMatch(BA.renderTopRows(board), /<7>/);
   const blank = BA.computeAchievementsBoard({ players: { 1: { l: 0 } } }, {}, 1);
-  assert.equal(blank.rarest, null);
+  assert.deepEqual(blank.firsts, {});
   assert.deepEqual(blank.owners["lvl-5"], []);
+});
+
+test("доска: даты первопроходцев, сохранённые награды и скрытие строк после 20-й", () => {
+  const players = Object.fromEntries(
+    Array.from({ length: 22 }, (_, i) => [
+      String(i + 1),
+      { n: `<Игрок ${i + 1}>`, l: 1, aw: { "2026-10-07": "lvl-20" } }
+    ])
+  );
+  const board = BA.computeAchievementsBoard({ players }, {}, 100, {
+    first: {
+      "lvl-20": { day: "2026-10-07", ids: ["1", "2", "999"] },
+      "lvl-30": { day: "2026-10-08", ids: ["999"] }
+    }
+  });
+  assert.equal(board.stats["lvl-20"], 22);
+  assert.deepEqual(board.firsts["lvl-20"], { day: "2026-10-07", n: 3, name: "<Игрок 1>" });
+  assert.equal(board.firsts["lvl-30"], undefined);
+  assert.equal(board.top.length, 22);
+  assert.equal(board.ranks["1"], 1);
+  assert.equal(board.ranks["10"], 2, "при полном равенстве порядок по строковому ID стабилен");
+  const html = BA.renderTopRows(board);
+  assert.equal((html.match(/<li hidden>/g) || []).length, 2);
+  assert.match(html, /&lt;Игрок 1&gt;/);
+  assert.doesNotMatch(html, /<Игрок/);
 });

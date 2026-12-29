@@ -3,6 +3,7 @@
 /* Разделение top100-players.json на лёгкий индекс (поиск, «Моё место») и 16 шардов истории игроков */
 const fs = require("fs");
 const path = require("path");
+const { attachAwards } = require("./build-awards-log.js");
 
 const SHARD_COUNT = 16;
 
@@ -13,11 +14,12 @@ function shardOf(id) {
   return h % SHARD_COUNT;
 }
 
-function buildShards(rootDir, outDir, activity = {}, leaders = {}) {
+function buildShards(rootDir, outDir, activity = {}, leaders = {}, awards = null) {
   const srcFile = path.join(rootDir, "top100-players.json");
   if (!fs.existsSync(srcFile)) return null;
 
-  const raw = JSON.parse(fs.readFileSync(srcFile, "utf8"));
+  /* даты наград (aw) и данные истории (ax) - build-awards-log.js */
+  const raw = attachAwards(JSON.parse(fs.readFileSync(srcFile, "utf8")), awards);
   const indexPlayers = {};
   const shards = Array.from({ length: SHARD_COUNT }, () => ({}));
 

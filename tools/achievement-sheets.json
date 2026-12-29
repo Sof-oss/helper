@@ -171,6 +171,40 @@
       "ghoul-5",
       "ghoul-20"
     ],
-    "sheet-21": ["ghoul-50", "ghoul-150", "izlom-1", "izlom-10", "izlom-15", "izlom-50", null, null, null]
+    "sheet-21": ["ghoul-50", "ghoul-150", "izlom-1", "izlom-10", "izlom-15", "izlom-50", null, null, null],
+    "sheet-22": ["lvl-15", "rep-100k", "boss-1000", "stash-500", "stash-2500", "tal-25", "tal-70", "col-25", "col-80"],
+    "sheet-23": [
+      "exp-50",
+      "def-50",
+      "fac-stay-60",
+      "trail-14",
+      "week-boss-100",
+      "week-rep-10k",
+      "week-stash-250",
+      "day-types-4",
+      "day-types-6"
+    ],
+    "sheet-24": [
+      "weekend-4",
+      "comeback-14",
+      "comeback-30",
+      "hold-100",
+      "hold-10",
+      "hold-1",
+      "climb-100",
+      "fast-10",
+      "all-25"
+    ],
+    "sheet-25": [
+      "fac-top-1",
+      "fac-top-3",
+      "date-ny",
+      "date-hw",
+      "date-f13",
+      "meta-50",
+      "meta-100",
+      "meta-150",
+      "meta-first"
+    ]
   }
 }

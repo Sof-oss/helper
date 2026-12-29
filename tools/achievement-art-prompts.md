@@ -664,3 +664,145 @@ Row 3 Left: completely empty solid #000000 black background.
 Row 3 Center: completely empty solid #000000 black background.
 Row 3 Right: completely empty solid #000000 black background.
 ```
+
+---
+
+# S.T.A.L.K.E.R. Achievement Art Prompts - Sheets 22-25
+
+## Точечная коррекция после нарезки - `all-25`
+
+На листе 24 генератор нарисовал шесть светящихся узлов вместо семи. Для итогового `all-25.webp` использована отдельная коррекция; референс - первоначальный `all-25.webp` из листа 24.
+
+```text
+Edit this single game achievement badge. Preserve the exact octagonal copper and dark-titanium frame, gritty miniature painted style, dark armored torso, warm amber lighting and transparent background. Correct the armor to show EXACTLY SEVEN large luminous AMBER circular nodes. Layout: ONE node centered immediately below the collar, TWO nodes on the left and right upper chest, ONE large central sternum node, TWO nodes on the left and right lower ribs, ONE node centered on the belt. Total seven separate bright circles. Each node stays on the armor, all seven clearly visible and separated. No other bright circles. Keep armor complete and intact. Full badge centered, generous clear transparent margin on all four sides. Absolutely no text, letters, numerals or symbols. Single badge, not a sheet.
+```
+Дополнение: 36 новых значков. Каждый лист - 3x3, порядок слева направо, сверху вниз. Без текста и цифр; прозрачный фон. При нарезке сохранять только основной связный значок, не соседние обрезки. Итог: 512x512 WebP с альфой.
+Референсы: `assets/achievements/stash-100.webp`, `assets/achievements/col-50.webp`, `assets/achievements/tal-40.webp`, `assets/achievements/lvl-25.webp`, `assets/achievements/rank-1.webp`, `assets/achievements/spec-universal.webp`.
+
+## Sheet 22 - Новые достижения (Свой в Зоне - Хозяин витрины)
+
+| Позиция | ID | Достижение | Файл |
+| --- | --- | --- | --- |
+| Row 1 Left | `lvl-15` | Свой в Зоне | `assets/achievements/lvl-15.webp` |
+| Row 1 Center | `rep-100k` | Громкое имя | `assets/achievements/rep-100k.webp` |
+| Row 1 Right | `boss-1000` | Тысяча трофеев | `assets/achievements/boss-1000.webp` |
+| Row 2 Left | `stash-500` | Нюх на схроны | `assets/achievements/stash-500.webp` |
+| Row 2 Center | `stash-2500` | Ночной кладовщик | `assets/achievements/stash-2500.webp` |
+| Row 2 Right | `tal-25` | Подмастерье | `assets/achievements/tal-25.webp` |
+| Row 3 Left | `tal-70` | Рука мастера | `assets/achievements/tal-70.webp` |
+| Row 3 Center | `col-25` | Охотник за редкостями | `assets/achievements/col-25.webp` |
+| Row 3 Right | `col-80` | Хозяин витрины | `assets/achievements/col-80.webp` |
+
+```text
+A crisp square 3x3 sprite sheet of EXACTLY NINE distinct achievement medallions for the existing S.T.A.L.K.E.R. Chernobyl Exclusion Zone helper website. Match the attached existing badges' gritty painted miniature metal relief style, distressed forged metal, deep dark inset illustration, sculpted bevels, dramatic small warm highlights, excellent readable silhouette. The references are STYLE and FRAME references ONLY: invent the new subjects below; do NOT duplicate the reference subjects. Ignore and do NOT reproduce any stray fragments visible at the top or bottom edges of reference files.
+
+LAYOUT IS CRITICAL: nine equally sized square cells in an exact regular 3 by 3 grid, read row-major. Each badge is isolated, fully visible and centered EXACTLY at its own cell center. Each complete badge including glow fits inside the middle 76% of its cell's width AND height. Large EMPTY gutters: at least 12% of cell size on every side. All nine badges have the same apparent size. NO overlapping, NO touching edges, NO extra badges, NO borders between cells. Background outside each badge is fully TRANSPARENT alpha, not checkerboard art, not a room or canvas texture. No detached ornamental flecks or particles in gutters. All details remain inside the medallion. Use one dominant simple subject per badge, legible at 56 to 96 pixels.
+
+ABSOLUTELY NO TEXT, NO LETTERS, NO DIGITS, NO NUMERALS, NO WATERMARKS, NO LOGOS, NO tally marks. Blank objects where writing would normally appear. Each frame follows the specified rarity; keep the interior painterly, not a glossy cartoon, not flat vector art, not photorealistic product photography.
+
+Row 1 Left: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: A weathered stalker's olive hooded coat hung on a peg beside a warm lit camp doorway, a recognizable teal cloth armband on its shoulder; belonging and being welcomed home.
+Row 1 Center: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: One large battered field megaphone angled upward, radiating luminous violet sound rings above small distant camp roofs; a famous name heard across the Zone.
+Row 1 Right: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: A dense curved necklace of ivory mutant tusk trophies tied on dark leather cord, with a large central tusk and purple trophy gleam. No skull, no rifle.
+Row 2 Left: Weathered gunmetal steel shield frame, beveled rough silver rim, matte charcoal inner field (Common). Inside: A flat mossy stone lifted to reveal a small rusty tobacco tin hidden underneath, one warm light glint inside the tin; clever discovery of a concealed cache.
+Row 2 Center: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: A hanging kerosene inspection lamp illuminating a cellar shelf of carefully sorted canvas supply parcels at midnight, crescent moon visible through a small broken window.
+Row 2 Right: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: A junior craftsperson's hand filing a small steel mechanism held in a bench vise, bright emerald sparks at the file tip; one bold readable tool silhouette.
+Row 3 Left: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: A master craftsperson's rugged gloved hand using precision steel tweezers to seat a glowing violet jewel in a compact mechanical socket, large hand and tool close-up.
+Row 3 Center: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: A large brass specimen forceps holding a rare striped amber fossil above a padded dark collector tray, emerald inspection light; a new rare find, not a magnifying glass.
+Row 3 Right: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: A compact wall-mounted wooden shadowbox with three deep velvet recesses displaying a fossil spiral, a brass relic key and a luminous purple shard, glass front ajar.
+```
+
+## Sheet 23 - Новые достижения (Ходок по маршрутам - Полная обойма)
+
+| Позиция | ID | Достижение | Файл |
+| --- | --- | --- | --- |
+| Row 1 Left | `exp-50` | Ходок по маршрутам | `assets/achievements/exp-50.webp` |
+| Row 1 Center | `def-50` | Ночная вахта | `assets/achievements/def-50.webp` |
+| Row 1 Right | `fac-stay-60` | Боевое братство | `assets/achievements/fac-stay-60.webp` |
+| Row 2 Left | `trail-14` | Две недели в деле | `assets/achievements/trail-14.webp` |
+| Row 2 Center | `week-boss-100` | Неделя охоты | `assets/achievements/week-boss-100.webp` |
+| Row 2 Right | `week-rep-10k` | Неделя славы | `assets/achievements/week-rep-10k.webp` |
+| Row 3 Left | `week-stash-250` | Неделя кладоискателя | `assets/achievements/week-stash-250.webp` |
+| Row 3 Center | `day-types-4` | Большой обход | `assets/achievements/day-types-4.webp` |
+| Row 3 Right | `day-types-6` | Полная обойма | `assets/achievements/day-types-6.webp` |
+
+```text
+A crisp square 3x3 sprite sheet of EXACTLY NINE distinct achievement medallions for the existing S.T.A.L.K.E.R. Chernobyl Exclusion Zone helper website. Match the attached existing badges' gritty painted miniature metal relief style, distressed forged metal, deep dark inset illustration, sculpted bevels, dramatic small warm highlights, excellent readable silhouette. The references are STYLE and FRAME references ONLY: invent the new subjects below; do NOT duplicate the reference subjects. Ignore and do NOT reproduce any stray fragments visible at the top or bottom edges of reference files.
+
+LAYOUT IS CRITICAL: nine equally sized square cells in an exact regular 3 by 3 grid, read row-major. Each badge is isolated, fully visible and centered EXACTLY at its own cell center. Each complete badge including glow fits inside the middle 76% of its cell's width AND height. Large EMPTY gutters: at least 12% of cell size on every side. All nine badges have the same apparent size. NO overlapping, NO touching edges, NO extra badges, NO borders between cells. Background outside each badge is fully TRANSPARENT alpha, not checkerboard art, not a room or canvas texture. No detached ornamental flecks or particles in gutters. All details remain inside the medallion. Use one dominant simple subject per badge, legible at 56 to 96 pixels.
+
+ABSOLUTELY NO TEXT, NO LETTERS, NO DIGITS, NO NUMERALS, NO WATERMARKS, NO LOGOS, NO tally marks. Blank objects where writing would normally appear. Each frame follows the specified rarity; keep the interior painterly, not a glossy cartoon, not flat vector art, not photorealistic product photography.
+
+Row 1 Left: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: Three weathered trail-marker stakes with bright teal painted bands receding along a winding muddy path through reeds, a sturdy trekking stick prominent in front. No arrows, letters or compass.
+Row 1 Center: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: A close-up watchful sentry eye behind an armored bunker observation slit, pale crescent moon above and a tiny warm camp lamp beneath; night watch, no tower.
+Row 1 Right: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: Two rugged armored forearms clasped firmly wrist-to-wrist in a brotherhood grip, a single unbroken violet braided cord wrapped around both wrists. No handshake across a bar.
+Row 2 Left: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: A rugged hand-operated ratchet with two solid interlocking pawls advancing a toothed wheel upward, luminous emerald rhythm sparks; steady uninterrupted daily progress. No clock face.
+Row 2 Center: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: A large sprung steel hunting trap with a monstrous curved fang caught across its jaws, violet dawn light and drifting forest mist; intensive sustained hunting. No blood.
+Row 2 Right: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: A battered brass camp bell swinging from a steel bracket with powerful violet sound ripples, a small bright ceremonial ribbon tied to the clapper; sustained fame.
+Row 3 Left: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: A large iron keyring bearing several distinct old bunker keys with violet glints, a partly open recessed wall safe behind; a productive week of cache finding.
+Row 3 Center: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: Four clearly different large mutant tracks pressed into a circular patch of wet mud: clawed paw, split hoof, long talon and small rodent foot, joined by a teal curved route. No skulls.
+Row 3 Right: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: Front-on view of a heavy revolver cylinder with six clearly separate chambers, each chamber containing one different large ivory mutant fang, violet metallic reflections; a complete hunter's set. No numbers.
+```
+
+## Sheet 24 - Новые достижения (Выходные в Зоне - Без слабых мест)
+
+| Позиция | ID | Достижение | Файл |
+| --- | --- | --- | --- |
+| Row 1 Left | `weekend-4` | Выходные в Зоне | `assets/achievements/weekend-4.webp` |
+| Row 1 Center | `comeback-14` | Из тумана | `assets/achievements/comeback-14.webp` |
+| Row 1 Right | `comeback-30` | Считали пропавшим | `assets/achievements/comeback-30.webp` |
+| Row 2 Left | `hold-100` | Удержать высоту | `assets/achievements/hold-100.webp` |
+| Row 2 Center | `hold-10` | Прописка в элите | `assets/achievements/hold-10.webp` |
+| Row 2 Right | `hold-1` | Бессменный чемпион | `assets/achievements/hold-1.webp` |
+| Row 3 Left | `climb-100` | Стремительный взлёт | `assets/achievements/climb-100.webp` |
+| Row 3 Center | `fast-10` | Быстрый старт | `assets/achievements/fast-10.webp` |
+| Row 3 Right | `all-25` | Без слабых мест | `assets/achievements/all-25.webp` |
+
+```text
+A crisp square 3x3 sprite sheet of EXACTLY NINE distinct achievement medallions for the existing S.T.A.L.K.E.R. Chernobyl Exclusion Zone helper website. Match the attached existing badges' gritty painted miniature metal relief style, distressed forged metal, deep dark inset illustration, sculpted bevels, dramatic small warm highlights, excellent readable silhouette. The references are STYLE and FRAME references ONLY: invent the new subjects below; do NOT duplicate the reference subjects. Ignore and do NOT reproduce any stray fragments visible at the top or bottom edges of reference files.
+
+LAYOUT IS CRITICAL: nine equally sized square cells in an exact regular 3 by 3 grid, read row-major. Each badge is isolated, fully visible and centered EXACTLY at its own cell center. Each complete badge including glow fits inside the middle 76% of its cell's width AND height. Large EMPTY gutters: at least 12% of cell size on every side. All nine badges have the same apparent size. NO overlapping, NO touching edges, NO extra badges, NO borders between cells. Background outside each badge is fully TRANSPARENT alpha, not checkerboard art, not a room or canvas texture. No detached ornamental flecks or particles in gutters. All details remain inside the medallion. Use one dominant simple subject per badge, legible at 56 to 96 pixels.
+
+ABSOLUTELY NO TEXT, NO LETTERS, NO DIGITS, NO NUMERALS, NO WATERMARKS, NO LOGOS, NO tally marks. Blank objects where writing would normally appear. Each frame follows the specified rarity; keep the interior painterly, not a glossy cartoon, not flat vector art, not photorealistic product photography.
+
+Row 1 Left: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: A weathered mechanical desk calendar with a plain grid of blank square tiles, the two rightmost columns glowing teal, a small rugged canvas tent at the base. Absolutely no digits or letters on any tile.
+Row 1 Center: Weathered gunmetal steel shield frame, beveled rough silver rim, matte charcoal inner field (Common). Inside: A muddy leather boot stepping out of thick pale fog onto a warmly lit doorstep, sweeping fog parting to each side; return after silence. No walking full-body silhouette.
+Row 1 Right: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: A raised gloved hand emerging from dense night mist holding a bright emerald rescue flare, a battered backpack partly visible below; someone thought lost signals that they are alive.
+Row 2 Left: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: A steel mountaineering piton and a locked carabiner anchored firmly into a high rocky ledge, taut violet climbing rope hanging below; holding one's height through time.
+Row 2 Center: Ornate forged gold-and-brass shield crest with sculpted golden laurel branches on BOTH sides and warm amber glow (Legendary). Inside: A massive gold anchor firmly embedded in a polished dark stone stepped pedestal, warm gold rays, sculpted golden laurels; a permanent place among the elite. No crown.
+Row 2 Right: Ornate forged gold-and-brass shield crest with sculpted golden laurel branches on BOTH sides and warm amber glow (Legendary). Inside: A single magnificent golden champion crown secured to a black iron plinth by a heavy unbroken gold chain, intense warm glow and laurels; unbroken reign. No chalice.
+Row 3 Left: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: A grappling hook flying steeply upward on a taut rope above descending dark ranking-like stone steps, strong emerald upward motion streaks. No arrows or numerals.
+Row 3 Center: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: A rugged starting block with one muddy combat boot launching forward and a blank-faced stopwatch behind, sharp teal speed streaks; a fast first start. Stopwatch has hands only, no numerals or letters.
+Row 3 Right: Heavy dark-titanium and weathered copper OCTAGONAL Black-Ops seal frame with fine unnumbered dosimeter bezel ticks and restrained amber aura (Special; do not use purple, teal or gold laurel frame). Inside: A complete front-facing reinforced stalker cuirass with seven large glowing amber rivet nodes evenly distributed across intact armor plates; no weak spots. No star, balance scales or tiny tools.
+```
+
+## Sheet 25 - Новые достижения (Гордость отряда - Первопроходец Зоны)
+
+| Позиция | ID | Достижение | Файл |
+| --- | --- | --- | --- |
+| Row 1 Left | `fac-top-1` | Гордость отряда | `assets/achievements/fac-top-1.webp` |
+| Row 1 Center | `fac-top-3` | Правая рука | `assets/achievements/fac-top-3.webp` |
+| Row 1 Right | `date-ny` | Новогодний караул | `assets/achievements/date-ny.webp` |
+| Row 2 Left | `date-hw` | Ночь всех теней | `assets/achievements/date-hw.webp` |
+| Row 2 Center | `date-f13` | Пятница, 13-е | `assets/achievements/date-f13.webp` |
+| Row 2 Right | `meta-50` | Полсотни наград | `assets/achievements/meta-50.webp` |
+| Row 3 Left | `meta-100` | Сотня наград | `assets/achievements/meta-100.webp` |
+| Row 3 Center | `meta-150` | Живой архив | `assets/achievements/meta-150.webp` |
+| Row 3 Right | `meta-first` | Первопроходец Зоны | `assets/achievements/meta-first.webp` |
+
+```text
+A crisp square 3x3 sprite sheet of EXACTLY NINE distinct achievement medallions for the existing S.T.A.L.K.E.R. Chernobyl Exclusion Zone helper website. Match the attached existing badges' gritty painted miniature metal relief style, distressed forged metal, deep dark inset illustration, sculpted bevels, dramatic small warm highlights, excellent readable silhouette. The references are STYLE and FRAME references ONLY: invent the new subjects below; do NOT duplicate the reference subjects. Ignore and do NOT reproduce any stray fragments visible at the top or bottom edges of reference files.
+
+LAYOUT IS CRITICAL: nine equally sized square cells in an exact regular 3 by 3 grid, read row-major. Each badge is isolated, fully visible and centered EXACTLY at its own cell center. Each complete badge including glow fits inside the middle 76% of its cell's width AND height. Large EMPTY gutters: at least 12% of cell size on every side. All nine badges have the same apparent size. NO overlapping, NO touching edges, NO extra badges, NO borders between cells. Background outside each badge is fully TRANSPARENT alpha, not checkerboard art, not a room or canvas texture. No detached ornamental flecks or particles in gutters. All details remain inside the medallion. Use one dominant simple subject per badge, legible at 56 to 96 pixels.
+
+ABSOLUTELY NO TEXT, NO LETTERS, NO DIGITS, NO NUMERALS, NO WATERMARKS, NO LOGOS, NO tally marks. Blank objects where writing would normally appear. Each frame follows the specified rarity; keep the interior painterly, not a glossy cartoon, not flat vector art, not photorealistic product photography.
+
+Row 1 Left: Forged dark obsidian and brushed silver-amethyst HEXAGONAL medallion frame, violet beveled metal rim and restrained purple glow (Epic). Inside: A proud upright regimental pennant spear planted in a tight bundle of smaller squad spearheads, single violet jewel on the foremost pennant, dramatic gathering of comrades. No insignia letters.
+Row 1 Center: Beveled dark teal-emerald enameled tactical shield crest, oxidized silver corners and subtle teal edge glints (Rare). Inside: A large armored right gauntlet supporting a small upright command baton, two smaller shadowed gauntlets behind, teal rim light; trusted right-hand deputy. No officer star or epaulette.
+Row 1 Right: Heavy dark-titanium and weathered copper OCTAGONAL Black-Ops seal frame with fine unnumbered dosimeter bezel ticks and restrained amber aura (Special; do not use purple, teal or gold laurel frame). Inside: A rugged camp guard lantern with a fir branch tied to its handle, soft snow on the lantern cap and a single hanging red glass bauble; winter holiday sentry. Amber glow, not teal.
+Row 2 Left: Heavy dark-titanium and weathered copper OCTAGONAL Black-Ops seal frame with fine unnumbered dosimeter bezel ticks and restrained amber aura (Special; do not use purple, teal or gold laurel frame). Inside: A black crow with spread wings perched on a carved weathered pumpkin lantern, distant shadowy bare branches, warm amber light; eerie autumn boss night.
+Row 2 Center: Heavy dark-titanium and weathered copper OCTAGONAL Black-Ops seal frame with fine unnumbered dosimeter bezel ticks and restrained amber aura (Special; do not use purple, teal or gold laurel frame). Inside: A chipped white old-fashioned hockey mask pierced diagonally by a black iron horseshoe, a single dark crow feather, sinister amber backlight; unlucky Friday. Mask has ventilation holes only, no writing, digits or tally marks.
+Row 2 Right: Heavy dark-titanium and weathered copper OCTAGONAL Black-Ops seal frame with fine unnumbered dosimeter bezel ticks and restrained amber aura (Special; do not use purple, teal or gold laurel frame). Inside: A sturdy dark collector's sash draped diagonally, carrying a neat small set of bright copper and silver achievement medallions; one large central medal, amber halo. No text on medals.
+Row 3 Left: Heavy dark-titanium and weathered copper OCTAGONAL Black-Ops seal frame with fine unnumbered dosimeter bezel ticks and restrained amber aura (Special; do not use purple, teal or gold laurel frame). Inside: An open metal medal cabinet with layered rows of copper and silver award medallions, a broad central ornate amber medal prominent; more abundant than previous sash. No writing on any medal.
+Row 3 Center: Heavy dark-titanium and weathered copper OCTAGONAL Black-Ops seal frame with fine unnumbered dosimeter bezel ticks and restrained amber aura (Special; do not use purple, teal or gold laurel frame). Inside: An archival rotary card-file drum with thick weathered folders fanning around its hub, a large amber medal seal at its center, warm archive lighting. No writing on folders, no books or codex.
+Row 3 Right: Heavy dark-titanium and weathered copper OCTAGONAL Black-Ops seal frame with fine unnumbered dosimeter bezel ticks and restrained amber aura (Special; do not use purple, teal or gold laurel frame). Inside: A single first bootprint pressed into pristine dark soil, a young luminous amber seedling rising from the heel impression and a small sunrise behind; the earliest pioneer, not a flag or explorer silhouette.
+```

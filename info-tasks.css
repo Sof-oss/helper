@@ -399,6 +399,34 @@
   margin: 12px 0 0;
   font: 600 21px/1.18 var(--hand);
 }
+/* энергетики на всю вписанную энергию: банка, сколько штук и цена */
+.tq-drinks {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+.tq-drinks > img {
+  flex: none;
+  width: auto;
+  height: 104px;
+  transform: rotate(-5deg);
+  filter: drop-shadow(2px 5px 5px rgb(40 26 8 / 45%));
+}
+.tq-drinks > div {
+  min-width: 0;
+}
+.tq-drinks p {
+  margin: 0;
+  font: 600 21px/1.15 var(--hand);
+}
+.tq-drinks b {
+  display: block;
+  font: 700 31px/1.1 var(--hand);
+}
+.tq-drinks .tq-gain {
+  font: 700 31px/1.1 var(--hand);
+}
 
 /* итоги локации */
 .tq-totals {
