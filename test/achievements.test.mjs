@@ -496,3 +496,26 @@ test("новые накопительные награды: соседние з�
     }
   }
 });
+
+test("byRarity: уровни от легендарных к обычным, внутри - от редких у игроков к частым", () => {
+  const items = [
+    { id: "c1", rarity: "common", points: 10, name: "А" },
+    { id: "l1", rarity: "legendary", points: 100, name: "Б" },
+    { id: "l2", rarity: "legendary", points: 150, name: "В" },
+    { id: "l3", rarity: "legendary", points: 120, name: "Г" },
+    { id: "r1", rarity: "rare", points: 30, name: "Д" }
+  ];
+  const stats = { c1: 900, l1: 2, l2: 7, l3: 2, r1: 40 };
+  const ids = groups => groups.map(g => [g.key, ...g.items.map(it => it.id)].join(" "));
+  assert.deepEqual(ids(ZA.byRarity(items, stats)), ["legendary l3 l1 l2", "rare r1", "common c1"]);
+  assert.deepEqual(ids(ZA.byRarity(items, stats, true)), ["common c1", "rare r1", "legendary l2 l1 l3"]);
+  /* без статистики - по очкам; исходный список не меняется */
+  assert.deepEqual(ids(ZA.byRarity(items))[0], "legendary l2 l3 l1");
+  assert.equal(items[0].id, "c1");
+  const all = ZA.byRarity(ZA.DEFINITIONS);
+  assert.equal(
+    all.reduce((n, g) => n + g.items.length, 0),
+    ZA.DEFINITIONS.length
+  );
+  assert.ok(all.every(g => g.title && g.color));
+});

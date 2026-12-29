@@ -1,4 +1,4 @@
-/* Страница «Достижения» (/achievements): лестницы наград, рейтинг по очкам, звания.
+/* Страница «Достижения» (/achievements), три вкладки: награды (лестницами или по редкости), рейтинг по очкам, звания.
    Строки рейтинга build.js кладёт сразу в HTML (build-achievements.js, renderTopRows), здесь их только фильтруем. */
 (function () {
   "use strict";
@@ -22,6 +22,7 @@
     me = null, // { id, n } - отметка «Это я»
     mine = null, // { sum, items: [], by: { id: награда } }
     cat = "path",
+    sort = "goals", // goals - лестницами, rare и common - по редкости
     query = "",
     showAll = false;
 
@@ -88,6 +89,32 @@
     );
   }
 
+  /* ── По редкости ── */
+  const SHORT = 10; // в общем списке показываем начало каждого уровня, остальное по кнопке
+  const opened = new Set();
+  function rareOne(def) {
+    const got = has(def.id);
+    return (
+      `<button type="button" class="${got ? "achp-one is-got" : "achp-one"}" data-achp-id="${def.id}">` +
+      `${ZA.badgeHtml(def, 62, mine && !got)}<span><b>${esc(def.name)}</b><small>${esc(def.desc)}</small></span>` +
+      `<span class="achp-note"><b>${esc(ownText(def.id))}</b>${got ? esc(gotText(def.id)) : ""}</span></button>`
+    );
+  }
+  function rarityList(defs) {
+    return ZA.byRarity(defs, board && board.stats, sort === "common")
+      .map(g => {
+        const cut = cat === "all" && !query && !opened.has(g.key) && g.items.length > SHORT + 2;
+        return (
+          `<h3 class="achp-h achp-rar" style="--rar:${g.color}">${g.title}<span>${awards(g.items.length)}${mine ? ", у вас " + g.items.filter(d => has(d.id)).length : ""}</span></h3>` +
+          `<div class="achp-ones">${(cut ? g.items.slice(0, SHORT) : g.items).map(rareOne).join("")}</div>` +
+          (cut
+            ? `<button type="button" class="achp-more" data-achp-open="${g.key}">Показать все ${g.items.length}</button>`
+            : "")
+        );
+      })
+      .join("");
+  }
+
   const singles = (list, title) =>
     list.length ? `<h3 class="achp-h">${title}</h3><div class="achp-ones">${list.map(single).join("")}</div>` : "";
 
@@ -97,7 +124,8 @@
     const tab = (key, label) =>
       `<button type="button" role="tab" data-achp-cat="${key}" aria-controls="achpLadders" aria-selected="${!query && cat === key}" tabindex="${cat === key ? 0 : -1}">${ZA.CATEGORY_ICONS[key] || ""}${label}</button>`;
     box.innerHTML =
-      (mine ? tab("near", "Ближе всего") : "") + ZA.CATEGORIES.map(c => tab(c.key, esc(c.label))).join("");
+      (sort !== "goals" ? tab("all", "Все") : mine ? tab("near", "Ближе всего") : "") +
+      ZA.CATEGORIES.map(c => tab(c.key, esc(c.label))).join("");
     box.scrollLeft = x;
   }
 
@@ -111,15 +139,19 @@
           return words.every(w => text.includes(w));
         }).map(d => d.id)
       );
-      html =
-        ZA.TRACKS.filter(t => t.ids.some(id => found.has(id)))
-          .map(t => ladder(t, found))
-          .join("") +
-        singles(
-          ZA.DEFINITIONS.filter(d => found.has(d.id) && !TRACK_OF[d.id]),
-          "Отдельные испытания"
-        );
+      if (sort !== "goals") html = rarityList(ZA.DEFINITIONS.filter(d => found.has(d.id)));
+      else
+        html =
+          ZA.TRACKS.filter(t => t.ids.some(id => found.has(id)))
+            .map(t => ladder(t, found))
+            .join("") +
+          singles(
+            ZA.DEFINITIONS.filter(d => found.has(d.id) && !TRACK_OF[d.id]),
+            "Отдельные испытания"
+          );
       if (!html) html = '<p class="achp-empty">Такой награды нет. Попробуйте часть названия или имя босса.</p>';
+    } else if (sort !== "goals") {
+      html = rarityList(ZA.DEFINITIONS.filter(d => cat === "all" || d.category === cat));
     } else if (cat === "near") {
       const goals = ZA.nearestGoals(mine.items, 8);
       html =
@@ -178,7 +210,27 @@
     drawTabs();
     drawLadders();
   });
+  $("achpSort").addEventListener("change", e => {
+    sort = e.target.value;
+    opened.clear();
+    /* «Все» есть только в списке по редкости, «Ближе всего» - только в лестницах */
+    if (sort !== "goals" && cat === "near") cat = "all";
+    if (sort === "goals" && cat === "all") cat = mine ? "near" : "path";
+    drawHint();
+    drawTabs();
+    drawLadders();
+  });
   ladders.addEventListener("click", e => {
+    const more = e.target.closest("[data-achp-open]");
+    if (more) {
+      const box = more.previousElementSibling,
+        at = box.children.length;
+      const head = [...ladders.querySelectorAll(".achp-ones")].indexOf(box);
+      opened.add(more.dataset.achpOpen);
+      drawLadders();
+      ladders.querySelectorAll(".achp-ones")[head].children[at].focus({ preventScroll: true });
+      return;
+    }
     const b = e.target.closest("[data-achp-id]");
     if (!b) return;
     const box = b.closest(".achp-steps, .achp-ones");
@@ -192,16 +244,36 @@
   });
 
   /* ── Рейтинг ── */
-  const rows = [...$("achpTop").querySelectorAll("li")].map(li => ({
-    li,
-    id: li.firstElementChild.dataset.pcOpen,
-    nick: ZP.norm(li.querySelector(".achp-who b").textContent),
-    faction: li.querySelector(".achp-who small").textContent
+  const rows = [...$("achpTop").querySelectorAll(".achp-row")].map(row => ({
+    li: row.parentElement,
+    id: row.dataset.pcOpen,
+    nick: ZP.norm(row.querySelector(".achp-who b").textContent),
+    faction: row.querySelector(".achp-who small").textContent
   }));
   const factions = {};
   for (const r of rows) factions[r.faction] = (factions[r.faction] || 0) + 1;
   for (const f of Object.keys(factions).sort((a, b) => factions[b] - factions[a] || a.localeCompare(b, "ru")))
     $("achpFaction").add(new Option(`${f} (${factions[f]})`, f));
+
+  /* эмблемы: на группировку один <symbol>, в строках - <use>. Одиночке ничего не рисуем */
+  const emblems = new Map();
+  function emblem(box, faction, color) {
+    if (!box || !window.__factionPatch || !faction || faction === "Одиночка") return;
+    if (!emblems.has(faction)) {
+      const id = "achpEmb" + emblems.size;
+      emblems.set(faction, id);
+      $("achpEmblems").insertAdjacentHTML(
+        "beforeend",
+        window
+          .__factionPatch(faction, color)
+          .replace("<svg", `<symbol id="${id}"`)
+          .replace(/<\/svg>$/, "</symbol>")
+      );
+    }
+    box.innerHTML = `<svg viewBox="0 0 64 72"><use href="#${emblems.get(faction)}"/></svg>`;
+  }
+  for (const r of rows)
+    emblem(r.li.querySelector(".achp-emb"), r.faction, r.li.firstElementChild.style.getPropertyValue("--fc"));
 
   function drawTop() {
     const nick = ZP.norm($("achpNick").value).trim(),
@@ -218,6 +290,9 @@
       if (on) shown++;
       if (on && my) myRow = true;
     });
+    /* при поиске пьедестала нет: все найденные идут одинаковыми строками */
+    $("achpTop").classList.toggle("is-list", filtered);
+    $("achpTop").hidden = !shown;
     const none = $("achpNoTop");
     none.hidden = shown > 0;
     if (!shown)
@@ -232,16 +307,20 @@
     box.hidden = !place || !mine || myRow || filtered;
     if (box.hidden) return;
     box.dataset.pcOpen = me.id;
+    const { sum } = mine,
+      next = sum.nextRank;
     box.innerHTML =
-      `<b class="achp-place">${fmt(place)}</b><span class="achp-who"><b>${esc(me.n)}</b><small>Ваше место</small></span>` +
-      `<span class="achp-cnt">${mine.sum.unlocked}<small>${ZA.awardWord(mine.sum.unlocked)}</small></span><b class="achp-pts">${fmt(mine.sum.earnedPoints)}</b>`;
+      `<b class="achp-place">${fmt(place)}</b><span class="achp-emb" aria-hidden="true"></span><span class="achp-who"><b>${esc(me.n)}</b><small>Ваше место</small></span>` +
+      `<span class="achp-rank">${ZA.rankBadgeHtml(sum.rankTitle)}${next ? `<small>ещё ${fmt(next.remaining)} ${pointWord(next.remaining)} до «${esc(next.title)}»</small>` : ""}</span>` +
+      `<span class="achp-cnt">${sum.unlocked} <small>${ZA.awardWord(sum.unlocked)}</small></span><span class="achp-pts">${fmt(sum.earnedPoints)} <small>${pointWord(sum.earnedPoints)}</small></span>`;
+    emblem(box.querySelector(".achp-emb"), mine.g, mine.col);
   }
   $("achpNick").addEventListener("input", drawTop);
   $("achpFaction").addEventListener("change", drawTop);
   $("achpMore").addEventListener("click", () => {
     showAll = !showAll;
     drawTop();
-    if (!showAll) $("rating").scrollIntoView({ block: "start" });
+    if (!showAll) $("achpViews").scrollIntoView({ block: "start" });
   });
 
   /* ── Звания ── */
@@ -257,6 +336,7 @@
   }
   const plural = new Intl.PluralRules("ru");
   const playerWord = n => ({ one: "игрок", few: "игрока" })[plural.select(n)] || "игроков";
+  const pointWord = n => ({ one: "очко", few: "очка" })[plural.select(n)] || "очков";
 
   /* ── «Это я» ── */
   function drawMe() {
@@ -269,7 +349,7 @@
     }
     const place = board && board.ranks[me.id];
     box.innerHTML =
-      `<p><b>${esc(me.n)}</b><span>${mine ? awards(mine.sum.unlocked) + " · " + fmt(mine.sum.earnedPoints) + " очк." : "Загружаем награды…"}${mine && place ? " · " + fmt(place) + "-е место" : ""}</span></p>` +
+      `<p><b>${esc(me.n)}</b>${mine ? ZA.rankBadgeHtml(mine.sum.rankTitle) : ""}<span>${mine ? awards(mine.sum.unlocked) + " · " + fmt(mine.sum.earnedPoints) + " очк." : "Загружаем награды…"}${mine && place ? " · " + fmt(place) + "-е место" : ""}</span></p>` +
       `<div><button type="button" class="achp-open" data-pc-open="${esc(me.id || "")}" data-pc-open-tab="achievements">Моя хроника</button><button type="button" class="achp-quiet" id="achpNotMe">Это не я</button></div>`;
     $("achpNotMe").onclick = () => {
       ZP.setMe(null);
@@ -277,10 +357,21 @@
     };
   }
 
+  function drawHint() {
+    $("achpHint").textContent =
+      sort === "goals"
+        ? "Ступени каждой цели идут от простой к трудной. " +
+          (mine
+            ? "Под полученными - дата, под следующей - сколько уже пройдено."
+            : "Под значком видно, у скольких игроков он есть.")
+        : "Справа видно, у скольких игроков есть награда. " +
+          (sort === "rare"
+            ? "Внутри каждого уровня первыми идут самые редкие."
+            : "Внутри каждого уровня первыми идут самые частые.");
+  }
+
   function drawAll() {
-    $("achpHint").textContent = mine
-      ? "Под полученными - дата, под следующей ступенью - сколько уже пройдено."
-      : "Под значком видно, у скольких игроков он есть.";
+    drawHint();
     if (cat === "near" && !mine) cat = "path";
     drawMe();
     drawTabs();
@@ -311,8 +402,15 @@
         dates: all.dates,
         leaderInfo: p.leaderInfo ?? board?.leaders?.[me.id]
       });
-      mine = { sum: ev.summary, items: ev.items, by: Object.fromEntries(ev.items.map(it => [it.id, it])) };
-      cat = "near";
+      const g = p.g && p.g !== "-" ? String(p.g).trim() : "";
+      mine = {
+        g,
+        col: all.factions?.[g],
+        sum: ev.summary,
+        items: ev.items,
+        by: Object.fromEntries(ev.items.map(it => [it.id, it]))
+      };
+      if (sort === "goals") cat = "near";
       drawAll();
       $("achpTabs").scrollLeft = 0;
     } catch {
@@ -322,6 +420,43 @@
     }
   }
   document.addEventListener("zone:me", loadMe);
+
+  /* ── Вкладки страницы: адреса /achievements, #rating, #ranks ── */
+  const views = [...$("achpViews").children];
+  function showView(name, focus) {
+    for (const b of views) {
+      const on = b.dataset.achpView === name;
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+      $(b.getAttribute("aria-controls")).hidden = !on;
+      if (on && focus) b.focus({ preventScroll: true });
+    }
+    if (name === "awards") drawLadders(); // в скрытой вкладке лестницу не прокрутить к следующей ступени
+  }
+  function viewFromHash() {
+    const name = location.hash.slice(1);
+    if (/^[pf]=/.test(name)) return; // открывают карточку игрока или группировки, вкладку не трогаем
+    showView(views.some(b => b.dataset.achpView === name) ? name : "awards");
+  }
+  function pickView(b) {
+    const name = b.dataset.achpView;
+    if (b.getAttribute("aria-selected") === "true") return;
+    history.pushState(null, "", location.pathname + location.search + (name === "awards" ? "" : "#" + name));
+    showView(name, true);
+  }
+  $("achpViews").addEventListener("click", e => {
+    const b = e.target.closest("[data-achp-view]");
+    if (b) pickView(b);
+  });
+  $("achpViews").addEventListener("keydown", e => {
+    const i = views.indexOf(e.target);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: views.length - 1 }[e.key];
+    if (to === undefined || i < 0) return;
+    e.preventDefault();
+    pickView(views[(to + views.length) % views.length]);
+  });
+  window.addEventListener("popstate", viewFromHash);
+  viewFromHash();
 
   /* ── Статистика всех игроков ── */
   let boardReady;

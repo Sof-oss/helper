@@ -19,10 +19,17 @@
 
   /* уровни сложности (редкости): цвет рамки, подпись, порядок */
   const RARITIES = {
-    common: { key: "common", label: "Обычное", color: "#8fb4c9", bg: "#15232e", order: 1 },
-    rare: { key: "rare", label: "Редкое", color: "#4ec9a0", bg: "#112922", order: 2 },
-    epic: { key: "epic", label: "Эпическое", color: "#b88cff", bg: "#201733", order: 3 },
-    legendary: { key: "legendary", label: "Легендарное", color: "#f6c453", bg: "#2e220d", order: 4 }
+    common: { key: "common", label: "Обычное", many: "Обычные", color: "#8fb4c9", bg: "#15232e", order: 1 },
+    rare: { key: "rare", label: "Редкое", many: "Редкие", color: "#4ec9a0", bg: "#112922", order: 2 },
+    epic: { key: "epic", label: "Эпическое", many: "Эпические", color: "#b88cff", bg: "#201733", order: 3 },
+    legendary: {
+      key: "legendary",
+      label: "Легендарное",
+      many: "Легендарные",
+      color: "#f6c453",
+      bg: "#2e220d",
+      order: 4
+    }
   };
 
   /* Фиксированные пороги по убыванию. Верхняя ступень достижима и для одиночки,
@@ -2378,8 +2385,8 @@
       tier: 10,
       rarity: "legendary",
       points: 230,
-      name: "Сердце Зоны",
-      desc: "Достичь предельного 50 уровня",
+      name: "Огненное сердце",
+      desc: "Достичь 50 уровня",
       target: 50,
       icon: "lvl-9",
       value: s => s.level
@@ -3645,6 +3652,25 @@
       });
   }
 
+  /* Награды по уровням редкости; внутри уровня сначала те, что есть у меньшего числа игроков, затем самые дорогие.
+     commonFirst переворачивает весь порядок. Пустых уровней в ответе нет. */
+  function byRarity(items, stats, commonFirst) {
+    const own = it => (stats ? Number(stats[it.id]) || 0 : 0);
+    const groups = Object.values(RARITIES)
+      .sort((a, b) => b.order - a.order)
+      .map(r => ({
+        key: r.key,
+        title: r.many,
+        color: r.color,
+        items: items
+          .filter(it => it.rarity === r.key)
+          .sort((a, b) => own(a) - own(b) || b.points - a.points || a.name.localeCompare(b.name, "ru"))
+      }))
+      .filter(g => g.items.length);
+    if (commonFirst) for (const g of groups.reverse()) g.items.reverse();
+    return groups;
+  }
+
   /* Не советуем как «ближайшую цель»: здесь решает не усердие, а выбор, удача или прошлое. */
   const NOT_A_GOAL = /^(?:fac-(?:lone|nomad|frequent|veteran|tri|quad)|path-iron|spec-|comeback|nick|climb|date-)/;
   /* До чего игроку ближе всего: по одной ступени с каждой лестницы. */
@@ -4289,6 +4315,7 @@
     evaluate,
     awardDays,
     byDate,
+    byRarity,
     nearestGoals,
     leftText,
     stepLabel,

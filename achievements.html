@@ -43,47 +43,54 @@
   <header class="achp-head">
     <div class="achp-title">
       <h1>Достижения Зоны</h1>
-      <nav class="achp-nav" aria-label="Разделы страницы">
-        <a href="#rating">Рейтинг</a>
-        <a href="#ranks">Звания и правила</a>
-        <a href="/top100">Топ-100</a>
-      </nav>
     </div>
     <div class="achp-me" id="achpMe"></div>
   </header>
 
+  <div class="achp-views" id="achpViews" role="tablist" aria-label="Разделы страницы">
+    <button type="button" role="tab" id="achpTabAwards" data-achp-view="awards" aria-controls="achpAwards" aria-selected="true">Награды</button>
+    <button type="button" role="tab" id="achpTabRating" data-achp-view="rating" aria-controls="achpRating" aria-selected="false" tabindex="-1">Рейтинг</button>
+    <button type="button" role="tab" id="achpTabRanks" data-achp-view="ranks" aria-controls="achpGuide" aria-selected="false" tabindex="-1">Звания</button>
+  </div>
+
   <div class="achp-panel">
-    <div class="achp-start">
-      <p class="achp-lead">Каждая строка - одна цель, ступени идут от простой к самой трудной. <span id="achpHint">Под значком видно, у скольких игроков он есть.</span></p>
-      <label class="achp-field achp-find">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-        <input type="search" id="achpFind" placeholder="Найти награду" aria-label="Найти награду по названию или условию" autocomplete="off">
-      </label>
-    </div>
     <p class="achp-problem" id="achpProblem" role="status" hidden>Не удалось загрузить, у кого какие награды. <button type="button" id="achpRetry">Повторить</button></p>
 
-    <section aria-label="Лестницы наград">
+    <section id="achpAwards" role="tabpanel" aria-labelledby="achpTabAwards">
+    <div class="achp-start">
+      <p class="achp-lead" id="achpHint">Ступени каждой цели идут от простой к трудной. Под значком видно, у скольких игроков он есть.</p>
+      <label class="achp-field achp-find">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" id="achpFind" placeholder="Поиск" aria-label="Найти награду по названию или условию" autocomplete="off">
+      </label>
+      <select id="achpSort" class="achp-select" aria-label="Порядок наград">
+        <option value="goals">По целям</option>
+        <option value="rare">Сначала редкие</option>
+        <option value="common">Сначала обычные</option>
+      </select>
+    </div>
       <div class="achp-tabs" id="achpTabs" role="tablist" aria-label="Направления"></div>
       <div class="achp-ladders" id="achpLadders" role="tabpanel" aria-live="polite"></div>
     </section>
 
-    <section class="achp-sec" id="rating" aria-labelledby="achpRatingTitle">
+    <section id="achpRating" role="tabpanel" aria-labelledby="achpTabRating" hidden>
       <div class="achp-sec-head">
-        <h2 id="achpRatingTitle">Рейтинг по очкам</h2>
+        <h2>Рейтинг по очкам</h2>
         <label class="achp-field">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
           <input type="search" id="achpNick" placeholder="Ник игрока" aria-label="Ник игрока из первой сотни" autocomplete="off">
         </label>
         <select id="achpFaction" class="achp-select" aria-label="Группировка"><option value="">Все группировки</option></select>
       </div>
+      <svg id="achpEmblems" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"></svg>
       <button type="button" class="achp-row achp-mine" id="achpMine" data-pc-open-tab="achievements" hidden></button>
       <ol class="achp-top" id="achpTop">Рейтинг загружается…</ol>
       <p class="achp-empty" id="achpNoTop" role="status" hidden></p>
       <button type="button" class="achp-more" id="achpMore">Показать первые 100</button>
     </section>
 
-    <section class="achp-sec" id="ranks" aria-labelledby="achpRanksTitle">
-      <div class="achp-sec-head"><h2 id="achpRanksTitle">Звания и правила</h2></div>
+    <section id="achpGuide" role="tabpanel" aria-labelledby="achpTabRanks" hidden>
+      <div class="achp-sec-head"><h2>Звания и правила</h2></div>
       <div class="achp-guide">
         <ol class="achp-ranks" id="achpRanks"></ol>
         <dl class="achp-rules">

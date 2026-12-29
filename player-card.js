@@ -421,6 +421,12 @@
         if (cardTab === "achievements") requestBoard(openSeq);
         return;
       }
+      const order = e.target.closest("[data-pca-sort]");
+      if (order) {
+        awardSort = order.dataset.pcaSort;
+        refreshAchievements();
+        return;
+      }
       const month = e.target.closest("[data-pca-month]");
       if (month) {
         goToMonth(month.dataset.pcaMonth);
@@ -622,7 +628,8 @@
 
         if (!/^\/p\//.test(location.pathname)) {
           basePath = location.pathname;
-          baseSearch = location.search;
+          /* вкладку страницы (/achievements#rating) тоже возвращаем */
+          baseSearch = location.search + (/^#[pf]=/.test(location.hash) ? "" : location.hash);
         }
         history.replaceState(null, "", "/p/" + encodeURIComponent(loadedId));
         root.querySelector(".pc-dialog").focus({ preventScroll: true });
@@ -863,6 +870,7 @@
   /* Достижения: сводка, ближайшие цели и лента наград по дням, свежие сверху.
      Статистика всех игроков приходит позже: меняем только вкладку, а не всю карточку. */
   let currentAwards = null;
+  let awardSort = "date"; // date - по дням, rarity - по редкости
   function refreshAchievements() {
     const wrap = root.querySelector(".pca");
     if (!wrap || !currentAwards) return;
@@ -870,7 +878,9 @@
     wrap.outerHTML = renderAchievements(currentAwards);
     const again = active.pcaId
       ? root.querySelector(`.pca [data-pca-id="${active.pcaId}"]`)
-      : active.pcaMonth && root.querySelector(`.pca [data-pca-month="${active.pcaMonth}"]`);
+      : active.pcaMonth
+        ? root.querySelector(`.pca [data-pca-month="${active.pcaMonth}"]`)
+        : active.pcaSort && root.querySelector(`.pca [data-pca-sort="${active.pcaSort}"]`);
     again?.focus({ preventScroll: true });
     markMonth();
   }
@@ -985,6 +995,48 @@
         '<div class="pca-none"><h3>Наград пока нет</h3><p>Первые приходят быстро: за уровень, первого босса и тайники. Сайт проверяет прогресс раз в сутки, и новая награда появится здесь с датой.</p></div></div>'
       );
 
+    const rail = (label, parts) =>
+      '<div class="pca-order" role="group" aria-label="Порядок наград">' +
+      [
+        ["date", "По дате"],
+        ["rarity", "По редкости"]
+      ]
+        .map(
+          ([key, text]) =>
+            `<button type="button" data-pca-sort="${key}" aria-pressed="${awardSort === key}">${text}</button>`
+        )
+        .join("") +
+      `</div><div class="pca-log"><nav class="pca-rail" aria-label="${label}">` +
+      parts
+        .map(
+          (m, i) =>
+            `<button type="button" data-pca-month="${m.key}"${i ? "" : ' aria-current="true"'}><span>${m.rail || m.title}</span> <b>${m.items.length}</b></button>`
+        )
+        .join("") +
+      '</nav><div class="pca-feed" data-pca-list>';
+    const awardRow = (it, mark) =>
+      `<button type="button" class="pca-row" data-pca-id="${it.id}">${ZA.badgeHtml(it, 68)}` +
+      `<span><b>${esc(it.name)}</b><small>${esc(it.desc)}</small>${mark}</span><span class="pca-pts">+${it.points}</span></button>`;
+
+    if (awardSort === "rarity") {
+      const levels = ZA.byRarity(list, achGlobalData?.stats);
+      const facts = it => {
+        const own = achGlobalData && ZA.formatOwnership(achGlobalData.stats[it.id], achGlobalData.totalPlayers);
+        const few = own && own.pct < 0.1; // сотые доли процента ничего не говорят, показываем число людей
+        const people =
+          own && (few ? fmt(own.count) + (/(^|[^1])1$/.test(own.count) ? " игрока" : " игроков") : own.pctText);
+        return [people && "есть у " + people, it.day !== null && ZA.dayShort(it.day, thisYear)]
+          .filter(Boolean)
+          .join(" · ");
+      };
+      html += rail("Уровни редкости", levels);
+      for (const g of levels)
+        html +=
+          `<section data-pca-sec="${g.key}"><h3 style="color:${g.color}">${g.title}<span>${count(g.items.length)}</span></h3>` +
+          `<div class="pca-rows is-two">${g.items.map(it => awardRow(it, `<em>${esc(facts(it))}</em>`)).join("")}</div></section>`;
+      return html + "</div></div></div>";
+    }
+
     /* месяц -> день -> награды; в конце то, у чего точной даты нет */
     const months = [];
     /* журнал есть, а даты нет только у «Действующего командира»: он держится, пока игрок командует, и стоит первым */
@@ -1013,20 +1065,9 @@
         first && first.day === it.day && first.name === nick
           ? `<em>${first.n > 1 ? "в числе первых" : "первым в Зоне"}</em>`
           : "";
-      return (
-        `<button type="button" class="pca-row" data-pca-id="${it.id}">${ZA.badgeHtml(it, 68)}` +
-        `<span><b>${esc(it.name)}</b><small>${esc(it.desc)}</small>${mark}</span><span class="pca-pts">+${it.points}</span></button>`
-      );
+      return awardRow(it, mark);
     };
-    html +=
-      '<div class="pca-log"><nav class="pca-rail" aria-label="Месяцы">' +
-      months
-        .map(
-          (m, i) =>
-            `<button type="button" data-pca-month="${m.key}"${i ? "" : ' aria-current="true"'}><span>${m.rail}</span> <b>${m.items.length}</b></button>`
-        )
-        .join("") +
-      '</nav><div class="pca-feed" data-pca-list>';
+    html += rail("Месяцы", months);
     for (const m of months) {
       html += `<section data-pca-sec="${m.key}"><h3>${m.title}<span>${count(m.items.length)}</span></h3>`;
       if (m.days.size)

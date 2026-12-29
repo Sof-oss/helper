@@ -24,6 +24,20 @@ function factionColor(name, factionsMap) {
   return "";
 }
 
+const TITLES = Object.fromEntries(ZA.DEFINITIONS.map(d => [d.id, d.name]));
+const POINTS = Object.fromEntries(ZA.DEFINITIONS.map(d => [d.id, d.points]));
+const PODIUM = 3;
+const PODIUM_AWARDS = 4;
+const plural = new Intl.PluralRules("ru");
+const pointWord = n => ({ one: "очко", few: "очка" })[plural.select(n)] || "очков";
+
+/* реже всего встречаются у игроков выгрузки; при равенстве - дороже по очкам */
+function rarestAwards(ids, counts) {
+  return [...ids]
+    .sort((a, b) => counts[a] - counts[b] || POINTS[b] - POINTS[a] || a.localeCompare(b, "en"))
+    .slice(0, PODIUM_AWARDS);
+}
+
 /* чистая функция расчёта: принимает top100-players.json и карту лидеров -> данные рейтинга и статистики */
 function computeAchievementsBoard(playersData, leadersMap, topLimit, awards) {
   const limit = Number(topLimit) > 0 ? Number(topLimit) : 100;
@@ -87,7 +101,9 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit, awards) {
     u: row.u,
     ip: row.ip,
     rk: row.rk,
-    off: row.off
+    off: row.off,
+    /* тройке лидеров - самые редкие из их наград: они видны прямо на пьедестале */
+    ...(idx < PODIUM && { b: rarestAwards(row.awards, counts) })
   }));
 
   const ranks = {};
@@ -137,33 +153,65 @@ function computeAchievementsBoard(playersData, leadersMap, topLimit, awards) {
   };
 }
 
-/* Рейтинг по очкам. Первые TOP_VISIBLE видны сразу, остальные открывает кнопка (achievements-page.js рисует так же). */
+/* Рейтинг по очкам: тройка лидеров на пьедестале, дальше строки с заголовками столбцов. Первые TOP_VISIBLE видны
+   сразу, остальные открывает кнопка. Эмблемы группировок ставит achievements-page.js (рисунки лежат в ui.js). */
 const TOP_VISIBLE = 20;
-function renderTopRows(board) {
-  return board.top
-    .map(
-      row =>
-        "<li" +
-        (row.r > TOP_VISIBLE ? " hidden" : "") +
-        '><button type="button" class="achp-row" data-pc-open="' +
-        esc(row.id) +
-        '" data-pc-open-tab="achievements"><b class="achp-place">' +
-        row.r +
-        '</b><span class="achp-who"><b>' +
-        esc(row.n) +
-        '</b><small style="--fc:' +
-        esc(row.col || "#8196a9") +
+const TOP_CAPTION =
+  '<li class="achp-cap" aria-hidden="true"><span>Место</span><span>Сталкер</span><span>Звание</span><span>Награды</span><span>Очки</span></li>';
+
+function topRow(row) {
+  const best = (row.b || []).map(id => TITLES[id]).join(", ");
+  return (
+    "<li" +
+    (row.r <= PODIUM ? ' class="achp-pod"' : "") +
+    (row.r > TOP_VISIBLE ? " hidden" : "") +
+    '><button type="button" class="achp-row" data-pc-open="' +
+    esc(row.id) +
+    '" data-pc-open-tab="achievements" style="--fc:' +
+    esc(row.col || "#8196a9") +
+    '"><b class="achp-place' +
+    (row.r <= PODIUM ? " top100-medal top100-medal-" + row.r : "") +
+    '">' +
+    row.r +
+    '</b><span class="achp-emb" aria-hidden="true"></span><span class="achp-who"><b>' +
+    esc(row.n) +
+    "</b><small>" +
+    esc(row.g || "Одиночка") +
+    '</small></span><span class="achp-rank">' +
+    ZA.rankBadgeHtml(row.rk) +
+    '</span><span class="achp-cnt">' +
+    row.u +
+    " <small>" +
+    ZA.awardWord(row.u) +
+    '</small></span><span class="achp-pts">' +
+    fmt(row.pts) +
+    " <small>" +
+    pointWord(row.pts) +
+    "</small></span>" +
+    (best
+      ? '<span class="achp-best"><small>Самые редкие награды</small><span role="img" aria-label="' +
+        esc(best) +
         '">' +
-        esc(row.g || "Одиночка") +
-        '</small></span><span class="achp-cnt">' +
-        row.u +
-        "<small>" +
-        ZA.awardWord(row.u) +
-        '</small></span><b class="achp-pts">' +
-        fmt(row.pts) +
-        "</b></button></li>"
-    )
-    .join("");
+        row.b
+          .map(
+            id =>
+              '<img src="' +
+              ZA.BADGE_IMAGES[id].replace("/achievements/", "/achievements/s/") +
+              '" alt="" title="' +
+              esc(TITLES[id]) +
+              '" width="52" height="52" loading="lazy" decoding="async">'
+          )
+          .join("") +
+        "</span></span>"
+      : "") +
+    "</button></li>"
+  );
+}
+
+function renderTopRows(board) {
+  const rows = board.top.map(topRow);
+  rows.splice(PODIUM, 0, TOP_CAPTION);
+  return rows.join("");
 }
 
 function buildAchievements(rootDir, opts) {

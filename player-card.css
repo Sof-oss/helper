@@ -2594,11 +2594,35 @@ html body .pc-dialog .pc-periods .top100-tab.active {
   color: #f6c453;
 }
 
+.pca-order {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  margin-top: 28px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+}
+.pca .pca-order button {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #a9bac9;
+}
+.pca .pca-order button:hover {
+  color: #fff;
+}
+.pca .pca-order button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--g) 34%, rgba(255, 255, 255, 0.1));
+  color: #fff;
+}
 .pca-log {
   display: grid;
   grid-template-columns: 154px minmax(0, 1fr);
   gap: 24px;
-  margin-top: 30px;
+  margin-top: 18px;
 }
 .pca-rail {
   position: sticky;
@@ -2692,6 +2716,12 @@ html body .pc-dialog .pc-periods .top100-tab.active {
 }
 .pca-rows.is-two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* узкое окно: в двух столбцах текст рвётся по слову */
+@media (max-width: 1000px) {
+  .pca-rows.is-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .pca .pca-row {
   display: grid;
@@ -2945,7 +2975,17 @@ html:has(.achm:not([hidden])) {
   .pca-log {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
+    margin-top: 12px;
+  }
+  .pca-order {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: auto;
     margin-top: 22px;
+  }
+  .pca .pca-order button {
+    min-height: 40px;
+    text-align: center;
   }
   /* лента месяцев прилипает под панелью поиска и сливается с ней */
   .pca-rail {
@@ -2977,9 +3017,6 @@ html:has(.achm:not([hidden])) {
   }
   .pca-day .pca-wd-s {
     display: inline;
-  }
-  .pca-rows.is-two {
-    grid-template-columns: minmax(0, 1fr);
   }
   .pca .pca-row {
     grid-template-columns: 54px minmax(0, 1fr) auto;

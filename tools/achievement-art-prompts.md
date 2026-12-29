@@ -45,7 +45,7 @@
 | Row 2, Right | `lvl-35` | Повелитель периметра (35 ур.) | `assets/achievements/lvl-35.webp` |
 | Row 3, Left | `lvl-40` | Покоритель Центра (40 ур.) | `assets/achievements/lvl-40.webp` |
 | Row 3, Center | `lvl-45` | Голос Монолита (45 ур.) | `assets/achievements/lvl-45.webp` |
-| Row 3, Right | `lvl-50` | Сердце Зоны (50 ур.) | `assets/achievements/lvl-50.webp` |
+| Row 3, Right | `lvl-50` | Огненное сердце (50 ур.) | `assets/achievements/lvl-50.webp` |
 
 ```text
 A crisp 3x3 grid sprite sheet of 9 distinct game achievement medallions in gritty post-apocalyptic S.T.A.L.K.E.R. Chernobyl Exclusion Zone oil-painted game UI art style, centered evenly inside 9 equal cells with generous margin between badges, on a solid pure #000000 pitch-black background, dramatic rim lighting, metallic relief, strictly NO text, NO letters, NO numbers, NO watermarks, NO grid lines.

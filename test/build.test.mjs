@@ -136,7 +136,11 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     assert.equal(achData.totalAchievements, 220);
     assert.ok(achData.firsts && Object.keys(achData.firsts).length > 0, "первые получатели считаются по журналу дат");
     assert.ok(achData.rankDistribution && typeof achData.rankDistribution["Легенда Зоны"] === "number");
-    assert.match(achHtml, /id="ranks"/);
+    /* три вкладки: открыты награды, рейтинг и звания скрыты до выбора */
+    for (const view of ["awards", "rating", "ranks"]) assert.ok(achHtml.includes(`data-achp-view="${view}"`));
+    assert.match(achHtml, /<section id="achpAwards"(?![^>]* hidden)/);
+    assert.match(achHtml, /<section id="achpRating"[^>]* hidden>/);
+    assert.match(achHtml, /<section id="achpGuide"[^>]* hidden>/);
     assert.match(achHtml, /id="achpRanks"/);
     assert.doesNotMatch(achHtml, /__ACH_COUNT__/);
     assert.equal(Object.keys(achData.ranks).length, achData.totalPlayers);

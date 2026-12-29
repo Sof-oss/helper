@@ -124,6 +124,10 @@ test("computeAchievementsBoard: сортировка по очкам, стати
   const rowsHtml = BA.renderTopRows(board);
   assert.match(rowsHtml, /data-pc-open="101" data-pc-open-tab="achievements"/);
   assert.match(rowsHtml, /data-pc-open="303" data-pc-open-tab="achievements"/);
+  /* звание видно в каждой строке рейтинга, без захода в карточку */
+  const rowList = rowsHtml.split("</li>").filter(x => x.includes("achp-row"));
+  assert.equal(rowList.length, 3);
+  rowList.forEach((x, i) => assert.ok(x.includes(ZA.rankBadgeHtml(board.top[i].rk))));
   assert.doesNotMatch(rowsHtml, /\u2014/);
 });
 
@@ -169,4 +173,30 @@ test("доска: даты первопроходцев, сохранённые 
   assert.equal((html.match(/<li hidden>/g) || []).length, 2);
   assert.match(html, /&lt;Игрок 1&gt;/);
   assert.doesNotMatch(html, /<Игрок/);
+});
+
+test("пьедестал: у тройки лидеров самые редкие награды, заголовки столбцов после третьего места", () => {
+  const day = "2026-10-07";
+  const players = {
+    1: { n: "Первый", l: 40, aw: { [day]: "lvl-45 lvl-50" } },
+    2: { n: "Второй", l: 30 },
+    3: { n: "Третий", l: 20 },
+    4: { n: "Четвёртый", l: 10 }
+  };
+  const board = BA.computeAchievementsBoard({ players }, {}, 100);
+  assert.equal(board.top[0].n, "Первый");
+  assert.equal(board.top[0].b.length, 4);
+  /* порядок - от самой редкой; каждая награда у игрока действительно есть */
+  assert.deepEqual(board.top[0].b.slice(0, 2), ["lvl-50", "lvl-45"]);
+  const seen = board.top[0].b.map(id => board.stats[id]);
+  assert.deepEqual(
+    seen,
+    [...seen].sort((a, b) => a - b)
+  );
+  assert.equal(board.top[3].b, undefined);
+  const items = BA.renderTopRows(board).split("</li>");
+  assert.match(items[0], /class="achp-pod"/);
+  assert.match(items[0], /achievements\/s\/lvl-50\.webp/);
+  assert.match(items[3], /achp-cap/);
+  assert.doesNotMatch(items[4], /achp-pod|achp-best/);
 });

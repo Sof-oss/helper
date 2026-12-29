@@ -2,6 +2,8 @@
    Значки, полосы и окно награды - в player-card.css. */
 
 .achp-content {
+  /* иначе ширина страницы зависит от открытой вкладки */
+  width: 100%;
   --achp-dim: #a5b7c7;
   --achp-gold: #f6c453;
   --achp-on: color-mix(in srgb, var(--accent) 48%, #0f1b28);
@@ -65,22 +67,34 @@
   color: #fff;
   text-shadow: 0 2px 10px #000;
 }
-.achp-nav {
+/* вкладки страницы: выбранная сливается с панелью */
+.achp-views {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  margin-top: 6px;
+  gap: 4px;
+  scroll-margin-top: 90px;
 }
-.achp-nav a {
-  padding: 6px 0;
-  color: #dce7f0;
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.35);
-  text-underline-offset: 4px;
-  text-shadow: 0 1px 6px #000;
+.achp-content .achp-views button {
+  min-height: 50px;
+  padding: 0 26px;
+  border-radius: 14px 14px 0 0;
+  background: rgba(10, 18, 27, 0.82);
+  font:
+    500 19px/1 "Oswald",
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-align: center;
+  color: #b6c6d4;
 }
-.achp-nav a:hover {
+.achp-content .achp-views button:hover {
   color: #fff;
+}
+.achp-content .achp-views button[aria-selected="true"] {
+  background: #121f2e;
+  box-shadow: inset 0 3px var(--accent);
+  color: #fff;
+}
+.achp-content .achp-views button:focus-visible {
+  outline-offset: -4px;
 }
 .achp-me {
   box-sizing: border-box;
@@ -107,8 +121,12 @@
   color: #fff;
   overflow-wrap: anywhere;
 }
-.achp-me p span {
+.achp-me p > span:last-child {
+  display: inline-block;
   color: #c8d5e0;
+}
+.achp-me p > .achp-rk-pill {
+  margin: 5px 10px 3px 0;
 }
 .achp-me > div:last-child {
   display: flex;
@@ -177,7 +195,7 @@
 
 .achp-panel {
   padding: 24px;
-  border-radius: 16px;
+  border-radius: 0 16px 16px;
   background: linear-gradient(180deg, #121f2e, #0b141e 420px);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
 }
@@ -371,11 +389,29 @@
   color: #c8d5e0;
 }
 
-/* рейтинг */
-.achp-sec {
-  margin-top: 46px;
-  scroll-margin-top: 90px;
+/* по редкости */
+.achp-content .achp-rar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  color: var(--rar);
 }
+.achp-rar span {
+  font:
+    400 14px/1.3 "Rubik",
+    sans-serif;
+  color: var(--achp-dim);
+}
+.achp-ladders > .achp-rar:first-child {
+  margin-top: 0;
+}
+.achp-note b {
+  font-size: 15px;
+  color: #e6edf4;
+}
+
+/* рейтинг */
 .achp-sec-head {
   display: flex;
   flex-wrap: wrap;
@@ -390,53 +426,216 @@
     sans-serif;
   color: #fff;
 }
+/* тройка лидеров - карточки в ряд, остальные - строки со столбцами. При поиске (.is-list) все идут строками */
 .achp-top {
-  columns: 2;
-  column-gap: 44px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 14px;
 }
 .achp-top li {
-  break-inside: avoid;
+  grid-column: 1 / -1;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
-.achp-content .achp-row {
+.achp-content .achp-row,
+.achp-cap {
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto 62px;
-  gap: 10px;
+  grid-template-columns: 40px 28px minmax(0, 1.2fr) minmax(0, 1fr) 96px 80px;
+  gap: 0 12px;
   align-items: center;
   width: 100%;
-  min-height: 56px;
-  padding: 7px 8px;
+  min-height: 58px;
+  padding: 7px 12px;
   border-radius: 10px;
 }
+.achp-content .achp-top .achp-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.achp-top .achp-cap {
+  min-height: 0;
+  padding: 24px 12px 8px;
+  border-radius: 0;
+  font-size: 13px;
+  color: var(--achp-dim);
+}
+.achp-cap span:nth-child(2) {
+  grid-column: 2 / 4;
+}
+.achp-cap span:nth-child(n + 4) {
+  text-align: right;
+}
 .achp-place {
+  text-align: center;
   font:
-    500 17px/1 "Oswald",
+    500 18px/1 "Oswald",
     sans-serif;
   color: var(--achp-dim);
 }
-.achp-top li:nth-child(-n + 3) .achp-place {
-  color: var(--achp-gold);
+.achp-place.top100-medal {
+  justify-self: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1206;
+}
+.achp-emb {
+  width: 28px;
+  height: 32px;
+}
+.achp-emb:empty {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  margin: 0 2px;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+}
+.achp-emb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.achp-who {
+  min-width: 0;
 }
 .achp-who b {
   display: block;
   overflow: hidden;
-  font-weight: 400;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .achp-who small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: color-mix(in srgb, var(--fc, #a5b7c7) 60%, #c8d5e0);
 }
-.achp-cnt {
-  text-align: right;
+/* звание - плашка своего цвета, чтобы читалась раньше цифр */
+:is(.achp-rank, .achp-me p) > .achp-rk-pill {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--rc) 17%, transparent);
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--rc) 78%, white);
 }
+.achp-rank small {
+  margin-top: 3px;
+}
+.achp-cnt,
 .achp-pts {
   text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.achp-pts {
   font:
-    500 18px/1 "Oswald",
+    500 20px/1 "Oswald",
     sans-serif;
   color: #fff;
+}
+/* единицы строк подписаны заголовками столбцов, слова остаются для чтения с экрана */
+@media (min-width: 761px) {
+  .achp-top li:not(.achp-pod) .achp-cnt small,
+  .achp-top.is-list .achp-cnt small,
+  .achp-row .achp-pts small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.achp-best {
+  display: none;
+}
+
+/* пьедестал */
+.achp-top:not(.is-list) .achp-pod {
+  grid-column: auto;
+  border: 0;
+}
+.achp-top:not(.is-list) .achp-pod .achp-row {
+  --metal: 201, 211, 221;
+  grid-template-areas:
+    "place emb who pts"
+    "rank rank rank cnt"
+    "best best best best";
+  grid-template-columns: 40px 30px minmax(0, 1fr) auto;
+  gap: 14px 10px;
+  height: 100%;
+  padding: 16px;
+  border-radius: 14px;
+  background: radial-gradient(110% 130% at 0 0, rgba(var(--metal), 0.24), transparent 58%), rgba(255, 255, 255, 0.05);
+}
+.achp-top:not(.is-list) .achp-pod:nth-child(1) .achp-row {
+  --metal: 232, 184, 74;
+}
+.achp-top:not(.is-list) .achp-pod:nth-child(3) .achp-row {
+  --metal: 207, 138, 82;
+}
+.achp-top:not(.is-list) .achp-pod .achp-row:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+.achp-top:not(.is-list) .achp-pod .achp-place {
+  grid-area: place;
+  width: 38px;
+  height: 38px;
+  font-size: 19px;
+}
+.achp-top:not(.is-list) .achp-pod .achp-emb {
+  grid-area: emb;
+}
+.achp-top:not(.is-list) .achp-pod .achp-who {
+  grid-area: who;
+}
+.achp-top:not(.is-list) .achp-pod .achp-who b {
+  font-size: 17px;
+}
+.achp-top:not(.is-list) .achp-pod .achp-pts {
+  grid-area: pts;
+  font-size: 26px;
+}
+.achp-top:not(.is-list) .achp-pod .achp-rank {
+  grid-area: rank;
+}
+.achp-top:not(.is-list) .achp-pod .achp-rank .achp-rk-pill {
+  padding: 6px 13px;
+  font-size: 16px;
+}
+.achp-top:not(.is-list) .achp-pod .achp-cnt {
+  grid-area: cnt;
+  white-space: nowrap;
+}
+.achp-top:not(.is-list) .achp-pod .achp-cnt small,
+.achp-mine .achp-cnt small {
+  display: inline;
+}
+.achp-mine .achp-cnt {
+  white-space: nowrap;
+}
+.achp-top:not(.is-list) .achp-pod .achp-best {
+  grid-area: best;
+  display: block;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.achp-best > span {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 60px));
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.achp-best img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.achp-top.is-list .achp-cap {
+  order: -1;
+  padding-top: 8px;
 }
 .achp-content .is-me > .achp-row,
 .achp-content .achp-mine,
@@ -444,8 +643,11 @@
   border-radius: 10px;
   background: rgba(246, 196, 83, 0.15);
 }
+.achp-top:not(.is-list) .achp-pod.is-me .achp-row {
+  box-shadow: inset 0 0 0 2px var(--achp-gold);
+}
 .achp-content .achp-mine {
-  margin-bottom: 10px;
+  margin-bottom: 14px;
 }
 .achp-mine .achp-place {
   color: var(--achp-gold);
@@ -501,9 +703,23 @@
   color: #c8d5e0;
 }
 
+/* три карточки в узком окне: очки уходят под звание, чтобы ник не обрезался */
+@media (min-width: 761px) and (max-width: 1080px) {
+  .achp-top:not(.is-list) .achp-pod .achp-row {
+    grid-template-areas:
+      "place emb who who"
+      "rank rank rank rank"
+      "pts pts pts cnt"
+      "best best best best";
+  }
+  .achp-top:not(.is-list) .achp-pod .achp-pts {
+    text-align: left;
+  }
+}
 @media (max-width: 900px) {
-  .achp-top {
-    columns: 1;
+  .achp-content .achp-row,
+  .achp-cap {
+    grid-template-columns: 40px 28px minmax(0, 1fr) 190px 92px 70px;
   }
   .achp-guide {
     grid-template-columns: minmax(0, 1fr);
@@ -524,6 +740,17 @@
   .achp-me label {
     max-width: none;
   }
+  .achp-views {
+    margin: 0 -10px;
+    gap: 2px;
+  }
+  .achp-content .achp-views button {
+    flex: 1 1 0;
+    min-height: 48px;
+    padding: 0 6px;
+    border-radius: 12px 12px 0 0;
+    font-size: 17px;
+  }
   .achp-panel {
     margin: 0 -10px;
     padding: 18px 14px;
@@ -533,8 +760,18 @@
     flex-basis: 100%;
     font-size: 15px;
   }
+  .achp-start {
+    gap: 12px 8px;
+  }
   .achp-content .achp-find {
-    flex: 1 0 100%;
+    flex: 1 1 155px;
+    width: auto;
+  }
+  .achp-find input {
+    padding: 0 4px 0 36px;
+  }
+  .achp-content #achpSort {
+    flex: 1 0 auto;
   }
   .achp-tabs {
     flex-wrap: nowrap;
@@ -587,6 +824,75 @@
   .achp-content .achp-select {
     flex: 1 1 150px;
     min-width: 0;
+  }
+  /* телефон: ник, группировка и звание столбиком, справа очки и число наград */
+  .achp-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .achp-top .achp-cap {
+    display: none;
+  }
+  .achp-content .achp-row {
+    grid-template-areas:
+      "place emb who pts"
+      "place emb who cnt"
+      "place emb rank rank";
+    grid-template-columns: 30px 28px minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    padding: 10px 4px;
+  }
+  .achp-content .achp-mine {
+    padding: 10px 8px;
+  }
+  .achp-row > .achp-place {
+    grid-area: place;
+  }
+  .achp-row > .achp-emb {
+    grid-area: emb;
+  }
+  .achp-row > .achp-who {
+    grid-area: who;
+  }
+  .achp-row > .achp-rank {
+    grid-area: rank;
+    margin-top: 3px;
+  }
+  .achp-top .achp-row .achp-rk-pill {
+    padding: 2px 9px;
+    font-size: 14px;
+  }
+  .achp-row > .achp-pts {
+    grid-area: pts;
+  }
+  .achp-row > .achp-cnt {
+    grid-area: cnt;
+    white-space: nowrap;
+  }
+  .achp-row > .achp-cnt small {
+    display: inline;
+  }
+  .achp-row > .achp-pts small {
+    display: none;
+  }
+  .achp-top:not(.is-list) .achp-pod {
+    margin-bottom: 10px;
+  }
+  .achp-top:not(.is-list) .achp-pod .achp-row {
+    gap: 12px 10px;
+    padding: 14px 12px;
+  }
+  .achp-top:not(.is-list) .achp-pod .achp-best {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+  }
+  .achp-best > span {
+    grid-template-columns: repeat(4, minmax(0, 44px));
+    gap: 8px;
+    margin: 0;
   }
   .achp-content .achp-more {
     width: 100%;
