@@ -18,7 +18,7 @@ CSV: BOM, `;`, CRLF, убывание репутации; `№,ID,Ник,В Зо
 | expeditions | Завершено вылазок (alt: Завершено экспедиций) | explorations | TOP100_EXPEDITIONS |
 | defense | Защищено лагерей | camp_defenses | TOP100_DEFENSE |
 
-Боссы: Альфа-пёс, Болотная тварь, Боров, Излом, Крыса, Упырь. `SOURCES`: talents, defense, expeditions, collections, stashes, reputation, bosses. UI/палитра - `TOP100_TABS`. Топ: finite > 0, убывание, равенство по CSV, лимит `Number(TOP_N)||100`.
+Боссы: Альфа-пёс, Болотная тварь, Боров, Излом, Крыса, Табун, Упырь (`BOSSES` в `fetch-players.js`; имя - как в `boss_kills` игры). Табун с 29.12.2026: в прежних снимках колонки нет (null, не ноль). «Личное дело» рисует всех из `bosses`, а награды «каждого из 6»/«все 6 видов» считают `BESTIARY` из `achievements.js` - прежнюю шестёрку. `SOURCES`: talents, defense, expeditions, collections, stashes, reputation, bosses. UI/палитра - `TOP100_TABS`. Топ: finite > 0, убывание, равенство по CSV, лимит `Number(TOP_N)||100`.
 
 ## Рейтинг/снимки
 

@@ -5,6 +5,10 @@
 
   const DAY_MS = 864e5;
 
+  /* Боссы, по которым считаются награды «за каждого из 6» и «все 6 видов». Новый постоянный босс (Табун, 29.12.2026)
+     в выгрузке есть, но сюда не входит: иначе условие изменится для тех, кто его уже выполнил или к нему идёт. */
+  const BESTIARY = ["Крыса", "Альфа-пёс", "Боров", "Болотная тварь", "Упырь", "Излом"];
+
   /* категории достижений */
   const CATEGORIES = [
     { key: "path", label: "Путь сталкера" },
@@ -392,7 +396,7 @@
       defense: rankOf("defense")
     };
     const bossesTypesDefeated = bosses.length
-      ? bosses.reduce((acc, _, i) => acc + ((Number(bossVals[i]) || 0) > 0 ? 1 : 0), 0)
+      ? BESTIARY.filter(name => bossOf(name) > 0).length
       : bossVals.filter(x => x > 0).length;
 
     const bossMap = {
@@ -437,7 +441,7 @@
       allMetricsActive,
       metricsAtLeast25: allMetrics.filter(x => x >= 25).length,
       bosses: bossMap,
-      bossesTypesTotal: bosses.length || 6,
+      bossesTypesTotal: BESTIARY.length,
       bossesTypesDefeated,
       bossesAtLeast5,
       bossesAtLeast10,
@@ -4302,6 +4306,7 @@
     HISTORY_START,
     CATEGORIES,
     RARITIES,
+    BESTIARY,
     DEFINITIONS,
     TRACKS,
     TOTAL_POINTS,

@@ -131,9 +131,16 @@ function commanderInfo(commanders, id, ms) {
   return info.length > 1 ? info : null;
 }
 
+/* Видов боссов за сутки. Новый босс идёт в счёт, но «все 6 видов» - только прежняя шестёрка целиком:
+   Табун вместо одного из них даёт не больше пяти. */
+function dayTypes(beaten) {
+  const six = ZA.BESTIARY.length;
+  return ZA.BESTIARY.every(name => beaten.includes(name)) ? six : Math.min(beaten.length, six - 1);
+}
+
 /* Проходит историю одного игрока. onSnap(i, профиль на этот день, ax) зовётся для каждого снимка с номером >= from.
    Возвращает ax на последний снимок. */
-function replay(id, snaps, metrics, registered, from, onSnap) {
+function replay(id, snaps, metrics, bosses, registered, from, onSnap) {
   const iRep = metrics.indexOf("reputation");
   const iBoss = metrics.indexOf("bosses");
   const iStash = metrics.indexOf("stashes");
@@ -196,7 +203,7 @@ function replay(id, snaps, metrics, registered, from, onSnap) {
       }
       /* окно длиннее суток раздувает рекорд дня, как и в dailyBursts */
       if (ms - snaps[j].ms >= 23 * HOUR && ms - snaps[j].ms <= 25 * HOUR)
-        best("dayTypes", c.b.filter((v, k) => v !== null && q.b[k] !== null && v > q.b[k]).length);
+        best("dayTypes", dayTypes(bosses.filter((_, k) => c.b[k] !== null && q.b[k] !== null && c.b[k] > q.b[k])));
     }
 
     /* лучшая неделя: от самого старого снимка не дальше 7 суток */
@@ -308,7 +315,7 @@ function updateLog(rootDir) {
     const got = new Map();
     for (const day of Object.keys(entry.a)) for (const key of entry.a[day].split(" ")) got.set(key, day);
 
-    const x = replay(id, snaps, metrics, registered, from, (i, past, ax) => {
+    const x = replay(id, snaps, metrics, bosses, registered, from, (i, past, ax) => {
       const today = snaps[i].day;
       const player = i === last && players[id] ? { ...players[id] } : { ...past, z: zoneText(registered, snaps[i].ms) };
       const aw = {};

@@ -123,6 +123,43 @@ test("новая награда каталога считается по про�
   assert.equal(days["meta-50"], "2026-10-05");
 });
 
+test("Табун: старые снимки без него не ломают счёт, «все 6 видов» - только прежняя шестёрка", t => {
+  const { root } = fixture(t, [
+    ["2026-10-05", { 1: {}, 2: {}, 3: {} }],
+    ["2026-10-06", { 1: {}, 2: {}, 3: {} }],
+    ["2026-10-07", { 1: {}, 2: {}, 3: {} }]
+  ]);
+  const dir = path.join(root, "top100", "players");
+  /* BOSSES + Табун последним: альфа, тварь, боров, излом, крыса, упырь, табун */
+  const kills = {
+    "2026-10-06": { 1: [0, 0, 0, 0, 0, 0, 5], 2: [0, 0, 0, 0, 0, 0, 0], 3: [0, 0, 0, 0, 0, 0, 0] },
+    "2026-10-07": { 1: [1, 1, 1, 0, 0, 0, 6], 2: [1, 1, 1, 1, 0, 1, 1], 3: [1, 1, 1, 1, 1, 1, 1] }
+  };
+  for (const [day, byId] of Object.entries(kills)) {
+    const file = path.join(dir, idAt(day) + ".json");
+    const snap = JSON.parse(fs.readFileSync(file, "utf8"));
+    snap.cols.push("b:Табун");
+    for (const [id, b] of Object.entries(byId)) snap.p[id].splice(-BOSSES.length, BOSSES.length, ...b);
+    fs.writeFileSync(file, JSON.stringify(snap));
+  }
+  const dataFile = path.join(root, "top100-players.json");
+  const data = JSON.parse(fs.readFileSync(dataFile, "utf8"));
+  data.bosses.push("Табун");
+  for (const [id, b] of Object.entries(kills["2026-10-07"])) data.players[id].b = b;
+  fs.writeFileSync(dataFile, JSON.stringify(data));
+
+  const { log, extras } = updateLog(root);
+  assert.deepEqual(
+    [1, 2, 3].map(id => extras[id].dayTypes || 0),
+    [4, 5, 6]
+  );
+  assert.equal(daysOf(log.p[1])["day-types-4"], "2026-10-06");
+  assert.equal(daysOf(log.p[2])["day-types-6"], undefined);
+  assert.equal(daysOf(log.p[2])["boss-all"], undefined);
+  assert.equal(daysOf(log.p[3])["day-types-6"], "2026-10-06");
+  assert.equal(daysOf(log.p[3])["boss-all"], "2026-10-06");
+});
+
 test("виды боссов: короткое окно и окно длиннее 25 часов не становятся рекордом суток", t => {
   for (const [hour, expected] of [
     [22, 0],
