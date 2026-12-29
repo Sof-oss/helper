@@ -8,12 +8,17 @@
 #
 # Токен игры живёт около суток, поэтому его надо обновлять каждый день до 02:55 МСК: скопировать в расширении
 # HotZ Helper (Настройки → Данные → Токен игры → «Копировать») и вставить в секрет ZONE_TOKEN (Update secret).
-# Токен должен действовать хотя бы до 04:00 МСК - выгрузка идёт 10-20 минут.
+# Токен должен действовать хотя бы до 04:00 МСК: обычная выгрузка идёт 2-3 минуты, полная - около 9.
 # Если токен истёк, запуск падает (GitHub пришлёт письмо), а сайт остаётся с прошлыми данными.
 name: Обновление Топ-100
 
 on:
   workflow_dispatch: # cron-job.org в 02:55 МСК или кнопка Run workflow на вкладке Actions (нужен действующий ZONE_TOKEN)
+    inputs:
+      full:
+        description: Полная выгрузка - запросить профили всех игроков
+        type: boolean
+        default: false
 
 permissions:
   contents: write # коммит обновлённых данных
@@ -41,7 +46,7 @@ jobs:
       - name: Выгрузка игроков из API игры
         env:
           ZONE_TOKEN: ${{ secrets.ZONE_TOKEN }}
-        run: node fetch-players.js
+        run: node fetch-players.js ${{ inputs.full && '--full' || '' }}
 
       - name: Сборка рейтингов
         run: node build-top100.js
@@ -52,6 +57,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add top100-data.js top100-players.json top100/history top100/players top100/factions.json top100/clans.json top100/clans-history.json
+          if [ -f top100/registered.json ]; then git add top100/registered.json; fi
           # Первый пересчёт журнала может завершиться с ошибкой: свежие данные всё равно сохраняем.
           if [ -f top100/achievements-log.json ]; then git add top100/achievements-log.json; fi
           if git diff --cached --quiet; then

@@ -4,7 +4,9 @@
 
 ## API/CSV
 
-`fetch-players.js`: база `https://korzhik-studio.ru/api`, `/users/search`, `/users/<id>/profile` при reputation > 0 или level > 1, `/clans/search`. `cleanToken` снимает Bearer/authorization/кавычки; сеть/5xx/429 повторяются, 401/403 фатальны.
+`fetch-players.js`: база `https://korzhik-studio.ru/api`, `/users/search`, `/users/<id>/profile` при reputation > 0 или level > 1, `/clans/search`. `cleanToken` снимает Bearer/authorization/кавычки; сеть/таймаут 30 с/5xx/429 повторяются, 401/403 фатальны.
+
+Профиль запрашивается, если `last_login` не старше последнего снимка минус `LOGIN_GAP_MS` (48 ч), изменились уровень/репутация, нет даты в `top100/registered.json` или подошла перепроверка (`RECHECK_DAYS=14`, по ID). Иначе показатели из снимка, ник/группировка из списка. В снимке нет колонки босса из `BOSSES` или `--full` - запрашиваются все. `registered.json` пишет выгрузка, руками не править.
 
 CSV: BOM, `;`, CRLF, убывание репутации; `№,ID,Ник,В Зоне,Группировка,Уровень`, метрики, `Боссы: <имя>`, `Нет сигнала` («да» при last_login строго старше `OFFLINE_DAYS=5` дней). Группа `-` -> пустая. ID/«В Зоне»/разбивка боссов необязательны при чтении.
 

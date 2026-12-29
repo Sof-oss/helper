@@ -14,7 +14,7 @@ description: Для выгрузки игроков, рейтингов/стре
 
 ## Карта кода
 
-- `.github/workflows/top100.yml`: `fetch-players.js` -> `build-top100.js` -> коммит -> dispatch `pages.yml`. Fetch пишет CSV `top100/heart-of-the-zone-top100-all.csv`, `top100/clans*.json`; build - `top100-data.js`, `top100/history`, цвета; `build-players.js` `buildPlayers` - `top100/players`, `top100-players.json`.
+- `.github/workflows/top100.yml`: `fetch-players.js` -> `build-top100.js` -> коммит -> dispatch `pages.yml`. Fetch пишет CSV `top100/heart-of-the-zone-top100-all.csv`, `top100/clans*.json`, `top100/registered.json`; build - `top100-data.js`, `top100/history`, цвета; `build-players.js` `buildPlayers` - `top100/players`, `top100-players.json`.
 - `build-top100.js` после профилей дописывает `top100/achievements-log.json` через `build-awards-log.js`; сбой журнала не отменяет выгрузку.
 - `build.js`: `build-factions.js` -> `build-awards-log.js` (догон в памяти) -> `build-shards.js` (индекс/шарды/обогащённые профили); `build-achievements.js` - `dist/achievements-data.json`.
 - `top100.html`, `top100.js` (`TAB_ICONS`), `top100-sort.css`: таблица. Держи инструменты HTML и `SHELL_HTML` согласованными. `top100-common.js`: глобальные `TOP100_TABS`, `fmt/esc/escAttr/norm` (eslint.config.mjs).
@@ -101,7 +101,7 @@ API игры требует токен, выгрузка перезаписыв�
 ## Чеклист
 
 - [ ] Согласованы источники/потребители, сохранены ID/ключи/история/hash/version.
-- [ ] Не правились `top100-data.js`, `top100-players.json`, `top100/history`, `top100/players`, `top100/clans*.json`; не запускались `fetch-players.js`, реальный `build-top100.js`, `*.bat`. CSV в checkout нет; тесты во временных папках безопасны.
+- [ ] Не правились `top100-data.js`, `top100-players.json`, `top100/history`, `top100/players`, `top100/clans*.json`, `top100/registered.json`; не запускались `fetch-players.js`, реальный `build-top100.js`, `*.bat`. CSV в checkout нет; тесты во временных папках безопасны.
 - [ ] `node --test test/build-top100.test.mjs test/build-shards.test.mjs test/achievements.test.mjs test/build-achievements.test.mjs`.
 - [ ] **verify-and-ship**: `npm test`, `npm run lint`, `npm run format:check`, `node build.js`. Не `npm run build` (перепишет changelog/новости). Markdown игнорируется Prettier, отдельно не проверяй; awards.js проверяется, данные исключены (конфиги).
 - [ ] `node dev.js`/`npx serve dist`: /top100 (вкладки/периоды/сортировка/стрелки/new), /top100#p=746 (нашивка/активность/достижения/фильтры), /compare?a=746&b=3085, /achievements, главная после «Это я». /p/746 после превью или через 404 в dev.

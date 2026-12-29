@@ -208,7 +208,11 @@ npx serve dist       # сайт откроется на http://localhost:3000
   кнопка под уровнем и поле «Очки характеристик арены». Ссылка на билд: `l`, `g` (маска вещей),
   `a` (арена), `t` (таланты); старые ссылки с `s`/`i` читаются и превращаются в вещи. Иконки вещей - `assets/equipment/`.
 - **Топ-100 обновляется каждый день в 02:55 МСК** (`.github/workflows/top100.yml`): выгрузка из API
-  (`fetch-players.js`) -> `build-top100.js` -> коммит данных -> деплой, выгрузка идёт 10-20 минут. Запускает
+  (`fetch-players.js`) -> `build-top100.js` -> коммит данных -> деплой. Профили запрашиваются только у тех,
+  кто заходил в игру после прошлого снимка (с запасом в двое суток), у остальных показатели берутся из него, а дата
+  регистрации - из `top100/registered.json`; раз в 14 дней каждый перепроверяется. Обычная выгрузка идёт 2-3 минуты,
+  полная - около 9: она включается сама, когда добавлен босс или нет `registered.json`, вручную - галочка `full` в
+  Run workflow или `node fetch-players.js --full`. Запускает
   cron-job.org: задача на 02:55 (часовой пояс Europe/Moscow), POST
   `https://api.github.com/repos/Sof-oss/helper/actions/workflows/top100.yml/dispatches`, тело `{"ref":"main"}`,
   заголовки `Authorization: Bearer <fine-grained токен GitHub>`, `Accept: application/vnd.github+json`; ответ 204 -
