@@ -395,20 +395,26 @@ window.__trapTab = function (box, e) {
       );
     };
     var waiting = false;
+    /* aria-busy видит и newyear.js: пока окно грузится, поздравление не всплывает */
+    var wait = function (on) {
+      waiting = on;
+      if (on) btn.setAttribute("aria-busy", "true");
+      else btn.removeAttribute("aria-busy");
+    };
     btn.addEventListener("click", function () {
       box.classList.remove("hint");
       try {
         localStorage.setItem("zoneThemeHintSeen", "1");
       } catch (e) {}
       if (win) return win.toggle();
-      waiting = !waiting;
+      wait(!waiting);
       load().then(
         function (w) {
           if (waiting) w.open();
-          waiting = false;
+          wait(false);
         },
         function () {
-          waiting = false;
+          wait(false);
         }
       );
     });

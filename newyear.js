@@ -1162,7 +1162,9 @@
         getComputedStyle(modal).visibility !== "hidden"
       );
     });
-    if (root.classList.contains("tour-on") || busy) {
+    /* окно тем уже вызвано, но ещё грузится: иначе оно откроется под поздравлением и скроет его */
+    var themesLoading = d.querySelector('#themeToggle[aria-busy="true"]');
+    if (root.classList.contains("tour-on") || busy || themesLoading) {
       later(maybeShowGreeting, 1800);
       return;
     }

@@ -401,3 +401,8 @@ test("боссы без шапок Деда Мороза, зимнее интр�
   assert.match(css, /html\.ny \.rad-logo::after \{[^}]*logo-heart\.webp[^}]*animation: heart-beat/);
   assert.doesNotMatch(introCss, /\.rad-logo::(before|after)/);
 });
+
+test("поздравление ждёт, пока грузится окно тем", () => {
+  assert.match(read("ui.js"), /btn\.setAttribute\("aria-busy", "true"\)/);
+  assert.match(read("newyear.js"), /#themeToggle\[aria-busy="true"\]/);
+});
