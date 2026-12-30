@@ -146,16 +146,9 @@
     occupiedControls = [].slice
       .call(d.querySelectorAll("a, button, input, select, textarea, summary, [role=button], [tabindex]"))
       .filter(function (e) {
-        if (e.closest(".hw-switch, .hw-egg, .site-header, .tabbar, [hidden]")) return false;
+        if (e.closest(".hw-switch, .hw-egg, .site-header, .tabbar, .tags-dlg, [hidden]")) return false;
         var style = getComputedStyle(e);
-        var hiddenMenu = e.closest(".theme-list");
-        return (
-          e.getClientRects().length &&
-          style.visibility !== "hidden" &&
-          style.pointerEvents !== "none" &&
-          (!hiddenMenu ||
-            (hiddenMenu.closest(".theme-pick") && hiddenMenu.closest(".theme-pick").classList.contains("open")))
-        );
+        return e.getClientRects().length && style.visibility !== "hidden" && style.pointerEvents !== "none";
       })
       .map(function (e) {
         return { node: e, rect: e.getBoundingClientRect() };

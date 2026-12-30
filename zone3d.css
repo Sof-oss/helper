@@ -82,55 +82,15 @@
     display: none;
   }
 }
-.zone-tools {
-  position: sticky;
-  top: -10px;
-  z-index: 2;
-  background: #0d1217;
-  padding-block: 6px;
-  display: flex;
-  gap: 6px;
-  margin: 0 0 10px;
-}
-.zone-tools button,
 .zone-view button {
   cursor: pointer;
   min-height: 44px;
   border: 1px solid #ffffff24;
   background: #10161de6;
   color: var(--ink, #fff);
-  border-radius: var(--r-md, 6px);
-  font:
-    600 13px/1.25 system-ui,
-    sans-serif;
 }
-.theme-list [role="option"] {
-  scroll-margin-top: 58px;
-}
-.zone-tools button {
-  flex: 1;
-  padding: 6px 4px;
-}
-.zone-tools button:hover,
 .zone-view button:hover {
   border-color: var(--accent);
-}
-.zone-tools button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-.zone-tools [aria-pressed]::before {
-  content: "";
-  display: inline-block;
-  margin-right: 6px;
-  width: 23px;
-  height: 13px;
-  border-radius: 12px;
-  vertical-align: -2px;
-  background: radial-gradient(circle at 7px 50%, #eee 4px, transparent 5px), #4b525a;
-}
-.zone-tools [aria-pressed="true"]::before {
-  background: radial-gradient(circle at 16px 50%, #070d18 4px, transparent 5px), var(--accent-2);
 }
 html.zone-preview {
   overflow: hidden;

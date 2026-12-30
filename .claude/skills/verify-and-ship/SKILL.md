@@ -105,7 +105,7 @@ node .claude/skills/verify-and-ship/screenshots.mjs --dist "$OUT" --pages /,/cal
 | --- | --- |
 | `zonePdaSeen=1` | Скрыть интро новичка; также действует старая `zoneIntroSeen`. Playwright обычно и так исключён через webdriver, принудительный показ - `?intro` |
 | `zoneTourSeen=1` (кроме `--tour`) | Скрыть кнопку старта тура на главной; «?» в шапке остаётся. Продолжение тура хранится отдельно в `sessionStorage.zoneTourStep` |
-| `zoneThemeHintSeen=1` | Убрать пульсацию переключателя темы |
+| `zoneThemeHintSeen=1` | Убрать покачивание жетона темы в шапке |
 
 Сезон не выключается скрытно. Для обычной вёрстки полезен отдельный прогон `--ls hotzHalloween=off --ls hotzNewYear=off`; затем проверь естественный сезон и переключатели по **seasonal-events**. Новогоднее приветствие/тайники имеют отдельные ключи: не чисти весь localStorage и не теряй «Моё место»/билды. `hotzNewYear=on` вне окна дат сезон не принуждает.
 

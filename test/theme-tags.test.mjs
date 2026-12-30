@@ -1,0 +1,92 @@
+/* Окно тем «Жетоны»: раскладка, физика цепочек, кнопка в шапке и слои относительно новогодней гирлянды. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { TAG_H, isCompact, keepPair, layoutRows, orderThemes } from "../src/theme-tags-layout.js";
+import { TagSwarm } from "../src/theme-tags-physics.js";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
+
+test("второй состав висит сразу за первым", () => {
+  const list = [{ key: "a" }, { key: "varta" }, { key: "b" }, { key: "vartaii", pair: "varta" }];
+  assert.deepEqual(
+    orderThemes(list).map(t => t.key),
+    ["a", "varta", "vartaii", "b"]
+  );
+});
+
+test("все жетоны помещаются в окно и не заходят друг на друга", () => {
+  for (const [w, h] of [
+    [1905, 900],
+    [1425, 710],
+    [1024, 560],
+    [768, 860],
+    [390, 640],
+    [360, 520],
+    [844, 270]
+  ])
+    for (const count of [19, 23]) {
+      const at = `${w}×${h}, тем: ${count}`,
+        r = layoutRows(count, w, h);
+      assert.equal(
+        r.counts.reduce((a, b) => a + b, 0),
+        count,
+        at
+      );
+      assert.ok(r.tagW >= 30, at + ": жетон слишком мелкий, " + r.tagW);
+      assert.ok(r.tagW < r.stepX, at + ": соседи перекрываются");
+      assert.ok(r.tagW * TAG_H + r.labelH + r.gap <= r.stepY + 0.01, at + ": ряды перекрываются");
+      assert.ok(Math.max(...r.counts) * r.stepX <= w, at + ": ряд шире окна");
+    }
+  assert.equal(isCompact(390, 700), true);
+  assert.equal(isCompact(1440, 800), false);
+});
+
+test("оба состава группировки остаются в одном ряду", () => {
+  assert.deepEqual(keepPair([6, 7, 6], 13), [6, 6, 7]);
+  assert.deepEqual(keepPair([6, 6, 7], 13), [6, 6, 7]);
+  assert.deepEqual(keepPair([5, 5], -1), [5, 5]);
+});
+
+test("жетоны падают, повисают на цепочках и успокаиваются на месте", () => {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const items = [0, 1, 2].map(i => ({ x: i * 150, top: 400, z: 0, row: 0, w: 100, len: 300, seed: i / 3, target: 0 }));
+  const swarm = new TagSwarm(items);
+  swarm.wind = 0;
+  swarm.drop(rnd);
+  for (let i = 0; i < 60 * 12; i++) swarm.advance(1 / 60);
+  for (const t of items) {
+    assert.ok(t.p.every(Number.isFinite), "координаты улетели");
+    assert.ok(Math.abs(t.p[18] - t.x) < 12, "жетон не вернулся на место: " + (t.p[18] - t.x));
+    assert.ok(Math.abs(t.p[19] - (t.top - t.len)) < 12, "цепочка растянулась: " + t.p[19]);
+  }
+  /* выбранный поворачивается оборотом: правый угол оказывается слева */
+  items[1].target = Math.PI;
+  for (let i = 0; i < 60 * 8; i++) swarm.advance(1 / 60);
+  assert.ok(items[1].p[24] < items[1].p[21], "выбранный жетон не перевернулся");
+  swarm.lifting = true;
+  for (let i = 0; i < 60; i++) swarm.advance(1 / 60);
+  assert.ok(items[0].p[19] > 400, "при закрытии жетоны не поднялись");
+});
+
+test("жетон в шапке: разметка для ui.js и встроенного скрипта на месте", () => {
+  const header = read("partials/header.html"),
+    ui = read("ui.js");
+  for (const part of ['id="themeSwitch"', 'id="themeToggle"', 'class="tp-emblem"', 'class="tp-name"', "tags-b-side"])
+    assert.ok(header.includes(part), "нет " + part);
+  assert.match(header, /querySelector\("\.tp-emblem"\)/);
+  assert.match(ui, /import\("\/theme-tags\.js\?v=__TAGS_V__"\)/);
+});
+
+test("жетон в шапке лежит поверх новогодней гирлянды", () => {
+  const css = read("styles.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const z = selector => {
+    const rule = css.match(new RegExp("(?:^|\\n)" + selector.replace(".", "\\.") + " \\{([^}]*)\\}"));
+    return Number(/z-index:\s*(\d+)/.exec(rule?.[1] || "")?.[1]);
+  };
+  assert.ok(z(".theme-pick") > z(".ny-garland"), `${z(".theme-pick")} против ${z(".ny-garland")}`);
+});

@@ -22,6 +22,13 @@ const OUT = process.env.BUILD_OUT ? path.resolve(process.env.BUILD_OUT) : path.j
 /* модули: файл в dist -> точка входа и все исходники (по ним же считается дата страницы в sitemap). */
 const MODULES = {
   "badge-3d.js": ["src/badge-3d.js"],
+  "theme-tags.js": [
+    "src/theme-tags.js",
+    "src/theme-tags-layout.js",
+    "src/theme-tags-physics.js",
+    "src/theme-tags-scene.js",
+    "factions-info.json"
+  ],
   "home-3d.js": [
     "src/home-3d.js",
     "src/zone-motion.js",
@@ -343,6 +350,44 @@ esbuild.buildSync({
   legalComments: "none",
   charset: "utf8"
 });
+
+/* окно тем «Жетоны»: ui.js грузит его через import(), а сцену на three.js - само окно, отдельным куском 3d/ */
+const themeTagsParts = [];
+{
+  const info = JSON.parse(fs.readFileSync(path.join(ROOT, "factions-info.json"), "utf8"));
+  const mottos = Object.fromEntries(
+    Object.entries(info)
+      .filter(([, f]) => f && f.motto)
+      .map(([name, f]) => [name, f.motto])
+  );
+  const r = esbuild.buildSync({
+    entryPoints: [path.join(ROOT, "src", "theme-tags.js")],
+    outdir: OUT,
+    entryNames: "[name]",
+    chunkNames: "3d/[name]-[hash]",
+    bundle: true,
+    splitting: true,
+    format: "esm",
+    minify: true,
+    target: "es2020",
+    legalComments: "none",
+    charset: "utf8",
+    define: { __THEME_MOTTOS__: JSON.stringify(mottos) },
+    metafile: true
+  });
+  /* общий кусок окна и сцены нужен сразу, сама сцена - по import(): в оболочку SW идёт только первый */
+  for (const [f, o] of Object.entries(r.metafile.outputs))
+    if (path.basename(f) === "theme-tags.js")
+      for (const x of o.imports) if (x.kind === "import-statement") themeTagsParts.push("/3d/" + path.basename(x.path));
+  console.log(
+    "Окно тем: " +
+      Object.entries(r.metafile.outputs)
+        .map(
+          ([f, o]) => path.basename(f).replace(/-[A-Z0-9]{8}\.js$/, ".js") + " " + (o.bytes / 1024).toFixed(0) + " КБ"
+        )
+        .join(", ")
+  );
+}
 
 /* калькулятор app.js и talents.js - ES-модули с явными import/export (без общих глобальных имён).
    Окна талантов, жетонов и сравнения (src/calc-talents.js, calc-tokens.js, calc-compare.js) app.js подключает через
@@ -765,7 +810,8 @@ const LAZY_JS = {
     "src/zone-theme.js"
   ],
   "calculator.js": ["src/calc-talents.js", "src/calc-tokens.js", "src/calc-compare.js"],
-  "achievements.js": ["src/badge-3d.js"]
+  "achievements.js": ["src/badge-3d.js"],
+  "ui.js": ["src/theme-tags.js"]
 };
 const EVERY_PAGE_JS = ["season.js", "season-ny.js", "intro.js", "sw-register.js"];
 function pageWords(name, html) {
@@ -1172,6 +1218,12 @@ function pwaTags(html, from) {
     src = fs.readFileSync(f, "utf8");
   if (!src.includes("__B3D_V__")) throw new Error("achievements.js: нет метки __B3D_V__ у badge-3d.js");
   fs.writeFileSync(f, src.replace("__B3D_V__", fileHash("badge-3d.js")));
+}
+{
+  const f = path.join(OUT, "ui.js"),
+    src = fs.readFileSync(f, "utf8");
+  if (!src.includes("__TAGS_V__")) throw new Error("ui.js: нет метки __TAGS_V__ у theme-tags.js");
+  fs.writeFileSync(f, src.replace("__TAGS_V__", fileHash("theme-tags.js")));
 }
 
 if (fs.existsSync(path.join(OUT, "season.js"))) {
@@ -1643,6 +1695,9 @@ function addCsp(file) {
       urls.add("/calc/" + f);
   /* 3D-значок награды: адрес стоит в achievements.js, а не на странице */
   urls.add("/badge-3d.js?v=" + fileHash("badge-3d.js"));
+  /* окно тем: адрес стоит в ui.js. Без объёмной сцены (она кэшируется при первом открытии) жетоны плоские */
+  urls.add("/theme-tags.js?v=" + fileHash("theme-tags.js"));
+  themeTagsParts.forEach(u => urls.add(u));
   for (const f of fs
     .readdirSync(path.join(OUT, "assets", "bosses"))
     .filter(f => /\.webp$/.test(f))

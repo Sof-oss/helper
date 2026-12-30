@@ -223,12 +223,14 @@ window.__trapTab = function (box, e) {
     ? saved
     : "merc";
 
+  var themeListeners = [];
   function applyTheme(key) {
     var t =
       MENU.filter(function (x) {
         return x.key === key;
       })[0] || MENU[0];
-    var name = t.title || t.label;
+    var name = t.title || t.label,
+      prev = current;
     current = t.key;
     d.documentElement.dataset.theme = t.key;
     var meta = d.querySelector('meta[name="theme-color"]');
@@ -241,190 +243,239 @@ window.__trapTab = function (box, e) {
     try {
       localStorage.setItem(THEME_KEY, t.key);
     } catch (e) {}
-    var box = d.getElementById("themeSwitch");
-    if (!box) return;
-    var tgl = d.getElementById("themeToggle");
-    if (tgl) {
-      tgl.style.setProperty("--t", t.color);
-      tgl.style.setProperty("--t2", t.color2 || t.color);
-      var badge = tgl.querySelector(".tp-badge svg");
-      if (badge && badge.dataset.k !== t.key) {
-        badge.innerHTML = emblem(t.key);
-        badge.dataset.k = t.key;
-      }
-      var nm = tgl.querySelector(".tp-name");
-      if (nm) nm.textContent = name;
-      tgl.setAttribute(
-        "title",
-        "Тема и фон сайта: " + name + (t.note ? " (" + t.note + ")" : "") + " (нажмите, чтобы сменить)"
-      );
-      tgl.setAttribute("aria-label", "Тема интерфейса: " + name + ". Нажмите, чтобы выбрать другую");
-      /* встроенный скрипт шапки (partials/header.html) на следующей странице ставит цвета, подпись и шеврон до отрисовки */
-      try {
-        localStorage.setItem(
-          "zoneThemeBadge",
-          JSON.stringify({ k: t.key, c: t.color, c2: t.color2 || t.color, l: name, s: emblem(t.key) })
-        );
-      } catch (e) {}
-    }
-    Array.prototype.forEach.call(box.querySelectorAll("[data-theme-btn]"), function (b) {
-      var on = b.dataset.themeBtn === t.key;
-      b.setAttribute("aria-selected", String(on));
-      b.tabIndex = on ? 0 : -1;
-    });
-  }
-
-  /* переключатель тем в шапке */
-  var header = d.querySelector(".header-tools") || d.querySelector(".header-inner");
-  var box = d.getElementById("themeSwitch");
-  if (header && !(box && box.querySelector(".theme-list"))) {
-    var fresh = !box;
-    if (fresh) {
-      box = d.createElement("div");
-      box.className = "theme-pick";
-      box.id = "themeSwitch";
-    }
-    var toggle = d.getElementById("themeToggle");
-    if (!toggle) {
-      toggle = d.createElement("button");
-      toggle.type = "button";
-      toggle.className = "theme-pick-toggle";
-      toggle.id = "themeToggle";
-      toggle.setAttribute("aria-expanded", "false");
-      toggle.setAttribute("aria-controls", "themeList");
-      toggle.setAttribute("aria-label", "Выбрать тему интерфейса");
-      toggle.innerHTML =
-        '<span class="tp-badge"><svg viewBox="0 0 64 72" aria-hidden="true"></svg></span>' +
-        '<span class="tp-text"><small>Группировка</small><b class="tp-name"></b></span>' +
-        '<svg class="tp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-      box.appendChild(toggle);
-    }
-
-    var list = d.createElement("div");
-    list.className = "theme-list";
-    list.id = "themeList";
-    /* Управление фоном - рядом со списком, не внутри ARIA listbox. */
-    var choices = d.createElement("div");
-    choices.setAttribute("role", "listbox");
-    choices.setAttribute("aria-label", "Темы интерфейса");
-    list.innerHTML = '<div class="tl-head"><i></i>Выбор группировки<span>' + MENU.length + "</span></div>";
-    var themeButton = function (t, name, note) {
-      var b = d.createElement("button");
-      b.type = "button";
-      b.className = "theme-item";
-      b.dataset.themeBtn = t.key;
-      b.setAttribute("role", "option");
-      b.style.setProperty("--t", t.color);
-      b.style.setProperty("--t2", t.color2 || t.color);
-      b.innerHTML =
-        '<span class="ti-thumb" aria-hidden="true"></span><span class="ti-badge"><svg viewBox="0 0 64 72" aria-hidden="true">' +
-        emblem(t.key) +
-        "</svg></span>" +
-        '<span class="ti-text"><b>' +
-        name +
-        "</b>" +
-        (note ? "<small>" + note + "</small>" : "") +
-        "</span>" +
-        '<svg class="ti-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
-      return b;
-    };
-    MENU.forEach(function (t) {
-      if (t.pair) return;
-      var name = t.title || t.label;
-      var squads = MENU.filter(function (x) {
-        return x.pair === t.key;
-      });
-      if (!squads.length) {
-        choices.appendChild(themeButton(t, name, t.note));
-        return;
-      }
-      /* составы одной группировки - половины одной строки, у каждой своё фото, шеврон и выбор */
-      var row = d.createElement("div");
-      row.className = "theme-duo";
-      row.setAttribute("role", "group");
-      row.setAttribute("aria-label", name);
-      [t].concat(squads).forEach(function (x) {
-        row.appendChild(themeButton(x, name, x.squad));
-      });
-      choices.appendChild(row);
-    });
-    list.appendChild(choices);
-    box.appendChild(list);
-
-    /* закрытый список не виден ни экранному диктору, ни клавиатуре; при открытии фокус - на выбранной теме */
-    var setOpen = function (open, focusToggle) {
-      var was = box.classList.contains("open");
-      box.classList.toggle("open", open);
-      if (open) list.scrollTop = 0;
-      toggle.setAttribute("aria-expanded", String(open));
-      list.inert = !open;
-      list.setAttribute("aria-hidden", String(!open));
-      if (open && !was) {
-        var sel = list.querySelector('[aria-selected="true"]') || list.querySelector("[data-theme-btn]");
-        if (sel)
-          setTimeout(function () {
-            if (!box.classList.contains("open")) return;
-            sel.focus({ preventScroll: true });
-            if (sel.offsetTop + sel.offsetHeight > list.clientHeight)
-              list.scrollTop = sel.offsetTop + sel.offsetHeight - list.clientHeight + 8;
-          }, 0);
-      }
-      if (!open && was && focusToggle) toggle.focus();
-    };
-    setOpen(false);
-    /* стрелки и Home/End - по темам, Shift+Tab - к настройкам фона */
-    choices.addEventListener("keydown", function (e) {
-      var items = Array.prototype.slice.call(list.querySelectorAll("[data-theme-btn]"));
-      var i = items.indexOf(d.activeElement),
-        next = -1;
-      if (e.key === "ArrowDown") next = (i + 1) % items.length;
-      else if (e.key === "ArrowUp") next = (i - 1 + items.length) % items.length;
-      else if (e.key === "Home") next = 0;
-      else if (e.key === "End") next = items.length - 1;
-
-      if (next >= 0) {
-        e.preventDefault();
-        items[next].focus();
-      }
-    });
-    box.addEventListener("focusout", function (e) {
-      if (e.relatedTarget && !box.contains(e.relatedTarget)) setOpen(false);
-    });
-    /* пока переключатель ни разу не открывали, он мягко пульсирует, чтобы было видно, что это кнопка */
-    var HINT_KEY = "zoneThemeHintSeen";
-    var hintSeen = false;
+    /* встроенный скрипт шапки (partials/header.html) на следующей странице ставит подпись и шеврон до отрисовки */
     try {
-      hintSeen = localStorage.getItem(HINT_KEY) === "1";
+      localStorage.setItem("zoneThemeBadge", JSON.stringify({ k: t.key, l: name, s: emblem(t.key) }));
     } catch (e) {}
-    box.classList.toggle("hint", !hintSeen);
-    toggle.addEventListener("click", function () {
-      setOpen(!box.classList.contains("open"));
-      if (box.classList.contains("hint")) {
-        box.classList.remove("hint");
-        try {
-          localStorage.setItem(HINT_KEY, "1");
-        } catch (e) {}
-      }
-    });
-    box.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-theme-btn]");
-      if (b) {
-        var key = b.dataset.themeBtn;
-        setOpen(false, true);
-        if (key !== current)
-          window.__vt(function () {
-            applyTheme(key);
-          });
-      }
-    });
-    d.addEventListener("click", function (e) {
-      if (!box.contains(e.target)) setOpen(false);
-    });
-    d.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") setOpen(false, true);
-    });
-    if (fresh) header.appendChild(box);
+    if (prev !== t.key)
+      themeListeners.forEach(function (fn) {
+        fn(t.key, prev);
+      });
   }
+
+  /* Кнопка темы - жетон на цепочке в шапке (разметка - partials/header.html): качается от курсора и прокрутки,
+     при смене темы переворачивается другой стороной. Сам выбор - окно «Жетоны» (src/theme-tags.js), грузится по требованию. */
+  function themeTag(btn, box) {
+    var $ = function (s) {
+      return btn.querySelector(s);
+    };
+    var swing = $(".tags-b-swing"),
+      tag = $(".tags-b-tag"),
+      flip = $(".tags-b-flip"),
+      front = $(".tags-b-side"),
+      tip = $(".tp-name");
+    var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    /* оборот - копия лицевой стороны со своими градиентами */
+    var back = front.cloneNode(true);
+    back.classList.add("tags-b-rev");
+    back.innerHTML = back.innerHTML.replace(/tags([MI])0/g, "tags$11");
+    flip.appendChild(back);
+    var emblems = [front.querySelector(".tp-emblem"), back.querySelector(".tp-emblem")];
+
+    /* у каждого движения свои угол и скорость: цепочка, жетон на ней, разворот и подъём под курсором */
+    var chain = { x: 0, v: 0 },
+      hang = { x: 0, v: 0 },
+      turn = { x: 0, v: 0, to: 0 },
+      lift = { x: 0, v: 0, to: 0 },
+      press = 0,
+      side = 0,
+      raf = 0,
+      last = 0;
+    var clamp = function (v, max) {
+      return Math.max(-max, Math.min(max, v));
+    };
+    var draw = function () {
+      swing.style.transform = "translateY(" + (-lift.x).toFixed(2) + "px) rotate(" + chain.x.toFixed(4) + "rad)";
+      tag.style.transform =
+        "rotate(" + hang.x.toFixed(4) + "rad) scale(" + (1 + lift.x * 0.012 - press * 0.07).toFixed(3) + ")";
+      flip.style.transform = "rotateY(" + turn.x.toFixed(3) + "rad) rotateX(" + (lift.x * 0.025).toFixed(3) + "rad)";
+    };
+    var frame = function (now) {
+      raf = 0;
+      var left = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      for (; left > 0; left -= 1 / 120) {
+        var dt = Math.min(left, 1 / 120);
+        chain.v += (-95 * Math.sin(chain.x) - 1.7 * chain.v) * dt;
+        chain.x += chain.v * dt;
+        hang.v += (-150 * (hang.x - chain.x * 0.25) - 2.6 * hang.v - chain.v * 5.4) * dt;
+        hang.x += hang.v * dt;
+        turn.v += (-62 * (turn.x - turn.to) - 4.2 * turn.v) * dt;
+        turn.x += turn.v * dt;
+        lift.v += (-260 * (lift.x - lift.to) - 17 * lift.v) * dt;
+        lift.x += lift.v * dt;
+      }
+      chain.x = clamp(chain.x, 0.9);
+      hang.x = clamp(hang.x, 0.7);
+      var energy =
+        Math.abs(chain.v) +
+        Math.abs(hang.v) +
+        Math.abs(turn.v) +
+        Math.abs(lift.v) * 0.1 +
+        (Math.abs(chain.x) + Math.abs(hang.x) + Math.abs(turn.x - turn.to)) * 5 +
+        Math.abs(lift.x - lift.to);
+      if (energy > 0.03) raf = requestAnimationFrame(frame);
+      else {
+        chain.x = chain.v = hang.x = hang.v = turn.v = lift.v = 0;
+        turn.x = turn.to;
+        lift.x = lift.to;
+      }
+      draw();
+    };
+    var run = function () {
+      if (still.matches) {
+        turn.x = turn.to;
+        lift.x = lift.to;
+        draw();
+      } else if (!raf && !d.hidden) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    var push = function (v) {
+      if (still.matches) return;
+      chain.v = clamp(chain.v + v, 9);
+      run();
+    };
+
+    var show = function (key) {
+      var t = MENU.filter(function (x) {
+        return x.key === key;
+      })[0];
+      var name = t.title || t.label;
+      if (emblems[side].dataset.k !== key) emblems[side].innerHTML = emblem(key);
+      emblems[side].dataset.k = key;
+      tip.textContent = name;
+      btn.setAttribute("aria-label", "Тема сайта: " + name + ". Сменить");
+    };
+    show(current);
+    themeListeners.push(function (key) {
+      side ^= 1;
+      show(key);
+      turn.to += Math.PI;
+      push(1.8);
+      run();
+    });
+
+    /* окно и его 3D-сцена грузятся заранее, как только к кнопке потянулись */
+    var win = null,
+      loading = null;
+    var load = function () {
+      if (!loading)
+        loading = import("/theme-tags.js?v=__TAGS_V__").then(
+          function (m) {
+            win = m.createThemeTags({
+              themes: MENU.map(function (t) {
+                return Object.assign({}, t, { name: t.title || t.label, emblem: emblem(t.key) });
+              }),
+              button: btn,
+              current: function () {
+                return current;
+              },
+              apply: applyTheme,
+              onTheme: function (fn) {
+                themeListeners.push(fn);
+              }
+            });
+            return win;
+          },
+          function (e) {
+            loading = null; /* нет сети - попробуем при следующем нажатии */
+            throw e;
+          }
+        );
+      return loading;
+    };
+    var intent = function () {
+      load().then(
+        function (w) {
+          w.preload();
+        },
+        function () {}
+      );
+    };
+    var waiting = false;
+    btn.addEventListener("click", function () {
+      box.classList.remove("hint");
+      try {
+        localStorage.setItem("zoneThemeHintSeen", "1");
+      } catch (e) {}
+      if (win) return win.toggle();
+      waiting = !waiting;
+      load().then(
+        function (w) {
+          if (waiting) w.open();
+          waiting = false;
+        },
+        function () {
+          waiting = false;
+        }
+      );
+    });
+
+    btn.addEventListener("pointerenter", function () {
+      lift.to = 4;
+      intent();
+      run();
+    });
+    btn.addEventListener("focus", function () {
+      if (!btn.matches(":focus-visible")) return;
+      lift.to = 4;
+      intent();
+      run();
+    });
+    ["pointerleave", "blur"].forEach(function (type) {
+      btn.addEventListener(type, function () {
+        lift.to = press = 0;
+        run();
+      });
+    });
+    btn.addEventListener("pointerdown", function () {
+      press = 1;
+      push(1.6);
+      draw();
+    });
+    btn.addEventListener("pointerup", function () {
+      press = 0;
+      draw();
+    });
+
+    /* курсор задевает жетон, прокрутка его раскачивает */
+    var lastX = null,
+      lastY = window.scrollY || 0;
+    addEventListener(
+      "pointermove",
+      function (e) {
+        if (e.pointerType === "touch") return;
+        if (lastX !== null && Math.abs(e.clientY - 60) < 150) {
+          var r = btn.getBoundingClientRect();
+          var far = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - 38);
+          if (far < 90) push(-(e.clientX - lastX) * 0.055 * (1 - far / 90));
+        }
+        lastX = e.clientX;
+      },
+      { passive: true }
+    );
+    addEventListener(
+      "scroll",
+      function () {
+        var dy = (window.scrollY || 0) - lastY;
+        lastY = window.scrollY || 0;
+        if (dy) push(clamp(dy * 0.012, 1.2) * (chain.v < 0 ? -1 : 1));
+      },
+      { passive: true }
+    );
+    /* пока окно ни разу не открывали, жетон сам покачивается, чтобы было видно, что это кнопка */
+    if (box.classList.contains("hint")) {
+      var hint = setInterval(function () {
+        if (!box.classList.contains("hint")) clearInterval(hint);
+        else push(2.2);
+      }, 5000);
+    }
+  }
+  var themeBtn = d.getElementById("themeToggle"),
+    themeBox = d.getElementById("themeSwitch");
+  if (themeBtn && themeBox && themeBtn.querySelector(".tp-emblem")) themeTag(themeBtn, themeBox);
   applyTheme(current);
 
   /* тень шапки при прокрутке и кнопка «Наверх» */

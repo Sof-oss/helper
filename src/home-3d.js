@@ -18,7 +18,6 @@ function readPref() {
 pref = readPref();
 const home = !!document.querySelector(".home-content");
 
-const motion = document.createElement("button");
 let ready = false,
   pending = false,
   stop;
@@ -36,13 +35,7 @@ function isEnabled() {
 
 function update() {
   const active = isEnabled();
-  motion.disabled = reduce.matches;
-  motion.setAttribute("aria-pressed", String(active));
-  motion.title = reduce.matches
-    ? "Анимация отключена в настройках устройства"
-    : !active && pref === null && mobile.matches
-      ? "Живой фон отключён на мобильном по умолчанию для плавности и экономии заряда. Нажмите, чтобы включить"
-      : "Включить или отключить движение фона";
+  dispatchEvent(new Event("zone-background"));
   if (!active) {
     stop?.();
     stop = null;
@@ -63,62 +56,58 @@ function update() {
     });
 }
 
-function attachMenu() {
-  const menu = document.getElementById("themeList");
-  if (!menu) return;
-  const bar = document.createElement("div");
-  bar.className = "zone-tools";
-  motion.type = "button";
-  motion.textContent = "Живой фон";
-  motion.addEventListener("click", () => {
-    const next = !isEnabled();
-    pref = next ? "on" : "off";
-    try {
-      localStorage.setItem(key, pref);
-    } catch {}
-    update();
-  });
-  bar.append(motion);
-  // Дать рассмотреть сцену даже за таблицами и сезонным оформлением, не теряя позицию в документе.
-  if (typeof HTMLDialogElement !== "undefined" && HTMLDialogElement.prototype.showModal) {
-    const view = document.createElement("button");
-    view.type = "button";
-    view.textContent = "Смотреть фон";
-    view.setAttribute("aria-haspopup", "dialog");
-    bar.append(view);
-    view.addEventListener("click", () => {
-      const toggle = document.querySelector(".theme-pick-toggle");
-      const restoreY = scrollY;
-      const dialog = document.createElement("dialog");
-      dialog.className = "zone-view";
-      dialog.setAttribute("aria-label", "Просмотр фона");
-      const close = document.createElement("button");
-      close.type = "button";
-      close.textContent = "×";
-      close.setAttribute("aria-label", "Вернуться на страницу");
-      close.addEventListener("click", () => dialog.close());
-      dialog.append(close);
-      dialog.addEventListener(
-        "close",
-        () => {
-          root.classList.remove("zone-preview");
-          dialog.remove();
-          toggle?.focus({ preventScroll: true });
-          if (scrollY !== restoreY) window.scrollTo(0, restoreY);
-        },
-        { once: true }
-      );
-      if (menu.closest(".theme-pick.open")) toggle?.click();
-      document.body.append(dialog);
-      dialog.showModal();
-      root.classList.add("zone-preview");
-    });
-  }
-  menu.querySelector(".tl-head")?.after(bar);
+function toggle() {
+  pref = isEnabled() ? "off" : "on";
+  try {
+    localStorage.setItem(key, pref);
+  } catch {}
+  update();
 }
-if (document.readyState === "loading" || !document.getElementById("themeList"))
-  document.addEventListener("DOMContentLoaded", attachMenu, { once: true });
-else attachMenu();
+
+/* Дать рассмотреть сцену даже за таблицами и сезонным оформлением, не теряя позицию в документе. */
+function view() {
+  const restoreY = scrollY;
+  const dialog = document.createElement("dialog");
+  dialog.className = "zone-view";
+  dialog.setAttribute("aria-label", "Просмотр фона");
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "×";
+  close.setAttribute("aria-label", "Вернуться на страницу");
+  close.addEventListener("click", () => dialog.close());
+  dialog.append(close);
+  dialog.addEventListener(
+    "close",
+    () => {
+      root.classList.remove("zone-preview");
+      dialog.remove();
+      document.getElementById("themeToggle")?.focus({ preventScroll: true });
+      if (scrollY !== restoreY) window.scrollTo(0, restoreY);
+    },
+    { once: true }
+  );
+  document.body.append(dialog);
+  dialog.showModal();
+  root.classList.add("zone-preview");
+}
+
+/* кнопки «Живой фон» и «Смотреть фон» рисует окно тем (theme-tags.js), о переменах сообщает событие zone-background */
+window.__zoneBackground = {
+  toggle,
+  view,
+  state() {
+    const on = isEnabled();
+    return {
+      on,
+      disabled: reduce.matches,
+      title: reduce.matches
+        ? "Анимация отключена в настройках устройства"
+        : !on && pref === null && mobile.matches
+          ? "Живой фон отключён на мобильном по умолчанию для плавности и экономии заряда. Нажмите, чтобы включить"
+          : "Включить или отключить движение фона"
+    };
+  }
+};
 function init() {
   ready = true;
   update();

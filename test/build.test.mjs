@@ -100,6 +100,21 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     const badge = /"(\/badge-3d\.js\?v=[0-9a-f]{8})"/.exec(read("achievements.js"));
     assert.ok(badge, "в achievements.js должен быть адрес badge-3d.js с версией");
     assert.ok(precache.includes(badge[1]), "badge-3d.js входит в оболочку");
+    /* окно тем: адрес с версией в ui.js, three.js - только в отдельном куске, девизы подставлены */
+    const tags = /[`"'](\/theme-tags\.js\?v=[0-9a-f]{8})[`"']/.exec(read("ui.js"));
+    assert.ok(tags, "в ui.js должен быть адрес theme-tags.js с версией");
+    assert.ok(precache.includes(tags[1]), "theme-tags.js входит в оболочку");
+    const windowJs = read("theme-tags.js");
+    const parts = [...windowJs.matchAll(/from\s*["'`]\.(\/3d\/chunk-\w+\.js)["'`]/g)].map(m => m[1]);
+    assert.ok(
+      parts.every(f => precache.includes(f)),
+      "общие куски окна тем входят в оболочку"
+    );
+    const early = windowJs + parts.map(read).join("");
+    assert.match(early, /Мы платим/, "девизы из factions-info.json");
+    assert.doesNotMatch(early, /WebGLRenderer|__THEME_MOTTOS__/);
+    const [, sceneFile] = /["'`]\.\/(3d\/theme-tags-scene-\w+\.js)["'`]/.exec(windowJs) || [];
+    assert.ok(sceneFile && fs.existsSync(path.join(out, sceneFile)), "кусок со сценой на месте");
     assert.match(read("badge-3d.js"), /export\s*\{[^}]*mountBadge/);
     assert.match(read("calculator.html"), /<script type="module" src="calculator\.js\?v=/);
     /* тур - через загрузчик: tour.js не в <script src>, но в оболочке SW */
