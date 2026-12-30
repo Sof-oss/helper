@@ -1523,6 +1523,28 @@ html.news-sheet-open {
   color: var(--raid-accent);
   font: 700 18px/1.3 var(--mono);
 }
+/* сводка урона за несколько дней: вместо счётчика побед - урон по дням */
+.zn-raid-days {
+  grid-area: count;
+  align-self: center;
+  display: grid;
+  gap: 4px;
+  color: #cbd7e1;
+  font-size: 13px;
+  text-align: right;
+}
+.zn-raid-days b {
+  margin-left: 6px;
+  color: var(--raid-accent);
+  font: 700 15px/1.3 var(--mono);
+  white-space: nowrap;
+}
+.zn-raid-remark {
+  margin: 10px 0 0;
+  color: #bccad7;
+  font-size: 13px;
+  line-height: 1.5;
+}
 .zn-raid-heading {
   margin: 18px 0 8px;
   color: #dce6ef;
@@ -1674,6 +1696,11 @@ html.news-sheet-open {
   }
   .zn-raid-count {
     align-self: start;
+    margin-top: 10px;
+    text-align: left;
+  }
+  .zn-raid-days {
+    justify-items: start;
     margin-top: 10px;
     text-align: left;
   }
@@ -2139,6 +2166,13 @@ html.news-sheet-open {
 }
 .zn-ev-tabun img {
   filter: brightness(1.1) contrast(1.05);
+}
+/* урон по боссам (event: "boss-damage"): сталкеры со всех сторон стреляют по Табуну, оранжевая метка */
+.zn-ev-boss-damage {
+  --ev: #ff8a3c;
+}
+.zn-ev-boss-damage img {
+  filter: brightness(1.08) contrast(1.04);
 }
 /* «Завершён» (event: "halloween-end"): тыквенная метка, точка не мигает - событие уже прошло */
 .zn-ev-ended {

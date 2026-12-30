@@ -34,8 +34,15 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     assert.match(index, /class="zn-raid-report"/);
     assert.match(index, /22\s131\s140/);
     assert.match(index, /4\s567/);
-    assert.equal([...index.matchAll(/class="zn-raid-player"/g)].length, 30);
+    /* рейд 15 ноября - 30 мест, урон по боссам за 29-30 декабря - 50 */
+    assert.equal([...index.matchAll(/class="zn-raid-player"/g)].length, 80);
     assert.match(index, /<details class="zn-raid-ranking"><summary>/);
+    /* сводка урона без bosses: урон по дням вместо побед, у ников карточки, в баннере свой кадр */
+    assert.match(index, /65\s665\s002<\/strong><span class="zn-raid-label">суммарный урон за два дня/);
+    assert.match(index, /class="zn-raid-days"><span>29 декабря <b>39\s250\s276<\/b>/);
+    assert.equal([...index.matchAll(/class="zn-raid-bosses"/g)].length, 1);
+    assert.match(index, /href="\/p\/2985" data-pc-open="2985"[^>]*><span class="zn-raid-place">1<\/span>/);
+    assert.match(index, /event-boss-damage-1200\.webp\?v=/);
     assert.match(index, /href="\/p\/523" data-pc-open="523"/);
     assert.match(index, /href="\/p\/431" data-pc-open="431"/);
     assert.match(index, /src="top100-common\.js\?v=/);

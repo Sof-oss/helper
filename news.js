@@ -1,6 +1,79 @@
 /* «Новости Зоны» на главной: выпуски «Радио Зоны», ведущий - Маяк (характер и правила подачи - скилл zone-radio). */
 window.ZONE_NEWS = [
   {
+    date: "2026-12-30",
+    title: "Урон по боссам: 65 миллионов за два дня",
+    format: "chronicle",
+    text: "Здравствуйте, дорогие радиослушатели! В эфире Маяк. Стоило в Зоне появиться новому боссу, как вы бросились на него всей толпой! Администрация посчитала урон по боссам за 29 и 30 декабря, и набралось 65 665 002 единицы. Кто же бил больнее всех? До него мы ещё доберёмся",
+    note: {
+      title: "Кто бил больнее всех",
+      text: "Начнём со вчерашнего. Едва в Зону прискакал Табун, как начался общий рейд. Никто его не назначал, всё вышло само собой! Помните рейд 15 ноября? К нему готовились заранее, и за день набралось чуть больше 22 миллионов урона. А вчера, без всякой подготовки, вышло 39 250 276 единиц! Может, нам и объявлять больше ничего не нужно, господа сталкеры?\n\nГромче всех вчера стрелял ❤️МОНОЛИТ❤️Samboza, у него 4 317 165 урона. Вторым был 🦅 Палыч, третьим [ВС] Илья Тришкин. Три разные нашивки, а стреляли в одну сторону. Умеем ведь, когда босс подходящий!\n\nОсобый привет игроку TabunEjat. В Зоне он меньше недели, уровень всего 11-й, а вчера настрелял 267 765 урона и попал в первую тридцатку. Я прочитал ник как «табун ежат». Выходит, свой табун у нас был ещё до того, как пришёл Табун?\n\nСегодня охота продолжилась, и вместе за два дня вышло больше 65 миллионов урона. У Табуна 5 миллионов здоровья, такого хватило бы на тринадцать Табунов. Тринадцать лошадей, друзья! Вот это уже похоже на табун.\n\nА больнее всех бил 🦅 Серый. Вчера он настрелял 1 878 241 урона, а сегодня добавил ещё 5 889 989. Вместе это 7 768 230 урона и первая строчка! Вы не ослышались, один человек набил на целого Табуна и ещё на половину второго. За ним идут Палыч и Samboza, у них тоже очень достойные цифры.\n\nПоздравляем 🦅 Серого и всех, кто попал в список! А кто не попал, не расстраивайтесь, боссов в Зоне хватит на каждого. Метких вам выстрелов и полных магазинов. Услышимся в эфире, всегда ваш Маяк"
+    },
+    raid: {
+      date: "29-30 декабря 2026",
+      damage: 65665002,
+      label: "суммарный урон за два дня",
+      days: [
+        { name: "29 декабря", damage: 39250276 },
+        { name: "30 декабря", damage: 26414726 }
+      ],
+      remark: "Сложены топ-50 за 29 и 30 декабря. Если игрок попал только в один из них, учтён урон за один день.",
+      leaders: [
+        { id: 2985, name: "🦅 Серый", damage: 7768230 },
+        { id: 7443, name: "🦅 Палыч", damage: 5487257 },
+        { id: 5302, name: "❤️МОНОЛИТ❤️Samboza", damage: 4317165 },
+        { id: 523, name: "🦅Neutral", damage: 3695596 },
+        { id: 986, name: "🦅 Трифоныч", damage: 3349727 },
+        { id: 1115, name: "[ВС] Илья Тришкин", damage: 2857416 },
+        { id: 8299, name: "💀NS CITIZEN X", damage: 2605576 },
+        { id: 133, name: "🦅 Ымгыр", damage: 2399070 },
+        { id: 3078, name: '"Свобода" Минор', damage: 1864919 },
+        { id: 3132, name: "🦅hikari", damage: 1816510 },
+        { id: 1342, name: "🦅 Леший", damage: 1707854 },
+        { id: 1246, name: "🦅Mr_Sergey", damage: 1664124 },
+        { id: 3112, name: "🦅Ren", damage: 1656247 },
+        { id: 3085, name: "🦅 Наркотик", damage: 1595404 },
+        { id: 4672, name: "🦅 Варяг", damage: 1529408 },
+        { id: 3894, name: "🦅Ramp", damage: 1513368 },
+        { id: 1253, name: "Акер", damage: 1158248 },
+        { id: 672, name: "Sof", damage: 1078614 },
+        { id: 43, name: "🛡 Изгой", damage: 899622 },
+        { id: 174, name: "🦅ⓅⓄⓂⒺⓄ", damage: 811892 },
+        { id: 123, name: "Расан Дерден", damage: 713370 },
+        { id: 25, name: '"Свобода" Маслина', damage: 700490 },
+        { id: 3935, name: "(ВС) Ника", damage: 602633 },
+        { id: 713, name: "🛡НичегоСвятого", damage: 596425 },
+        { id: 19, name: "🦅SA", damage: 474431 },
+        { id: 4804, name: "🛡︎В.О.Ф.К.А.2", damage: 464135 },
+        { id: 3037, name: "[Военстал] Крот", damage: 441309 },
+        { id: 9318, name: "NS Шаля", damage: 418109 },
+        { id: 3092, name: "Леонид Будников", damage: 373185 },
+        { id: 556, name: "🛡︎Скиф", damage: 360076 },
+        { id: 2911, name: "🦅 Анхель", damage: 342662 },
+        { id: 2897, name: "Чёрный Кот", damage: 325731 },
+        { id: 62, name: "Меченый", damage: 268674 },
+        { id: 13855, name: "TabunEjat", damage: 267765 },
+        { id: 3633, name: "Евгений Дульчевский", damage: 254040 },
+        { id: 8657, name: "💀🍊МАРЧАН🍊", damage: 250686 },
+        { id: 2119, name: "Илья Сычёв", damage: 234421 },
+        { id: 5774, name: "🦅 kRAZER", damage: 226897 },
+        { id: 61, name: "(Свобода)Алексей Ефремкин", damage: 223190 },
+        { id: 4343, name: "<Свобода>Макс", damage: 214098 },
+        { id: 3263, name: "Ника", damage: 208861 },
+        { id: 31, name: "🦅 Серега", damage: 208787 },
+        { id: 2992, name: "[ВС] Славянин", damage: 192156 },
+        { id: 403, name: "MERCS Призрак", damage: 181473 },
+        { id: 124, name: "🛡Д.О.Л.Г🛡 Дин Винчестер", damage: 163044 },
+        { id: 500, name: "Чумба", damage: 162035 },
+        { id: 11466, name: "[Mercs] Шухер.", damage: 161123 },
+        { id: 231, name: "[Mercs] JAZZ", damage: 156366 },
+        { id: 3151, name: "🐺Нервный ⩜⃝", damage: 148961 },
+        { id: 6342, name: "🛡️ Чероки", damage: 148648 }
+      ]
+    },
+    event: "boss-damage"
+  },
+  {
     date: "2026-12-29",
     title: "Финальное обновление года: Табун и комплект «Перевал»",
     format: "digest",
@@ -786,7 +859,10 @@ window.ZONE_NEWS = [
       '<div class="zn-event zn-ev-newyear-kolos" aria-hidden="true"><img src="/assets/event-newyear-kolos-600.webp" srcset="/assets/event-newyear-kolos-600.webp 600w, /assets/event-newyear-kolos-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Новый год</span></div>',
     /* обновление 29.12: новый босс «Табун» в прыжке, кадр из видео боя в игре, 16:9 для сайта и ВК, зелёная метка «Вышло» */
     tabun:
-      '<div class="zn-event zn-ev-tabun" aria-hidden="true"><img src="/assets/event-tabun-600.webp" srcset="/assets/event-tabun-600.webp 600w, /assets/event-tabun-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Вышло</span></div>'
+      '<div class="zn-event zn-ev-tabun" aria-hidden="true"><img src="/assets/event-tabun-600.webp" srcset="/assets/event-tabun-600.webp 600w, /assets/event-tabun-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Вышло</span></div>',
+    /* урон по боссам: сталкеры со всех сторон стреляют по Табуну на заснеженном поле, 16:9 для сайта и ВК, оранжевая метка «Урон по боссам» */
+    "boss-damage":
+      '<div class="zn-event zn-ev-boss-damage" aria-hidden="true"><img src="/assets/event-boss-damage-600.webp" srcset="/assets/event-boss-damage-600.webp 600w, /assets/event-boss-damage-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Урон по боссам</span></div>'
   };
   /* ссылки в тексте новости: ники игроков (карточка /p/<id>), группировки (штаб /f/<slug>) и промокод.
      Автоматически - news-links.js по данным news-links-data.js; players в записи - явное дополнение.
@@ -853,7 +929,10 @@ window.ZONE_NEWS = [
     const r = n.raid;
     if (!r) return "";
     const num = v => esc(String(v).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0"));
-    const total = r.bosses.reduce((sum, b) => sum + b.count, 0);
+    /* bosses есть у отчёта о рейде; без них (сводка урона за дни) справа вместо побед стоит урон по дням */
+    const bosses = Array.isArray(r.bosses) ? r.bosses : [];
+    const days = Array.isArray(r.days) ? r.days : [];
+    const total = bosses.reduce((sum, b) => sum + b.count, 0);
     const leader = (p, i) =>
       '<li><a class="zn-raid-player" href="/p/' +
       esc(p.id) +
@@ -871,11 +950,18 @@ window.ZONE_NEWS = [
       esc(r.date) +
       '</span><strong class="zn-raid-total">' +
       num(r.damage) +
-      '</strong><span class="zn-raid-label">суммарный урон за день</span><span class="zn-raid-count"><b>' +
-      num(total) +
-      "</b> боссов повержены</span></div></div>" +
-      '<h3 class="zn-raid-heading">Победы над боссами</h3><ul class="zn-raid-bosses">' +
-      r.bosses
+      '</strong><span class="zn-raid-label">' +
+      esc(r.label || "суммарный урон за день") +
+      "</span>" +
+      (bosses.length ? '<span class="zn-raid-count"><b>' + num(total) + "</b> боссов повержены</span>" : "") +
+      (days.length
+        ? '<span class="zn-raid-days">' +
+          days.map(d => "<span>" + esc(d.name) + " <b>" + num(d.damage) + "</b></span>").join("") +
+          "</span>"
+        : "") +
+      "</div></div>" +
+      (bosses.length ? '<h3 class="zn-raid-heading">Победы над боссами</h3><ul class="zn-raid-bosses">' : "") +
+      bosses
         .map(
           b =>
             '<li><img src="' +
@@ -887,7 +973,8 @@ window.ZONE_NEWS = [
             "</b></span></li>"
         )
         .join("") +
-      '</ul><h3 class="zn-raid-heading">Лидеры по урону</h3><ol class="zn-raid-leaders" aria-label="Первая тройка по урону">' +
+      (bosses.length ? "</ul>" : "") +
+      '<h3 class="zn-raid-heading">Лидеры по урону</h3><ol class="zn-raid-leaders" aria-label="Первая тройка по урону">' +
       r.leaders.slice(0, 3).map(leader).join("") +
       '</ol><details class="zn-raid-ranking"><summary><span class="zn-raid-expand">Полный Топ-' +
       r.leaders.length +
@@ -897,7 +984,9 @@ window.ZONE_NEWS = [
         .slice(3)
         .map((p, i) => leader(p, i + 3))
         .join("") +
-      "</ol></details></div>"
+      "</ol></details>" +
+      (r.remark ? '<p class="zn-raid-remark">' + esc(r.remark) + "</p>" : "") +
+      "</div>"
     );
   };
   /* кнопка «крупнее»: открывает новость на отдельном листе (лист - news-sheet.js) */
