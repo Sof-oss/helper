@@ -4,18 +4,28 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { TAG_H, isCompact, keepPair, layoutRows, orderThemes } from "../src/theme-tags-layout.js";
+import { TAG_H, groupThemes, isCompact, layoutRows } from "../src/theme-tags-layout.js";
 import { TagSwarm } from "../src/theme-tags-physics.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
 
-test("второй состав висит сразу за первым", () => {
+const sides = list => groupThemes(list).map(faces => faces.map(t => t.key));
+
+test("второй состав - оборот жетона первого, а не отдельный жетон", () => {
   const list = [{ key: "a" }, { key: "varta" }, { key: "b" }, { key: "vartaii", pair: "varta" }];
-  assert.deepEqual(
-    orderThemes(list).map(t => t.key),
-    ["a", "varta", "vartaii", "b"]
-  );
+  assert.deepEqual(sides(list), [["a"], ["varta", "vartaii"], ["b"]]);
+});
+
+test("второй состав без первого не пропадает из окна", () => {
+  assert.deepEqual(sides([{ key: "a" }, { key: "vartaii", pair: "varta" }]), [["a"], ["vartaii"]]);
+});
+
+test("у обоих составов «Варты» есть подпись для переключателя", () => {
+  const ui = read("ui.js"),
+    entry = key => new RegExp(`\\{[^{}]*key: "${key}"[^{}]*\\}`).exec(ui)?.[0] || "";
+  assert.match(entry("varta"), /squad: "I состав"/);
+  assert.match(entry("vartaii"), /pair: "varta"[^}]*squad: "II состав"/);
 });
 
 test("все жетоны помещаются в окно и не заходят друг на друга", () => {
@@ -28,7 +38,7 @@ test("все жетоны помещаются в окно и не заходя�
     [360, 520],
     [844, 270]
   ])
-    for (const count of [19, 23]) {
+    for (const count of [18, 19, 23]) {
       const at = `${w}×${h}, тем: ${count}`,
         r = layoutRows(count, w, h);
       assert.equal(
@@ -43,12 +53,6 @@ test("все жетоны помещаются в окно и не заходя�
     }
   assert.equal(isCompact(390, 700), true);
   assert.equal(isCompact(1440, 800), false);
-});
-
-test("оба состава группировки остаются в одном ряду", () => {
-  assert.deepEqual(keepPair([6, 7, 6], 13), [6, 6, 7]);
-  assert.deepEqual(keepPair([6, 6, 7], 13), [6, 6, 7]);
-  assert.deepEqual(keepPair([5, 5], -1), [5, 5]);
 });
 
 test("жетоны падают, повисают на цепочках и успокаиваются на месте", () => {

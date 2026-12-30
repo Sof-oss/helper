@@ -1,7 +1,7 @@
 /* Окно тем «Жетоны»: жетоны группировок висят на цепочках поверх фона сайта.
    ui.js грузит файл через import() при наведении на кнопку темы или по нажатию. Объёмная сцена (three.js) - отдельный
    кусок: пока он грузится, список уже работает; нет WebGL или сети - остаются плоские жетоны на CSS. */
-import { HOLE, TAG_H, cameraDistance, isCompact, keepPair, layoutRows, orderThemes } from "./theme-tags-layout.js";
+import { HOLE, TAG_H, cameraDistance, groupThemes, isCompact, layoutRows } from "./theme-tags-layout.js";
 import { TagSwarm } from "./theme-tags-physics.js";
 
 /* девизы из factions-info.json, подставляет build.js: { название группировки: девиз } */
@@ -37,12 +37,13 @@ function pageBackground() {
 
 /* api - из ui.js: themes, button, current(), apply(key), onTheme(fn) */
 export function createThemeTags(api) {
-  const themes = orderThemes(api.themes);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const small = Math.min(innerWidth, innerHeight) < 600;
   const webgl = hasWebGL();
-  const items = themes.map((theme, i) => ({
-    theme,
+  /* жетон двусторонний: у «Варты» на лицевой стороне I состав, на обороте II. options - все темы подряд, как в списке */
+  const options = [];
+  const items = groupThemes(api.themes).map((sides, i) => ({
+    faces: sides.map((theme, side) => options[options.push({ theme, side, k: options.length }) - 1]),
     i,
     seed: ((i * 7919) % 97) / 97,
     target: 0,
@@ -57,6 +58,7 @@ export function createThemeTags(api) {
     z: 0,
     row: 0
   }));
+  for (const t of items) for (const face of t.faces) face.t = t;
   const live = () => window.__zoneBackground;
 
   let state = "closed"; // closed, open, closing
@@ -70,8 +72,9 @@ export function createThemeTags(api) {
   let raf = 0,
     last = 0,
     opened = 0;
-  let active = -1, // выбран клавиатурой
-    hot = -1; // под курсором
+  let active = -1, // выбран клавиатурой, номер в options
+    hot = null, // жетон под курсором
+    hotFace = null; // и сторона, если курсор на переключателе составов
   let dark = 0,
     box = null,
     top = 0;
@@ -82,10 +85,33 @@ export function createThemeTags(api) {
   const lamp = { x: 0, y: 0, tx: 0, ty: 0, t: 0 };
   const ptr = { x: 0, y: 0, vx: 0, vy: 0, t: 0, id: null, item: null, hit: null, sx: 0, sy: 0, drag: false };
 
-  const currentIndex = () => items.findIndex(t => t.theme.key === api.current());
+  const currentIndex = () => options.findIndex(o => o.theme.key === api.current());
+  const keyboard = () => !!dlg?.classList.contains("tags-kb");
+  /* что выберет нажатие на сам жетон: у двустороннего выбранного - другую сторону */
+  const faceOf = t => {
+    const now = options[currentIndex()];
+    return t.faces.length > 1 && now.t === t ? t.faces[1 - now.side] : t.faces[0];
+  };
+  /* какой стороной висит: обычный выбранный - оборотом, двусторонний - тем составом, который выбран или рассматривают */
+  function turnTags() {
+    const now = options[currentIndex()],
+      seen = hotFace || (keyboard() && options[active]) || now;
+    items.forEach((t, i) => {
+      const back = t.faces.length < 2 ? now.t === t : (seen.t === t ? seen : now.t === t ? now : t.faces[0]).side === 1;
+      t.target = back ? Math.PI : 0;
+      el.tags[i].classList.toggle("is-back", back);
+    });
+  }
   const loadAssets = () =>
     (assets ||= import("./theme-tags-scene.js")
-      .then(async m => ({ TagScene: m.TagScene, atlas: await m.drawAtlas(themes, small ? 256 : 384, !small) }))
+      .then(async m => ({
+        TagScene: m.TagScene,
+        atlas: await m.drawAtlas(
+          options.map(o => o.theme),
+          small ? 256 : 384,
+          !small
+        )
+      }))
       .catch(e => {
         assets = null;
         throw e;
@@ -98,20 +124,24 @@ export function createThemeTags(api) {
     dlg.setAttribute("role", "dialog");
     dlg.setAttribute("aria-modal", "true");
     dlg.setAttribute("aria-label", "Выбор темы сайта");
-    const option = ({ theme }, i) => {
-      const note = theme.squad || theme.note;
+    const squad = ({ theme, k, t }) =>
+      `<span class="tags-squad" role="option" id="tags-o${k}" data-k="${k}" aria-label="${t.faces[0].theme.name}, ${theme.squad}" style="--tags-c:${theme.color}">${theme.squad.replace(/ .*/, "<i>$&</i>")}</span>`;
+    const tag = ({ faces }) => {
+      const { theme, k } = faces[0],
+        duo = faces.length > 1,
+        note = theme.note;
       return (
-        `<div class="tags-item" role="option" id="tags-o${i}" data-i="${i}" style="--tags-c:${theme.color}">` +
+        `<div class="tags-item" ${duo ? `role="group" aria-label="${theme.name}"` : `role="option" id="tags-o${k}" data-k="${k}"`} style="--tags-c:${theme.color}">` +
         '<span class="tags-hang" aria-hidden="true"></span><span class="tags-label">' +
         `<span class="tags-name${theme.name.length > 12 ? " tags-long" : ""}">${CHECK_ICON}${theme.name.replace(" II", "\u00a0II")}</span>` +
-        (note ? `<small${theme.squad ? ' class="tags-one"' : ""}>${note}</small>` : "") +
+        (duo ? `<span class="tags-duo">${faces.map(squad).join("")}</span>` : note ? `<small>${note}</small>` : "") +
         "</span></div>"
       );
     };
     dlg.innerHTML =
       '<div class="tags-prev"></div><div class="tags-room"><div class="tags-veil"></div>' +
       '<canvas class="tags-gl" aria-hidden="true"></canvas>' +
-      `<div class="tags-list" role="listbox" tabindex="0" aria-label="Темы сайта">${items.map(option).join("")}</div>` +
+      `<div class="tags-list" role="listbox" tabindex="0" aria-label="Темы сайта">${items.map(tag).join("")}</div>` +
       '<div class="tags-bar"><div class="tags-now" aria-live="polite"><strong></strong><p></p></div>' +
       '<button type="button" class="tags-ctl tags-live" role="switch"><span class="tags-sw" aria-hidden="true"></span>Живой фон</button>' +
       `<button type="button" class="tags-ctl tags-eye">${EYE_ICON}Смотреть фон</button></div>` +
@@ -122,7 +152,8 @@ export function createThemeTags(api) {
       room: $(".tags-room"),
       gl: $(".tags-gl"),
       list: $(".tags-list"),
-      opts: [...dlg.querySelectorAll(".tags-item")],
+      tags: [...dlg.querySelectorAll(".tags-item")],
+      opts: options.map(o => $("#tags-o" + o.k)),
       bar: $(".tags-bar"),
       name: $(".tags-now strong"),
       motto: $(".tags-now p"),
@@ -152,20 +183,20 @@ export function createThemeTags(api) {
     list.addEventListener("pointermove", onMove);
     list.addEventListener("pointerup", onUp);
     list.addEventListener("pointercancel", onCancel);
-    list.addEventListener("pointerleave", () => ptr.item || setHot(-1));
+    list.addEventListener("pointerleave", () => ptr.item || setHot(null));
     /* нажатие от экранного диктора приходит без указателя */
     list.addEventListener("click", e => {
-      const item = e.target.closest(".tags-item");
-      if (item && e.detail === 0) choose(+item.dataset.i);
+      const option = e.target.closest("[role=option]");
+      if (option && e.detail === 0) choose(+option.dataset.k);
     });
   }
 
   function showFlat() {
     flat = true;
     dlg.classList.add("tags-flat");
-    el.opts.forEach((o, i) => {
-      o.querySelector(".tags-hang").innerHTML =
-        `<span class="tags-plate"><svg viewBox="0 0 64 72" aria-hidden="true">${items[i].theme.emblem}</svg></span>`;
+    el.tags.forEach((o, i) => {
+      const art = items[i].faces.map(f => `<svg viewBox="0 0 64 72" aria-hidden="true">${f.theme.emblem}</svg>`);
+      o.querySelector(".tags-hang").innerHTML = `<span class="tags-plate">${art.join("")}</span>`;
     });
   }
 
@@ -181,7 +212,7 @@ export function createThemeTags(api) {
 
   function showCurrent() {
     const at = currentIndex(),
-      theme = items[at].theme,
+      theme = options[at].theme,
       motto = MOTTOS[theme.label];
     el.name.textContent = theme.name;
     el.motto.textContent = motto ? `«${motto}»` : theme.squad || theme.note || "";
@@ -190,6 +221,7 @@ export function createThemeTags(api) {
       o.setAttribute("aria-selected", String(i === at));
       o.classList.toggle("is-on", i === at);
     });
+    el.tags.forEach((o, i) => o.classList.toggle("is-on", items[i] === options[at].t));
   }
 
   /* ---------- раскладка ---------- */
@@ -209,14 +241,10 @@ export function createThemeTags(api) {
     dlg.style.setProperty("--tags-garland", garland + "px");
     const pad = Math.max(w < 600 ? 10 : 26, garland + (w < 600 ? 4 : 8));
     const rows = layoutRows(items.length, w, h - el.bar.offsetHeight - pad);
-    const counts = keepPair(
-      rows.counts,
-      items.findIndex(t => t.theme.pair)
-    );
     dlg.classList.toggle("tags-tight", rows.stepX < 160);
-    box = { ...rows, counts, w, h };
+    box = { ...rows, w, h };
 
-    const { tagW, stepX, stepY, labelH, gap } = rows,
+    const { counts, tagW, stepX, stepY, labelH, gap } = rows,
       depth = tagW * 0.52, // нижние ряды висят глубже
       dist = cameraDistance(h),
       widest = Math.max(...counts);
@@ -240,7 +268,7 @@ export function createThemeTags(api) {
           dim0: 1 - row * (counts.length > 3 ? 0.05 : 0.09)
         });
         t.len = t.top - (h / 2 - sy - tagW * HOLE) * k;
-        const o = el.opts[i].style,
+        const o = el.tags[i].style,
           width = Math.min(stepX, tagW * 1.75) - 2;
         o.left = sx - width / 2 + "px";
         o.top = sy + "px";
@@ -279,13 +307,13 @@ export function createThemeTags(api) {
     }
     calm = reduce.matches;
     flat = !webgl;
-    hot = -1;
+    hot = hotFace = null;
     dark = 0;
     build();
     measure();
     active = currentIndex();
-    items.forEach((t, i) => {
-      t.target = i === active ? Math.PI : 0;
+    turnTags();
+    items.forEach(t => {
       t.lit = 0;
       t.at = 0;
       t.scale = 1;
@@ -438,8 +466,8 @@ export function createThemeTags(api) {
       }
     else swarm.advance(dt);
     const ease = speed => 1 - Math.exp(-speed * dt);
-    const chosen = currentIndex(),
-      keyboard = dlg.classList.contains("tags-kb");
+    const chosen = options[currentIndex()],
+      seen = keyboard() ? options[active]?.t : null;
     if (ptr.drag === true && ptr.item?.grab)
       ptr.item.grab.to = toScene(ptr.x, ptr.y, ptr.item.z + ptr.item.fz + ptr.item.w * 0.3);
     lamp.t += dt;
@@ -449,9 +477,9 @@ export function createThemeTags(api) {
     lamp.y += (lamp.ty + Math.sin(lamp.t * 1.1) * 9 * sway - lamp.y) * follow;
     dark += ((state === "open" ? 1 : 0) - dark) * ease(state === "open" ? 9 : 7);
     let lowest = Infinity;
-    items.forEach((t, i) => {
-      const on = i === chosen,
-        near = i === hot || (i === active && keyboard);
+    items.forEach(t => {
+      const on = t === chosen.t,
+        near = t === hot || t === seen;
       t.lit += ((on ? 1 : 0) - t.lit) * ease(on ? 5 : 9);
       t.dim += ((on || near ? 1.06 : t.dim0) - t.dim) * ease(8);
       t.scale += ((on ? 1.07 : near ? 1.04 : 1) - t.scale) * ease(7);
@@ -460,13 +488,13 @@ export function createThemeTags(api) {
       t.rise = t.w * 1.17 * (t.scale * (1 + t.fz / scene.dist) - 1);
       lowest = Math.min(lowest, t.p[HANG + 1] - t.w * 1.2);
     });
-    const c = items[chosen];
+    const c = chosen.t;
     scene.sync(pitch());
     scene.render(lamp.x, lamp.y, dark, {
       x: c.p[HANG],
       y: c.p[HANG + 1] - c.w * 0.6,
       r: c.w * 1.9,
-      color: c.theme.color,
+      color: chosen.theme.color,
       power: c.lit * 0.8 * Math.min(1.5, c.glow)
     });
     /* не успевает за 45 кадров в секунду - рисуем чуть мельче; ровные 30 - это ограничение браузера, не нагрузка */
@@ -496,12 +524,27 @@ export function createThemeTags(api) {
     lamp.ty = box.h / 2 - y;
   };
   function aimAtActive() {
-    const t = items[active < 0 ? currentIndex() : active];
+    const t = options[active < 0 ? currentIndex() : active]?.t;
     if (t && box) aim(box.w / 2 + (t.sx - box.w / 2) * 0.8, t.sy + box.tagW * 0.5);
+  }
+
+  /* половина переключателя составов; на телефоне она мелкая, поэтому ловит нажатия и вокруг себя */
+  function pickSquad(x, y) {
+    const r = el.room.getBoundingClientRect(),
+      far = dlg.classList.contains("tags-compact") ? 14 : 5;
+    return options.find(o => {
+      if (o.t.faces.length < 2) return false;
+      const b = el.opts[o.k].getBoundingClientRect(),
+        left = b.left - r.left - (o.side ? 0 : far),
+        right = b.right - r.left + (o.side ? far : 0);
+      return x >= left && x < right && y >= b.top - r.top - 2 && y <= b.bottom - r.top + far;
+    });
   }
 
   /* что под курсором: сам жетон (где бы он ни качался) или место с подписью */
   function pick(x, y) {
+    const face = pickSquad(x, y);
+    if (face) return { t: face.t, face, label: true };
     if (swarm)
       for (const t of [...items].sort((a, b) => b.fz + b.z - a.fz - a.z)) {
         const p = t.p,
@@ -517,7 +560,7 @@ export function createThemeTags(api) {
         if (Math.abs(across) < 0.55 && down > -0.12 && down < 1.2) return { t, across, down };
       }
     const t = items.find((_, i) => {
-      const o = el.opts[i];
+      const o = el.tags[i];
       return (
         x >= o.offsetLeft && x <= o.offsetLeft + o.offsetWidth && y >= o.offsetTop && y <= o.offsetTop + o.offsetHeight
       );
@@ -525,12 +568,18 @@ export function createThemeTags(api) {
     return t ? { t, label: true } : null;
   }
 
-  function setHot(i) {
-    if (i === hot) return;
-    el.opts[hot]?.classList.remove("is-hot");
-    hot = i;
-    el.opts[i]?.classList.add("is-hot");
-    el.list.style.cursor = i < 0 ? "" : "pointer";
+  function setHot(t, face = null) {
+    if (t === hot && face === hotFace) return;
+    const mark = on => {
+      if (hot) el.tags[hot.i].classList.toggle("is-hot", on);
+      if (hotFace) el.opts[hotFace.k].classList.toggle("is-hot", on);
+    };
+    mark(false);
+    hot = t;
+    hotFace = face;
+    mark(true);
+    turnTags();
+    el.list.style.cursor = t ? "pointer" : "";
   }
 
   function onDown(e) {
@@ -558,7 +607,7 @@ export function createThemeTags(api) {
     if (!hit) return;
     ptr.item = hit.t;
     ptr.hit = hit;
-    setHot(hit.t.i);
+    setHot(hit.t, hit.face);
     if (swarm && !calm && !hit.label) swarm.kick(hit.t, 0, 0, -70, hit.across * 200);
   }
 
@@ -595,7 +644,7 @@ export function createThemeTags(api) {
     }
     if (ptr.drag === true) return;
     const hit = pick(x, y);
-    if (e.pointerType !== "touch" || ptr.drag) setHot(hit ? hit.t.i : -1);
+    if (e.pointerType !== "touch" || ptr.drag) setHot(hit?.t || null, hit?.face);
     if (hit && !hit.label && swarm && !calm && !ptr.item && Math.hypot(dx, dy) > 1.5) {
       const px = ptr.vx * 0.085,
         py = -ptr.vy * 0.085,
@@ -606,15 +655,15 @@ export function createThemeTags(api) {
 
   function onUp(e) {
     if (e.pointerId !== ptr.id) return;
-    const picked = !ptr.drag && ptr.item;
+    const picked = !ptr.drag && ptr.item && (ptr.hit.face || faceOf(ptr.item));
     release();
-    if (picked) choose(picked.i);
-    if (e.pointerType === "touch") setHot(-1);
+    if (picked) choose(picked.k);
+    if (e.pointerType === "touch") setHot(null);
   }
   function onCancel(e) {
     if (e.pointerId !== ptr.id) return;
     release();
-    setHot(-1);
+    setHot(null);
   }
   function release() {
     if (ptr.item) ptr.item.grab = null;
@@ -631,19 +680,22 @@ export function createThemeTags(api) {
     aimAtActive();
     if (quiet) return;
     dlg.classList.add("tags-kb");
-    setHot(-1);
-    if (swarm && !calm) swarm.kick(items[i], (items[i].seed - 0.5) * 260, 0, -110, 190);
+    setHot(null);
+    turnTags();
+    const { t } = options[i];
+    if (swarm && !calm) swarm.kick(t, (t.seed - 0.5) * 260, 0, -110, 190);
   }
 
   function rowStep(by) {
-    const from = items[active],
+    const from = options[active].t,
       row = from.row + by;
     if (row < 0 || row >= box.counts.length) return active;
-    return items.filter(t => t.row === row).sort((a, b) => Math.abs(a.sx - from.sx) - Math.abs(b.sx - from.sx))[0].i;
+    return items.filter(t => t.row === row).sort((a, b) => Math.abs(a.sx - from.sx) - Math.abs(b.sx - from.sx))[0]
+      .faces[0].k;
   }
 
   function onKey(e) {
-    const n = items.length,
+    const n = options.length,
       button = e.target.closest("button");
     if (active < 0) active = currentIndex();
     if (e.key === "Escape") {
@@ -691,21 +743,21 @@ export function createThemeTags(api) {
     if (Math.abs(wheel) < 50) return;
     const by = Math.sign(wheel);
     wheel = 0;
-    setActive(((active < 0 ? currentIndex() : active) + by + items.length) % items.length);
+    setActive(((active < 0 ? currentIndex() : active) + by + options.length) % options.length);
   }
 
   /* ---------- выбор ---------- */
   function choose(i) {
     if (state !== "open") return;
     setActive(i, true);
-    const t = items[i];
-    if (t.theme.key !== api.current()) {
+    const { theme, t } = options[i];
+    if (theme.key !== api.current()) {
       shot = pageBackground();
-      api.apply(t.theme.key);
+      api.apply(theme.key);
     } else if (swarm && !calm) swarm.kick(t, 0, 60, -160, 260);
   }
 
-  api.onTheme((key, prev) => {
+  api.onTheme(key => {
     if (!dlg || state === "closed") return;
     showCurrent();
     loadEnv();
@@ -717,11 +769,9 @@ export function createThemeTags(api) {
       el.prev.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "cubic-bezier(.4,0,.3,1)" });
       shot = null;
     }
-    const from = items.find(t => t.theme.key === prev),
-      to = items.find(t => t.theme.key === key);
-    if (from) from.target = 0;
+    turnTags(); // выбранный жетон поворачивается оборотом - там эмаль целая
+    const to = options.find(o => o.theme.key === key)?.t;
     if (!to) return;
-    to.target = Math.PI; // выбранный жетон поворачивается оборотом - там эмаль целая
     to.at = performance.now() + 240;
     if (swarm && !calm) swarm.kick(to, (to.seed - 0.5) * 160, 130, 260, -620);
   });

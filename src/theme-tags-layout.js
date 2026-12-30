@@ -5,11 +5,10 @@ export const HOLE = 0.1; // центр отверстия от верхнего 
 /* камера стоит так, чтобы единица сцены была равна CSS-пикселю */
 export const cameraDistance = h => Math.max(1100, h * 1.75);
 
-/* второй состав группировки висит сразу за первым */
-export function orderThemes(themes) {
-  const list = themes.filter(t => !t.pair);
-  for (const t of themes) if (t.pair) list.splice(list.findIndex(x => x.key === t.pair) + 1, 0, t);
-  return list;
+/* Жетоны окна: у каждого список тем по сторонам. Второй состав (pair) - оборот жетона первого, а не отдельный жетон. */
+export function groupThemes(themes) {
+  const second = t => t.pair && themes.some(x => x.key === t.pair && !x.pair);
+  return themes.filter(t => !second(t)).map(t => [t, ...themes.filter(x => x.pair === t.key).slice(0, 1)]);
 }
 
 export const isCompact = (w, h) => w < 600 || h < 420;
@@ -33,15 +32,4 @@ export function layoutRows(count, w, h) {
     if (!best || tagW > best.tagW) best = { tagW, stepX, stepY, counts, labelH, gap };
   }
   return best;
-}
-
-/* оба состава одной группировки не должны разойтись по разным рядам: at - номер второго состава в общем порядке */
-export function keepPair(counts, at) {
-  const breaks = list => {
-    let n = 0;
-    return list.some(c => (n += c) === at);
-  };
-  const out = [...counts];
-  for (let i = 0; i < counts.length && breaks(out); i++) out.push(out.shift());
-  return out;
 }

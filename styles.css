@@ -2061,6 +2061,39 @@ html.tags-on body > :not(.site-header, .tags-dlg, .zone-bg, .ny-layer) {
   margin-top: -1px;
   white-space: nowrap;
 }
+/* два состава на одном жетоне: переключатель под названием, лицевая сторона - первый, оборот - второй */
+.tags-duo {
+  display: flex;
+  flex: none;
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgba(8, 9, 11, 0.74);
+}
+.tags-squad {
+  font:
+    400 13px/1.2 Rubik,
+    sans-serif;
+  color: #d5cfc3;
+  padding: 2px 8px;
+  white-space: nowrap;
+  transition:
+    color 0.18s,
+    background 0.18s;
+}
+.tags-squad i {
+  font-style: normal;
+}
+.tags-squad + .tags-squad {
+  box-shadow: inset 1px 0 rgba(236, 231, 221, 0.22);
+}
+.tags-squad.is-hot {
+  color: #14110c;
+  background: #ece7dd;
+}
+.tags-squad.is-on {
+  color: #0b0c0e;
+  background: var(--tags-c);
+}
 .tags-check {
   display: none;
   margin: 0 6px 0 0;
@@ -2082,6 +2115,9 @@ html.tags-on body > :not(.site-header, .tags-dlg, .zone-bg, .ny-layer) {
     0 0 0 2px #0b0c0e,
     0 0 0 4px #fff;
 }
+.tags-kb .tags-list:focus-visible .tags-squad.is-act {
+  box-shadow: inset 0 0 0 2px #fff;
+}
 .tags-bar {
   position: absolute;
   left: 0;
@@ -2091,6 +2127,7 @@ html.tags-on body > :not(.site-header, .tags-dlg, .zone-bg, .ny-layer) {
   align-items: center;
   gap: 10px;
   padding: 10px max(28px, 3.5vw) 18px;
+  pointer-events: none; /* подписи нижнего ряда заходят на панель: нажатия ловят только её кнопки */
   opacity: 0;
   transition: opacity 0.24s ease;
 }
@@ -2136,6 +2173,9 @@ html.tags-on body > :not(.site-header, .tags-dlg, .zone-bg, .ny-layer) {
   transition:
     background 0.16s,
     color 0.16s;
+}
+.tags-in:not(.tags-out) .tags-ctl {
+  pointer-events: auto;
 }
 .tags-ctl:hover,
 .tags-x:hover {
@@ -2217,9 +2257,18 @@ html.tags-on body > :not(.site-header, .tags-dlg, .zone-bg, .ny-layer) {
   white-space: normal;
   width: min-content;
 }
-.tags-compact .tags-label small.tags-one {
-  white-space: nowrap;
-  width: auto;
+.tags-compact .tags-duo {
+  margin-top: 1px;
+}
+.tags-compact .tags-squad {
+  min-width: 34px;
+  padding: 2px 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: center;
+}
+.tags-compact .tags-squad i {
+  display: none;
 }
 .tags-tight .tags-long,
 .tags-compact .tags-long {
@@ -2323,6 +2372,13 @@ html.tags-on body > :not(.site-header, .tags-dlg, .zone-bg, .ny-layer) {
   width: 76%;
   height: auto;
   filter: saturate(0.75) brightness(0.8);
+}
+.tags-plate svg + svg,
+.is-back .tags-plate svg:not(:only-child) {
+  opacity: 0;
+}
+.is-back .tags-plate svg + svg:not(:only-child) {
+  opacity: 1;
 }
 .tags-flat .is-on .tags-hang {
   transform: scale(1.07);

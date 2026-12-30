@@ -325,16 +325,18 @@ export class TagScene {
   buildTags() {
     const count = this.items.length,
       geometry = tagGeometry();
-    const tile = new Float32Array(count * 2),
+    const tile = new Float32Array(count * 4), // место в атласе: xy - лицевая сторона, zw - оборот
       tint = new Float32Array(count * 3);
     const state = (this.state = new InstancedBufferAttribute(new Float32Array(count * 4), 4));
     this.items.forEach((t, i) => {
-      tile[i * 2] = i % COLS;
-      tile[i * 2 + 1] = ROWS - 1 - Math.floor(i / COLS);
-      new Color(t.theme.color).toArray(tint, i * 3);
+      const { faces } = t;
+      [faces[0].k, faces[faces.length - 1].k].forEach((k, side) =>
+        tile.set([k % COLS, ROWS - 1 - Math.floor(k / COLS)], i * 4 + side * 2)
+      );
+      new Color(faces[0].theme.color).toArray(tint, i * 3);
     });
     state.setUsage(DynamicDrawUsage);
-    geometry.setAttribute("aTile", new InstancedBufferAttribute(tile, 2));
+    geometry.setAttribute("aTile", new InstancedBufferAttribute(tile, 4));
     geometry.setAttribute("aState", state);
     geometry.setAttribute("aTint", new InstancedBufferAttribute(tint, 3));
     const material = new MeshPhysicalMaterial({
@@ -354,7 +356,7 @@ export class TagScene {
         .replace(
           "#include <common>",
           `#include <common>
-        attribute vec2 aTile; attribute vec4 aState; attribute vec3 aTint; varying vec2 vL, vTile; varying vec4 vS; varying vec3 vTint, vT, vB, vON;`
+        attribute vec4 aTile, aState; attribute vec3 aTint; varying vec2 vL; varying vec4 vS, vTile; varying vec3 vTint, vT, vB, vON;`
         )
         .replace(
           "#include <begin_vertex>",
@@ -366,32 +368,34 @@ export class TagScene {
         .replace(
           "#include <common>",
           `#include <common>
-        uniform sampler2D tA, tR, tD; varying vec2 vL, vTile; varying vec4 vS; varying vec3 vTint, vT, vB, vON;
+        uniform sampler2D tA, tR, tD; varying vec2 vL; varying vec4 vS, vTile; varying vec3 vTint, vT, vB, vON;
         float gM, gR; vec3 gE; vec2 gN; float gF, gSide;`
         )
         .replace(
           "#include <map_fragment>",
           `
         gSide = sign(vON.z + 1e-5); gF = smoothstep(.75, .95, abs(vON.z)); float back = gSide < 0. ? 1. : 0.;
+        /* у двустороннего жетона обе стороны с эмблемами: целой эмаль становится у выбранного, какой бы стороной он ни висел */
+        float duo = step(.5, dot(abs(vTile.xy - vTile.zw), vec2(1.))), fresh = mix(back, vS.x, duo);
         vec2 l = clamp(vL, vec2(.004), vec2(.996, ${TAG_H - 0.004})); if (back > .5) l.x = 1. - l.x;
-        vec2 uvA = (vTile + vec2(l.x, l.y / ${TAG_H})) / vec2(${COLS}., ${ROWS}.);
+        vec2 uvA = (mix(vTile.xy, vTile.zw, back) + vec2(l.x, l.y / ${TAG_H})) / vec2(${COLS}., ${ROWS}.);
         vec2 dx = dFdx(vL) / vec2(${COLS}., ${(ROWS * TAG_H).toFixed(3)}), dy = dFdy(vL) / vec2(${COLS}., ${(ROWS * TAG_H).toFixed(3)});
         vec4 A = textureGrad(tA, uvA, dx, dy), Q = textureGrad(tR, uvA, dx, dy);
         vec2 du = vL * .62 + vec2(vS.z * 7.13 + back * .37, vS.z * 3.71); vec4 D = texture2D(tD, du); float stamp = l.y < .19 ? A.a * gF : 0.;
-        vec3 ec = pow(max(A.rgb, 0.), vec3(2.2)); float lit = vS.x * back;
+        vec3 ec = pow(max(A.rgb, 0.), vec3(2.2)); float lit = vS.x * max(back, duo);
         float dEdge = min(min(vL.x, 1. - vL.x), min(vL.y, ${TAG_H} - vL.y)), rim = 1. - smoothstep(.03, .075, dEdge);
         /* эмаль на лицевой стороне сбита и потускнела, на обороте целая */
-        float chip = smoothstep(.665, .70, D.w + (1. - Q.z) * .05) * (1. - back);
+        float chip = smoothstep(.665, .70, D.w + (1. - Q.z) * .05) * (1. - fresh);
         float en = Q.z * (1. - chip) * gF, worn = smoothstep(.42, .72, D.z);
         vec3 steel = mix(vec3(.50, .49, .475), vec3(.25, .24, .23), worn * .75);
         steel = mix(steel, vec3(.78, .76, .73), max(rim, 1. - gF) * .7);                 // край отполирован руками
         steel = mix(steel, vec3(.34, .215, .13), smoothstep(.6, .8, D.z * .8 + (1. - Q.w) * .45) * .6 * gF); // ржа во впадинах
         steel *= mix(1., mix(Q.w * Q.w, .16, stamp), .88 * gF);
-        ec = mix(ec * mix(.62, .9, D.z), ec, back); ec += .012;
+        ec = mix(ec * mix(.62, .9, D.z), ec, fresh); ec += .012;
         diffuseColor.rgb = mix(steel, ec, en); gM = 1. - en;
-        gR = mix(mix(.33, .56, D.z) - rim * .1, mix(.34, .16, back) + D.z * .12, en);
+        gR = mix(mix(.33, .56, D.z) - rim * .1, mix(.34, .16, fresh) + D.z * .12, en);
         gE = (ec * .62 + vTint * .02) * en * lit * vS.w + ec * en * .13 * (1. - lit); // эмаль читается и вдали от лампы
-        gN = ((Q.xy - .5) * 2.3 * gF + (D.xy - .5) * mix(.62, .16, en) * mix(1., .6, back)) * vec2(1., 1.);`
+        gN = ((Q.xy - .5) * 2.3 * gF + (D.xy - .5) * mix(.62, .16, en) * mix(1., .6, fresh)) * vec2(1., 1.);`
         )
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = gR;")
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = gM;")
