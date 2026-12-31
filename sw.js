@@ -148,6 +148,8 @@ self.addEventListener("fetch", e => {
   if (url.origin !== self.location.origin || url.pathname === "/sw.js") return;
   /* видео и любые запросы с Range (браузер просит файл кусками) отдаём браузеру как есть */
   if (req.headers.has("range") || req.destination === "video" || req.destination === "audio") return;
+  /* большой снимок для скачивания (десятки МБ) в кэш не кладём */
+  if (url.pathname.startsWith("/assets/photo/")) return;
   if (req.mode === "navigate") {
     e.respondWith(page(req, url));
     return;

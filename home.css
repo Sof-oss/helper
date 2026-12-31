@@ -1174,6 +1174,7 @@ html.news-sheet-open {
 .zone-news:not(.open) .zn-compact .zn-points,
 .zone-news:not(.open) .zn-compact .zn-shots,
 .zone-news:not(.open) .zn-compact .zn-raid-report,
+.zone-news:not(.open) .zn-compact .zn-photo-link,
 .zone-news:not(.open) .zn-compact .zn-event {
   display: none;
 }
@@ -1464,6 +1465,21 @@ html.news-sheet-open {
 }
 .zn-link:hover svg {
   transform: translate(2px, -2px);
+}
+/* «Скачать фото целиком» (поле photo): та же кнопка, рядом размер файла */
+.zn-photo-link {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  min-height: 44px;
+}
+.zn-photo-link small {
+  font: inherit;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  opacity: 0.75;
+}
+.zn-photo-link:hover svg {
+  transform: translateY(2px);
 }
 .zn-raid-report {
   --raid-accent: color-mix(in srgb, var(--accent) 65%, #fff);
@@ -2166,6 +2182,13 @@ html.news-sheet-open {
 }
 .zn-ev-tabun img {
   filter: brightness(1.1) contrast(1.05);
+}
+/* общее новогоднее фото (event: "newyear-photo"): все сталкеры у ДК «Колос», золотая метка «С Новым годом!» */
+.zn-ev-newyear-photo {
+  --ev: #f0c25a;
+}
+.zn-ev-newyear-photo img {
+  filter: brightness(1.12) contrast(1.04);
 }
 /* урон по боссам (event: "boss-damage"): сталкеры со всех сторон стреляют по Табуну, оранжевая метка */
 .zn-ev-boss-damage {

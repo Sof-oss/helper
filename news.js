@@ -1,6 +1,64 @@
 /* «Новости Зоны» на главной: выпуски «Радио Зоны», ведущий - Маяк (характер и правила подачи - скилл zone-radio). */
 window.ZONE_NEWS = [
   {
+    date: "2026-12-31",
+    title: "С Новым 2027 годом, сталкеры! Общее фото у ДК «Колос»",
+    format: "reportage",
+    text: "Здравствуйте, дорогие радиослушатели! У микрофона Маяк. Под самый Новый год сталкеры собрались у ДК «Колос» на одно большое общее фото! В кадр поместилось 489 игроков, все группировки и даже администрация. У каждого на груди нашивка с ником, так что ищите себя, а я пока скажу несколько тёплых слов",
+    note: {
+      title: "Фото на память",
+      text: "Вы только посмотрите на этот снимок! Долг стоит рядом со Свободой, и никто ни на кого не косится. Учёные выбрались из лабораторий, Бандиты держат руки на виду, а Монолит улыбается, и от этого даже немного не по себе. Те, кто ходит по Зоне в одиночку, тоже пришли. Может, для мира в Зоне всё это время не хватало только фотографа?\n\nАдминистрацию вы узнаете по белым халатам. У одного из админов в руках пульт с большой красной кнопкой, и я очень прошу её не нажимать. А за спинами у всех пристроились Табун и Клешня под шубой. Их, признаться, никто не звал. Но кто же выгоняет гостей в новогоднюю ночь?\n\nИгре всего семь месяцев, и этот Новый год у нас первый. А номера у новичков уже перевалили за 14 тысяч! Кто-то уже командует группировкой, а кто-то только вчера взял в руки первый пистолет. Все на одном снимке, конечно, не поместились. Если себя не нашли, знайте, эти слова и для вас тоже.\n\nСохраните фотографию себе. Когда-нибудь вы откроете её и найдёте тех, с кем ловили урон по боссам и держали точки. Кого будете искать первым?\n\nС Новым годом, дорогие друзья! Пусть тайники попадаются полные, боссы слабеют от одного вашего вида, а из каждой вылазки вы возвращаетесь своим ходом. Берегите тех, кто стоит с вами рядом, и не только на фотографии. Услышимся уже в 2027 году, всегда ваш Маяк"
+    },
+    photo: {
+      src: "/assets/photo/heart-of-the-zone-2027.jpg",
+      label: "Скачать фото целиком",
+      size: "JPG, 28 МБ"
+    },
+    shots: [
+      {
+        src: "/assets/news/2026-12-31-photo-1.webp",
+        thumb: "/assets/news/2026-12-31-photo-1-480.webp",
+        alt: "Общее фото крупно: слева вверху"
+      },
+      {
+        src: "/assets/news/2026-12-31-photo-2.webp",
+        thumb: "/assets/news/2026-12-31-photo-2-480.webp",
+        alt: "Общее фото крупно: левее центра вверху"
+      },
+      {
+        src: "/assets/news/2026-12-31-photo-3.webp",
+        thumb: "/assets/news/2026-12-31-photo-3-480.webp",
+        alt: "Общее фото крупно: правее центра вверху"
+      },
+      {
+        src: "/assets/news/2026-12-31-photo-4.webp",
+        thumb: "/assets/news/2026-12-31-photo-4-480.webp",
+        alt: "Общее фото крупно: справа вверху"
+      },
+      {
+        src: "/assets/news/2026-12-31-photo-5.webp",
+        thumb: "/assets/news/2026-12-31-photo-5-480.webp",
+        alt: "Общее фото крупно: слева внизу"
+      },
+      {
+        src: "/assets/news/2026-12-31-photo-6.webp",
+        thumb: "/assets/news/2026-12-31-photo-6-480.webp",
+        alt: "Общее фото крупно: левее центра внизу"
+      },
+      {
+        src: "/assets/news/2026-12-31-photo-7.webp",
+        thumb: "/assets/news/2026-12-31-photo-7-480.webp",
+        alt: "Общее фото крупно: правее центра внизу"
+      },
+      {
+        src: "/assets/news/2026-12-31-photo-8.webp",
+        thumb: "/assets/news/2026-12-31-photo-8-480.webp",
+        alt: "Общее фото крупно: справа внизу"
+      }
+    ],
+    event: "newyear-photo"
+  },
+  {
     date: "2026-12-30",
     title: "Урон по боссам: 65 миллионов за два дня",
     format: "chronicle",
@@ -861,6 +919,8 @@ window.ZONE_NEWS = [
     tabun:
       '<div class="zn-event zn-ev-tabun" aria-hidden="true"><img src="/assets/event-tabun-600.webp" srcset="/assets/event-tabun-600.webp 600w, /assets/event-tabun-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Вышло</span></div>',
     /* урон по боссам: сталкеры со всех сторон стреляют по Табуну на заснеженном поле, 16:9 для сайта и ВК, оранжевая метка «Урон по боссам» */
+    "newyear-photo":
+      '<div class="zn-event zn-ev-newyear-photo" aria-hidden="true"><img src="/assets/event-newyear-photo-600.webp" srcset="/assets/event-newyear-photo-600.webp 600w, /assets/event-newyear-photo-1200.webp 1200w, /assets/event-newyear-photo-2400.webp 2400w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">С Новым годом!</span></div>',
     "boss-damage":
       '<div class="zn-event zn-ev-boss-damage" aria-hidden="true"><img src="/assets/event-boss-damage-600.webp" srcset="/assets/event-boss-damage-600.webp 600w, /assets/event-boss-damage-1200.webp 1200w" sizes="(max-width: 760px) 92vw, 460px" width="1200" height="675" alt="" loading="lazy" decoding="async"><span class="zn-ev-soon">Урон по боссам</span></div>'
   };
@@ -1003,6 +1063,16 @@ window.ZONE_NEWS = [
         "</span>" +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>'
       : "";
+  /* photo: кнопка «скачать» для большого снимка. Сам файл лежит в assets/photo, мимо кэша сайта (sw.js) */
+  const photoLink = n =>
+    n.photo && n.photo.src
+      ? '<a class="zn-link zn-photo-link" href="' +
+        esc(n.photo.src) +
+        '" download>' +
+        esc(n.photo.label || "Скачать фото") +
+        (n.photo.size ? "<small>" + esc(n.photo.size) + "</small>" : "") +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>'
+      : "";
   /* группа «Радио Зоны» в ВК: тихая ссылка в строке эфира и небольшая кнопка в шапке листа «крупнее».
      Кнопка есть у каждой новости: ссылка внизу (vkLink) ведёт в другое место, в официальное сообщество игры.
      Большая кнопка подписки на сайте одна - .hero-vk на первом экране (index.html) */
@@ -1074,6 +1144,7 @@ window.ZONE_NEWS = [
       paragraphs(n, seen) +
       raidReport(n) +
       shots(n) +
+      photoLink(n) +
       vkLink(n) +
       "</li>"
     );
@@ -1091,6 +1162,7 @@ window.ZONE_NEWS = [
       paragraphs(n, seen) +
       raidReport(n) +
       shots(n) +
+      photoLink(n) +
       vkLink(n) +
       "</div>"
     );
