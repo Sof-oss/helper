@@ -11,15 +11,15 @@ const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
 
 const ny = require("../season-ny.js");
 
-test("SEASON_NY: окно с 1 декабря по 15 января в режиме auto", () => {
+test("SEASON_NY: окно с 1 декабря по 23 января в режиме auto", () => {
   assert.equal(ny.SEASON_NY.mode, "auto");
   assert.equal(ny.SEASON_NY.from, "12-01");
-  assert.equal(ny.SEASON_NY.to, "01-15");
+  assert.equal(ny.SEASON_NY.to, "01-23");
 
   assert.equal(ny.inSeasonWindow(ny.SEASON_NY, new Date("2026-12-01T12:00:00")), true);
   assert.equal(ny.inSeasonWindow(ny.SEASON_NY, new Date("2026-12-31T23:59:00")), true);
-  assert.equal(ny.inSeasonWindow(ny.SEASON_NY, new Date("2027-01-15T12:00:00")), true);
-  assert.equal(ny.inSeasonWindow(ny.SEASON_NY, new Date("2027-01-16T12:00:00")), false);
+  assert.equal(ny.inSeasonWindow(ny.SEASON_NY, new Date("2027-01-23T23:59:00")), true);
+  assert.equal(ny.inSeasonWindow(ny.SEASON_NY, new Date("2027-01-24T00:00:00")), false);
   assert.equal(ny.inSeasonWindow(ny.SEASON_NY, new Date("2026-11-30T12:00:00")), false);
   assert.equal(ny.inSeasonWindow({ mode: "off", from: "12-01", to: "01-15" }, new Date("2026-12-25T12:00:00")), false);
   assert.equal(ny.inSeasonWindow({ mode: "on", from: "12-01", to: "01-15" }, new Date("2026-07-10T12:00:00")), true);
@@ -134,7 +134,11 @@ test("сюжет сезона: отсчёт до 31 декабря, курант
   assert.equal(ny.getSeasonPhase(new Date("2027-01-10T12:00:00")), "mid-jan");
   assert.equal(ny.getSeasonPhase(new Date("2027-01-13T18:00:00")), "old-ny");
   assert.equal(ny.getSeasonPhase(new Date("2027-01-14T22:00:00")), "old-ny");
-  assert.equal(ny.getSeasonPhase(new Date("2027-01-15T12:00:00")), "finale");
+  assert.equal(ny.getSeasonPhase(new Date("2027-01-15T12:00:00")), "mid-jan");
+  assert.equal(ny.getSeasonPhase(new Date("2027-01-22T12:00:00")), "mid-jan");
+  assert.equal(ny.getSeasonPhase(new Date("2027-01-23T12:00:00")), "finale");
+  assert.equal(ny.hasFireworks(new Date("2027-01-15T12:00:00")), false);
+  assert.equal(ny.hasFireworks(new Date("2027-01-23T12:00:00")), false);
 
   const cd = ny.getCountdownToMidnight(new Date("2026-12-31T23:55:10"));
   assert.equal(cd.hhmmss, "00:04:50");
@@ -378,6 +382,45 @@ test("открытка ПДА: только шеврон, никнейм, уро
   const nyJs = read("newyear.js");
   assert.ok(mp.includes("openPostcard"), "my-place.js должен открывать новогоднюю открытку");
   assert.ok(nyJs.includes("openPostcard"), "newyear.js должен рисовать и скачивать новогоднюю открытку");
+  /* эмблемы-файлы («Варта», Mercs): SVG-картинка их не загрузит, открытка обязана брать файл напрямую */
+  assert.ok(read("ui.js").includes('<image href="/assets/emblem-'), "в ui.js есть эмблемы-файлы");
+  assert.match(nyJs, /function loadPostcardEmblem[\s\S]*?<image href="[\s\S]*?loadImgPromise\(file\[1\]\)/);
+});
+
+test("открытка поздравляет с тем праздником, который сегодня", () => {
+  const wish = (y, m, d) => ny.getPostcardWish(new Date(y, m, d, 12));
+  const plain = { title: "С Новым годом!", short: "С Новым 2027 годом", day: "01.01" };
+  for (const [y, m, d, want] of [
+    [2026, 11, 20, plain],
+    [2026, 11, 31, plain],
+    [2027, 0, 1, plain],
+    [2027, 0, 6, plain],
+    [2027, 0, 7, { title: "С Рождеством!", short: "С Рождеством · 2027", day: "07.01" }],
+    [2027, 0, 8, plain],
+    [2027, 0, 12, plain],
+    [2027, 0, 13, { title: "Со Старым Новым годом!", short: "Со Старым Новым годом · 2027", day: "14.01" }],
+    [2027, 0, 14, { title: "Со Старым Новым годом!", short: "Со Старым Новым годом · 2027", day: "14.01" }],
+    [2027, 0, 15, plain],
+    [2027, 0, 23, plain]
+  ]) {
+    const got = wish(y, m, d);
+    assert.equal(got.year, 2027);
+    assert.equal(got.lines.length, 2);
+    assert.deepEqual({ title: got.title, short: got.short, day: got.day }, want, `${d}.${m + 1}`);
+  }
+  assert.equal(wish(2027, 0, 7).heading, "Рождественская открытка");
+  /* в последние сутки счётчик не показывает «0 дней» */
+  assert.equal(ny.getNewYearCountdown(new Date(2026, 11, 31, 23, 59, 48)).label, "00 ч 00 мин 12 с");
+  assert.equal(ny.getNewYearCountdown(new Date(2026, 11, 30, 22, 30)).label, "1 день 01 ч 30 мин");
+});
+
+test("кнопка «Общее фото» ведёт на существующую новость и не переживает свой сезон", async () => {
+  const { loadZoneNews, newsId } = await import("../tools/vk-post.mjs");
+  const id = ny.getSeasonPhoto(new Date("2027-01-02T12:00:00"));
+  const ids = Array.from(loadZoneNews(), entry => newsId("zn", entry.date, entry.title));
+  assert.ok(ids.includes(id), "ссылка зависит от даты и заголовка новости: " + id);
+  assert.equal(ny.getSeasonPhoto(new Date("2027-01-23T12:00:00")), id);
+  assert.equal(ny.getSeasonPhoto(new Date("2027-12-31T12:00:00")), "");
 });
 
 test("боссы без шапок Деда Мороза, зимнее интро ПДА и зимняя 404", () => {

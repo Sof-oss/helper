@@ -39,7 +39,7 @@ test("sw.js: метки версии и статической оболочки,
   assert.match(sw, /news-links-data\\\.js/);
 });
 
-test("зимние иконки: 15 января ещё снежные, 16 января сборка возвращает обычные", () => {
+test("зимние иконки: 23 января ещё снежные, 24 января сборка возвращает обычные", () => {
   const build = day => {
     const out = fs.mkdtempSync(path.join(os.tmpdir(), "hotz-icons-"));
     try {
@@ -71,11 +71,11 @@ test("зимние иконки: 15 января ещё снежные, 16 ян�
     }
   };
   assert.ok(
-    build("2027-01-15").every(u => /-winter/.test(u)),
+    build("2027-01-23").every(u => /-winter/.test(u)),
     "в сезон все иконки зимние"
   );
   assert.ok(
-    build("2027-01-16").every(u => !/-winter/.test(u)),
+    build("2027-01-24").every(u => !/-winter/.test(u)),
     "после сезона все иконки обычные"
   );
 });

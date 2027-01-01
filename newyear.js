@@ -167,7 +167,24 @@
     });
   }
 
-  function startFireworks(immediateSalvo) {
+  /* На главной салют идёт всё время. На остальных страницах - один залп при входе, чтобы не мешал читать;
+     если открыто поздравление или открытка, залп ждёт их закрытия. */
+  var salvoDue = false;
+  function salute(immediateSalvo) {
+    if (isHome()) {
+      startFireworks(immediateSalvo);
+      return;
+    }
+    salvoDue = true;
+    later(fireSalvo, 900);
+  }
+  function fireSalvo() {
+    if (!running || !salvoDue || greetOverlay || pcOverlay) return;
+    salvoDue = false;
+    startFireworks(true, true);
+  }
+
+  function startFireworks(immediateSalvo, once) {
     if (!bgLayer || fwCanvas || rm.matches) return;
     fwCanvas = el("canvas", "ny-fireworks");
     fwCanvas.setAttribute("aria-hidden", "true");
@@ -237,7 +254,11 @@
     } else {
       launchRocket("l");
     }
-    fwNextBurst = performance.now() + 900;
+    if (once) {
+      launchRocket("l");
+      launchRocket("r");
+    }
+    fwNextBurst = once ? Infinity : performance.now() + 900;
 
     var fwLast = 0;
     function tick(now) {
@@ -292,6 +313,7 @@
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+      if (once && !rockets.length && !sparks.length) stopFireworks();
     }
 
     fwRaf = requestAnimationFrame(tick);
@@ -538,12 +560,12 @@
 
   var SIDOR_LINES = [
     "Ну, здорово, сталкер! С Новым годом тебя! Хабара побольше, да чтоб выброс стороной обходил!",
-    "Короче, бродяга, я тебя с Новым годом поздравляю и в благородство играть не буду: заглянешь после курантов - подгоню тушёночки!",
+    "Короче, бродяга, я тебя с Новым годом поздравляю и в благородство играть не буду: заглянешь на огонёк - подгоню тушёночки!",
     "В честь праздника консервы сегодня почти без наценки… С Новым годом, меченый!",
     "Пусть аномалии не цепляют, болты не кончаются, а ПДА ловит только добрые вести. С праздником!",
     "В бункере порядок: мандарины свежие, гирлянда не коротит - гуляем, сталкер! С Новым годом!",
     "Запомни: кто в Новый год к Сидоровичу заглянул - тому весь год в вылазках везёт!",
-    "С Новым годом, боец! Пусть в следующем году в схроне всегда лежит лишний артефакт!"
+    "С Новым годом, боец! Пусть в новом году в схроне всегда лежит лишний артефакт!"
   ];
   var SIDOR_BAG_KEY = "hotzNySidorBag";
   var sidorState = { bag: [], last: -1, day: "" };
@@ -1015,8 +1037,11 @@
     if (storyDay !== day) {
       var first = !storyDay;
       storyDay = day;
-      if (CORE.hasFireworks(now)) startFireworks(!first);
-      else stopFireworks();
+      if (CORE.hasFireworks(now)) salute(!first);
+      else {
+        salvoDue = false;
+        stopFireworks();
+      }
       if (greetOverlay) {
         updateGreeting(greetOverlay, CORE.getGreetingContent(now), now);
         markGreeted(now);
@@ -1043,6 +1068,7 @@
     greetOverlay.classList.remove("open");
     var elToRemove = greetOverlay;
     greetOverlay = null;
+    if (salvoDue) later(fireSalvo, 250);
     elToRemove.inert = true;
     later(function () {
       elToRemove.remove();
@@ -1072,6 +1098,7 @@
     card.querySelector(".ny-greet-title").textContent = copy.title;
     card.querySelector(".ny-greet-text").textContent = copy.text;
     card.querySelector(".ny-greet-btn").textContent = "На сайт";
+    card.querySelector(".ny-greet-photo").hidden = !CORE.getSeasonPhoto(now);
   }
 
   /* Не выпускаем Tab на страницу за окном. */
@@ -1185,6 +1212,7 @@
       '<p class="ny-greet-post">Выбери одну из четырёх открыток, подпиши её своим позывным и отправь друзьям.</p>' +
       '<div class="ny-greet-actions">' +
       '<button type="button" class="ny-greet-pick" aria-haspopup="dialog"><svg width="19" height="16" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="1" width="20" height="16" rx="2"/><path d="m2 3 9 7 9-7"/></svg><span>Выбрать открытку</span></button>' +
+      '<button type="button" class="ny-greet-photo" hidden><svg width="20" height="17" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="1" width="20" height="16" rx="2"/><circle cx="7" cy="6.3" r="1.8"/><path d="m2 15 6-5 3.5 3L16 8l5 5"/></svg><span>Общее фото</span></button>' +
       '<button type="button" class="ny-greet-btn"></button>' +
       "</div>" +
       "</div>";
@@ -1201,6 +1229,12 @@
     updateGreeting(overlay, copy, now);
     if (copy.upcoming && !chimesTimer) syncChimesHud(now);
 
+    card.querySelector(".ny-greet-photo").addEventListener("click", function () {
+      var news = CORE.getSeasonPhoto(new Date());
+      closeGreeting(false);
+      /* на главной новость открывается по смене хэша, с других страниц - переходом на главную */
+      if (news) location.href = "/#news=" + news;
+    });
     xBtn.addEventListener("click", function () {
       closeGreeting(true);
     });
@@ -1481,8 +1515,26 @@
     });
   }
 
-  function buildPostcardEmblemDataUrl(faction, color) {
+  /* Эмблема для холста. Часть группировок («Варта», Mercs и др.) хранит её файлом: SVG, открытый как картинка,
+     внешние файлы не загружает, и шеврон пропадал. Такой файл берём напрямую и кадрируем как в SVG (slice). */
+  function loadPostcardEmblem(faction, color) {
     var rawSvg = window.__factionPatch ? window.__factionPatch(faction, color) : "";
+    var file = /<image href="([^"]+)"/.exec(rawSvg);
+    if (!file) return loadImgPromise(buildPostcardEmblemDataUrl(rawSvg));
+    return loadImgPromise(file[1]).then(function (im) {
+      if (!im) return null;
+      var box = el("canvas");
+      box.width = 256;
+      box.height = 288;
+      var k = Math.max(256 / im.naturalWidth, 288 / im.naturalHeight),
+        w = im.naturalWidth * k,
+        h = im.naturalHeight * k;
+      box.getContext("2d").drawImage(im, (256 - w) / 2, (288 - h) / 2, w, h);
+      return box;
+    });
+  }
+
+  function buildPostcardEmblemDataUrl(rawSvg) {
     if (!rawSvg) {
       rawSvg =
         '<svg viewBox="0 0 64 72"><path d="M7 3h50a3 3 0 0 1 3 3v34c0 14-12 24-28 30C16 64 4 54 4 40V6a3 3 0 0 1 3-3z" fill="#0b0f14" stroke="#6f8496" stroke-width="3.5" stroke-linejoin="round"/></svg>';
@@ -1528,10 +1580,11 @@
   }
 
   /* Размер PNG задаётся макетом и не зависит от дисплея. */
-  function drawPostcardCanvas(paper, data, choice, art, emblem, year) {
+  function drawPostcardCanvas(paper, data, choice, art, emblem, wish) {
     const card = cards[choice],
       W = card.w,
       H = card.h,
+      year = wish.year,
       name = postcardNick(data.nick),
       fac = data.faction,
       detail = data.level ? (fac ? fac + "  ·  " : "") + "Ур. " + data.level : "Зимняя почта";
@@ -1635,7 +1688,7 @@
       star(302, 90, 9, gold);
       star(778, 90, 9, gold);
       text(String(year).split("").join(" "), 540, 104, 39, "NyCorm", gold, 256, "center", 600, 5);
-      text("С Новым годом!", 540, 244, 137, "NyHand", white, 916, "center", 600);
+      text(wish.title, 540, 244, 137, "NyHand", white, 916, "center", 600);
       text("Пусть у костра всегда будет место для своих.", 540, 1350, 49, "NyHand", white, 950, "center", 550);
       line(88, 1402, 992, 1402, "#e5cfac80", 1.6);
       patch(133, 1486, 90);
@@ -1669,8 +1722,8 @@
       fade(158, 290, "#031215");
       fade(1778, 1410, "#031215");
       const mint = "#73f4ce";
-      text("ПРИПЯТЬ   /   01.01." + year, 540, 185, 27, "ZoneMono", mint, 910, "center", 500, 5);
-      text("С НОВЫМ ГОДОМ", 540, 320, 124, "Oswald", "#eafffa", 926, "center", 600, 1);
+      text("ПРИПЯТЬ   /   " + wish.day + "." + year, 540, 185, 27, "ZoneMono", mint, 910, "center", 500, 5);
+      text(wish.title.replace("!", "").toUpperCase(), 540, 320, 124, "Oswald", "#eafffa", 926, "center", 600, 1);
       text("00:00", 540, 398, 40, "ZoneMono", white, 300, "center", 500, 9);
       line(324, 383, 415, 383, mint, 2);
       line(665, 383, 756, 383, mint, 2);
@@ -1691,8 +1744,10 @@
       c.save();
       c.translate(66, 114);
       c.rotate(-0.085);
-      text("С Новым", 0, 128, 147, "NyHand", red, 525, "left", 700);
-      text("годом!", 63, 264, 156, "NyHand", red, 395, "left", 700);
+      text(wish.lines[0], 0, 128, 147, "NyHand", red, 525, "left", 700);
+      /* короткая вторая строка стоит с отступом, длинной нужна вся ширина до шарфа */
+      const indent = wish.lines[1].length > 6 ? 0 : 63;
+      text(wish.lines[1], indent, 264, 156, "NyHand", red, 458 - indent, "left", 700);
       c.restore();
       text("Пусть каждая тропа", 81, 531, 50, "NyHand", ink, 442, "left", 600);
       text("ведёт домой.", 80, 589, 50, "NyHand", ink, 391, "left", 600);
@@ -1709,7 +1764,7 @@
       }
       text("КОРДОН", 0, -40, 25, "Oswald", ink, 130, "center", 600, 3);
       line(-85, -25, 85, -25, ink, 2);
-      text("01.01." + String(year).slice(-2), 0, 12, 31, "ZoneMono", ink, 164, "center", 600);
+      text(wish.day + "." + String(year).slice(-2), 0, 12, 31, "ZoneMono", ink, 164, "center", 600);
       line(-85, 25, 85, 25, ink, 2);
       star(0, 46, 12, ink);
       const stamp = c.createLinearGradient(-70, 0, 70, 0);
@@ -1745,7 +1800,7 @@
       text("АРТЕФАКТ", 86, 110, 23, "ZoneMono", gold, 399, "left", 500, 5);
       text("№ " + String(serial).padStart(5, "0"), 1114, 110, 25, "ZoneMono", gold, 399, "right", 500, 4);
       text("СЕРДЦЕ ЗОНЫ", 600, 1094, 116, "NyCorm", "#ffe3ac", 1059, "center", 600, 4);
-      text("С НОВЫМ " + year + " ГОДОМ", 600, 1170, 31, "Rubik", brass, 920, "center", 400, 8);
+      text(wish.short.toUpperCase(), 600, 1170, 31, "Rubik", brass, 920, "center", 400, 8);
       star(600, 1221, 14, brass);
       line(164, 1221, 558, 1221, "#d3a86ba0", 2);
       line(642, 1221, 1036, 1221, "#d3a86ba0", 2);
@@ -1765,6 +1820,7 @@
     pcOverlay.classList.remove("open");
     var elToRemove = pcOverlay;
     pcOverlay = null;
+    if (salvoDue) later(fireSalvo, 250);
     elToRemove.inert = true;
     later(function () {
       if (elToRemove.parentNode) elToRemove.remove();
@@ -1802,7 +1858,7 @@
     dialog.setAttribute("aria-labelledby", "nyPcTitle");
     dialog.innerHTML =
       '<div class="ny-pc-head">' +
-      '<h2 id="nyPcTitle">Новогодняя открытка</h2>' +
+      '<h2 id="nyPcTitle"></h2>' +
       '<button type="button" class="ny-pc-close" aria-label="Закрыть открытку">&times;</button>' +
       "</div>" +
       '<div class="ny-pc-body"><div class="ny-pc-canvas-wrap">' +
@@ -1833,15 +1889,14 @@
     var shareBtn = dialog.querySelector("[data-pc-share]");
     var choices = dialog.querySelector(".ny-pc-choices");
     var label = dialog.querySelector(".ny-pc-label");
-    var emblem = data.faction
-      ? loadImgPromise(buildPostcardEmblemDataUrl(data.faction, data.color))
-      : Promise.resolve(null);
+    var emblem = data.faction ? loadPostcardEmblem(data.faction, data.color) : Promise.resolve(null);
     var selected = -1,
       revision = 0,
       png = null,
       filename = "",
       saved = "";
-    var year = CORE.getGreetingContent(new Date()).targetYear;
+    var wish = CORE.getPostcardWish(new Date());
+    dialog.querySelector("#nyPcTitle").textContent = wish.heading;
     var nickInput = dialog.querySelector(".ny-pc-nick"),
       editTimer;
     if (nickInput) {
@@ -1898,7 +1953,7 @@
         .then(function (result) {
           if (!active(token)) return;
           if (!result[0]) throw new Error("Artwork");
-          drawPostcardCanvas(canvas, data, index, result[0], result[1], year);
+          drawPostcardCanvas(canvas, data, index, result[0], result[1], wish);
           canvas.style.visibility = "visible";
           canvas.toBlob(function (blob) {
             if (!active(token)) return;
@@ -1907,7 +1962,7 @@
               return;
             }
             png = blob;
-            filename = "ny-" + year + "-" + card.id + "-" + slug + ".png";
+            filename = "ny-" + wish.year + "-" + card.id + "-" + slug + ".png";
             try {
               localStorage.setItem(cardKey, card.id);
             } catch (e) {}
@@ -2212,7 +2267,7 @@
     buildSnow(snow);
     if (garland) garland.fitGarland();
     if (rm.matches) stopFireworks();
-    else if (CORE.hasFireworks(new Date())) startFireworks(false);
+    else if (isHome() && CORE.hasFireworks(new Date())) startFireworks(false);
     if (!walker && /^\/(top100|compare)/.test(location.pathname)) spawnCharacters();
     relayout();
   }

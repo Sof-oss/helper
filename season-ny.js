@@ -1,7 +1,10 @@
 /* Сезонное оформление «Новый год в бункере» (снег, гирлянда, стол в блоке героя, иней, ёлка, Сидорович, снеговик, сталкер-Дед). */
 (function (root) {
   "use strict";
-  var SEASON_NY = { mode: "auto", from: "12-01", to: "01-15" };
+  var SEASON_NY = { mode: "auto", from: "12-01", to: "01-23" };
+
+  /* Общее фото сезона: кнопка в поздравлении открывает эту новость. Показываем только в своём сезоне. */
+  var SEASON_PHOTO = { season: "2026-2027", news: "zn-20261231-s1meq4" };
 
   var KEY = "hotzNewYear";
   /* У зимней почты своя отметка просмотра. Не сбрасываем выбор оформления и профиль. */
@@ -162,6 +165,10 @@
     return m >= 6 ? y + "-" + (y + 1) : y - 1 + "-" + y;
   }
 
+  function getSeasonPhoto(date) {
+    return getSeasonId(date) === SEASON_PHOTO.season ? SEASON_PHOTO.news : "";
+  }
+
   function pad2(n) {
     return (n < 10 ? "0" : "") + n;
   }
@@ -175,8 +182,8 @@
       if (d >= 1 && d <= 6) return "ny-week";
       if (d === 7) return "christmas";
       if (d === 13 || d === 14) return "old-ny";
-      if (d >= 8 && d <= 12) return "mid-jan";
-      if (d === 15) return "finale";
+      if ((d >= 8 && d <= 12) || (d >= 15 && d <= 22)) return "mid-jan";
+      if (d === 23) return "finale";
     }
     return "pre-ny";
   }
@@ -225,8 +232,7 @@
     var minutes = Math.floor((seconds % 3600) / 60);
     return {
       label:
-        pluralDaysRu(days) +
-        " " +
+        (days ? pluralDaysRu(days) + " " : "") +
         pad2(hours) +
         " ч " +
         pad2(minutes) +
@@ -333,6 +339,39 @@
       title: "С Новым годом, сталкер!",
       text: "Пусть в термосе не остывает чай, в пути встречаются друзья, а по рации приходят только добрые вести.",
       cta: "В Зону!"
+    };
+  }
+
+  /* Надписи на открытке по дате: в Рождество и Старый Новый год поздравляем с ними, в остальные дни - с Новым годом.
+     title - рукописная и крупная строка, lines - та же надпись в две строки, short - подпись под названием артефакта. */
+  function getPostcardWish(date) {
+    var copy = getGreetingContent(date);
+    var year = copy.targetYear;
+    if (copy.christmas)
+      return {
+        year: year,
+        heading: "Рождественская открытка",
+        title: "С Рождеством!",
+        lines: ["Светлого", "Рождества!"],
+        short: "С Рождеством · " + year,
+        day: "07.01"
+      };
+    if (copy.oldNewYear)
+      return {
+        year: year,
+        heading: "Новогодняя открытка",
+        title: "Со Старым Новым годом!",
+        lines: ["Со Старым", "Новым годом!"],
+        short: "Со Старым Новым годом · " + year,
+        day: "14.01"
+      };
+    return {
+      year: year,
+      heading: "Новогодняя открытка",
+      title: "С Новым годом!",
+      lines: ["С Новым", "годом!"],
+      short: "С Новым " + year + " годом",
+      day: "01.01"
     };
   }
 
@@ -500,7 +539,7 @@
         "Старый Новый год на пороге - наливай горячий чай в термос, провожаем зимние праздники красиво!"
       ];
     }
-    if (md === "01-15") {
+    if (md === "01-23") {
       return ["Последний день зимнего эфира в бункере, сталкер. Завтра ёлку уберём в схрон до следующего декабря!"];
     }
     return [];
@@ -552,12 +591,14 @@
     buildSidorLines: buildSidorLines,
     sanitizePostcardData: sanitizePostcardData,
     getSeasonId: getSeasonId,
+    getSeasonPhoto: getSeasonPhoto,
     getSeasonPhase: getSeasonPhase,
     getCountdownToMidnight: getCountdownToMidnight,
     getNewYearCountdown: getNewYearCountdown,
     hasFireworks: hasFireworks,
     pluralDaysRu: pluralDaysRu,
     getGreetingContent: getGreetingContent,
+    getPostcardWish: getPostcardWish,
     greetingToken: greetingToken,
     shouldShowGreeting: shouldShowGreeting,
     drawSidorLine: drawSidorLine,

@@ -1136,6 +1136,22 @@ html:has(.ny-greet-overlay.open, .ny-pc-overlay.open) {
 .ny-greet-pick:disabled {
   cursor: wait;
 }
+/* с кнопкой общего фото открытка занимает первую строку, остальные две - вторую */
+.ny-greet-pick:has(+ .ny-greet-photo:not([hidden])) {
+  flex-basis: 100%;
+}
+.ny-greet-actions .ny-greet-photo {
+  flex: 1 0 auto;
+  background: none;
+  color: var(--g-accent);
+  border-color: color-mix(in srgb, var(--g-accent) 55%, transparent);
+}
+.ny-greet-actions .ny-greet-photo[hidden] {
+  display: none;
+}
+.ny-greet-actions .ny-greet-photo:hover {
+  background: color-mix(in srgb, var(--g-accent) 12%, transparent);
+}
 .ny-greet-actions .ny-greet-btn {
   background: none;
   color: #e1e6ed;
