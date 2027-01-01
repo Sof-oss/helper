@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T03:00:40+03:00",
+  "updated": "2027-01-02T02:59:37+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -41,10 +41,19 @@
     {
       "name": "Свобода",
       "level": 2,
-      "members": 24,
+      "members": 25,
       "leader": {
         "id": 388,
         "name": "«Cвобода» Чехов"
+      }
+    },
+    {
+      "name": "АВТ0РИТЕТЫ",
+      "level": 1,
+      "members": 7,
+      "leader": {
+        "id": 4831,
+        "name": "༒ИГОРЬ༒"
       }
     },
     {
@@ -98,7 +107,7 @@
       "members": 12,
       "leader": {
         "id": 11545,
-        "name": "𝕊𝕠𝕜𝕠𝕃❤️‍🔥|𝐕𝐚𝐫𝐭𝐚💞"
+        "name": "𝕊𝕠𝕜𝕠𝕃❤️‍🔥𝐕𝐚𝐫𝐭𝐚💞"
       }
     },
     {
@@ -167,7 +176,7 @@
     {
       "name": "Night Shift",
       "level": 1,
-      "members": 12,
+      "members": 13,
       "leader": {
         "id": 8299,
         "name": "💀NS CITIZEN X"
