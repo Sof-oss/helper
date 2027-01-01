@@ -2162,6 +2162,13 @@ html.news-sheet-open {
 .zn-ev-capture-winter img {
   filter: brightness(1.08) contrast(1.05);
 }
+/* захват точек 01.01.2027 (event: "capture-varta"): два состава Варты друг против друга на Старых фермах, синяя метка «Захват точек» */
+.zn-ev-capture-varta {
+  --ev: #6cc7ea;
+}
+.zn-ev-capture-varta img {
+  filter: brightness(1.08) contrast(1.04);
+}
 /* новогоднее обновление (event: "newyear"): заснеженная радиостанция с ёлкой и огнями на вышке, золотая метка «Новый год» */
 .zn-ev-newyear {
   --ev: #f0c25a;
