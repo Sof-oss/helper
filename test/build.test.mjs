@@ -207,13 +207,22 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
 
     const mapPage = read("info-map.html");
     assert.match(mapPage, /id="mapRoot"/);
-    assert.match(mapPage, /class="zm-notice"/);
+    assert.match(mapPage, /class="zm-shell"/);
+    assert.match(mapPage, /Тайник у Вышки/, "список точек виден без JavaScript");
+    assert.match(mapPage, /rel="preload" as="image" href="\/assets\/map\/overview\.webp\?v=/);
     assert.match(mapPage, /map-data\.js\?v=/);
     assert.match(mapPage, /zone-map-core\.js\?v=/);
     assert.match(mapPage, /info-map\.js\?v=/);
     const mapCss = read(/href="\/?(bundle-[\w-]+\.css)\?v=/.exec(mapPage)[1]);
-    assert.match(mapCss, /\.zm-canvas-box/);
-    assert.match(mapCss, /\.zm-route-summary/);
+    assert.match(mapCss, /\.zm-stage/);
+    assert.match(mapCss, /\.zm-trip/);
+    /* на других вкладках карту догружает info-tasks.js, в офлайн-оболочку её обзорная картинка не идёт */
+    for (const name of ["info.html", "info-tasks.html", "info-bosses.html"])
+      assert.doesNotMatch(read(name), /(?:info-map|map-data|map-scene|zone-map-core)\.js|overview\.webp/);
+    const infoTasks = read("info-tasks.js");
+    for (const [src] of mapPage.matchAll(/(?:map-data|map-scene|zone-map-core|info-map)\.js\?v=[0-9a-f]+/g))
+      assert.ok(infoTasks.includes("/" + src), "другая версия у " + src);
+    assert.doesNotMatch(read("sw.js"), /assets\/map\/overview/);
 
     const sitemap = read("sitemap.xml");
     assert.match(sitemap, /https:\/\/heart-of-the-zone\.ru\/top100/);

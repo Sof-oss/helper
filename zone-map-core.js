@@ -1,21 +1,21 @@
-/* Чистая логика карты Зоны: геометрия гексов, 3D-террасы, рельеф, обрывы, запас ходов (Fi) и поиск пути (Ri). */
+/* Расчёты карты Зоны: клетки, высоты, путь как в игре, запас ходов, поиск и ссылки. Без DOM: проверяется в test/zone-map.test.mjs. */
 (function (root) {
   "use strict";
 
-  var MAP_WIDTH = 3389;
-  var MAP_HEIGHT = 4589;
-  /* Обзорная подложка «Полевой карты» из игры (assets/map/overview.webp) без служебной верхней полосы */
-  var MAP_CROP_TOP_IMG_RATIO = 0;
-  var MAP_CROP_TOP = Math.round(MAP_HEIGHT * MAP_CROP_TOP_IMG_RATIO);
-  var MINUTES_PER_HEX = 10;
-  var MAX_STEP_RESERVE = 15;
-  var HEX_BASE_R = 62;
-  var G0 = (HEX_BASE_R * Math.sqrt(3)) / 2;
-  var KI = G0 * 0.9;
-  var CAL = { scale: 0.7, offsetX: 1531.5, offsetY: 2363.7 };
-  var HEIGHT_PX_V7 = 15;
-  var TERRACE_EDGE_BASE = 8;
-  var NEIGHBORS = [
+  const MAP_WIDTH = 3389;
+  const MAP_HEIGHT = 4589;
+  const MINUTES_PER_HEX = 10;
+  const MAX_STEP_RESERVE = 15;
+  /* старт и до семи точек: больше за один обход в игре не пройти, а в ссылке старых карт было столько же */
+  const MAX_WAYPOINTS = 8;
+  const HEX_R = 62;
+  const HEX_RY = ((HEX_R * Math.sqrt(3)) / 2) * 0.9;
+  /* мир игры -> пиксели карты сайта */
+  const CAL = { scale: 0.7, offsetX: 1531.5, offsetY: 2363.7 };
+  const LEVEL_PX = 15;
+  const EDGE_PX = 8;
+  /* порядок соседей как в игре: от него зависит, какой из равных путей выберет сталкер */
+  const NEIGHBORS = [
     [1, -1],
     [1, 0],
     [0, 1],
@@ -23,1521 +23,505 @@
     [-1, 0],
     [0, -1]
   ];
-  /* Южные грани гекса (левая, центральная, правая) как в Si/Di игрового клиента */
-  var CLIFF_DIRS = [
+  /* южные грани клетки: левая, средняя, правая */
+  const SKIRT_DIRS = [
     [-1, 0],
     [-1, 1],
     [0, 1]
   ];
-  var WAYPOINT_LETTERS = ["А", "Б", "В", "Г", "Д", "Е", "Ж", "З"];
 
-  var TERRAIN_LABELS = {
-    grass: "Трава",
-    earth: "Земля",
-    scrub: "Кустарник",
-    asphalt: "Асфальт",
-    concrete: "Бетон",
-    swamp: "Болото",
-    ash: "Пепел",
-    gravel: "Гравий"
+  const TERRAIN_LABELS = {
+    grass: "трава",
+    earth: "земля",
+    scrub: "кустарник",
+    asphalt: "асфальт",
+    concrete: "бетон",
+    ash: "пепелище"
   };
 
-  var TERRAIN_COLORS = {
-    grass: "#6e8f4e",
-    earth: "#9c7c52",
-    scrub: "#557d4d",
-    asphalt: "#6f7a84",
-    concrete: "#9ca4aa",
-    swamp: "#4a8478",
-    ash: "#8c877c",
-    gravel: "#8a8576"
-  };
-
-  var OBJECT_TYPE_LABELS = {
-    springboard_anomaly: "Трамплин",
-    vortex_anomaly: "Воронка",
-    gas_mask_cross: "Тайник (противогаз)",
-    stash_bag: "Тайник (рюкзак)"
-  };
-
-  var ACTIVITY_META = {
+  /* title - одна точка, plural - кнопка фильтра, hint - что важно знать перед дорогой */
+  const ACTIVITY_META = {
     boss: {
-      key: "boss",
-      label: "Босс",
-      pluralLabel: "Боссы",
-      shortLabel: "Боссы",
-      color: "#e2554e",
-      coordColor: "#f7948e",
-      fillRgba: "rgba(226, 85, 78, 0.24)",
-      spawnMode: "dynamic",
-      spawnLabel: "Динамический спавн",
-      ruleHint:
-        "Одновременно на карте до 2 боссов (респавн ~1 ч). Вход с соседнего гекса; у босса ограничено время жизни и общее HP."
+      title: "Босс",
+      plural: "Боссы",
+      color: "#d4524c",
+      hint: "Одновременно на карте бывает не больше двух боссов, новый появляется примерно через час. Здесь отмечены все места, где они встречаются."
     },
     stash: {
-      key: "stash",
-      label: "Тайник",
-      pluralLabel: "Тайники",
-      shortLabel: "Тайники",
-      color: "#b474eb",
-      coordColor: "#d3aaf7",
-      fillRgba: "rgba(180, 116, 235, 0.24)",
-      spawnMode: "dynamic",
-      spawnLabel: "3 случайных из 20",
-      ruleHint: "У каждого игрока отображаются 3 случайных тайника из 20 точек, взаимодействие с соседнего гекса."
+      title: "Тайник",
+      plural: "Тайники",
+      color: "#9a5fd0",
+      hint: "У каждого игрока открыты три тайника из двадцати, у всех разные. Здесь отмечены все двадцать мест."
     },
     anomaly: {
-      key: "anomaly",
-      label: "Аномалия",
-      pluralLabel: "Аномалии",
-      shortLabel: "Аномалии",
-      color: "#f0a236",
-      coordColor: "#ffd085",
-      fillRgba: "rgba(240, 162, 54, 0.24)",
-      spawnMode: "static",
-      spawnLabel: "Постоянная точка",
-      ruleHint: "Фиксированная точка на карте (Трамплин или Воронка), подход на соседний гекс."
+      title: "Аномалия",
+      plural: "Аномалии",
+      color: "#d98a1f",
+      hint: "Аномалии всегда стоят на одном месте."
     },
     faction: {
-      key: "faction",
-      label: "Точка группировок",
-      pluralLabel: "Точки группировок",
-      shortLabel: "Точки групп",
-      color: "#5bc2e7",
-      coordColor: "#99dff8",
-      fillRgba: "rgba(91, 194, 231, 0.24)",
-      spawnMode: "static",
-      spawnLabel: "Постоянный пост",
-      ruleHint:
-        "Бои за все посты стартуют раз в 3 дня в 18:00 МСК. Запись на посту или соседнем гексе (нужна группировка, 1 пост на бойца; после записи движение блокируется до отмены или конца боя). Ход в бою - 30 сек."
+      title: "Пост",
+      plural: "Посты",
+      color: "#3f86b4",
+      hint: "Бои за посты начинаются раз в три дня в 18:00 по Москве. Записаться можно на посту или с соседней клетки, нужна группировка. После записи ходить по карте нельзя, пока не отмените её или не закончится бой."
     }
   };
+  const ACTIVITY_KINDS = ["boss", "stash", "anomaly", "faction"];
+  const OBJECT_TITLES = { springboard_anomaly: "Трамплин", vortex_anomaly: "Воронка" };
 
-  /* Задел под 5-й тип активности и будущие локации из клиента игры */
-  var STALKER_HELP_META = {
-    key: "stalker_help",
-    label: "Помощь сталкеру",
-    color: "#ffd43b"
+  /* «у Вышки», «севернее Вышки»: названия мест в родительном падеже */
+  const PLACE_GENITIVE = {
+    north_checkpoint: "Северного КПП",
+    overturned_truck: "Перевёрнутого грузовика",
+    farm: "Фермы",
+    tower: "Вышки",
+    tunnel: "Тоннеля",
+    workshops: "Мастерских",
+    burnt_homestead: "Сгоревшей усадьбы",
+    hunting_cabin: "Охотничьей избушки",
+    bus_stop: "Остановки",
+    bunker: "Бункера торговца",
+    village: "Деревни",
+    south_checkpoint: "Южного КПП",
+    "poi-rail-bridge": "ж/д переезда",
+    "poi-zil": "ЗИЛа",
+    "poi-tractor": "Трактора",
+    "poi-campfire": "Костра",
+    "poi-btr": "БТР"
   };
+  const NEAR_CELLS = 3;
 
-  var FUTURE_ZONES = [
-    { id: "outskirts", name: "Окраины зоны", available: true },
-    { id: "marsh", name: "Болота", available: false },
-    { id: "garbage", name: "Свалка", available: false },
-    { id: "bar", name: "Бар", available: false },
-    { id: "north_passage", name: "Перегон Север", available: false }
+  /* мелкие приметы: в поиске и на карте при приближении */
+  const EXTRA_POIS = [
+    { id: "poi-rail-bridge", name: "Ж/д переезд", q: -2, r: 4 },
+    { id: "poi-zil", name: "ЗИЛ", q: 0, r: 3 },
+    { id: "poi-tractor", name: "Трактор", q: -18, r: 13 },
+    { id: "poi-campfire", name: "Костёр", q: -6, r: 26 },
+    { id: "poi-btr", name: "БТР", q: -30, r: 31 }
   ];
 
-  var ACTIVITY_KINDS = ["boss", "stash", "anomaly", "faction"];
-
-  /* Точная дорожная и ж/д сеть «Окраин зоны» из клиентского Oi (выровнена по h=0 без обрывов) */
-  var OUTSKIRTS_NETWORK = {
-    railways: [
-      {
-        id: "rail-1",
-        name: "Железная дорога",
-        points: [
-          [-13, -7],
-          [-13, -6],
-          [-12, -6],
-          [-12, -5],
-          [-11, -5],
-          [-11, -4],
-          [-10, -4],
-          [-10, -3],
-          [-9, -3],
-          [-9, -2],
-          [-8, -2],
-          [-8, -1],
-          [-7, -1],
-          [-7, 0],
-          [-6, 0],
-          [-6, 1],
-          [-5, 1],
-          [-5, 2],
-          [-4, 2],
-          [-4, 3],
-          [-3, 3],
-          [-3, 4],
-          [-2, 4],
-          [-2, 5],
-          [-1, 5],
-          [-1, 6],
-          [0, 6],
-          [0, 7],
-          [1, 7],
-          [1, 8],
-          [2, 8],
-          [2, 9],
-          [3, 9],
-          [3, 10],
-          [4, 10],
-          [4, 11],
-          [5, 11],
-          [5, 12],
-          [6, 12],
-          [6, 13],
-          [7, 13],
-          [7, 14],
-          [8, 14],
-          [8, 15],
-          [9, 15],
-          [9, 16],
-          [10, 16],
-          [10, 17]
-        ]
-      }
-    ],
-    roads: [
-      {
-        id: "road-1",
-        kind: "asphalt",
-        name: "Центральная трасса",
-        points: [
-          [31, -31],
-          [30, -30],
-          [29, -29],
-          [28, -28],
-          [28, -27],
-          [27, -26],
-          [27, -25],
-          [26, -24],
-          [25, -23],
-          [24, -22],
-          [23, -21],
-          [22, -20],
-          [21, -19],
-          [20, -18],
-          [19, -17],
-          [19, -16],
-          [18, -15],
-          [17, -14],
-          [16, -13],
-          [15, -12],
-          [14, -11],
-          [13, -10],
-          [12, -9],
-          [12, -8],
-          [11, -7],
-          [11, -6],
-          [10, -5],
-          [9, -4],
-          [8, -3],
-          [7, -2],
-          [6, -2],
-          [5, -1],
-          [4, -1],
-          [3, 0],
-          [2, 0],
-          [1, 1],
-          [0, 2],
-          [-1, 3],
-          [-2, 4],
-          [-3, 5],
-          [-4, 6],
-          [-5, 7],
-          [-5, 8],
-          [-6, 9],
-          [-6, 10],
-          [-7, 11],
-          [-8, 12],
-          [-9, 13],
-          [-10, 13],
-          [-11, 14],
-          [-12, 15],
-          [-13, 16],
-          [-14, 17],
-          [-15, 18],
-          [-15, 19],
-          [-16, 20],
-          [-17, 21],
-          [-18, 22],
-          [-19, 23],
-          [-20, 24],
-          [-21, 25],
-          [-22, 25],
-          [-23, 26],
-          [-24, 27],
-          [-25, 28],
-          [-26, 28],
-          [-27, 29],
-          [-28, 29],
-          [-29, 29],
-          [-30, 30],
-          [-31, 31]
-        ]
-      },
-      {
-        id: "road-2",
-        kind: "dirt",
-        name: "Грунтовка к Сгоревшей усадьбе",
-        points: [
-          [-20, 4],
-          [-20, 5],
-          [-20, 6],
-          [-20, 7],
-          [-20, 8],
-          [-21, 9],
-          [-21, 10],
-          [-21, 11],
-          [-21, 12],
-          [-21, 13],
-          [-21, 14],
-          [-22, 15],
-          [-23, 16],
-          [-24, 17],
-          [-24, 18],
-          [-25, 19],
-          [-25, 20],
-          [-26, 21],
-          [-27, 22],
-          [-28, 23]
-        ]
-      },
-      {
-        id: "road-3",
-        kind: "dirt",
-        name: "Дорога к Бункеру торговца",
-        points: [
-          [-26, 28],
-          [-26, 27],
-          [-26, 26],
-          [-26, 25],
-          [-27, 24],
-          [-27, 23],
-          [-28, 23],
-          [-29, 23],
-          [-29, 22]
-        ]
-      },
-      {
-        id: "road-4",
-        kind: "dirt",
-        name: "Подъезд к Мастерским",
-        points: [
-          [-13, 16],
-          [-12, 16],
-          [-11, 16],
-          [-10, 16],
-          [-9, 16],
-          [-8, 16],
-          [-7, 15]
-        ]
-      },
-      {
-        id: "road-5",
-        kind: "dirt",
-        name: "Дорога Мастерские - Тоннель",
-        points: [
-          [-7, 15],
-          [-6, 15],
-          [-5, 14],
-          [-4, 14],
-          [-3, 13],
-          [-2, 13],
-          [-1, 12],
-          [0, 11],
-          [0, 10],
-          [1, 9]
-        ]
-      },
-      {
-        id: "road-6",
-        kind: "dirt",
-        name: "Въезд во двор Мастерских",
-        points: [
-          [-7, 15],
-          [-6, 14]
-        ]
-      },
-      {
-        id: "road-7",
-        kind: "dirt",
-        name: "Подъезд к Ферме",
-        points: [
-          [17, -14],
-          [16, -14],
-          [15, -13],
-          [14, -13],
-          [14, -14],
-          [14, -15],
-          [14, -16],
-          [14, -17]
-        ]
-      }
-    ]
-  };
-
-  /* Дополнительные узнаваемые объекты из Oi.objects для поиска и вкладки «Объекты» */
-  var EXTRA_POIS = [
-    { id: "poi-rail-bridge", name: "Ж/д мост и переезд", q: -2, r: 4, tag: "переезд" },
-    { id: "poi-zil", name: "ЗИЛ у ж/д переезда", q: 0, r: 3, tag: "техника" },
-    { id: "poi-tractor", name: "Трактор в поле", q: -18, r: 13, tag: "техника" },
-    { id: "poi-campfire", name: "Костёр сталкеров", q: -6, r: 26, tag: "привал" },
-    { id: "poi-btr", name: "БТР у Южного КПП", q: -30, r: 31, tag: "техника" }
-  ];
-
-  function hexKey(q, r) {
-    return q + "," + r;
-  }
+  const hexKey = (q, r) => q + "," + r;
 
   function hexDistance(a, b) {
-    var dq = a.q - b.q;
-    var dr = a.r - b.r;
+    const dq = a.q - b.q;
+    const dr = a.r - b.r;
     return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
   }
 
+  /* «19 -4», «(19, -4)», «19;-4» */
   function parseCoordInput(raw) {
-    var s = String(raw || "").trim();
-    if (!s) return null;
-    var m = /^[([]?\s*(-?\d+)\s*[,;\s]\s*(-?\d+)\s*[)\]]?$/.exec(s);
-    if (!m) return null;
-    var q = Number(m[1]);
-    var r = Number(m[2]);
-    if (!Number.isInteger(q) || !Number.isInteger(r)) return null;
-    return { q: q, r: r };
+    const m = /^[([]?\s*(-?\d{1,3})\s*[,;\s]\s*(-?\d{1,3})\s*[)\]]?$/.exec(String(raw || "").trim());
+    return m ? { q: Number(m[1]), r: Number(m[2]) } : null;
   }
 
   function formatMinutes(minutes) {
-    var t = Math.max(0, Math.round(Number(minutes) || 0));
-    if (t === 0) return "0 мин";
-    var h = Math.floor(t / 60);
-    var m = t % 60;
-    if (h > 0 && m > 0) return h + " ч " + m + " мин";
-    if (h > 0) return h + " ч";
-    return m + " мин";
+    const t = Math.max(0, Math.round(Number(minutes) || 0));
+    const h = Math.floor(t / 60);
+    const m = t % 60;
+    return [h && h + " ч", (m || !h) && m + " мин"].filter(Boolean).join(" ");
   }
 
-  function formatWaitMinutes(minutes) {
-    var t = Math.max(0, Math.round(Number(minutes) || 0));
-    if (t === 0) return "Без ожидания";
-    return formatMinutes(t);
+  function plural(n, one, few, many) {
+    const a = Math.abs(n) % 100;
+    const b = a % 10;
+    return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many;
   }
+  const pluralCells = n => n + " " + plural(n, "клетка", "клетки", "клеток");
 
   function clampStepReserve(val) {
-    var n = Math.round(Number(val) || 0);
-    if (!Number.isFinite(n) || n < 0) return 0;
-    return n > MAX_STEP_RESERVE ? MAX_STEP_RESERVE : n;
+    return Math.min(MAX_STEP_RESERVE, Math.max(0, Math.round(Number(val) || 0)));
   }
 
-  /* Точная формула запаса ходов из Fi игрового клиента */
+  /* запас ходов тратится сразу, остальное - по 10 минут за клетку */
   function estimateTravel(steps, reserveSteps) {
-    var total = Math.max(0, Math.round(Number(steps) || 0));
-    var reserve = clampStepReserve(reserveSteps);
-    var instant = Math.min(total, reserve);
-    var waitSteps = total - instant;
-    var waitMinutes = waitSteps * MINUTES_PER_HEX;
+    const total = Math.max(0, Math.round(Number(steps) || 0));
+    const reserve = clampStepReserve(reserveSteps);
+    const instant = Math.min(total, reserve);
     return {
-      totalSteps: total,
-      reserveUsed: instant,
-      reserveLeft: reserve - instant,
+      steps: total,
       instantSteps: instant,
-      waitSteps: waitSteps,
-      waitMinutes: waitMinutes,
-      baseMinutes: total * MINUTES_PER_HEX,
-      noWait: waitSteps === 0
+      waitMinutes: (total - instant) * MINUTES_PER_HEX,
+      reserveLeft: reserve - instant
     };
   }
 
-  function formatArrivalTime(waitMinutes, nowDate) {
-    var mins = Math.max(0, Math.round(Number(waitMinutes) || 0));
-    if (mins === 0) return "сразу";
-    var base = nowDate instanceof Date ? nowDate : new Date();
-    var arr = new Date(base.getTime() + mins * 60000);
-    var hh = String(arr.getHours()).padStart(2, "0");
-    var mm = String(arr.getMinutes()).padStart(2, "0");
-    var sameDay =
-      arr.getFullYear() === base.getFullYear() &&
-      arr.getMonth() === base.getMonth() &&
-      arr.getDate() === base.getDate();
-    return (sameDay ? "в " : "завтра в ") + hh + ":" + mm;
+  /* «в 14:35», «завтра в 01:20», «2 января в 03:00»: самый длинный обход занимает больше суток */
+  function formatArrival(waitMinutes, nowDate) {
+    const now = nowDate instanceof Date ? nowDate : new Date();
+    const at = new Date(now.getTime() + Math.max(0, waitMinutes) * 60000);
+    const time = String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0");
+    const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((day(at) - day(now)) / 86400000);
+    if (days === 0) return "в " + time;
+    if (days === 1) return "завтра в " + time;
+    return at.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + " в " + time;
   }
 
-  function pluralHexes(n) {
-    var a = Math.abs(n);
-    var m10 = a % 10;
-    var m100 = a % 100;
-    var word =
-      m10 === 1 && m100 !== 11 ? "гекс" : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? "гекса" : "гексов";
-    return n + " " + word;
-  }
+  /* ---------- геометрия ---------- */
 
-  function terrainLabel(t) {
-    return TERRAIN_LABELS[t] || t || "Неизвестно";
-  }
-
-  function terrainColor(t) {
-    return TERRAIN_COLORS[t] || "#7f9282";
-  }
-
-  function objectTypeLabel(ot) {
-    return OBJECT_TYPE_LABELS[ot] || "";
-  }
-
-  function waypointLetter(idx) {
-    return WAYPOINT_LETTERS[idx] || String(idx + 1);
-  }
-
-  function heightPixelY(q, r, heightLevel) {
-    var h = Number.isFinite(heightLevel) ? heightLevel : 0;
-    var wx = 93 * (q + r);
-    var wy = G0 * (r - q) * 0.9 - h * HEIGHT_PX_V7;
+  function cellCenter(q, r, level) {
     return {
-      x: CAL.offsetX + wx * CAL.scale,
-      y: CAL.offsetY + wy * CAL.scale,
-      heightLevel: h
+      x: CAL.offsetX + 1.5 * HEX_R * (q + r) * CAL.scale,
+      y: CAL.offsetY + (HEX_RY * (r - q) - (level || 0) * LEVEL_PX) * CAL.scale
     };
-  }
-
-  function hexToPixel(q, r, tilesByKey) {
-    var tile = tilesByKey && tilesByKey.get ? tilesByKey.get(hexKey(q, r)) : null;
-    var h = tile ? tile.heightLevel : 0;
-    return heightPixelY(q, r, h);
   }
 
   function hexPolygon(cx, cy, inset) {
-    var r = Math.max(0, HEX_BASE_R - (inset || 0)) * CAL.scale;
-    var half = r / 2;
-    var ry = (KI / HEX_BASE_R) * r;
+    const r = Math.max(0, HEX_R - (inset || 0)) * CAL.scale;
+    const ry = (HEX_RY / HEX_R) * r;
     return [
-      { x: cx - half, y: cy - ry },
-      { x: cx + half, y: cy - ry },
+      { x: cx - r / 2, y: cy - ry },
+      { x: cx + r / 2, y: cy - ry },
       { x: cx + r, y: cy },
-      { x: cx + half, y: cy + ry },
-      { x: cx - half, y: cy + ry },
+      { x: cx + r / 2, y: cy + ry },
+      { x: cx - r / 2, y: cy + ry },
       { x: cx - r, y: cy }
     ];
   }
 
-  /* Высота 3D-склона террасы (left, center, right) в пикселях карты, как в Si клиента */
-  function computeTerraceSkirts(tile, tilesByKey) {
-    var hPx = tile.heightLevel * HEIGHT_PX_V7;
-    var drops = [0, 0, 0];
-    for (var i = 0; i < CLIFF_DIRS.length; i++) {
-      var nb = tilesByKey ? tilesByKey.get(hexKey(tile.q + CLIFF_DIRS[i][0], tile.r + CLIFF_DIRS[i][1])) : null;
-      var worldDrop = nb ? Math.max(0, hPx - nb.heightLevel * HEIGHT_PX_V7) : TERRACE_EDGE_BASE + Math.max(0, hPx);
-      drops[i] = worldDrop * CAL.scale;
-    }
-    return { left: drops[0], center: drops[1], right: drops[2] };
-  }
-
+  /* Клетки для выбора мышью: передние раньше задних, у каждой известна высота видимого склона под ней */
   function buildHitList(tiles, tilesByKey) {
-    var list = tiles.map(function (tile) {
-      var pos = heightPixelY(tile.q, tile.r, tile.heightLevel);
-      var skirts = computeTerraceSkirts(tile, tilesByKey);
-      return {
-        tile: tile,
-        x: pos.x,
-        y: pos.y,
-        left: skirts.left,
-        center: skirts.center,
-        right: skirts.right
-      };
-    });
-    /* Южные (передний план) и более высокие террасы проверяются первыми */
-    list.sort(function (a, b) {
-      var ay = a.tile.r - a.tile.q;
-      var by = b.tile.r - b.tile.q;
-      return by !== ay ? by - ay : b.tile.heightLevel - a.tile.heightLevel;
-    });
-    return list;
+    return tiles
+      .map(tile => {
+        const h = tile.heightLevel * LEVEL_PX;
+        const [left, center, right] = SKIRT_DIRS.map(([dq, dr]) => {
+          const nb = tilesByKey.get(hexKey(tile.q + dq, tile.r + dr));
+          return (nb ? Math.max(0, h - nb.heightLevel * LEVEL_PX) : EDGE_PX + Math.max(0, h)) * CAL.scale;
+        });
+        return { tile, x: tile.x, y: tile.y, left, center, right };
+      })
+      .sort((a, b) => b.tile.r - b.tile.q - (a.tile.r - a.tile.q) || b.tile.heightLevel - a.tile.heightLevel);
   }
 
-  /* 3D-выбор гекса с учётом вертикальной «юбки» склона (точная формула Di из клиента игры) */
+  /* Какая клетка под точкой карты. Склон считается частью своей клетки, как в игре */
   function pickHexAtPixel(px, py, hitTiles) {
-    if (!hitTiles || !hitTiles.length) return null;
-    var u = HEX_BASE_R * CAL.scale;
-    var n = KI * CAL.scale;
-    for (var i = 0; i < hitTiles.length; i++) {
-      var h = hitTiles[i];
-      var dx = Math.abs(px - h.x);
-      if (dx > u) continue;
-      var halfY = n * Math.min(1, 2 * (1 - dx / u));
-      var side = px < h.x ? h.left || 0 : h.right || 0;
-      var skirt = h.center || 0;
-      if (dx > u / 2) skirt = side;
-      else if (dx === u / 2) skirt = Math.max(skirt, side);
-      if (py >= h.y - halfY - 1e-6 && py <= h.y + halfY + skirt + 1e-6) {
-        return h;
-      }
+    const rx = HEX_R * CAL.scale;
+    const ry = HEX_RY * CAL.scale;
+    for (const h of hitTiles) {
+      const dx = Math.abs(px - h.x);
+      if (dx > rx) continue;
+      const half = ry * Math.min(1, 2 * (1 - dx / rx));
+      const side = px < h.x ? h.left : h.right;
+      const skirt = dx > rx / 2 ? side : dx === rx / 2 ? Math.max(h.center, side) : h.center;
+      if (py >= h.y - half - 1e-6 && py <= h.y + half + skirt + 1e-6) return h.tile;
     }
-    var best = null;
-    var bestD2 = u * 0.92 * (u * 0.92);
-    for (var j = 0; j < hitTiles.length; j++) {
-      var t = hitTiles[j];
-      var ddx = px - t.x;
-      var ddy = py - t.y;
-      var d2 = ddx * ddx + ddy * ddy;
-      if (d2 <= bestD2) {
-        bestD2 = d2;
-        best = t;
-      }
-    }
-    return best;
+    return null;
   }
 
-  function findNearestLandmark(q, r, landmarks) {
-    if (!landmarks || !landmarks.length) return null;
-    var best = null;
-    for (var i = 0; i < landmarks.length; i++) {
-      var lm = landmarks[i];
-      var d = hexDistance({ q: q, r: r }, lm);
-      if (!best || d < best.distance) best = { landmark: lm, distance: d };
-    }
-    return best;
-  }
-
+  /* Грани, через которые не пройти: перепад больше одного уровня */
   function buildCliffEdges(tiles, tilesByKey) {
-    var edges = [];
-    if (!tiles || !tilesByKey) return edges;
-    for (var i = 0; i < tiles.length; i++) {
-      var t = tiles[i];
-      var poly = null;
-      for (var d = 0; d < NEIGHBORS.length; d++) {
-        var nb = tilesByKey.get(hexKey(t.q + NEIGHBORS[d][0], t.r + NEIGHBORS[d][1]));
-        if (!nb) continue;
-        var dh = t.heightLevel - nb.heightLevel;
-        if (dh > 1) {
-          if (!poly) poly = hexPolygon(t.x, t.y, 0.5);
-          var a = poly[d];
-          var b = poly[(d + 1) % 6];
-          edges.push({
-            x1: a.x,
-            y1: a.y,
-            x2: b.x,
-            y2: b.y,
-            dh: dh,
-            highQ: t.q,
-            highR: t.r
-          });
-        }
-      }
+    const edges = [];
+    for (const t of tiles) {
+      let poly = null;
+      NEIGHBORS.forEach(([dq, dr], d) => {
+        const nb = tilesByKey.get(hexKey(t.q + dq, t.r + dr));
+        if (!nb || t.heightLevel - nb.heightLevel <= 1) return;
+        poly ||= hexPolygon(t.x, t.y, 0.5);
+        const a = poly[d];
+        const b = poly[(d + 1) % 6];
+        edges.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, dh: t.heightLevel - nb.heightLevel });
+      });
     }
     return edges;
   }
 
-  function countPassableNeighbors(tile, tilesByKey) {
-    var res = { passable: 0, cliffNeighbors: 0, blockedNeighbors: 0, totalNeighbors: 0 };
-    if (!tile || !tilesByKey) return res;
-    for (var d = 0; d < NEIGHBORS.length; d++) {
-      var nb = tilesByKey.get(hexKey(tile.q + NEIGHBORS[d][0], tile.r + NEIGHBORS[d][1]));
-      if (!nb) continue;
-      res.totalNeighbors++;
-      if (nb.blocked) {
-        res.blockedNeighbors++;
-      } else if (Math.abs(nb.heightLevel - tile.heightLevel) > 1) {
-        res.cliffNeighbors++;
-      } else {
-        res.passable++;
-      }
+  /* ---------- путь ---------- */
+
+  const canStep = (from, to) => Boolean(from && to) && !to.blocked && Math.abs(to.heightLevel - from.heightLevel) <= 1;
+
+  function* stepsFrom(tile, tilesByKey) {
+    for (const [dq, dr] of NEIGHBORS) {
+      const nb = tilesByKey.get(hexKey(tile.q + dq, tile.r + dr));
+      if (canStep(tile, nb)) yield nb;
     }
-    return res;
   }
 
-  /* Соседи взаимодействия для активности, с разделением на обычный шаг и срез через обрыв */
-  function getInteractionNeighbors(coord, tilesByKey) {
-    var out = [];
-    if (!coord || !tilesByKey) return out;
-    var center = tilesByKey.get(hexKey(coord.q, coord.r));
-    var centerH = center ? center.heightLevel : 0;
-    for (var d = 0; d < NEIGHBORS.length; d++) {
-      var nb = tilesByKey.get(hexKey(coord.q + NEIGHBORS[d][0], coord.r + NEIGHBORS[d][1]));
-      if (!nb) continue;
-      var dh = Math.abs(nb.heightLevel - centerH);
-      out.push({
-        tile: nb,
-        q: nb.q,
-        r: nb.r,
-        reachable: !nb.blocked && !nb.isolated,
-        acrossCliff: dh > 1,
-        dh: dh
-      });
-    }
-    return out;
-  }
-
-  function canStep(fromTile, toTile) {
-    if (!fromTile || !toTile) return false;
-    if (toTile.blocked === true) return false;
-    return Math.abs(toTile.heightLevel - fromTile.heightLevel) <= 1;
-  }
-
-  function computeDistanceField(fromCoord, tilesByKey) {
-    var dist = new Map();
-    if (!fromCoord || !tilesByKey) return dist;
-    var startKey = hexKey(fromCoord.q, fromCoord.r);
-    var start = tilesByKey.get(startKey);
+  /* сколько клеток до каждой доступной клетки */
+  function computeDistanceField(from, tilesByKey) {
+    const dist = new Map();
+    const start = tilesByKey.get(hexKey(from.q, from.r));
     if (!start || start.blocked) return dist;
-    dist.set(startKey, 0);
-    var queue = [start];
-    var head = 0;
-    while (head < queue.length) {
-      var cur = queue[head++];
-      var curD = dist.get(hexKey(cur.q, cur.r));
-      for (var d = 0; d < NEIGHBORS.length; d++) {
-        var nq = cur.q + NEIGHBORS[d][0];
-        var nr = cur.r + NEIGHBORS[d][1];
-        var nKey = hexKey(nq, nr);
-        if (dist.has(nKey)) continue;
-        var nextTile = tilesByKey.get(nKey);
-        if (!canStep(cur, nextTile)) continue;
-        dist.set(nKey, curD + 1);
-        queue.push(nextTile);
+    dist.set(hexKey(start.q, start.r), 0);
+    const queue = [start];
+    for (let i = 0; i < queue.length; i++) {
+      const cur = queue[i];
+      const next = dist.get(hexKey(cur.q, cur.r)) + 1;
+      for (const nb of stepsFrom(cur, tilesByKey)) {
+        const k = hexKey(nb.q, nb.r);
+        if (dist.has(k)) continue;
+        dist.set(k, next);
+        queue.push(nb);
       }
     }
     return dist;
   }
 
-  /* Определяем главную связную область проходимой карты, чтобы выявить 63 изолированных обрывами гекса */
-  function computeMainReachableSet(tiles, tilesByKey) {
-    var visited = new Set();
-    var bestSet = new Set();
-    for (var i = 0; i < tiles.length; i++) {
-      var t = tiles[i];
-      if (t.blocked) continue;
-      var k = hexKey(t.q, t.r);
-      if (visited.has(k)) continue;
-      var comp = computeDistanceField(t, tilesByKey);
-      comp.forEach(function (_, ck) {
-        visited.add(ck);
-      });
-      if (comp.size > bestSet.size) {
-        bestSet = new Set(comp.keys());
-      }
+  /* До точки идут на соседнюю клетку: берём ближайшую из шести. null - дороги нет */
+  function stepsToActivity(distField, from, target) {
+    if (hexDistance(from, target) <= 1) return 0;
+    let best = null;
+    for (const [dq, dr] of NEIGHBORS) {
+      const d = distField.get(hexKey(target.q + dq, target.r + dr));
+      if (d !== undefined && (best === null || d < best)) best = d;
     }
-    return bestSet;
+    return best;
   }
 
-  /* Внешний контур зоны досягаемости за N ходов («Зона без ожидания») */
-  function buildReachableZoneBoundary(distMap, maxSteps, tilesByKey) {
-    var tiles = [];
-    var edges = [];
-    var limit = Math.max(0, Math.floor(Number(maxSteps) || 0));
-    if (!distMap || !tilesByKey || limit <= 0) return { tiles: tiles, edges: edges };
-
-    distMap.forEach(function (d, k) {
-      if (d > limit) return;
-      var tile = tilesByKey.get(k);
-      if (!tile) return;
-      tiles.push(tile);
-      var poly = null;
-      for (var dir = 0; dir < NEIGHBORS.length; dir++) {
-        var nk = hexKey(tile.q + NEIGHBORS[dir][0], tile.r + NEIGHBORS[dir][1]);
-        var nd = distMap.get(nk);
-        if (nd === undefined || nd > limit) {
-          if (!poly) poly = hexPolygon(tile.x, tile.y, 0.8);
-          var p1 = poly[dir];
-          var p2 = poly[(dir + 1) % 6];
-          edges.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y });
-        }
+  /* Путь клетка в клетку как в игре: поиск в ширину с тем же порядком соседей.
+     adjacent - остановиться рядом с целью (так ходят ко всем точкам карты) */
+  function findPath(from, to, tilesByKey, adjacent) {
+    const start = tilesByKey.get(hexKey(from.q, from.r));
+    const goal = tilesByKey.get(hexKey(to.q, to.r));
+    const fail = reason => ({ target: to, stop: null, path: [], steps: 0, reachable: false, reason });
+    if (!start || !goal) return fail("missing");
+    if (start.blocked) return fail("start");
+    const done = path => ({ target: to, stop: path[path.length - 1], path, steps: path.length - 1, reachable: true });
+    if (start === goal || (adjacent && hexDistance(start, goal) <= 1)) return done([start]);
+    if (!adjacent && goal.blocked) return fail("blocked");
+    const isGoal = adjacent ? t => hexDistance(t, goal) === 1 : t => t === goal;
+    const parents = new Map([[start, null]]);
+    for (const cur of parents.keys()) {
+      if (isGoal(cur)) {
+        const path = [];
+        for (let t = cur; t; t = parents.get(t)) path.push(t);
+        return done(path.reverse());
       }
+      for (const nb of stepsFrom(cur, tilesByKey)) if (!parents.has(nb)) parents.set(nb, cur);
+    }
+    return fail("no_path");
+  }
+
+  /* Маршрут через несколько точек: от каждой идём с той клетки, где остановились */
+  function computeRoute(waypoints, data, stepReserve) {
+    const legs = [];
+    const path = [];
+    let steps = 0;
+    let from = waypoints[0];
+    for (const to of waypoints.slice(1)) {
+      const leg = findPath(from, to, data.tilesByKey, data.activitiesByKey.has(hexKey(to.q, to.r)));
+      legs.push(leg);
+      if (!leg.reachable) return { legs, path, steps, travel: null, reachable: false, reason: leg.reason };
+      path.push(...(path.length ? leg.path.slice(1) : leg.path));
+      steps += leg.steps;
+      from = leg.stop;
+    }
+    return { legs, path, steps, travel: estimateTravel(steps, stepReserve), reachable: true };
+  }
+
+  /* Самый короткий порядок обхода. Возвращает новый порядок и сколько клеток он сэкономит; null - уже лучший.
+     Сначала перебор по расстояниям между точками, потом честный пересчёт: клетка остановки зависит от подхода */
+  function shorterOrder(start, stops, data) {
+    if (stops.length < 2) return null;
+    const now = computeRoute([start, ...stops], data, 0);
+    if (!now.reachable) return null;
+    const steps = (field, from, to) =>
+      data.activitiesByKey.has(hexKey(to.q, to.r)) ? stepsToActivity(field, from, to) : field.get(hexKey(to.q, to.r));
+    /* точка может стоять на клетке, откуда не выйти: тогда считаем от клетки остановки рядом с ней */
+    const cells = now.legs.map(l => l.stop);
+    const fromStart = computeDistanceField(start, data.tilesByKey);
+    const first = stops.map(s => steps(fromStart, start, s) ?? Infinity);
+    const between = cells.map(c => {
+      const field = computeDistanceField(c, data.tilesByKey);
+      return stops.map(s => steps(field, c, s) ?? Infinity);
     });
-    return { tiles: tiles, edges: edges };
+    let best = Infinity;
+    let order = null;
+    const walk = (used, last, sum, seq) => {
+      if (sum >= best) return;
+      if (seq.length === stops.length) {
+        best = sum;
+        order = seq;
+        return;
+      }
+      for (let i = 0; i < stops.length; i++) {
+        if (used & (1 << i)) continue;
+        walk(used | (1 << i), i, sum + (last < 0 ? first[i] : between[last][i]), [...seq, i]);
+      }
+    };
+    walk(0, -1, 0, []);
+    if (!order) return null;
+    const next = order.map(i => stops[i]);
+    const route = computeRoute([start, ...next], data, 0);
+    return route.reachable && route.steps < now.steps ? { stops: next, saved: now.steps - route.steps } : null;
   }
 
-  function projectNetwork(tilesByKey) {
-    function mapLine(item) {
-      var pts = [];
-      for (var i = 0; i < item.points.length; i++) {
-        var q = item.points[i][0];
-        var r = item.points[i][1];
-        var tile = tilesByKey.get(hexKey(q, r));
-        if (!tile) continue;
-        pts.push({ q: q, r: r, x: tile.x, y: tile.y });
-      }
-      return { id: item.id, kind: item.kind || "rail", name: item.name || "", points: pts };
+  /* Граница клеток, до которых хватит запаса ходов */
+  function reachOutline(distField, maxSteps, tilesByKey) {
+    const edges = [];
+    if (!(maxSteps > 0)) return edges;
+    for (const [k, d] of distField) {
+      if (d > maxSteps) continue;
+      const t = tilesByKey.get(k);
+      const poly = hexPolygon(t.x, t.y, 0.8);
+      NEIGHBORS.forEach(([dq, dr], i) => {
+        const nd = distField.get(hexKey(t.q + dq, t.r + dr));
+        if (nd !== undefined && nd <= maxSteps) return;
+        edges.push([poly[i], poly[(i + 1) % 6]]);
+      });
     }
-    return {
-      railways: OUTSKIRTS_NETWORK.railways.map(mapLine).filter(function (l) {
-        return l.points.length >= 2;
-      }),
-      roads: OUTSKIRTS_NETWORK.roads.map(mapLine).filter(function (l) {
-        return l.points.length >= 2;
-      })
-    };
+    return edges;
+  }
+
+  /* ---------- данные ---------- */
+
+  const nearest = (cell, places) =>
+    places.reduce((best, lm) => {
+      const distance = hexDistance(cell, lm);
+      return !best || distance < best.distance ? { lm, distance } : best;
+    }, null);
+
+  /* «у Вышки» до трёх клеток, дальше - сторона света: «южнее Вышки». Мелкие приметы годятся только вплотную */
+  function describePlace(cell, landmarks, pois) {
+    let near = nearest(cell, landmarks);
+    if (near.distance > NEAR_CELLS) {
+      const poi = nearest(cell, pois);
+      if (poi.distance <= NEAR_CELLS) near = poi;
+    }
+    const { lm, distance } = near;
+    const name = PLACE_GENITIVE[lm.id] || lm.name;
+    if (distance <= NEAR_CELLS) return "у " + name;
+    const dx = 1.5 * HEX_R * (cell.q + cell.r - lm.q - lm.r);
+    const dy = HEX_RY * (cell.r - cell.q - lm.r + lm.q);
+    const side = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "восточнее" : "западнее") : dy > 0 ? "южнее" : "севернее";
+    return side + " " + name;
   }
 
   function unpackData(raw) {
-    var terrains = raw.terrains || [];
-    var objectTypes = raw.objectTypes || [];
-    var tiles = (raw.tiles || []).map(function (row) {
-      return {
-        q: row[0],
-        r: row[1],
-        heightLevel: row[2] || 0,
-        terrain: terrains[row[3]] || "grass",
-        blocked: row[4] === 1,
-        isolated: false
-      };
-    });
-    var tilesByKey = new Map();
-    var minX = Infinity;
-    var maxX = -Infinity;
-    var minY = Infinity;
-    var maxY = -Infinity;
-    var minH = Infinity;
-    var maxH = -Infinity;
-    var blockedCount = 0;
+    const tiles = raw.tiles.map(([q, r, h, terrain, blocked]) => ({
+      q,
+      r,
+      heightLevel: h || 0,
+      terrain: raw.terrains[terrain] || "grass",
+      blocked: blocked === 1,
+      isolated: false,
+      ...cellCenter(q, r, h)
+    }));
+    const tilesByKey = new Map(tiles.map(t => [hexKey(t.q, t.r), t]));
 
-    for (var i = 0; i < tiles.length; i++) {
-      var t = tiles[i];
-      var p = heightPixelY(t.q, t.r, t.heightLevel);
-      t.x = p.x;
-      t.y = p.y;
-      if (t.blocked) blockedCount++;
-      if (t.x < minX) minX = t.x;
-      if (t.x > maxX) maxX = t.x;
-      if (t.y < minY) minY = t.y;
-      if (t.y > maxY) maxY = t.y;
-      if (t.heightLevel < minH) minH = t.heightLevel;
-      if (t.heightLevel > maxH) maxH = t.heightLevel;
-      tilesByKey.set(hexKey(t.q, t.r), t);
+    /* клетки, отрезанные обрывами от основной части карты */
+    let main = new Map();
+    const seen = new Set();
+    for (const t of tiles) {
+      const k = hexKey(t.q, t.r);
+      if (t.blocked || seen.has(k)) continue;
+      const part = computeDistanceField(t, tilesByKey);
+      for (const key of part.keys()) seen.add(key);
+      if (part.size > main.size) main = part;
     }
+    for (const t of tiles) t.isolated = !t.blocked && !main.has(hexKey(t.q, t.r));
 
-    var reachableSet = computeMainReachableSet(tiles, tilesByKey);
-    var isolatedCount = 0;
-    for (var ti = 0; ti < tiles.length; ti++) {
-      var tt = tiles[ti];
-      if (!tt.blocked && !reachableSet.has(hexKey(tt.q, tt.r))) {
-        tt.isolated = true;
-        isolatedCount++;
-      }
-    }
-
-    var landmarks = (raw.landmarks || []).map(function (lm) {
-      var p = hexToPixel(lm.q, lm.r, tilesByKey);
-      var tile = tilesByKey.get(hexKey(lm.q, lm.r));
-      return {
-        id: lm.id,
-        name: lm.name,
-        q: lm.q,
-        r: lm.r,
-        heightLevel: tile ? tile.heightLevel : lm.h || 0,
-        dy: lm.dy || -42,
-        x: p.x,
-        y: p.y
-      };
+    const place = p => {
+      const t = tilesByKey.get(hexKey(p.q, p.r));
+      return { id: p.id, name: p.name, q: p.q, r: p.r, x: t.x, y: t.y };
+    };
+    const landmarks = raw.landmarks.map(place);
+    const extraPois = EXTRA_POIS.map(place);
+    const counts = Object.fromEntries(ACTIVITY_KINDS.map(k => [k, 0]));
+    const activities = raw.activities.map(([kind, q, r, type]) => {
+      const t = tilesByKey.get(hexKey(q, r));
+      const near = describePlace({ q, r }, landmarks, extraPois);
+      const title = OBJECT_TITLES[raw.objectTypes[type]] || ACTIVITY_META[kind].title;
+      counts[kind]++;
+      return { kind, q, r, x: t.x, y: t.y, title: title + " " + near };
     });
 
-    var extraPois = EXTRA_POIS.filter(function (poi) {
-      return tilesByKey.has(hexKey(poi.q, poi.r));
-    }).map(function (poi) {
-      var p = hexToPixel(poi.q, poi.r, tilesByKey);
-      return {
-        id: poi.id,
-        name: poi.name,
-        tag: poi.tag,
-        q: poi.q,
-        r: poi.r,
-        heightLevel: p.heightLevel,
-        x: p.x,
-        y: p.y
-      };
-    });
-
-    var activitiesByKey = new Map();
-    var counts = { boss: 0, stash: 0, anomaly: 0, faction: 0 };
-    var activities = (raw.activities || []).map(function (row, idx) {
-      var kind = row[0];
-      var q = row[1];
-      var r = row[2];
-      var objectType = row[3] >= 0 ? objectTypes[row[3]] || null : null;
-      var p = hexToPixel(q, r, tilesByKey);
-      var near = findNearestLandmark(q, r, landmarks);
-      var act = {
-        id: "act-" + (idx + 1),
-        kind: kind,
-        q: q,
-        r: r,
-        objectType: objectType,
-        heightLevel: p.heightLevel,
-        x: p.x,
-        y: p.y,
-        nearestLandmark: near ? near.landmark.name : "",
-        nearestDistance: near ? near.distance : 0
-      };
-      if (Object.prototype.hasOwnProperty.call(counts, kind)) counts[kind]++;
-      activitiesByKey.set(hexKey(q, r), act);
-      return act;
-    });
-
-    var pad = HEX_BASE_R * CAL.scale;
+    const xs = tiles.map(t => t.x);
+    const ys = tiles.map(t => t.y);
+    const pad = HEX_R * CAL.scale;
     return {
-      version: raw.version || 7,
-      radius: raw.radius || 35,
-      tiles: tiles,
-      tilesByKey: tilesByKey,
-      reachableSet: reachableSet,
-      blockedCount: blockedCount,
-      isolatedCount: isolatedCount,
+      tiles,
+      tilesByKey,
       hitTiles: buildHitList(tiles, tilesByKey),
       cliffEdges: buildCliffEdges(tiles, tilesByKey),
-      network: projectNetwork(tilesByKey),
       bounds: {
-        minX: Number.isFinite(minX) ? minX - pad : 0,
-        maxX: Number.isFinite(maxX) ? maxX + pad : MAP_WIDTH,
-        minY: Number.isFinite(minY) ? minY - pad : MAP_CROP_TOP,
-        maxY: Number.isFinite(maxY) ? maxY + pad : MAP_HEIGHT
+        minX: Math.min(...xs) - pad,
+        maxX: Math.max(...xs) + pad,
+        minY: Math.min(...ys) - pad,
+        maxY: Math.max(...ys) + pad
       },
-      heightRange: {
-        min: Number.isFinite(minH) ? minH : 0,
-        max: Number.isFinite(maxH) ? maxH : 0
-      },
-      activities: activities,
-      activitiesByKey: activitiesByKey,
+      activities,
+      activitiesByKey: new Map(activities.map(a => [hexKey(a.q, a.r), a])),
       activityCounts: counts,
-      landmarks: landmarks,
-      extraPois: extraPois
+      landmarks,
+      extraPois
     };
   }
 
-  function findNearestActivities(fromCoord, activities, tilesByKey, opts) {
-    var o = opts || {};
-    var distMap = o.distMap || computeDistanceField(fromCoord, tilesByKey);
-    var excludeSelf = o.excludeSelf === true;
-    var stopAdjacent = o.stopAdjacent === true;
-    var stepReserve = clampStepReserve(o.stepReserve || 0);
-    var byKind = {};
-    var all = [];
+  /* ---------- поиск ---------- */
 
-    for (var i = 0; i < (activities || []).length; i++) {
-      var a = activities[i];
-      if (excludeSelf && fromCoord && a.q === fromCoord.q && a.r === fromCoord.r) continue;
-      if (o.kinds && o.kinds[a.kind] === false) continue;
-      if (o.skipChecked && o.checkedSet && o.checkedSet.has(hexKey(a.q, a.r))) continue;
-      var k = hexKey(a.q, a.r);
-      var straight = fromCoord ? hexDistance(fromCoord, a) : 0;
-      var steps = null;
-      var stopCell = null;
-      var exactSteps = distMap.has(k) ? distMap.get(k) : null;
+  const norm = s => String(s).toLowerCase().replace(/ё/g, "е").trim();
 
-      if (stopAdjacent) {
-        if (fromCoord && straight <= 1) {
-          steps = 0;
-          stopCell = { q: fromCoord.q, r: fromCoord.r };
-        } else {
-          for (var d = 0; d < NEIGHBORS.length; d++) {
-            var nq = a.q + NEIGHBORS[d][0];
-            var nr = a.r + NEIGHBORS[d][1];
-            var nk = hexKey(nq, nr);
-            var nd = distMap.get(nk);
-            if (nd !== undefined && (steps === null || nd < steps)) {
-              steps = nd;
-              stopCell = { q: nq, r: nr };
-            }
-          }
-        }
-      } else {
-        steps = exactSteps;
-        if (steps !== null) stopCell = { q: a.q, r: a.r };
-      }
-
-      var reachable = steps !== null;
-      var effSteps = reachable ? steps : straight;
-      var travel = estimateTravel(effSteps, stepReserve);
-      var savedByCliff = stopAdjacent && reachable && exactSteps !== null ? Math.max(0, exactSteps - steps - 1) : 0;
-      var entry = {
-        activity: a,
-        reachable: reachable,
-        steps: effSteps,
-        minutes: effSteps * MINUTES_PER_HEX,
-        waitMinutes: travel.waitMinutes,
-        instantSteps: travel.instantSteps,
-        noWait: reachable && travel.noWait,
-        stopCell: stopCell,
-        stoppedAdjacent: stopAdjacent,
-        alreadyAdjacent: stopAdjacent && reachable && steps === 0,
-        savedByCliff: savedByCliff,
-        straightDistance: straight
-      };
-      all.push(entry);
+  /* Клетка по координатам, места по имени, точки по виду и месту: «тайник вышк», «вышка», «19 -4» */
+  function searchMap(query, data) {
+    const out = { cell: null, places: [], activities: [] };
+    const q = norm(query);
+    if (!q) return out;
+    const coord = parseCoordInput(q);
+    if (coord) {
+      out.cell = data.tilesByKey.get(hexKey(coord.q, coord.r)) || null;
+      return out;
     }
-
-    all.sort(function (x, y) {
-      if (x.reachable !== y.reachable) return x.reachable ? -1 : 1;
-      if (x.steps !== y.steps) return x.steps - y.steps;
-      return x.straightDistance - y.straightDistance;
-    });
-
-    for (var j = 0; j < all.length; j++) {
-      var kind = all[j].activity.kind;
-      if (!byKind[kind]) byKind[kind] = all[j];
-    }
-
-    return { all: all, byKind: byKind, distMap: distMap };
+    /* окончания не мешают: «вышка» находит «у Вышки», «боссы» - «Босс» */
+    const words = q.split(/[\s,]+/).map(w => (w.length > 4 ? w.slice(0, -1) : w));
+    const has = text => words.every(w => text.includes(w));
+    out.places = [...data.landmarks, ...data.extraPois].filter(p => has(norm(p.name)));
+    out.activities = data.activities.filter(a =>
+      has(norm(a.title + " " + ACTIVITY_META[a.kind].title + " " + ACTIVITY_META[a.kind].plural))
+    );
+    return out;
   }
 
-  function buildPathStats(path) {
-    var gain = 0;
-    var drop = 0;
-    for (var p = 1; p < path.length; p++) {
-      var dh = path[p].heightLevel - path[p - 1].heightLevel;
-      if (dh > 0) gain += dh;
-      else if (dh < 0) drop += -dh;
-    }
-    return { gain: gain, drop: drop };
-  }
-
-  /* Поиск кратчайшего пути до ближайшего соседнего гекса как в клиенте игры */
-  function findAdjacentRouteSegment(fromCoord, toCoord, tilesByKey) {
-    var straight = hexDistance(fromCoord, toCoord);
-    var fromKey = hexKey(fromCoord.q, fromCoord.r);
-    var toKey = hexKey(toCoord.q, toCoord.r);
-    var start = tilesByKey.get(fromKey);
-    var goal = tilesByKey.get(toKey);
-
-    if (!start || !goal) {
-      return {
-        from: fromCoord,
-        to: toCoord,
-        targetCell: toCoord,
-        stopCell: null,
-        stoppedAdjacent: true,
-        reachable: false,
-        reason: "missing_tile",
-        path: [],
-        steps: 0,
-        minutes: 0,
-        straightDistance: straight
-      };
-    }
-    if (start.blocked === true) {
-      return {
-        from: fromCoord,
-        to: toCoord,
-        targetCell: toCoord,
-        stopCell: null,
-        stoppedAdjacent: true,
-        reachable: false,
-        reason: "start_blocked",
-        path: [],
-        steps: 0,
-        minutes: 0,
-        straightDistance: straight
-      };
-    }
-    if (start.isolated === true) {
-      return {
-        from: fromCoord,
-        to: toCoord,
-        targetCell: toCoord,
-        stopCell: null,
-        stoppedAdjacent: true,
-        reachable: false,
-        reason: "start_isolated",
-        path: [],
-        steps: 0,
-        minutes: 0,
-        straightDistance: straight
-      };
-    }
-
-    /* Уже на самой клетке или рядом - без переходов */
-    if (straight <= 1) {
-      var exactCheck =
-        fromKey === toKey ? { reachable: true, steps: 0 } : findRouteSegment(fromCoord, toCoord, tilesByKey);
-      var cliffSaved = exactCheck.reachable ? Math.max(0, exactCheck.steps - 1) : 0;
-      return {
-        from: fromCoord,
-        to: { q: start.q, r: start.r },
-        targetCell: { q: goal.q, r: goal.r },
-        stopCell: { q: start.q, r: start.r },
-        stoppedAdjacent: true,
-        alreadyAdjacent: true,
-        savedSteps: exactCheck.reachable ? exactCheck.steps : 0,
-        cliffSavedSteps: cliffSaved,
-        reachable: true,
-        path: [{ q: start.q, r: start.r, heightLevel: start.heightLevel, terrain: start.terrain }],
-        steps: 0,
-        minutes: 0,
-        straightDistance: 0,
-        elevationGain: 0,
-        elevationDrop: 0
-      };
-    }
-
-    /* BFS (как Li в клиенте игры): останавливается на первом достижимом соседе с G(cell, goal) === 1 */
-    var parents = new Map([[fromKey, null]]);
-    var queue = [start];
-    var head = 0;
-    var stopTile = null;
-
-    while (head < queue.length) {
-      var cur = queue[head++];
-      if (hexDistance(cur, goal) === 1) {
-        stopTile = cur;
-        break;
-      }
-      for (var d = 0; d < NEIGHBORS.length; d++) {
-        var nq = cur.q + NEIGHBORS[d][0];
-        var nr = cur.r + NEIGHBORS[d][1];
-        var nk = hexKey(nq, nr);
-        if (parents.has(nk)) continue;
-        var nb = tilesByKey.get(nk);
-        if (!canStep(cur, nb)) continue;
-        parents.set(nk, hexKey(cur.q, cur.r));
-        queue.push(nb);
-      }
-    }
-
-    if (!stopTile) {
-      return {
-        from: fromCoord,
-        to: toCoord,
-        targetCell: { q: goal.q, r: goal.r },
-        stopCell: null,
-        stoppedAdjacent: true,
-        reachable: false,
-        reason: "no_adjacent_path",
-        path: [],
-        steps: 0,
-        minutes: 0,
-        straightDistance: Math.max(0, straight - 1)
-      };
-    }
-
-    var rev = [];
-    var cursor = hexKey(stopTile.q, stopTile.r);
-    while (cursor !== null && cursor !== undefined) {
-      var st = tilesByKey.get(cursor);
-      if (!st) break;
-      rev.push({ q: st.q, r: st.r, heightLevel: st.heightLevel, terrain: st.terrain });
-      cursor = parents.get(cursor);
-    }
-    var path = rev.reverse();
-    var stats = buildPathStats(path);
-    var steps = path.length - 1;
-    var exactSeg = !goal.blocked && !goal.isolated ? findRouteSegment(fromCoord, toCoord, tilesByKey) : null;
-    var saved = exactSeg && exactSeg.reachable ? Math.max(0, exactSeg.steps - steps) : 0;
-    var cliffSavedSteps = saved > 1 ? saved - 1 : 0;
-
-    return {
-      from: fromCoord,
-      to: { q: stopTile.q, r: stopTile.r },
-      targetCell: { q: goal.q, r: goal.r },
-      stopCell: { q: stopTile.q, r: stopTile.r },
-      stoppedAdjacent: true,
-      alreadyAdjacent: false,
-      savedSteps: saved,
-      cliffSavedSteps: cliffSavedSteps,
-      reachable: true,
-      path: path,
-      steps: steps,
-      minutes: steps * MINUTES_PER_HEX,
-      straightDistance: hexDistance(fromCoord, stopTile),
-      elevationGain: stats.gain,
-      elevationDrop: stats.drop
-    };
-  }
-
-  function findRouteSegment(fromCoord, toCoord, tilesByKey, opts) {
-    if (opts && opts.stopAdjacent === true) {
-      return findAdjacentRouteSegment(fromCoord, toCoord, tilesByKey);
-    }
-    var straight = hexDistance(fromCoord, toCoord);
-    var fromKey = hexKey(fromCoord.q, fromCoord.r);
-    var toKey = hexKey(toCoord.q, toCoord.r);
-    var start = tilesByKey.get(fromKey);
-    var goal = tilesByKey.get(toKey);
-
-    if (!start || !goal) {
-      return {
-        from: fromCoord,
-        to: toCoord,
-        reachable: false,
-        reason: "missing_tile",
-        path: [],
-        steps: 0,
-        minutes: 0,
-        straightDistance: straight
-      };
-    }
-    if (start.blocked === true) {
-      return {
-        from: fromCoord,
-        to: toCoord,
-        reachable: false,
-        reason: "start_blocked",
-        path: [],
-        steps: 0,
-        minutes: 0,
-        straightDistance: straight
-      };
-    }
-    if (start.isolated === true) {
-      return {
-        from: fromCoord,
-        to: toCoord,
-        reachable: false,
-        reason: "start_isolated",
-        path: [],
-        steps: 0,
-        minutes: 0,
-        straightDistance: straight
-      };
-    }
-    if (goal.blocked === true) {
-      return {
-        from: fromCoord,
-        to: toCoord,
-        reachable: false,
-        reason: "destination_blocked",
-        path: [],
-        steps: 0,
-        minutes: 0,
-        straightDistance: straight
-      };
-    }
-    if (goal.isolated === true) {
-      return {
-        from: fromCoord,
-        to: toCoord,
-        reachable: false,
-        reason: "destination_isolated",
-        path: [],
-        steps: 0,
-        minutes: 0,
-        straightDistance: straight
-      };
-    }
-    if (fromKey === toKey) {
-      return {
-        from: fromCoord,
-        to: toCoord,
-        targetCell: { q: goal.q, r: goal.r },
-        stopCell: { q: start.q, r: start.r },
-        stoppedAdjacent: false,
-        reachable: true,
-        path: [{ q: start.q, r: start.r, heightLevel: start.heightLevel, terrain: start.terrain }],
-        steps: 0,
-        minutes: 0,
-        straightDistance: 0,
-        elevationGain: 0,
-        elevationDrop: 0
-      };
-    }
-
-    var gScore = new Map([[fromKey, 0]]);
-    var cameFrom = new Map();
-    var closed = new Set();
-    var dx = toCoord.q + toCoord.r - (fromCoord.q + fromCoord.r);
-    var dy = toCoord.r - toCoord.q - (fromCoord.r - fromCoord.q);
-    var open = [{ key: fromKey, tile: start, g: 0, f: straight }];
-
-    while (open.length > 0) {
-      var bestIdx = 0;
-      for (var i = 1; i < open.length; i++) {
-        if (open[i].f < open[bestIdx].f) bestIdx = i;
-      }
-      var cur = open[bestIdx];
-      open[bestIdx] = open[open.length - 1];
-      open.pop();
-
-      if (closed.has(cur.key)) continue;
-      closed.add(cur.key);
-
-      if (cur.key === toKey) {
-        var rev = [];
-        var stepKey = toKey;
-        while (stepKey !== undefined) {
-          var st = tilesByKey.get(stepKey);
-          if (!st) break;
-          rev.push({ q: st.q, r: st.r, heightLevel: st.heightLevel, terrain: st.terrain });
-          stepKey = cameFrom.get(stepKey);
-        }
-        var path = rev.reverse();
-        var stats = buildPathStats(path);
-        var steps = path.length - 1;
-        return {
-          from: fromCoord,
-          to: toCoord,
-          targetCell: { q: goal.q, r: goal.r },
-          stopCell: { q: goal.q, r: goal.r },
-          stoppedAdjacent: false,
-          reachable: true,
-          path: path,
-          steps: steps,
-          minutes: steps * MINUTES_PER_HEX,
-          straightDistance: straight,
-          elevationGain: stats.gain,
-          elevationDrop: stats.drop
-        };
-      }
-
-      for (var d = 0; d < NEIGHBORS.length; d++) {
-        var nq = cur.tile.q + NEIGHBORS[d][0];
-        var nr = cur.tile.r + NEIGHBORS[d][1];
-        var nKey = hexKey(nq, nr);
-        if (closed.has(nKey)) continue;
-        var nextTile = tilesByKey.get(nKey);
-        if (!canStep(cur.tile, nextTile)) continue;
-        var tentativeG = cur.g + 1;
-        var prevG = gScore.get(nKey);
-        if (prevG !== undefined && tentativeG >= prevG) continue;
-        gScore.set(nKey, tentativeG);
-        cameFrom.set(nKey, cur.key);
-        var hDist = hexDistance({ q: nq, r: nr }, toCoord);
-        var ux = nq + nr - (fromCoord.q + fromCoord.r);
-        var uy = nr - nq - (fromCoord.r - fromCoord.q);
-        var cross = Math.abs(ux * dy - dx * uy);
-        var f = tentativeG + hDist + Math.min(cross * 1e-5, 0.01);
-        open.push({ key: nKey, tile: nextTile, g: tentativeG, f: f });
-      }
-    }
-
-    return {
-      from: fromCoord,
-      to: toCoord,
-      reachable: false,
-      reason: "no_path",
-      path: [],
-      steps: 0,
-      minutes: 0,
-      straightDistance: straight
-    };
-  }
-
-  function computeRoute(waypoints, tilesByKey, opts) {
-    var o = opts || {};
-    var reserve = clampStepReserve(o.stepReserve || 0);
-    var stopAdjacentToActivity = o.stopAdjacentToActivity === true;
-    var activitiesByKey = o.activitiesByKey || null;
-
-    if (!waypoints || waypoints.length === 0) {
-      return {
-        waypoints: [],
-        legs: [],
-        combinedPath: [],
-        totalSteps: 0,
-        totalMinutes: 0,
-        travel: estimateTravel(0, reserve),
-        straightDistance: 0,
-        detourSteps: 0,
-        elevationGain: 0,
-        elevationDrop: 0,
-        allReachable: false,
-        firstFailureReason: null
-      };
-    }
-    if (waypoints.length === 1) {
-      return {
-        waypoints: waypoints.slice(),
-        legs: [],
-        combinedPath: [waypoints[0]],
-        totalSteps: 0,
-        totalMinutes: 0,
-        travel: estimateTravel(0, reserve),
-        straightDistance: 0,
-        detourSteps: 0,
-        elevationGain: 0,
-        elevationDrop: 0,
-        allReachable: true,
-        firstFailureReason: null
-      };
-    }
-
-    var legs = [];
-    var combined = [];
-    var totalSteps = 0;
-    var totalMinutes = 0;
-    var straightSum = 0;
-    var gain = 0;
-    var drop = 0;
-    var allReachable = true;
-    var firstFail = null;
-    var curOrigin = waypoints[0];
-
-    for (var i = 0; i < waypoints.length - 1; i++) {
-      var target = waypoints[i + 1];
-      var isActTarget = Boolean(
-        stopAdjacentToActivity && activitiesByKey && activitiesByKey.has(hexKey(target.q, target.r))
-      );
-      var seg = findRouteSegment(curOrigin, target, tilesByKey, { stopAdjacent: isActTarget });
-      legs.push(seg);
-      straightSum += seg.straightDistance;
-      if (seg.reachable) {
-        totalSteps += seg.steps;
-        totalMinutes += seg.minutes;
-        gain += seg.elevationGain || 0;
-        drop += seg.elevationDrop || 0;
-        curOrigin = seg.stopCell || target;
-        if (allReachable) {
-          if (combined.length === 0) combined = combined.concat(seg.path);
-          else combined = combined.concat(seg.path.slice(1));
-        }
-      } else {
-        if (allReachable) firstFail = seg.reason;
-        allReachable = false;
-        curOrigin = target;
-      }
-    }
-
-    return {
-      waypoints: waypoints.slice(),
-      legs: legs,
-      combinedPath: combined,
-      totalSteps: totalSteps,
-      totalMinutes: totalMinutes,
-      travel: estimateTravel(totalSteps, reserve),
-      straightDistance: straightSum,
-      detourSteps: allReachable ? Math.max(0, totalSteps - straightSum) : 0,
-      elevationGain: gain,
-      elevationDrop: drop,
-      allReachable: allReachable,
-      firstFailureReason: firstFail
-    };
-  }
-
-  function routeFailureText(reason) {
-    switch (reason) {
-      case "start_blocked":
-        return "Стартовая клетка непроходима.";
-      case "start_isolated":
-        return "Стартовая клетка изолирована обрывами.";
-      case "destination_blocked":
-        return "Конечная клетка непроходима.";
-      case "destination_isolated":
-        return "Конечная клетка изолирована обрывами.";
-      case "no_adjacent_path":
-        return "Нет пути к соседним клеткам выбранной активности.";
-      case "missing_tile":
-        return "Одна из точек находится за пределами карты.";
-      case "no_path":
-      default:
-        return "Нет проходимого пути: мешают препятствия или перепад рельефа > 1 уровня за шаг.";
-    }
-  }
-
-  function filterActivities(activities, opts) {
-    var o = opts || {};
-    if (o.showActivities === false) return [];
-    var kinds = o.kinds;
-    var q = String(o.query || "")
-      .trim()
-      .toLowerCase();
-    var coordQuery = parseCoordInput(q);
-    return (activities || []).filter(function (a) {
-      if (kinds && kinds[a.kind] === false) return false;
-      if (o.hideChecked && o.checkedSet && o.checkedSet.has(hexKey(a.q, a.r))) return false;
-      if (!q) return true;
-      if (coordQuery && a.q === coordQuery.q && a.r === coordQuery.r) return true;
-      var meta = ACTIVITY_META[a.kind];
-      var lbl = meta ? meta.label.toLowerCase() : "";
-      var ot = a.objectType ? objectTypeLabel(a.objectType).toLowerCase() : "";
-      var lm = (a.nearestLandmark || "").toLowerCase();
-      var coordStr = a.q + ", " + a.r;
-      var coordCompact = a.q + "," + a.r;
-      return (
-        lbl.indexOf(q) >= 0 ||
-        ot.indexOf(q) >= 0 ||
-        lm.indexOf(q) >= 0 ||
-        coordStr.indexOf(q) >= 0 ||
-        coordCompact.indexOf(q) >= 0
-      );
-    });
-  }
+  /* ---------- ссылка на место или маршрут: #hex=19,-4 и #route=14,-17;19,-4&steps=15 ---------- */
 
   function parseMapHash(hash) {
-    var raw = String(hash || "")
-      .replace(/^#/, "")
-      .trim();
-    if (!raw || (raw.indexOf("hex=") < 0 && raw.indexOf("route=") < 0 && raw.indexOf("steps=") < 0)) return null;
-    var out = { hex: null, route: [], stepReserve: null };
-    var parts = raw.split("&");
-    for (var i = 0; i < parts.length; i++) {
-      var eq = parts[i].indexOf("=");
-      if (eq < 0) continue;
-      var key = parts[i].slice(0, eq);
-      var val = decodeURIComponent(parts[i].slice(eq + 1));
-      if (key === "hex") {
-        var c = parseCoordInput(val);
-        if (c) out.hex = c;
-      } else if (key === "route") {
-        var stops = val.split(";");
-        for (var j = 0; j < stops.length && out.route.length < WAYPOINT_LETTERS.length; j++) {
-          var wp = parseCoordInput(stops[j]);
-          if (wp) out.route.push(wp);
-        }
-      } else if (key === "steps") {
-        var n = Number(val);
-        if (Number.isInteger(n) && n >= 0 && n <= MAX_STEP_RESERVE) out.stepReserve = n;
-      }
-    }
-    return out.hex || out.route.length || out.stepReserve !== null ? out : null;
+    const params = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+    const hex = parseCoordInput(params.get("hex"));
+    const route = (params.get("route") || "").split(";").map(parseCoordInput).filter(Boolean).slice(0, MAX_WAYPOINTS);
+    const steps = params.has("steps") ? clampStepReserve(params.get("steps")) : null;
+    return hex || route.length ? { hex, route, steps } : null;
   }
 
-  function formatMapHash(opts) {
-    var o = opts || {};
-    var parts = [];
-    if (o.hex && Number.isInteger(o.hex.q) && Number.isInteger(o.hex.r)) {
-      parts.push("hex=" + o.hex.q + "," + o.hex.r);
-    }
-    if (o.route && o.route.length) {
-      var list = o.route
-        .filter(function (p) {
-          return p && Number.isInteger(p.q) && Number.isInteger(p.r);
-        })
-        .slice(0, WAYPOINT_LETTERS.length)
-        .map(function (p) {
-          return p.q + "," + p.r;
-        });
-      if (list.length) parts.push("route=" + list.join(";"));
-    }
-    if (Number.isInteger(o.stepReserve) && o.stepReserve > 0 && o.stepReserve <= MAX_STEP_RESERVE) {
-      parts.push("steps=" + o.stepReserve);
-    }
+  function formatMapHash({ hex, route, steps }) {
+    const cell = c => c.q + "," + c.r;
+    const parts = [];
+    if (hex) parts.push("hex=" + cell(hex));
+    if (route && route.length) parts.push("route=" + route.map(cell).join(";"));
+    if (parts.length && steps > 0) parts.push("steps=" + clampStepReserve(steps));
     return parts.length ? "#" + parts.join("&") : "";
   }
 
-  var api = {
-    MAP_WIDTH: MAP_WIDTH,
-    MAP_HEIGHT: MAP_HEIGHT,
-    MAP_CROP_TOP: MAP_CROP_TOP,
-    MAP_CROP_TOP_IMG_RATIO: MAP_CROP_TOP_IMG_RATIO,
-    MINUTES_PER_HEX: MINUTES_PER_HEX,
-    MAX_STEP_RESERVE: MAX_STEP_RESERVE,
-    CAL: CAL,
-    WAYPOINT_LETTERS: WAYPOINT_LETTERS,
-    TERRAIN_LABELS: TERRAIN_LABELS,
-    TERRAIN_COLORS: TERRAIN_COLORS,
-    OBJECT_TYPE_LABELS: OBJECT_TYPE_LABELS,
-    ACTIVITY_META: ACTIVITY_META,
-    STALKER_HELP_META: STALKER_HELP_META,
-    FUTURE_ZONES: FUTURE_ZONES,
-    ACTIVITY_KINDS: ACTIVITY_KINDS,
-    OUTSKIRTS_NETWORK: OUTSKIRTS_NETWORK,
-    EXTRA_POIS: EXTRA_POIS,
-    hexKey: hexKey,
-    hexDistance: hexDistance,
-    parseCoordInput: parseCoordInput,
-    formatMinutes: formatMinutes,
-    formatWaitMinutes: formatWaitMinutes,
-    clampStepReserve: clampStepReserve,
-    estimateTravel: estimateTravel,
-    formatArrivalTime: formatArrivalTime,
-    pluralHexes: pluralHexes,
-    terrainLabel: terrainLabel,
-    terrainColor: terrainColor,
-    objectTypeLabel: objectTypeLabel,
-    waypointLetter: waypointLetter,
-    hexToPixel: hexToPixel,
-    hexPolygon: hexPolygon,
-    pickHexAtPixel: pickHexAtPixel,
-    findNearestLandmark: findNearestLandmark,
-    buildCliffEdges: buildCliffEdges,
-    countPassableNeighbors: countPassableNeighbors,
-    getInteractionNeighbors: getInteractionNeighbors,
-    buildReachableZoneBoundary: buildReachableZoneBoundary,
-    unpackData: unpackData,
-    canStep: canStep,
-    computeDistanceField: computeDistanceField,
-    findNearestActivities: findNearestActivities,
-    findRouteSegment: findRouteSegment,
-    computeRoute: computeRoute,
-    routeFailureText: routeFailureText,
-    filterActivities: filterActivities,
-    parseMapHash: parseMapHash,
-    formatMapHash: formatMapHash
+  const api = {
+    MAP_WIDTH,
+    MAP_HEIGHT,
+    MAX_STEP_RESERVE,
+    MAX_WAYPOINTS,
+    HEX_W: HEX_R * CAL.scale,
+    CAL,
+    TERRAIN_LABELS,
+    ACTIVITY_META,
+    ACTIVITY_KINDS,
+    hexKey,
+    hexDistance,
+    parseCoordInput,
+    formatMinutes,
+    plural,
+    pluralCells,
+    clampStepReserve,
+    estimateTravel,
+    formatArrival,
+    hexPolygon,
+    pickHexAtPixel,
+    computeDistanceField,
+    stepsToActivity,
+    findPath,
+    computeRoute,
+    shorterOrder,
+    reachOutline,
+    describePlace,
+    unpackData,
+    searchMap,
+    parseMapHash,
+    formatMapHash
   };
 
   root.ZoneMapCore = api;

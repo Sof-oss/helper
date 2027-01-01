@@ -1226,6 +1226,18 @@ function pwaTags(html, from) {
   fs.writeFileSync(f, src.replace("__TAGS_V__", fileHash("theme-tags.js")));
 }
 
+/* карту Зоны на других вкладках «Информации» догружает info-tasks.js: адреса сразу с версиями */
+const MAP_SCRIPTS = ["map-data.js", "map-scene.js", "zone-map-core.js", "info-map.js"];
+{
+  const f = path.join(OUT, "info-tasks.js");
+  let src = fs.readFileSync(f, "utf8");
+  for (const name of MAP_SCRIPTS) {
+    if (!src.includes('"/' + name + '"')) throw new Error("info-tasks.js: в MAP_SCRIPTS нет /" + name);
+    src = src.replace('"/' + name + '"', () => '"/' + name + "?v=" + fileHash(name) + '"');
+  }
+  fs.writeFileSync(f, src);
+}
+
 if (fs.existsSync(path.join(OUT, "season.js"))) {
   const hh = crypto.createHash("sha256");
   const hwDir = path.join(OUT, "assets", "halloween");
@@ -1327,13 +1339,31 @@ const INFO_SECTIONS = {
     file: "info-map.html",
     name: "Карта Зоны",
     h1: "Карта Зоны",
-    title: "Сердце Зоны - Карта Зоны: гексы, маршруты и активности",
-    desc: "Интерактивная карта «Окраин зоны» в игре «Сердце Зоны»: координаты гексов, расчёт времени пути с учётом рельефа (10 минут за гекс) и фильтр активностей."
+    title: "Сердце Зоны - Карта Зоны: боссы, тайники, аномалии и время в пути",
+    desc: "Карта «Окраин зоны» в игре «Сердце Зоны»: где боссы, тайники, аномалии и посты группировок, сколько до них идти с вашей клетки и как обойти несколько точек короче."
   }
 };
 /* в HTML раздела остаётся только его содержимое: три страницы не дублируют друг друга для поисковиков */
-const onlySection = (html, key) =>
-  html.replace(/<!--sec:(\w+)-->([\s\S]*?)<!--\/sec:\1-->/g, (m, k, inner) => (k === key ? inner : ""));
+const onlySection = (html, key) => {
+  html = html.replace(/<!--sec:(\w+)-->([\s\S]*?)<!--\/sec:\1-->/g, (m, k, inner) => (k === key ? inner : ""));
+  /* карта - самый тяжёлый раздел: скрипты и обзорная картинка нужны сразу только на её странице */
+  if (key === "map") {
+    const overview = "/assets/map/overview.webp";
+    return html.replace(
+      "</head>",
+      () => '<link rel="preload" as="image" href="' + version(overview, "info-map.html") + '"></head>'
+    );
+  }
+  for (const name of MAP_SCRIPTS) {
+    const cut = html.replace(
+      new RegExp('<script src="/?' + name.replace(".", "\\.") + '\\?v=[0-9a-f]+" defer></script>'),
+      ""
+    );
+    if (cut === html) throw new Error("info.html: не нашёлся скрипт карты " + name);
+    html = cut;
+  }
+  return html;
+};
 {
   const base = fs.readFileSync(path.join(OUT, "info.html"), "utf8");
   fs.writeFileSync(path.join(OUT, "info.html"), onlySection(base, "levels"));
@@ -1666,8 +1696,8 @@ function addCsp(file) {
       /* данные Топ-100 и достижений меняются каждый день - их место в DATA-кэше (network-first), а не в версии оболочки */
       if (/^\/(?:top100-(?:data\.js|players\.json)|achievements-data\.json|news-links-data\.js)(?:\?|$)/.test(u))
         continue;
-      /* медиаконтент новостей и обложки гайдов кэшируются по мере просмотра (cacheFirst), не грузим их заранее на телефоне */
-      if (/^\/(?:guide-img\/|assets\/(?:news\/|event-))/.test(u)) continue;
+      /* медиаконтент новостей, обложки гайдов и земля карты Зоны кэшируются по мере просмотра (cacheFirst), не грузим их заранее на телефоне */
+      if (/^\/(?:guide-img\/|assets\/(?:news\/|event-|map\/overview))/.test(u)) continue;
       urls.add(u);
     }
     /* тур грузит загрузчик (lazyTour) - адреса нет в <script src>, но офлайн тур тоже должен открываться */

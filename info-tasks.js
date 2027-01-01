@@ -240,7 +240,7 @@
     },
     map: {
       url: "/info-map",
-      title: "Сердце Зоны - Карта Зоны: гексы, маршруты и активности",
+      title: "Сердце Зоны - Карта Зоны: боссы, тайники, аномалии и время в пути",
       h1: "Карта Зоны"
     }
   };
@@ -255,7 +255,27 @@
           ? "map"
           : "levels";
   }
+  /* Карта Зоны весит больше остальных разделов вместе: в /info-map её скрипты стоят на странице, в остальных build.js
+     их убирает, и они загружаются при первом открытии вкладки. Версии файлов (?v=) тоже подставляет build.js */
+  const MAP_SCRIPTS = ["/map-data.js", "/map-scene.js", "/zone-map-core.js", "/info-map.js"];
+  function loadMapSection() {
+    const root = document.getElementById("mapRoot");
+    if (!root || root.dataset.asked || document.querySelector('script[src*="info-map.js"]')) return;
+    root.dataset.asked = "1";
+    root.textContent = "Загружаю карту";
+    MAP_SCRIPTS.forEach(src => {
+      const s = document.createElement("script");
+      s.src = src;
+      /* грузятся вместе, выполняются по порядку */
+      s.async = false;
+      s.onerror = () => {
+        root.textContent = "Карта не загрузилась. Проверьте связь и обновите страницу.";
+      };
+      document.head.append(s);
+    });
+  }
   function setSection(k) {
+    if (k === "map" && hasLoc) loadMapSection();
     document.querySelectorAll("[data-section]").forEach(b => {
       const on = b.dataset.section === k;
       b.classList.toggle("active", on);
