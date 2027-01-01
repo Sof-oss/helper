@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T02:53:55+03:00",
+  "updated": "2027-01-01T03:00:40+03:00",
   "source": "API игры: /clans/search",
   "clans": [
     {
@@ -95,7 +95,7 @@
     {
       "name": "𝐕𝐚𝐫𝐭𝐚",
       "level": 1,
-      "members": 10,
+      "members": 12,
       "leader": {
         "id": 11545,
         "name": "𝕊𝕠𝕜𝕠𝕃❤️‍🔥|𝐕𝐚𝐫𝐭𝐚💞"
@@ -131,7 +131,7 @@
     {
       "name": "Варта",
       "level": 1,
-      "members": 18,
+      "members": 19,
       "leader": {
         "id": 11413,
         "name": "𝐊𝐫𝐚𝐓𝐨$⚔️〖𝐖𝐚𝐑𝐓𝐀〗"
@@ -167,7 +167,7 @@
     {
       "name": "Night Shift",
       "level": 1,
-      "members": 13,
+      "members": 12,
       "leader": {
         "id": 8299,
         "name": "💀NS CITIZEN X"
@@ -230,7 +230,7 @@
     {
       "name": "ИИГ",
       "level": 1,
-      "members": 14,
+      "members": 15,
       "leader": {
         "id": 4857,
         "name": "Квад"
