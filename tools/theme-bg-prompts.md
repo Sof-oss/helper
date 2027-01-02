@@ -160,3 +160,20 @@ Image 2 gives the world: palette, light, weather, landmarks (ignore its winding 
 Foreground below the horizon: {ground}. The ground is flat and empty, seen from a low eye level at knee height, fully visible and detailed, with long soft reflections of the glow on it, a little darker towards the bottom edge.
 Large landmarks stand as soft silhouettes at the far left and far right edges, melting into the fog; nothing tall in front of the glow. Rich believable detail, depth, layers of mist, subtle film grain. No people, no animals, no vehicles, no text, no letters, no logos, no flags, no watermark, no frame.
 ```
+
+---
+
+## Знамёна и виды Зоны - `assets/factions/`
+
+Знамёна `flag-<1-3>.webp` стоят на «Группировках» и в штабе. Картинку заказывайте с прозрачным фоном и ярко-зелёным сукном: по зелёному
+отделяется маска `flag-<n>-cloth.webp`, потом сукно обесцвечивается, и цвет группировки ложится на него в CSS. Древко - по центру кадра, высота 900.
+
+```text
+Single game asset on a fully transparent background: a tall military field standard (gonfalon), photographed straight from the front at eye level, painterly photorealistic, in the spirit of S.T.A.L.K.E.R. A dark weathered steel pole stands vertically in the centre, spear tip at the very top of the image, bare foot in a small heap of stones at the very bottom. A short horizontal steel crossbar; from it hangs one large heavy canvas banner from 9% to 80% of the height. The cloth is ONE plain solid vivid chroma-key GREEN (#22c03a), no emblem, no text, no border; only real cloth shading: {folds}. Pole, crossbar and stones are neutral dark grey without any green. Nothing else: no ground, no shadow, no background.
+```
+
+Виды Зоны `zone-<1-5>.webp` (840×440) достаются группировкам без своей темы. Они чёрно-белые: в цвет группировки их красит CSS.
+
+```text
+Wide cinematic establishing shot, painterly photorealistic concept art in the spirit of S.T.A.L.K.E.R., Chernobyl Exclusion Zone at dusk, strictly MONOCHROME neutral grey, full tonal range with a luminous misty sky and dark foreground. {scene} Layers of fog, rich detail, composition readable when small, main subject in the right half, calmer left half. No people, no text, no logos, no flags, no watermark, no frame.
+```

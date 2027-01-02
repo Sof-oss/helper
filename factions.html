@@ -25,28 +25,30 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!-- свои шрифты (assets/fonts, @font-face в styles.css); Oswald нужен сразу - заголовки и меню -->
 <link rel="preload" href="/assets/fonts/oswald-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/sofia-xcond-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/player-card.css">
 <link rel="stylesheet" href="/faction-card.css">
-<link rel="stylesheet" href="/factions.css">
 <link rel="stylesheet" href="/tour.css">
 <link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/factions.css">
 </head>
 <body>
 <!-- @include header active="/factions" -->
 
 
-<main class="content info-content" id="main" data-history="">
-<section class="fx-hero">
-<div class="fx-hero-text">
-<div class="result-title"><h1>Группировки</h1></div>
-<p class="fx-intro">Все группировки Зоны: сколько бойцов, чем живут и кого зовут к себе. Нажмите на группировку - откроется её штаб с составом, связью и историей. Хотите добавить девиз или объявление о наборе - оставьте пост в <a href="https://vk.ru/topic-239092289_68513320" target="_blank" rel="noopener">обсуждении «Группировки»</a> сообщества игры.</p>
-</div>
-<div class="fx-stats" id="factionsStats"></div>
+<main class="content fx-page" id="main" data-history="">
+<section class="fx-scene">
+  <div class="fx-head">
+    <h1>Группировки</h1>
+    <div class="fx-stats" id="factionsStats"></div>
+    <p class="fx-post">Добавить девиз, набор или контакты: <a href="https://vk.ru/topic-239092289_68513320" target="_blank" rel="noopener">обсуждение «Группировки»</a></p>
+  </div>
+  <div class="fx-stage" id="factionsLead"></div>
 </section>
 <div class="fx-rank-slot" id="factionsRank"></div>
-<div class="fx-sect"><h2>Все группировки</h2><span class="fx-sect-count" id="fxCount" aria-live="polite"></span></div>
+<section class="fx-all" aria-label="Все группировки">
 <div class="fx-tools">
   <label class="fx-search"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input type="search" id="fxSearch" placeholder="Группировка или игрок" autocomplete="off" aria-label="Поиск по группировкам и игрокам"></label>
   <div class="fx-filters" role="group" aria-label="Какие группировки показать">
@@ -54,10 +56,12 @@
     <button type="button" class="fx-chip" data-fx-filter="hiring" aria-pressed="false">Набор открыт <b data-fx-num="hiring"></b></button>
     <button type="button" class="fx-chip" data-fx-filter="free" aria-pressed="false">Есть места <b data-fx-num="free"></b></button>
   </div>
-  <label class="fx-chip fx-sort">Сортировка:<select id="fxSort" aria-label="Сортировка группировок"><option value="rank30">активность за 30 дней</option><option value="rank">активность за всё время</option><option value="level">уровень</option><option value="members">бойцы</option></select></label>
+  <span class="fx-count" id="fxCount" aria-live="polite"></span>
+  <label class="fx-sort"><select id="fxSort" aria-label="Порядок группировок"><option value="rank">По рейтингу</option><option value="level">По уровню</option><option value="members">По числу бойцов</option></select></label>
 </div>
-<p class="fx-empty" id="fxEmpty" hidden>Ничего не нашлось</p>
+<p class="fx-empty" id="fxEmpty" hidden>Такой группировки или бойца нет. <button type="button" data-fx-reset>Показать все</button></p>
 <div class="fx-list" id="factionsList"></div>
+</section>
 </main>
 
 <!-- @include footer -->

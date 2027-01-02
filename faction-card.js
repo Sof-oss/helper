@@ -156,6 +156,16 @@
       '<div class="fc-overlay" id="fcOverlay" hidden><div class="fc-dialog" role="dialog" aria-modal="true" aria-labelledby="fcTitle" tabindex="-1"><div class="fc-body" id="fcBody"></div></div></div>'
     );
     root = document.getElementById("fcOverlay");
+    const dialog = root.querySelector(".fc-dialog");
+    /* сцена ушла вверх - под кнопками появляется полоса с названием */
+    dialog.addEventListener(
+      "scroll",
+      () => {
+        const head = dialog.querySelector(".fc-head");
+        dialog.classList.toggle("fc-stuck", !!head && dialog.scrollTop > head.offsetHeight - 110);
+      },
+      { passive: true }
+    );
     root.addEventListener("click", e => {
       const actSpan = e.target.closest(".fc-act[data-act]");
       if (actPop && !actSpan) {
@@ -284,48 +294,41 @@
     closeActPop();
     const theme = f.k
       ? ";--fc-bg:url(/assets/bg-" + f.k + "-1280.webp);--fc-bg-m:url(/assets/bg-" + f.k + "-m.webp)"
-      : "";
+      : ";--fc-bg:url(/assets/factions/" + (f.z || "zone-1") + ".webp)";
     const leadId = f.lead && f.lead.id;
     const places = f.cap ? f.m + " из " + f.cap + " мест" : plural(f.m, "боец", "бойца", "бойцов");
     const stats = [
-      ["Уровень", f.lv],
-      ["Бойцов", f.cap ? f.m + " / " + f.cap : f.m],
-      ["Репутация", num(f.t.reputation)],
-      ["Боссы", num(f.t.bosses)],
-      ["Вылазки", num(f.t.expeditions)],
-      ["Активность за всё время", "#" + f.rank]
+      ["репутация", num(f.t.reputation)],
+      ["боссы", num(f.t.bosses)],
+      ["вылазки", num(f.t.expeditions)],
+      ["место по активности за всё время", f.rank]
     ];
-    const kv = [];
-    if (f.lead) kv.push(["Лидер", '<b class="fc-leader">' + CROWN + " " + who(leadId, f.lead.n) + "</b>"]);
-    if (f.recruit) kv.push(["Набор", '<span class="fc-tag">Открыт</span>']);
-    /* связь - компактные «кнопки» с иконкой ВК в той же строке, что и подпись «Связь»: видно, что ник ведёт на личную страницу */
-    if (f.contacts.length)
-      kv.push([
-        "Связь",
-        '<span class="fc-contacts">' +
-          f.contacts
-            .map(c => {
-              if (!c.url) return '<span class="fc-contact fc-contact-plain">' + esc(c.n) + "</span>";
-              const isVk = /^https:\/\/(m\.)?vk\.(ru|com)\//i.test(c.url);
-              return (
-                '<a class="fc-contact' +
-                (isVk ? " fc-contact-vk" : "") +
-                '" href="' +
-                esc(c.url) +
-                '" target="_blank" rel="noopener" title="' +
-                (isVk ? "Написать во ВКонтакте" : "Открыть ссылку") +
-                '"><i aria-hidden="true">' +
-                (isVk ? VK_ICON : LINK_ICON) +
-                "</i><span>" +
-                esc(c.n) +
-                '</span><svg class="fc-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7"/></svg>' +
-                (isVk ? '<span class="fc-sr"> - страница ВКонтакте</span>' : "") +
-                "</a>"
-              );
-            })
-            .join("") +
-          "</span>"
-      ]);
+    /* связь: ник с иконкой ВК ведёт на личную страницу */
+    const contacts = f.contacts.length
+      ? '<div class="fc-contacts">' +
+        f.contacts
+          .map(c => {
+            if (!c.url) return '<span class="fc-contact">' + esc(c.n) + "</span>";
+            const isVk = /^https:\/\/(m\.)?vk\.(ru|com)\//i.test(c.url);
+            return (
+              '<a class="fc-contact' +
+              (isVk ? " fc-contact-vk" : "") +
+              '" href="' +
+              esc(c.url) +
+              '" target="_blank" rel="noopener" title="' +
+              (isVk ? "Написать во ВКонтакте" : "Открыть ссылку") +
+              '"><i aria-hidden="true">' +
+              (isVk ? VK_ICON : LINK_ICON) +
+              "</i><span>" +
+              esc(c.n) +
+              "</span>" +
+              (isVk ? '<span class="fc-sr"> - страница ВКонтакте</span>' : "") +
+              "</a>"
+            );
+          })
+          .join("") +
+        "</div>"
+      : "";
     const vk = f.vk
       ? '<a class="fc-vk" href="' +
         esc(f.vk.url) +
@@ -432,44 +435,48 @@
           : "")
       : '<p class="fc-note">Событий пока нет: история копится по ежедневным выгрузкам</p>';
 
+    const sideHtml =
+      (f.recruit || join
+        ? "<h3>Набор</h3>" + (f.recruit ? '<p class="fc-rec">' + esc(f.recruit) + "</p>" : "") + join
+        : "") + (contacts || vk ? "<h3>Связь</h3>" + contacts + vk : "");
+    const side = sideHtml ? '<aside class="fc-side">' + sideHtml + "</aside>" : "";
+
     const dialog = root.querySelector(".fc-dialog");
     dialog.setAttribute("style", "--c:" + f.c + theme);
     dialog.dataset.fcKey = f.k || "";
     dialog.classList.toggle("fc-nobg", !f.k);
     document.getElementById("fcBody").innerHTML =
-      '<div class="fc-top"><span class="fc-glass fc-pill">Группировка // Штаб</span><span class="fc-tools">' +
-      '<button type="button" class="fc-glass fc-ibtn" data-fc-share title="Скопировать ссылку на карточку" aria-label="Скопировать ссылку на карточку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></button>' +
-      '<button type="button" class="fc-glass fc-ibtn" data-fc-close title="Закрыть" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>' +
-      '<div class="fc-grid"><aside class="fc-glass fc-side"><div class="fc-chev">' +
+      '<div class="fc-top"><b aria-hidden="true">' +
+      esc(f.n) +
+      '</b><button type="button" class="fc-ibtn" data-fc-share title="Скопировать ссылку на карточку" aria-label="Скопировать ссылку на карточку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></button>' +
+      '<button type="button" class="fc-ibtn" data-fc-close title="Закрыть" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
+      '<header class="fc-head"><i class="fx-flag fc-flag" aria-hidden="true">' +
       f.e +
-      '</div><h2 id="fcTitle">' +
+      '</i><div class="fc-id"><h2 id="fcTitle">' +
       esc(f.n) +
       "</h2>" +
       (f.note ? '<p class="fc-squad">' + esc(f.note) + "</p>" : "") +
-      '<div class="fc-ring"><span class="fc-lvl">УР ' +
+      '<p class="fc-ring"><span>уровень ' +
       f.lv +
       "</span><span>" +
       places +
-      "</span></div>" +
-      (f.motto ? '<blockquote class="fc-motto">«' + esc(f.motto) + "»</blockquote>" : "") +
-      (kv.length
-        ? '<dl class="fc-kv">' +
-          kv
-            .map(x => "<dt>" + x[0] + "</dt><dd" + (x[2] ? ' class="' + x[2] + '"' : "") + ">" + x[1] + "</dd>")
-            .join("") +
-          "</dl>"
-        : "") +
-      (f.recruit ? '<p class="fc-rec">' + esc(f.recruit) + "</p>" : "") +
-      vk +
-      join +
-      '</aside><div class="fc-main"><div class="fc-stats">' +
-      stats.map(s => '<div class="fc-glass fc-st"><small>' + s[0] + "</small><b>" + s[1] + "</b></div>").join("") +
-      '</div><section class="fc-glass fc-pad"><h3>Состав · ' +
+      "</span>" +
+      (f.lead ? '<span title="Лидер">' + CROWN + " " + who(leadId, f.lead.n) + "</span>" : "") +
+      (f.recruit ? '<span class="fc-tag">Набор открыт</span>' : "") +
+      "</p>" +
+      (f.motto ? '<p class="fc-motto">«' + esc(f.motto) + "»</p>" : "") +
+      '<div class="fc-stats">' +
+      stats.map(s => '<div class="fc-st"><b>' + s[1] + "</b><small>" + s[0] + "</small></div>").join("") +
+      '</div></div></header><div class="fc-grid' +
+      (side ? "" : " fc-grid-2") +
+      '">' +
+      side +
+      '<section class="fc-main"><h3>Состав <span>' +
       f.r.length +
-      "</h3>" +
+      "</span></h3>" +
       roster +
-      '</section></div><section class="fc-glass fc-pad fc-hist"><h3>История' +
-      (f.ev.length ? " · " + f.ev.length : "") +
+      '</section><section class="fc-pad fc-hist"><h3>История' +
+      (f.ev.length ? " <span>" + f.ev.length + "</span>" : "") +
       "</h3>" +
       events +
       "</section></div>";
@@ -525,7 +532,9 @@
           baseSearch = location.search;
         }
         history.replaceState(null, "", "/f/" + encodeURIComponent(f.s));
-        root.querySelector(".fc-dialog").focus({ preventScroll: true });
+        const dialog = root.querySelector(".fc-dialog");
+        dialog.scrollTop = 0;
+        dialog.focus({ preventScroll: true });
       })
       .catch(() => {
         document.getElementById("fcBody").innerHTML =

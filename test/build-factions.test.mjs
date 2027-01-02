@@ -65,11 +65,9 @@ test("рендер: ники, девизы и ссылки из данных н�
     assert.equal(res.hiring, 1);
     assert.match(res.stats, /fx-stat/);
     assert.match(res.rank, /data-fx-rank/);
-    assert.match(res.rank, /data-reputation="100"/);
-    assert.ok(
-      !/<script(?![^>]*type="application\/json")/i.test(res.rank),
-      "в рейтинге не должно быть исполняемого script"
-    );
+    assert.match(res.list, /data-reputation="100"/);
+    assert.match(res.lead, /class="fx-lead fx-lead-1" style="--fx:#ff0000"><a href="\/f\/evil" data-fc-open="evil">/);
+    assert.ok(!/<script/i.test(res.lead + res.rank), "в рейтинге не должно быть script");
     assert.match(res.list, /class="fx-card/);
     assert.ok(!/<script/i.test(res.list), "в разметке не должно быть исполняемого script");
     assert.ok(!/javascript:/i.test(res.list), "javascript:-ссылки не должны попадать в HTML");
@@ -77,9 +75,10 @@ test("рендер: ники, девизы и ссылки из данных н�
     assert.match(res.list, /&lt;script&gt;motto&lt;\/script&gt;/);
     assert.match(res.list, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
     assert.match(res.list, /data-pc-open="1"/);
-    assert.match(res.stats, /ведёт набор/);
+    assert.match(res.stats, /1 группировка ищет бойцов/);
+    assert.doesNotMatch(res.stats, /данные от/, "нет даты выгрузки - нет и подписи");
     assert.match(res.list, /class="fx-name" href="\/f\/[^"]+" data-fc-open=/);
-    assert.match(res.list, /data-rank="1"/);
+    assert.match(res.list, /data-fx-place>1</);
     assert.match(res.list, /data-free="\d+"/);
     assert.match(res.list, /fx-tag">Набор открыт/);
     assert.match(res.list, /class="fx-note">&lt;i&gt;второй состав&lt;\/i&gt;/);
@@ -166,7 +165,7 @@ test("история периодов: прирост засчитывается
 
     const res = factions(tmp);
     assert.ok(!res.rank.includes('id="fxRankHistory"'), "история должна выноситься в отдельный JSON, а не в HTML");
-    assert.match(res.rank, /<svg id="fxEmblems"/, "спрайт эмблем должен быть в HTML");
+    assert.match(res.lead, /<svg id="fxEmblems"/, "спрайт эмблем должен быть в HTML");
     const hist = res.rankHistory;
     assert.ok(hist, "rankHistory должен возвращаться для записи в factions-rank-history.json");
 
@@ -337,7 +336,7 @@ test("МОНОЛИТ: наследует шеврон, фон и цвет ста
   };
   try {
     write("ui.js", fs.readFileSync(path.join(ROOT, "ui.js"), "utf8"));
-    write("assets/bg-monolith-card.webp", "stub");
+    write("assets/factions/monolith.webp", "stub");
     write("top100/factions.json", { Монолит: "#d9a52c" });
     write("top100/clans.json", {
       clans: [{ name: "МОНОЛИТ", level: 1, members: 2, leader: { id: 4817, name: "ХАРОН" } }]
@@ -358,7 +357,7 @@ test("МОНОЛИТ: наследует шеврон, фон и цвет ста
     assert.equal(mono.c, "#d9a52c");
     assert.doesNotMatch(mono.e, /<text\b/);
     assert.match(mono.e, /#2aa7a3/);
-    assert.match(res.list, /bg-monolith-card\.webp/);
+    assert.match(res.list, /assets\/factions\/monolith\.webp/);
     assert.match(res.list, /--fx:#d9a52c/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -407,7 +406,7 @@ test("военные: подхватывает тему military, шеврон, 
   };
   try {
     write("ui.js", fs.readFileSync(path.join(ROOT, "ui.js"), "utf8"));
-    write("assets/bg-military-card.webp", fs.readFileSync(path.join(ROOT, "assets/bg-military-card.webp")));
+    write("assets/factions/military.webp", fs.readFileSync(path.join(ROOT, "assets/factions/military.webp")));
     write("top100/factions.json", { Военные: "#8be4b0" });
     write("top100/clans.json", {
       clans: [{ name: "Военные", level: 2, members: 2, leader: { id: 1, name: "Командир" } }]
@@ -427,7 +426,7 @@ test("военные: подхватывает тему military, шеврон, 
     assert.doesNotMatch(mil.e, /<text\b/);
     assert.match(mil.e, /#8be4b0/);
     assert.match(mil.e, /#e0a24b/);
-    assert.match(res.list, /bg-military-card\.webp/);
+    assert.match(res.list, /assets\/factions\/military\.webp/);
     assert.match(res.list, /--fx:#8be4b0/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -609,37 +608,41 @@ test("порядок карточек: по умолчанию активнос�
     const res = factions(tmp);
     assert.deepEqual(recentActivity(res.rankHistory, 30), { "f-old": 0, "f-fresh": 100, "f-half": 50 });
     const cards = [
-      ...res.list.matchAll(/id="(f-[^"]+)"[^>]*data-rank30="(\d+)" data-rank="(\d+)"[\s\S]*?data-fx-place>([^<]+)</g)
+      ...res.list.matchAll(
+        /id="(f-[^"]+)"[\s\S]*?data-fx-place>(\d+)<[\s\S]*?data-fx-value>(\d+)<[\s\S]*?data-fx-bar style="width:(\d+)%/g
+      )
     ].map(m => m.slice(1));
     assert.deepEqual(cards, [
-      ["f-fresh", "1", "3", "#1 за 30 дней"],
-      ["f-half", "2", "2", "#2 за 30 дней"],
-      ["f-old", "3", "1", "#3 за 30 дней"]
+      ["f-fresh", "1", "100", "100"],
+      ["f-half", "2", "50", "50"],
+      ["f-old", "3", "0", "0"]
     ]);
-    const html = fs.readFileSync(path.join(ROOT, "factions.html"), "utf8");
-    const top = [
-      ...res.rank.matchAll(/class="fx-rank-card" href="[^"]*"[\s\S]*?<b>([^<]+)<\/b>[\s\S]*?data-card-value>(\d+)</g)
-    ];
     assert.deepEqual(
-      top.map(m => Number(m[2])),
-      [100, 50, 0],
-      "топ-5 сразу за месяц, в порядке карточек"
-    );
-    const rows = [...res.rank.matchAll(/data-anchor="(f-[^"]+)"[\s\S]*?data-rank-value>(\d+)</g)];
-    assert.deepEqual(
-      rows.map(m => [m[1], m[2]]),
+      res.cards.factions.map(f => [f.s, f.rank]).sort(),
       [
-        ["f-fresh", "100"],
-        ["f-half", "50"],
-        ["f-old", "0"]
-      ]
+        ["fresh", 3],
+        ["half", 2],
+        ["old", 1]
+      ],
+      "место за всё время - в штабе"
+    );
+    const top = [...res.lead.matchAll(/<em>(\d)<\/em><b>([^<]+)<\/b><strong>(\d+)</g)].map(m => m.slice(1));
+    assert.deepEqual(
+      top,
+      [
+        ["1", "Fresh", "100"],
+        ["2", "Half", "50"],
+        ["3", "Old", "0"]
+      ],
+      "знамёна сразу за месяц, в порядке карточек"
     );
     assert.deepEqual(
       [...res.rank.matchAll(/data-rank-period="(\w+)" aria-pressed="true"/g)].map(m => m[1]),
-      ["d30", "d30"],
-      "период по умолчанию - месяц в блоке и в окне"
+      ["d30"],
+      "период по умолчанию - месяц"
     );
-    assert.match(html, /<select id="fxSort"[^>]*><option value="rank30">/, "сортировка по умолчанию - за 30 дней");
+    const html = fs.readFileSync(path.join(ROOT, "factions.html"), "utf8");
+    assert.match(html, /<select id="fxSort"[^>]*><option value="rank">/, "список по умолчанию - по рейтингу");
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

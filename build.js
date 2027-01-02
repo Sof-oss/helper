@@ -746,7 +746,11 @@ const PRERENDER = {
     );
     writeFactionCards(f.cards);
     fs.writeFileSync(path.join(OUT, "factions-rank-history.json"), JSON.stringify(f.rankHistory));
-    return fill(fill(fill(html, "factionsStats", f.stats), "factionsRank", f.rank), "factionsList", f.list);
+    return fill(
+      fill(fill(fill(html, "factionsStats", f.stats), "factionsLead", f.lead), "factionsRank", f.rank),
+      "factionsList",
+      f.list
+    );
   },
   /* «Достижения»: рейтинг по очкам и статистика редкости по всем игрокам выгрузки */
   "achievements.html": html => {

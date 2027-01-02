@@ -198,12 +198,21 @@ function recentActivity({ dates, metrics, factions }, days) {
 }
 
 function factionsMarkup(ROOT) {
-  /* фото базы для карточки - assets/bg-<тема>-card.webp (720×260, кадр из фона темы), с ?v=<хэш>, как у остальных картинок. */
-  const cardBg = key => {
-    const f = path.join(ROOT, "assets", "bg-" + key + "-card.webp");
+  /* фото базы для карточки - assets/factions/<тема>.webp (840×440, кадр из фона темы). У кого своей темы нет -
+     серый вид Зоны assets/factions/zone-<n>.webp, в цвет группировки его красит factions.css. Адрес с ?v=<хэш>, как у остальных картинок */
+  const ZONES = 5;
+  const photoUrl = name => {
+    const f = path.join(ROOT, "assets", "factions", name + ".webp");
     if (!fs.existsSync(f)) return "";
     const v = require("crypto").createHash("md5").update(fs.readFileSync(f)).digest("hex").slice(0, 8);
-    return "/assets/bg-" + key + "-card.webp?v=" + v;
+    return "/assets/factions/" + name + ".webp?v=" + v;
+  };
+  /* вид Зоны закреплён за названием: не меняется, когда группировка поднимается или опускается */
+  const zoneOf = slug => "zone-" + (([...slug].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % ZONES) + 1);
+  const photoOf = d => {
+    const own = d.k && photoUrl(d.k),
+      url = own || photoUrl(zoneOf(d.s));
+    return (own ? "" : " fx-photo-zone") + (url ? '" style="background-image:url(' + url + ')"' : '"');
   };
   const clansFile = readJson(path.join(ROOT, "top100", "clans.json"), { clans: [] });
   const data = readJson(path.join(ROOT, "top100-players.json"));
@@ -273,21 +282,34 @@ function factionsMarkup(ROOT) {
 
   const total = list.reduce((s, f) => s + f.members, 0);
   const hiringCount = list.filter(f => (info[f.c.name] || {}).recruit).length;
-  const stat = (n, label) => '<div class="fx-stat"><b>' + num(n) + "</b><span>" + label + "</span></div>";
+  const updated = String(data.updated || "").split(" ")[0];
+  /* строка под названием страницы и вход к тем, кто набирает бойцов: кнопка включает фильтр списка (factions.js) */
   const stats =
-    stat(list.length, plural(list.length, "группировка", "группировки", "группировок").replace(/^\S+ /, "")) +
-    stat(total, plural(total, "боец", "бойца", "бойцов").replace(/^\S+ /, "")) +
-    stat(hiringCount, hiringCount === 1 ? "ведёт набор" : "ведут набор");
+    '<p class="fx-stat"><b>' +
+    num(list.length) +
+    "</b> " +
+    plural(list.length, "группировка", "группировки", "группировок").replace(/^\S+ /, "") +
+    " и <b>" +
+    num(total) +
+    "</b> " +
+    plural(total, "боец", "бойца", "бойцов").replace(/^\S+ /, "") +
+    (updated ? ", данные от " + esc(updated) : "") +
+    ". Нажмите на знамя или карточку: откроется штаб с составом, связью и историей</p>" +
+    (hiringCount
+      ? '<button type="button" class="fx-hire" data-fx-hire><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V3.5M5 4h13.5l-3 4.5 3 4.5H5"/></svg></i><span><b>Ведут набор</b><small>' +
+        plural(hiringCount, "группировка ищет", "группировки ищут", "группировок ищут") +
+        ' бойцов</small></span><svg class="fx-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>'
+      : "");
 
   /* рейтинг активности: суммарные показатели всех бойцов группировки (таланты - усилием, суммой цен шагов). */
   const METRICS = [
-    { key: "reputation", label: "Репутация", color: "#f48fb1" },
-    { key: "bosses", label: "Боссы", color: "#ff8a65" },
-    { key: "stashes", label: "Тайники", color: "#26c6da" },
-    { key: "talents", label: "Таланты", color: "#ffb74d" },
-    { key: "collections", label: "Коллекции", color: "#c9a6ff" },
-    { key: "expeditions", label: "Вылазки", color: "#9fdc9f" },
-    { key: "defense", label: "Защита лагеря", color: "#54bfff" }
+    { key: "reputation", label: "Репутация" },
+    { key: "bosses", label: "Боссы" },
+    { key: "stashes", label: "Тайники" },
+    { key: "talents", label: "Таланты" },
+    { key: "collections", label: "Коллекции" },
+    { key: "expeditions", label: "Вылазки" },
+    { key: "defense", label: "Защита лагеря" }
   ];
   const metricIdx = Object.fromEntries(METRICS.map(m => [m.key, data.metrics.indexOf(m.key)]));
   const activeMetrics = METRICS.filter(m => metricIdx[m.key] >= 0);
@@ -327,23 +349,7 @@ function factionsMarkup(ROOT) {
   const ranked = list
     .slice()
     .sort((a, b) => b.activity - a.activity || b.members - a.members || a.c.name.localeCompare(b.c.name, "ru"));
-  const rankTabs = [
-    {
-      key: "activity",
-      label: "Активность",
-      color: "var(--accent)",
-      hint: "Индекс активности: среднее по всем показателям, лучший результат по каждому - 100"
-    },
-    ...activeMetrics.map(m => ({
-      key: m.key,
-      label: m.label,
-      color: m.color,
-      hint:
-        m.key === "talents"
-          ? "Таланты меряются усилием - суммой цен шагов прокачки, суммарно по бойцам группировки"
-          : m.label + ": суммарно по всем бойцам группировки с прогрессом"
-    }))
-  ];
+  const rankTabs = [{ key: "activity", label: "Активность" }, ...activeMetrics];
   const symbols = [];
   const visuals = new Map(
     list.map((f, idx) => {
@@ -369,7 +375,6 @@ function factionsMarkup(ROOT) {
     '<svg id="fxEmblems" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true" focusable="false"><defs>' +
     symbols.join("") +
     "</defs></svg>";
-  const updated = String(data.updated || "").split(" ")[0];
 
   const histRaw = Array.isArray(data.dates) ? data.dates : [];
   const histDates = histRaw.map(ts => new Date(ts + 3 * 3600000).toISOString().slice(0, 10));
@@ -434,163 +439,103 @@ function factionsMarkup(ROOT) {
   const ranked30 = list
     .slice()
     .sort((a, b) => b.activity30 - a.activity30 || b.members - a.members || a.c.name.localeCompare(b.c.name, "ru"));
-  /* рейтинг открывается на периоде «Месяц» (RANK_PERIOD): места, баллы и полосы сразу за 30 дней,
-     data-* строк - суммы за всё время для переключения периода в factions.js */
+  /* страница открывается на активности за месяц (RANK_PERIOD): порядок карточек, места, баллы и полосы сразу за 30 дней,
+     data-* карточек - суммы за всё время, прирост за другие периоды factions.js считает по factions-rank-history.json */
   const barWidth = v => (v > 0 ? Math.max(2, v) : 0);
-  const rankRows = ranked30
-    .map((f, i) => {
-      const attrs = activeMetrics.map(m => " data-" + m.key + '="' + Math.round(f.totals[m.key]) + '"').join("");
-      const members = f.members || 0,
-        v = visuals.get(f.c.name) || { color: "#8fa3b4", use: "" };
-      return (
-        '<li class="fx-rank-row" data-activity="' +
-        f.activity +
-        '"' +
-        attrs +
-        ' data-members="' +
-        members +
-        '"><span class="fx-rank-place" aria-hidden="true">' +
-        (i + 1) +
-        '</span><span class="fx-rank-emblem" aria-hidden="true">' +
-        v.use +
-        '</span><a class="fx-rank-name" href="/f/' +
-        esc(slugFor(f.c.name)) +
-        '" data-fc-open="' +
-        esc(slugFor(f.c.name)) +
-        '" data-anchor="f-' +
-        esc(slugFor(f.c.name)) +
-        '">' +
-        esc(f.c.name) +
-        "<small>" +
-        plural(members, "боец", "бойца", "бойцов") +
-        '</small></a><b class="fx-rank-value" data-rank-value>' +
-        num(f.activity30) +
-        '</b><span class="fx-rank-bar" aria-hidden="true"><i data-rank-bar style="width:' +
-        barWidth(f.activity30) +
-        '%"></i></span></li>'
-      );
-    })
-    .join("");
   const firstDate = histDates[0] || "",
     lastDate = histDates[histDates.length - 1] || "",
     defaultFrom = histDates.length ? histDates[Math.max(0, histDates.length - 8)] : "";
-  const periods = [
-    { key: "all", label: "Всё время" },
-    { key: "d1", label: "Сутки" },
-    { key: "d7", label: "Неделя" },
-    { key: "d30", label: "Месяц" },
-    { key: "custom", label: "Свой период" }
-  ];
-  const periodsHtml =
-    '<div class="fx-rank-periods" role="group" aria-label="Период рейтинга"><span class="fx-rank-period-label">Период</span>' +
-    periods
-      .map(
-        p =>
-          '<button type="button" class="fx-rank-period' +
-          (p.key === RANK_PERIOD ? " on" : "") +
-          '" data-rank-period="' +
-          p.key +
-          '" aria-pressed="' +
-          (p.key === RANK_PERIOD) +
-          '">' +
-          p.label +
-          "</button>"
-      )
-      .join("") +
-    "</div>";
-  const customHtml =
-    '<div class="fx-rank-custom" data-rank-custom hidden><label>От <input type="date" data-rank-from min="' +
-    esc(firstDate) +
-    '" max="' +
-    esc(lastDate) +
-    '" value="' +
-    esc(defaultFrom) +
-    '" aria-label="Начало периода"></label><label>До <input type="date" data-rank-to min="' +
-    esc(firstDate) +
-    '" max="' +
-    esc(lastDate) +
-    '" value="' +
-    esc(lastDate) +
-    '" aria-label="Конец периода"></label><button type="button" class="fx-rank-apply" data-rank-apply>Показать</button></div>';
-  const tabsHtml = rankTabs
+  const visualOf = f => visuals.get(f.c.name) || { color: "#8fa3b4", use: "" };
+  /* тройка сильнейших на сцене: знамёна в цвет группировок */
+  const leads = ranked30
+    .slice(0, 3)
+    .map((f, i) => {
+      const slug = esc(slugFor(f.c.name)),
+        v = visualOf(f);
+      return (
+        '<li class="fx-lead fx-lead-' +
+        (i + 1) +
+        '" style="--fx:' +
+        esc(v.color) +
+        '"><a href="/f/' +
+        slug +
+        '" data-fc-open="' +
+        slug +
+        '"><em>' +
+        (i + 1) +
+        "</em><b>" +
+        esc(f.c.name) +
+        "</b><strong>" +
+        num(f.activity30) +
+        '</strong><i class="fx-flag" aria-hidden="true">' +
+        v.use +
+        "</i></a></li>"
+      );
+    })
+    .join("");
+  const tabs = rankTabs
     .map(
       (t, i) =>
-        '<button type="button" class="fx-rank-tab' +
-        (i === 0 ? " on" : "") +
+        '<button type="button" class="fx-tab' +
+        (i ? "" : " on") +
         '" data-rank-metric="' +
         t.key +
-        '" data-rank-hint="' +
-        esc(t.hint) +
-        '" style="--m:' +
-        t.color +
         '" aria-pressed="' +
-        (i === 0) +
+        !i +
         '">' +
         esc(t.label) +
         "</button>"
     )
     .join("");
-  const compactCards = ranked30
-    .slice(0, 5)
-    .map((f, i) => {
-      const v = visuals.get(f.c.name) || { color: "#8fa3b4", use: "" };
-      return (
-        '<a class="fx-rank-card" href="/f/' +
-        esc(slugFor(f.c.name)) +
-        '" data-fc-open="' +
-        esc(slugFor(f.c.name)) +
-        '" style="--fx:' +
-        esc(v.color) +
-        '"><span class="fx-rank-card-medal" aria-hidden="true">' +
-        (i + 1) +
-        '</span><span class="fx-rank-card-emblem" aria-hidden="true">' +
-        v.use +
-        "</span><b>" +
-        esc(f.c.name) +
-        "</b><small>" +
-        plural(f.members || 0, "боец", "бойца", "бойцов") +
-        "</small><strong data-card-value>" +
-        num(f.activity30) +
-        '</strong><span class="fx-rank-card-bar" aria-hidden="true"><i data-card-bar style="width:' +
-        barWidth(f.activity30) +
-        '%"></i></span></a>'
-      );
-    })
+  const periods = [
+    { key: "d1", label: "За сутки" },
+    { key: "d7", label: "За неделю" },
+    { key: "d30", label: "За месяц" },
+    { key: "all", label: "Всё время" },
+    { key: "custom", label: "Свой период" }
+  ]
+    .map(
+      p =>
+        '<button type="button" class="fx-period' +
+        (p.key === RANK_PERIOD ? " on" : "") +
+        '" data-rank-period="' +
+        p.key +
+        '" aria-pressed="' +
+        (p.key === RANK_PERIOD) +
+        '">' +
+        p.label +
+        "</button>"
+    )
     .join("");
-  const updatedBadge = updated ? '<span class="fx-rank-updated">Обновлено ' + esc(updated) + "</span>" : "";
-  const compact =
-    '<section class="fx-rank fx-rank-compact" aria-labelledby="fxRankTitle">' +
-    '<header class="fx-rank-head"><div><h2 id="fxRankTitle">Рейтинг активности</h2><p>Топ-5 за выбранный период · полный рейтинг - по кнопке</p></div>' +
-    updatedBadge +
-    "</header>" +
-    periodsHtml +
-    '<div class="fx-rank-tabs" role="group" aria-label="Показатель рейтинга">' +
-    tabsHtml +
-    "</div>" +
-    customHtml +
-    '<p class="fx-rank-hint" data-fx-rank-hint role="status" aria-live="polite">' +
-    esc(RANK_HINT) +
-    '</p><div class="fx-rank-cards" data-fx-rank-cards>' +
-    compactCards +
-    '</div><button type="button" class="fx-rank-open" data-open-rank>Весь рейтинг · ' +
-    list.length +
-    ' группировок <span aria-hidden="true">→</span></button></section>';
-  const modal =
-    '<div class="fx-rank-modal" id="fxRankModal" aria-hidden="true"><div class="fx-rank-modal-backdrop" data-close-rank></div><section class="fx-rank fx-rank-dialog" role="dialog" aria-modal="true" aria-labelledby="fxRankModalTitle"><header class="fx-rank-head"><div><h2 id="fxRankModalTitle">Рейтинг активности</h2><p>Показатели группировок за выбранный период по ежедневной выгрузке игроков</p></div><div class="fx-rank-modal-tools">' +
-    updatedBadge +
-    '<button type="button" class="fx-rank-close" data-close-rank aria-label="Закрыть рейтинг">×</button></div></header>' +
-    periodsHtml +
-    '<div class="fx-rank-tabs" role="group" aria-label="Показатель рейтинга">' +
-    tabsHtml +
-    "</div>" +
-    customHtml +
-    '<p class="fx-rank-hint" data-fx-rank-hint role="status" aria-live="polite">' +
-    esc(RANK_HINT) +
-    '</p><div class="fx-rank-dialog-body"><ol class="fx-rank-list" data-fx-rank-list>' +
-    rankRows +
-    '</ol><p class="fx-rank-note">Всё время - текущие суммы по составу, за период - прирост, который боец сделал, пока числился в группировке. Активность - среднее по семи показателям, лучший результат по каждому принят за 100.</p></div></section></div>';
+  const dateInput = (attr, value, label) =>
+    '<input type="date" ' +
+    attr +
+    ' min="' +
+    esc(firstDate) +
+    '" max="' +
+    esc(lastDate) +
+    '" value="' +
+    esc(value) +
+    '" aria-label="' +
+    label +
+    '">';
+  const lead =
+    emblemsSprite +
+    '<ol class="fx-leads" id="fxLeads" aria-label="Три сильнейшие группировки по выбранному рейтингу">' +
+    leads +
+    "</ol>";
   const rank =
-    emblemsSprite + '<div class="fx-rank-wrap" data-fx-rank style="--m:var(--accent)">' + compact + modal + "</div>";
+    '<div class="fx-rank" data-fx-rank><div class="fx-tabs" role="group" aria-label="Показатель рейтинга">' +
+    tabs +
+    '</div><div class="fx-rank-line"><p class="fx-hint" data-fx-rank-hint role="status" aria-live="polite">' +
+    esc(RANK_HINT) +
+    '</p><div class="fx-periods" role="group" aria-label="Период рейтинга">' +
+    periods +
+    '</div></div><div class="fx-custom" data-rank-custom hidden><label>С ' +
+    dateInput("data-rank-from", defaultFrom, "Начало периода") +
+    "</label><label>по " +
+    dateInput("data-rank-to", lastDate, "Конец периода") +
+    '</label><button type="button" class="fx-apply" data-rank-apply>Показать</button></div></div>';
 
   /* данные для карточек группировок (faction-card.js): состав, показатели и история.
      Вступления и уходы - из истории группировок игроков (gh в top100-players.json, по ежедневным выгрузкам),
@@ -691,6 +636,7 @@ function factionsMarkup(ROOT) {
       n: name,
       c: v.color,
       k: key && GLYPHS[key] ? key : null,
+      ...(key && GLYPHS[key] ? {} : { z: zoneOf(slugFor(name)) }),
       e: v.emblem,
       lv: c.level || 1,
       m: f.members,
@@ -730,51 +676,50 @@ function factionsMarkup(ROOT) {
       ev: ev.slice(0, 300)
     };
   });
-  /* карточки на странице: фото базы, эмблема, уровень, место в рейтинге, девиз, заполненность и лидер.
+  /* карточки на странице: место и балл по выбранному рейтингу, фото базы, эмблема, девиз, заполненность и лидер.
      Вся карточка открывает штаб группировки (faction-card.js), подробности - там.
      Ники бойцов лежат в data-players, чтобы поиск «Группировка или игрок» находил группировку по бойцу */
   const CROWN = '<svg class="fx-crown" viewBox="0 0 24 24" aria-hidden="true"><use href="#fxe-crown"/></svg>';
   const cards = ranked30.map((f, i) => {
     const d = cardsData[list.indexOf(f)],
-      v = visuals.get(d.n) || { use: d.e },
-      name = d.n,
+      v = visualOf(f),
       slug = esc(d.s),
       open = '" href="/f/' + slug + '" data-fc-open="' + slug + '"';
-    const bg = d.k && cardBg(d.k);
     const free = d.cap ? Math.max(0, d.cap - d.m) : 0;
     const text = d.motto
       ? '<p class="fx-motto">«' + esc(d.motto) + "»</p>"
       : d.recruit
-        ? '<p class="fx-motto fx-motto-rec">' + esc(d.recruit) + "</p>"
-        : '<p class="fx-motto fx-muted">Девиз пока не указан</p>';
+        ? '<p class="fx-motto">' + esc(d.recruit) + "</p>"
+        : "";
     const leader = d.lead
       ? d.lead.id
         ? '<a class="fx-leader" href="/p/' +
           esc(d.lead.id) +
           '" data-pc-open="' +
           esc(d.lead.id) +
-          '" title="Лидер">' +
+          '" title="Лидер: ' +
+          esc(d.lead.n) +
+          '">' +
           CROWN +
           "<span>" +
           esc(d.lead.n) +
           "</span></a>"
         : '<span class="fx-leader" title="Лидер">' + CROWN + "<span>" + esc(d.lead.n) + "</span></span>"
-      : '<span class="fx-leader fx-muted">лидер не назначен</span>';
-    const fill = d.cap ? Math.min(100, Math.round((d.m / d.cap) * 100)) : 100;
+      : "";
     return (
       '<article class="fx-card' +
       (d.recruit ? " fx-hiring" : "") +
       '" id="f-' +
-      esc(slugFor(name)) +
+      slug +
       '" data-name="' +
-      esc(name.toLowerCase()) +
+      esc(d.n.toLowerCase()) +
       '" data-players="' +
       esc(JSON.stringify(f.people.map(p => p.n))) +
-      '" data-rank30="' +
-      (i + 1) +
-      '" data-rank="' +
-      d.rank +
-      '" data-level="' +
+      '" data-activity="' +
+      f.activity +
+      '"' +
+      activeMetrics.map(m => " data-" + m.key + '="' + Math.round(f.totals[m.key]) + '"').join("") +
+      ' data-level="' +
       d.lv +
       '" data-members="' +
       d.m +
@@ -783,36 +728,34 @@ function factionsMarkup(ROOT) {
       '" style="--fx:' +
       esc(d.c) +
       '"><span class="fx-photo' +
-      (bg ? '" style="background-image:url(' + bg + ')"' : ' fx-photo-tint"') +
-      ' aria-hidden="true"></span><a class="fx-emblem' +
+      photoOf(d) +
+      ' aria-hidden="true"></span><p class="fx-top"><em data-fx-place>' +
+      (i + 1) +
+      "</em>" +
+      (d.recruit ? '<span class="fx-tag">Набор открыт</span>' : "") +
+      '</p><p class="fx-val"><b data-fx-value>' +
+      num(f.activity30) +
+      "</b><small data-fx-unit>активность</small></p>" +
+      '<a class="fx-emblem' +
       open +
       ' tabindex="-1" aria-hidden="true">' +
       v.use +
-      "</a>" +
-      (d.recruit ? '<span class="fx-tag">Набор открыт</span>' : "") +
-      '<div class="fx-title"><h2><a class="fx-name' +
+      '</a><div class="fx-body"><h2><a class="fx-name' +
       open +
       ">" +
-      esc(name) +
+      esc(d.n) +
       "</a></h2>" +
       (d.note ? '<p class="fx-note">' + esc(d.note) + "</p>" : "") +
-      '<p class="fx-meta"><span class="fx-lvl">УР ' +
-      d.lv +
-      "</span><span data-fx-place>#" +
-      (i + 1) +
-      " за 30 дней</span></p></div>" +
       text +
-      '<p class="fx-found" hidden></p><span class="fx-cap" aria-hidden="true"><i style="width:' +
-      fill +
-      '%"></i></span><footer class="fx-foot">' +
+      '<p class="fx-found" hidden></p></div><p class="fx-meta"><span>уровень ' +
+      d.lv +
+      "</span><span>" +
+      (d.cap ? d.m + " из " + d.cap + " бойцов" : plural(d.m, "боец", "бойца", "бойцов")) +
+      "</span>" +
       leader +
-      '<span class="fx-count">' +
-      (d.cap ? d.m + "/" + d.cap : d.m) +
-      " " +
-      plural(d.cap || d.m, "боец", "бойца", "бойцов").replace(/^\S+ /, "") +
-      '</span><a class="fx-open' +
-      open +
-      ' tabindex="-1">Штаб <span aria-hidden="true">→</span></a></footer></article>'
+      '</p><span class="fx-bar" aria-hidden="true"><i data-fx-bar style="width:' +
+      barWidth(f.activity30) +
+      '%"></i></span></article>'
     );
   });
   const hist = /TOP100_HISTORY=(\{[^\n]*\})/.exec(fs.readFileSync(path.join(ROOT, "top100-data.js"), "utf8"));
@@ -841,6 +784,7 @@ function factionsMarkup(ROOT) {
   return {
     stats,
     activity,
+    lead,
     rank,
     rankHistory,
     list: cards.join("\n"),
