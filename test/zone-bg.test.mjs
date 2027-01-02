@@ -27,20 +27,37 @@ test("у каждой темы с фото есть сцена анимации 
   }
 });
 
-test("у каждой темы своя дорога для «Информации» и «Топ-100», лежачая и стоячая", () => {
+/* ширина и высота webp из заголовка VP8 (картины без прозрачности) */
+function webpSize(file) {
+  const b = fs.readFileSync(path.join(ROOT, file));
+  assert.equal(b.toString("latin1", 12, 16), "VP8 ", "не обычный webp: " + file);
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+
+test("у каждой темы своя дорога для «Информации» и своя площадка для «Топ-100», лежачие и стоячие", () => {
   const styles = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
-  const road = fs.readFileSync(path.join(ROOT, "road.css"), "utf8");
   const themes = new Set([...styles.matchAll(/assets\/bg-([a-z]+)\.webp/g)].map(m => m[1]));
-  for (const key of themes)
-    for (const size of ["", "-m"]) {
-      const file = `assets/road/${key}${size}.webp`;
-      assert.ok(fs.existsSync(path.join(ROOT, file)), "нет " + file);
-      assert.match(
-        road,
-        new RegExp(`\\[data-theme="${key}"\\] \\{\\s*--road: url\\("${file}"\\)`),
-        "нет в road.css: " + file
-      );
-    }
+  for (const [css, name, dir] of [
+    ["road.css", "--road", "road"],
+    ["podium.css", "--podium", "top100"]
+  ]) {
+    const text = fs.readFileSync(path.join(ROOT, css), "utf8");
+    for (const key of themes)
+      for (const [size, wh] of [
+        ["", [1536, 1024]],
+        ["-m", [820, 1230]]
+      ]) {
+        const file = `assets/${dir}/${key}${size}.webp`;
+        assert.ok(fs.existsSync(path.join(ROOT, file)), "нет " + file);
+        /* по размеру картины стоят отметки дороги и горизонт площадки */
+        assert.deepEqual(webpSize(file), wh, file);
+        assert.match(
+          text,
+          new RegExp(`\\[data-theme="${key}"\\] \\{\\s*${name}: url\\("${file}"\\)`),
+          `нет в ${css}: ${file}`
+        );
+      }
+  }
 });
 
 test("у каждой группировки из ui.js на месте картинки, в меню - темы сайта, второй состав - в паре с первым", () => {

@@ -1139,15 +1139,20 @@ const INTRO_FLAG = () =>
   const map = {};
   for (const t of THEMES)
     map[t] = ["", "-1280", "-m"].map(s => "/" + version("assets/bg-" + t + s + ".webp", "фоны тем"));
-  /* на «Информации» и «Топ-100» вместо фона темы её дорога (road.css) */
-  const roads = {};
-  for (const t of THEMES) roads[t] = ["", "-m"].map(s => "/" + version("assets/road/" + t + s + ".webp", "дороги тем"));
-  const roadTag =
-    "<script>/* preload фона темы (build.js) */(function(){try{var M=" +
-    JSON.stringify(roads) +
-    ',s=navigator.serviceWorker;if(s&&s.controller)return;var t=document.documentElement.dataset.theme,m=M[t]||M.merc,l=document.createElement("link");' +
-    'l.rel="preload";l.as="image";l.href=matchMedia("(max-width:760px)").matches?m[1]:m[0];l.setAttribute("fetchpriority","high");' +
-    "document.head.appendChild(l)}catch(e){}})();</script>\n";
+  /* на «Информации» вместо фона темы её дорога (road.css), на «Топ-100» - площадка (podium.css) */
+  const sceneTag = (dir, what) => {
+    const files = {};
+    for (const t of THEMES) files[t] = ["", "-m"].map(s => "/" + version(`assets/${dir}/${t}${s}.webp`, what));
+    return (
+      "<script>/* preload фона темы (build.js) */(function(){try{var M=" +
+      JSON.stringify(files) +
+      ',s=navigator.serviceWorker;if(s&&s.controller)return;var t=document.documentElement.dataset.theme,m=M[t]||M.merc,l=document.createElement("link");' +
+      'l.rel="preload";l.as="image";l.href=matchMedia("(max-width:760px)").matches?m[1]:m[0];l.setAttribute("fetchpriority","high");' +
+      "document.head.appendChild(l)}catch(e){}})();</script>\n"
+    );
+  };
+  const roadTag = sceneTag("road", "дороги тем");
+  const podiumTag = sceneTag("top100", "площадки тем");
   const tag =
     "<script>/* preload фона темы (build.js) */(function(){try{var M=" +
     JSON.stringify(map) +
@@ -1164,7 +1169,7 @@ const INTRO_FLAG = () =>
       file,
       html.slice(0, at) +
         `<script>${winterHeader}</script>\n` +
-        (/^(info.*|top100)\.html$/.test(name) ? roadTag : tag) +
+        (name === "top100.html" ? podiumTag : /^info.*\.html$/.test(name) ? roadTag : tag) +
         (introPage(name) ? INTRO_FLAG() : "") +
         html.slice(at)
     );

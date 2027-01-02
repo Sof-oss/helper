@@ -125,17 +125,38 @@ Photorealistic cinematic game concept art in the style of S.T.A.L.K.E.R., 16:9 l
 
 ## Дорога темы - `assets/road/<ключ>.webp` и `<ключ>-m.webp`
 
-Фон «Информации» и «Топ-100». Это правка готовой картины, а не рисунок с нуля: дорога и горизонт обязаны остаться на месте,
-по ним стоят столбы, сталкер и светится пройденный путь.
+Фон «Информации». Это правка готовой картины, а не рисунок с нуля: дорога и горизонт обязаны остаться на месте,
+по ним стоят отметки уровней, сталкер и светится пройденный путь.
 
 1. Картинка 1 - любая готовая дорога (`assets/road/merc.webp`, для телефона `merc-m.webp`, увеличенная до 1024×1536).
    Картинка 2 - фон темы `assets/bg-<ключ>.webp`.
 2. Вместо `{scene}` впишите мир темы: небо, свет, что стоит слева на горизонте и у правого края.
 3. Сохраните лежачую 1536×1024 (webp, качество 80) и стоячую 820×1230 (качество 78).
-4. Проверьте на `/info` с отметкой уровня 70: свет пройденного пути должен лежать точно по краю асфальта.
+4. Проверьте на `/info` с отметками 70 и 150, на компьютере и телефоне: свет пройденного пути должен лежать точно по краю
+   асфальта. Модель иногда сдвигает дорогу на 10-25 px: такую картину не правьте, а закажите заново.
 
 ```text
 Repaint image 1 as the same place seen in the world of image 2. Image 1 fixes the composition: keep the winding asphalt road in EXACTLY the same position, shape, width and perspective, keep the horizon line at exactly the same height, and keep the small distant power station silhouette at the same spot on the horizon. Do not move, widen, straighten or re-route the road. Same framing, no crop, no zoom.
 Take from image 2 only its world: sky, light, colour palette, weather, vegetation and mood. {scene}
 Everything added stands on the horizon or at the far left and far right edges of the frame; the field beside the road stays open and rather dark but textured with grass, puddles and small details, no flat empty areas; the road surface stays clear and wet, catching the light of the sky. Painterly photorealistic cinematic concept art in the spirit of S.T.A.L.K.E.R., rich detail, no people, no vehicles, no text, no logos, no flags, no banners, no watermark, no frame.
+```
+
+---
+
+## Площадка темы - `assets/top100/<ключ>.webp` и `<ключ>-m.webp`
+
+Фон «Топ-100». На площадке стоят три тёмные фигуры, поэтому за ними должно быть светло, а сама площадка пустая и ровная.
+
+1. Картинка 1 - серая схема света: тёмное небо, светлая полоса над горизонтом, тёмный передний план. Картинка 2 - дорога темы
+   `assets/road/<ключ>.webp`.
+2. `{scene}` - мир темы, `{ground}` - площадка: заводской двор, вертолётная площадка, дощатый настил во всю ширину.
+3. Горизонт на лежачей картине (1536×1024, качество 82) на 0,69 высоты, на стоячей (820×1230, качество 79) на 0,73.
+4. Проверьте `/top100` на компьютере и телефоне: фигуры темнее фона хотя бы в два раза, ноги стоят на площадке.
+
+```text
+Atmospheric background plate for a game website: painterly photorealistic cinematic concept art in the spirit of S.T.A.L.K.E.R., the Chernobyl Exclusion Zone. Dark figures will be composited later, standing in the foreground across the centre and the right two thirds, so the plate itself has NO people.
+Image 1 is only the light layout (grey gradient), follow it exactly: a straight horizon line at 69% of the height from the top. Right above the horizon, up to about 45% of the height, across the centre and the right two thirds, a broad luminous bank of low light and fog: clearly the brightest area of the picture, soft, uncluttered, tinted with the theme colour rather than pure white, so that dark silhouettes read perfectly against it. Above it the sky darkens smoothly and stays calm and rather dark in the upper part; the left third is darker too.
+Image 2 gives the world: palette, light, weather, landmarks (ignore its winding road, there is no road here). {scene}
+Foreground below the horizon: {ground}. The ground is flat and empty, seen from a low eye level at knee height, fully visible and detailed, with long soft reflections of the glow on it, a little darker towards the bottom edge.
+Large landmarks stand as soft silhouettes at the far left and far right edges, melting into the fog; nothing tall in front of the glow. Rich believable detail, depth, layers of mist, subtle film grain. No people, no animals, no vehicles, no text, no letters, no logos, no flags, no watermark, no frame.
 ```

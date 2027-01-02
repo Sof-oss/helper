@@ -154,6 +154,10 @@ body:has(#infoPanelLevels:not([hidden]))::before {
 .lv-road-way {
   fill: #fff;
 }
+.lv-road-tens {
+  fill: #fff;
+  opacity: 0.75;
+}
 .lv .lv-post,
 .lv-mark {
   --x: var(--wx);
@@ -163,7 +167,7 @@ body:has(#infoPanelLevels:not([hidden]))::before {
   left: var(--x);
   top: var(--y);
 }
-/* столб у обочины: горит, если пройден */
+/* отметка через десять уровней: огонёк посреди дороги, над ним число */
 .lv .lv-post {
   z-index: 1;
   display: flex;
@@ -171,45 +175,46 @@ body:has(#infoPanelLevels:not([hidden]))::before {
   align-items: center;
   justify-content: flex-end;
   min-width: 34px;
-  height: calc(26px + 44px * var(--s));
-  transform: translate(-50%, -100%);
-  color: #dfe6ec;
-  transition: opacity 0.2s;
+  height: calc(26px + 30px * var(--s));
+  transform: translate(-50%, calc(-100% + 2px + 3px * var(--s)));
+  color: #eef3f7;
 }
 .lv-post b {
-  font: 700 calc(15px + 11px * var(--s)) / 1 var(--title);
+  font: 700 calc(16px + 14px * var(--s)) / 1 var(--title);
   text-shadow:
-    0 0 6px rgba(6, 10, 16, 0.95),
+    0 0 3px rgba(6, 10, 16, 1),
+    0 0 8px rgba(6, 10, 16, 0.95),
     0 1px 2px rgba(6, 10, 16, 0.9);
 }
 .lv-post::after {
   content: "";
   flex: none;
-  width: calc(2px + 2px * var(--s));
-  height: calc(6px + 30px * var(--s));
-  margin-top: 2px;
-  background: linear-gradient(#dfe6ec 30%, rgba(223, 230, 236, 0.35));
+  width: calc(5px + 12px * var(--s));
+  height: calc(3px + 6px * var(--s));
+  margin-top: calc(2px + 3px * var(--s));
+  border-radius: 50%;
+  background: #eef3f7;
+  box-shadow: 0 0 4px 1px rgba(6, 10, 16, 0.75);
 }
 .lv-post.is-done::after {
-  background: linear-gradient(var(--c) 50%, rgba(223, 230, 236, 0.25));
-  box-shadow: 0 -3px 12px 1px var(--c);
+  background: color-mix(in srgb, var(--c) 55%, #fff);
+  box-shadow:
+    0 0 10px 3px var(--c),
+    0 0 3px 1px rgba(6, 10, 16, 0.6);
 }
 .lv-post.is-done b {
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 60%, #fff);
 }
 .lv .lv-post:hover b {
   color: #fff;
 }
-/* у самого горизонта подписи слиплись бы - остаются одни огни */
-.lv-post.is-far:not(.is-last) b {
-  visibility: hidden;
-}
-.lv .lv-post.is-far:not(.is-big, .is-last) {
-  pointer-events: none;
-}
+/* число закрыто соседней отметкой, вами или целью: остаётся огонёк */
 .lv-post.is-hid {
-  opacity: 0;
   pointer-events: none;
+}
+.lv-post.is-hid b,
+.lv-post.is-under {
+  visibility: hidden;
 }
 /* вы - сталкер на дороге, цель - столб света */
 .lv-mark {
@@ -259,14 +264,14 @@ body:has(#infoPanelLevels:not([hidden]))::before {
 }
 .lv-mark-goal > i {
   width: 44px;
-  height: calc(104px + 90px * var(--s));
+  height: calc(84px + 110px * var(--s));
   background:
     linear-gradient(transparent, #fff) 50% 0 / 2px 100% no-repeat,
     radial-gradient(ellipse 22px 100% at 50% 100%, rgba(255, 255, 255, 0.5), transparent);
 }
 /* цель рядом: столб света выше сталкера, и подписи стоят друг над другом */
 .lv-mark-goal.is-near > i {
-  height: calc(104px + 124px * var(--s));
+  height: calc(78px + 150px * var(--s));
 }
 .lv-mark-goal.is-near b {
   background: color-mix(in srgb, var(--ground) 70%, transparent);
@@ -884,10 +889,11 @@ body:has(#infoPanelLevels:not([hidden]))::before {
     height: calc(40px + 20px * var(--s));
   }
   .lv-post b {
-    font-size: calc(15px + 8px * var(--s));
+    font-size: calc(16px + 8px * var(--s));
   }
-  .lv-post::after {
-    height: calc(5px + 22px * var(--s));
+  .lv-post:not(.is-big)::after {
+    width: calc(4px + 9px * var(--s));
+    height: calc(3px + 4px * var(--s));
   }
   .lv-post:not(.is-big) b {
     display: none;

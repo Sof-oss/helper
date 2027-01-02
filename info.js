@@ -1,5 +1,5 @@
 /* Информация: «Прогресс по уровням» - таланты, персонаж, взлом ПДА и мастерство в картах «21».
-   Прокачка - дорога к станции: вы и цель стоят на ней, столбы через десять уровней, сколько осталось - в небе.
+   Прокачка - дорога к станции: вы и цель стоят на ней, отметки через десять уровней, сколько осталось - в небе.
    Картина дороги - в цветах темы (road.css). Ниже та же дорога по десяткам: одна отметка - один уровень. */
 (function () {
   "use strict";
@@ -81,41 +81,49 @@
   const sum = (t, lvl) => (lvl > 0 ? t.rows[lvl - 1][2] : 0);
   const step = (t, lvl) => t.rows[lvl - 1][1];
 
-  /* осевая линия дороги на картинках: [x, y, полуширина] от нижнего края к станции. Дорога одна и та же при любом
-     свете, на компьютере картинка лежачая, на телефоне стоячая. Картинку перерисовали - сними точки заново */
+  /* кромки дороги на картинках: пары «левая x,y,правая x,y» поперёк дороги от ног к станции, feet - дорога ближе первой
+     пары. Дорога одна и та же при любом свете, на компьютере картинка лежачая, на телефоне стоячая. Сняты с самих
+     картин, по ним же вырезана маска assets/levels/road.webp */
   const ROADS = {
     wide: {
       w: 1536,
       h: 1024,
-      pts: "300,900,84 430,858,82 580,818,68 700,784,58 800,752,52 890,718,52 952,690,66 972,666,88 945,647,58 880,633,26 800,621,19 735,609,24 697,598,42 690,588,48 712,576,30 760,567,14 850,557,8 950,551,7 1050,546,6 1105,540,14 1125,533,20 1105,528,12 1040,524,4 985,520,8 968,516,11 990,512,5 1060,506,3 1130,501,2 1172,498,2"
+      feet: "690,1030 -80,1030",
+      pts: "-61,885,660,923 74,845,664,885 205,815,682,865 322,794,710,845 404,775,768,822 484,762,823,796 560,748,877,777 628,735,926,760 697,720,977,741 764,707,1023,721 826,689,1065,697 861,656,1044,655 840,644,978,636 814,638,924,628 782,632,870,622 741,627,827,616 698,620,795,612 654,610,762,605 649.3,585.5,750.3,585.7 685,575.1,778.8,577.5 721,569.6,806.1,573.2 752.6,566.1,832.4,570.2 784.8,563.1,861.2,567.4 818.7,560.4,887.2,565.1 852.4,558.2,912.4,562.9 883.4,556.7,935.6,560.9 916.2,555.4,960.2,558.9 943.5,554.3,989.7,557 963.6,552.7,1021.9,555.4 992.3,550.8,1048.5,554.1 1020.1,549.5,1075.5,552.6 1046.8,548.2,1099.2,551 1074.5,546.5,1124.7,548.4 1103.7,542.6,1146.4,543.6 1089.7,535.2,1133.1,535.1 1065.1,533,1111.3,532.8 1043.6,531.3,1090.4,530.8 1018.1,529.3,1071.4,529 996.1,527.3,1049.8,527.1 979.3,525.4,1026.8,525.3 963.8,523.3,1000.7,523.4 957.9,518.1,985.8,518.4 977.3,516.5,1001.8,516.7 998.6,515.1,1017.8,515.2 1017.2,513.6,1035.7,513.7 1033.6,512.1,1052.6,512.2 1051.4,510.5,1069.6,510.7 1068.8,509,1086,509.1 1085.4,507.5,1102.5,507.5 1101.1,505.7,1116.6,505.8 1118.5,503.4,1129.6,503.3 1135.2,498.5,1138.9,498.6"
     },
     tall: {
       w: 1024,
       h: 1536,
-      pts: "458,1240,250 446,1150,225 470,1075,160 560,1018,95 640,985,78 715,956,78 772,925,92 775,898,98 738,872,60 680,855,32 600,838,22 500,820,17 410,800,26 340,785,38 320,772,44 345,757,26 400,745,13 500,732,8 600,723,5 690,712,5 733,705,8 722,698,4 695,693,2"
+      feet: "1030,1424 1030,1540 -10,1540 -10,1340",
+      pts: "78,1252,913,1327 161,1174,830,1259 244,1104,752,1192 335,1052,683,1122 397,1021,675,1062 451,1004,716,1027 499,987,760,1008 548,967,805,988 592,951,844,966 637,933,879,938 670,902,873,898 651,882,829,874 630,872,783,860 601,863,739,849 572,854,704,842 542,846,665,834 515,840,629,827 490,835,592,821 457,830,561,816 426,824,532,812 396,817,500,808 371,811,468,804 346,804,438,798 316.9,795.3,409.7,792.6 291.2,786.1,385.1,785.1 274.3,769.3,366.2,770.1 297,755.8,381,756 320.3,748.9,399.1,749.8 343.9,743.7,419.6,744.7 364.8,739.8,438.7,740.7 386.6,736.2,459.2,737.1 407.6,733.1,476.6,734.3 427.1,730.4,494.9,731.7 447.6,727.9,514.4,729.2 466.4,725.8,532.1,727.2 486.4,723.6,550.8,725.1 504.6,721.9,568,723.3 522.9,720.5,584.6,721.6 544.1,719,600.6,719.9 563.4,717.6,615.4,718.5 582.4,716.3,630,717 602.6,714.8,645.6,715.4 621.9,713.4,659.1,713.9 641.4,711.9,674.3,712.3 658.7,710.4,688.8,710.9 674.9,708.9,704,709.3 691.8,706.8,720,707 707.3,704.2,734,704.2 722.4,697.9,739.2,697.4 708.7,694.1,727.8,694.3 694.4,692.5,714.7,692.3 688,692,695.7,690.6"
     }
   };
-  /* точки линии через равные куски пути; вдали куски короче, но не настолько, чтобы столбы слиплись */
+  /* точки через равные куски пути; вдали куски короче, но не настолько, чтобы отметки слиплись */
   Object.values(ROADS).forEach(road => {
     const p = road.pts.split(" ").map(x => x.split(",").map(Number)),
       fine = [];
     const spline = (a, b, c, d, u) =>
       0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u);
     for (let i = 0; i < p.length - 1; i++)
-      for (let u = 0; u < 1; u += 0.05)
+      for (let u = 0; u < 1; u += 0.1)
         fine.push(
-          [0, 1, 2].map(k => spline(...[-1, 0, 1, 2].map(o => p[Math.max(0, Math.min(p.length - 1, i + o))][k]), u))
+          [0, 1, 2, 3].map(k => spline(...[-1, 0, 1, 2].map(o => p[Math.max(0, Math.min(p.length - 1, i + o))][k]), u))
         );
     fine.push(p[p.length - 1]);
-    const near = p[0][1],
-      far = p[p.length - 1][1],
+    const mid = q => [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2],
+      near = mid(p[0])[1],
+      far = mid(p[p.length - 1])[1],
       size = y => Math.max(0, (y - far) / (near - far));
     let way = 0;
     const path = fine.map((q, i) => {
-      if (i) way += Math.hypot(q[0] - fine[i - 1][0], q[1] - fine[i - 1][1]) / (0.3 + Math.pow(size(q[1]), 0.6));
-      return [way, q[0], q[1], Math.max(1.5, q[2])];
+      const [x, y] = mid(q);
+      if (i) {
+        const [x0, y0] = mid(fine[i - 1]);
+        way += Math.hypot(x - x0, y - y0) / (0.3 + Math.pow(size(y), 0.6));
+      }
+      return [way, ...q];
     });
-    /* место на дороге: u от 0 (у ног) до 1 (станция) */
+    /* место на дороге: u от 0 (у ног) до 1 (станция); x, y - середина, l и r - кромки, s - размер */
     road.at = u => {
       const need = Math.max(0, Math.min(1, u)) * way;
       let lo = 1,
@@ -128,36 +136,33 @@
       const a = path[lo - 1],
         b = path[lo],
         k = (need - a[0]) / (b[0] - a[0] || 1),
-        mix = i => a[i] + (b[i] - a[i]) * k;
-      return { x: mix(1), y: mix(2), r: mix(3), s: size(mix(2)), dx: b[1] - a[1], dy: b[2] - a[2] };
+        [lx, ly, rx, ry] = [1, 2, 3, 4].map(i => a[i] + (b[i] - a[i]) * k),
+        y = (ly + ry) / 2;
+      return { x: (lx + rx) / 2, y, l: [lx, ly], r: [rx, ry], s: size(y) };
     };
-    /* пройденное - цепочка овалов поперёк дороги: форму по кромке асфальта вырежет маска (road.webp),
-       поэтому точность здесь не нужна, а на поворотах овалы, в отличие от контура, не пересекают сами себя */
+    const dot = q => q.map(v => Math.round(v * 10) / 10).join(" ");
+    /* пройденное: от ног по левой кромке до места и назад по правой; неровности края срежет маска */
     road.glow = to => {
-      const n = Math.max(1, Math.ceil(to * 150));
-      let out = road.feet;
+      const n = Math.max(2, Math.ceil(to * 260)),
+        left = [],
+        right = [];
       for (let i = 0; i <= n; i++) {
-        const q = road.at((to * i) / n),
-          flat = Math.abs(q.dx) / (Math.hypot(q.dx, q.dy) || 1),
-          rx = Math.round(q.r * 1.2),
-          ry = Math.round(q.r * Math.min(1.2, flat * 1.1 + 0.25));
-        out += `M${Math.round(q.x) - rx} ${Math.round(q.y)}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0z`;
+        const q = road.at((to * i) / n);
+        left.push(dot(q.l));
+        right.unshift(dot(q.r));
       }
-      return out;
+      return "M" + left.concat(right, road.feet.replaceAll(",", " ").match(/\S+ \S+/g)).join("L") + "Z";
     };
-    /* штрих разметки по оси; вдали тоньше */
-    road.dash = (from, to) => {
+    /* полоса поперёк дороги: part - какая доля ширины (1 - от кромки до кромки); толщину сжимает сама перспектива */
+    road.band = (from, to, part) => {
       const side = u => {
         const q = road.at(u),
-          k = (1.1 + 7 * q.s) / (Math.hypot(q.dx, q.dy) || 1);
-        return [q.x + q.dy * k, q.y - q.dx * k, q.x - q.dy * k, q.y + q.dx * k].map(v => Math.round(v * 10) / 10);
+          at = k => dot([q.x + ((q.r[0] - q.l[0]) / 2) * k, q.y + ((q.r[1] - q.l[1]) / 2) * k]);
+        return [at(-part), at(part)];
       };
       const [a, b] = [side(from), side(to)];
-      return `M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${b[2]} ${b[3]}L${a[2]} ${a[3]}Z`;
+      return `M${a[0]}L${b[0]}L${b[1]}L${a[1]}Z`;
     };
-    /* дорога под ногами, ближе первой точки */
-    const low = road.w > road.h ? 0.86 : 0.8;
-    road.feet = `M0 ${road.h}L${road.w * (road.w > road.h ? 0.5 : 1)} ${road.h}L${p[0][0] + p[0][2] * 1.3} ${near * low}H0Z`;
   });
   const onRoad = (t, n) => (n - t.base) / (t.max - t.base);
 
@@ -284,59 +289,46 @@
       ': больше"><i></i></button></div></div>'
     );
   }
-  /* столбы через десять уровней и сама дорога: места сразу для обеих картинок, нужное выбирает CSS */
-  function spotStyle(t, n, edge) {
+  /* место отметки - середина дороги: сразу для обеих картинок, нужное выбирает CSS */
+  function spotStyle(t, n) {
     return Object.entries(ROADS)
       .map(([k, road]) => {
         const q = road.at(onRoad(t, n)),
-          a = k === "wide" ? "w" : "t",
-          len = edge ? (Math.hypot(q.dx, q.dy) * (q.dx < 0 ? -1 : 1)) / (q.r * 1.08) || 1 : 0;
-        /* столб - на дальней обочине, отметка - посреди дороги */
-        if (edge) {
-          q.x += q.dy / len;
-          q.y -= q.dx / len;
-        }
-        return (
-          "--" +
-          a +
-          "x:" +
-          ((q.x / road.w) * 100).toFixed(2) +
-          "%;--" +
-          a +
-          "y:" +
-          ((q.y / road.h) * 100).toFixed(2) +
-          "%;--" +
-          a +
-          "s:" +
-          q.s.toFixed(3)
-        );
+          a = "--" + (k === "wide" ? "w" : "t"),
+          pc = v => (v * 100).toFixed(2) + "%";
+        return `${a}x:${pc(q.x / road.w)};${a}y:${pc(q.y / road.h)};${a}s:${q.s.toFixed(3)}`;
       })
       .join(";");
   }
+  /* отметки через десять уровней: огонёк посреди дороги, число над ним */
   function postsMarkup(t) {
     let html = "";
     for (let n = 10; n <= t.max; n += 10)
       html +=
         '<button type="button" class="lv-post' +
         (n === t.max ? " is-last" : n % (t.max > 100 ? 50 : t.max > 50 ? 20 : 10) ? "" : " is-big") +
-        (ROADS.wide.at(onRoad(t, n)).s < 0.075 ? " is-far" : "") +
         '" data-l="' +
         n +
         '" tabindex="-1" aria-hidden="true" style="' +
-        spotStyle(t, n, true) +
+        spotStyle(t, n) +
         '"><b>' +
         n +
         "</b></button>";
     return html;
   }
-  /* пройденное светится, впереди до цели - разметка по оси */
+  /* пройденное светится, впереди до цели - штрихи по оси, через каждые десять уровней - черта от кромки до кромки */
   function roadMarkup(t, s, to) {
     return Object.entries(ROADS)
       .map(([k, road]) => {
         const me = s.set ? onRoad(t, s.from) : 0,
           goal = s.done ? 1 : onRoad(t, to);
-        let dash = "";
-        for (let u = me + 0.012; u < goal - 0.004; u += 0.021) dash += road.dash(u, Math.min(goal, u + 0.009));
+        let dash = "",
+          tens = "";
+        for (let u = me + 0.01; u < goal - 0.004; u += 0.014) dash += road.band(u, Math.min(goal, u + 0.007), 0.035);
+        for (let n = 10; n < t.max; n += 10) {
+          const u = onRoad(t, n);
+          tens += road.band(u - 0.0011, u + 0.0011, 0.94);
+        }
         return (
           '<svg class="lv-road lv-road-' +
           k +
@@ -346,11 +338,41 @@
           road.h +
           '" aria-hidden="true">' +
           (me > 0.002 ? '<path class="lv-road-done" d="' + road.glow(me) + '"/>' : "") +
+          '<path class="lv-road-tens" d="' +
+          tens +
+          '"/>' +
           (dash ? '<path class="lv-road-way" d="' + dash + '"/>' : "") +
           "</svg>"
         );
       })
       .join("");
+  }
+  /* числа отметок не лезут друг на друга и под «вы» с «целью»: важное остаётся, у соседей виден только огонёк */
+  function clearLabels() {
+    const box = el => el.getBoundingClientRect(),
+      hit = (a, b) => a.left < b.right + 5 && b.left < a.right + 5 && a.top < b.bottom + 1 && b.top < a.bottom + 1,
+      busy = [...root.querySelectorAll(".lv-mark b, .lv-mark-me > i, .lv-sum strong, .lv-sum p")].map(box),
+      rank = p => (p.classList.contains("is-last") ? 0 : p.classList.contains("is-big") ? 1 : 2),
+      posts = [...root.querySelectorAll(".lv-post")].map(p => {
+        const { left, right, bottom } = box(p),
+          x = (left + right) / 2;
+        return [p, box(p.firstElementChild), { left: x, right: x, top: bottom - 4, bottom }];
+      });
+    posts
+      .sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].dataset.l - b[0].dataset.l)
+      .forEach(row => {
+        const [p, b] = row,
+          n = +p.dataset.l;
+        row.hid = n === shown.from || n === shown.to || busy.some(x => hit(x, b));
+        if (!row.hid) busy.push(b);
+      });
+    /* огонёк, который чужое число закрыло, убираем совсем */
+    posts.forEach(row => {
+      const [p, , foot] = row,
+        under = posts.some(o => o !== row && !o.hid && hit(o[1], foot));
+      p.classList.toggle("is-hid", row.hid);
+      p.classList.toggle("is-under", under);
+    });
   }
   /* вы и цель на дороге: обе отметки можно тянуть мышью или пальцем */
   const isNear = (t, s, to) => !s.done && (to - s.from) / (t.max - t.base) < 0.3;
@@ -712,11 +734,10 @@
       const n = +p.dataset.l;
       p.classList.toggle("is-done", s.set && n <= s.from);
       p.classList.toggle("is-way", n > s.from && n <= to);
-      p.classList.toggle(
-        "is-hid",
-        (s.set && Math.abs(n - s.from) < t.max / 45) || (!s.done && Math.abs(n - to) < t.max / 45)
-      );
     });
+    shown.from = s.set ? s.from : 0;
+    shown.to = s.done ? 0 : to;
+    clearLabels();
     put("lvQuick", quickMarkup(t, s));
     put("lvMore", moreMarkup(t, s, to));
     if ($("lvDays")) put("lvDays", daysText(t, s, to));
@@ -1017,6 +1038,12 @@
     cells[to].focus();
   });
 
+  let tidy = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(tidy);
+    tidy = requestAnimationFrame(clearLabels);
+  });
+  if (document.fonts) document.fonts.ready.then(clearLabels);
   document.addEventListener("zone:me", loadMe);
   /* калькулятор открыт в соседней вкладке - его уровень подставится сразу; при возврате на страницу тоже */
   window.addEventListener("storage", e => {

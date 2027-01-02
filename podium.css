@@ -1,0 +1,125 @@
+/* Сцена «Топ-100» в цветах темы: ровная площадка, за ней светлый туман - на нём тройка лидеров видна в любой теме.
+   Горизонт на лежачей картине на 0,69 высоты, на стоячей на 0,73 (--hz в top100-sort.css). Промпт - tools/theme-bg-prompts.md. */
+:root {
+  --podium: url("assets/top100/merc.webp");
+}
+:root[data-theme="merc"] {
+  --podium: url("assets/top100/merc.webp");
+}
+:root[data-theme="dolg"] {
+  --podium: url("assets/top100/dolg.webp");
+}
+:root[data-theme="svoboda"] {
+  --podium: url("assets/top100/svoboda.webp");
+}
+:root[data-theme="science"] {
+  --podium: url("assets/top100/science.webp");
+}
+:root[data-theme="monolith"] {
+  --podium: url("assets/top100/monolith.webp");
+}
+:root[data-theme="rassvet"] {
+  --podium: url("assets/top100/rassvet.webp");
+}
+:root[data-theme="loners"] {
+  --podium: url("assets/top100/loners.webp");
+}
+:root[data-theme="traders"] {
+  --podium: url("assets/top100/traders.webp");
+}
+:root[data-theme="renegades"] {
+  --podium: url("assets/top100/renegades.webp");
+}
+:root[data-theme="clearsky"] {
+  --podium: url("assets/top100/clearsky.webp");
+}
+:root[data-theme="bandits"] {
+  --podium: url("assets/top100/bandits.webp");
+}
+:root[data-theme="military"] {
+  --podium: url("assets/top100/military.webp");
+}
+:root[data-theme="varta"] {
+  --podium: url("assets/top100/varta.webp");
+}
+:root[data-theme="mercs"] {
+  --podium: url("assets/top100/mercs.webp");
+}
+:root[data-theme="mstalkers"] {
+  --podium: url("assets/top100/mstalkers.webp");
+}
+:root[data-theme="authority"] {
+  --podium: url("assets/top100/authority.webp");
+}
+:root[data-theme="iig"] {
+  --podium: url("assets/top100/iig.webp");
+}
+:root[data-theme="karateli"] {
+  --podium: url("assets/top100/karateli.webp");
+}
+:root[data-theme="vartaii"] {
+  --podium: url("assets/top100/vartaii.webp");
+}
+/* телефон: стоячий кадр */
+@media (max-width: 760px) {
+  :root {
+    --podium: url("assets/top100/merc-m.webp");
+  }
+  :root[data-theme="merc"] {
+    --podium: url("assets/top100/merc-m.webp");
+  }
+  :root[data-theme="dolg"] {
+    --podium: url("assets/top100/dolg-m.webp");
+  }
+  :root[data-theme="svoboda"] {
+    --podium: url("assets/top100/svoboda-m.webp");
+  }
+  :root[data-theme="science"] {
+    --podium: url("assets/top100/science-m.webp");
+  }
+  :root[data-theme="monolith"] {
+    --podium: url("assets/top100/monolith-m.webp");
+  }
+  :root[data-theme="rassvet"] {
+    --podium: url("assets/top100/rassvet-m.webp");
+  }
+  :root[data-theme="loners"] {
+    --podium: url("assets/top100/loners-m.webp");
+  }
+  :root[data-theme="traders"] {
+    --podium: url("assets/top100/traders-m.webp");
+  }
+  :root[data-theme="renegades"] {
+    --podium: url("assets/top100/renegades-m.webp");
+  }
+  :root[data-theme="clearsky"] {
+    --podium: url("assets/top100/clearsky-m.webp");
+  }
+  :root[data-theme="bandits"] {
+    --podium: url("assets/top100/bandits-m.webp");
+  }
+  :root[data-theme="military"] {
+    --podium: url("assets/top100/military-m.webp");
+  }
+  :root[data-theme="varta"] {
+    --podium: url("assets/top100/varta-m.webp");
+  }
+  :root[data-theme="mercs"] {
+    --podium: url("assets/top100/mercs-m.webp");
+  }
+  :root[data-theme="mstalkers"] {
+    --podium: url("assets/top100/mstalkers-m.webp");
+  }
+  :root[data-theme="authority"] {
+    --podium: url("assets/top100/authority-m.webp");
+  }
+  :root[data-theme="iig"] {
+    --podium: url("assets/top100/iig-m.webp");
+  }
+  :root[data-theme="karateli"] {
+    --podium: url("assets/top100/karateli-m.webp");
+  }
+  :root[data-theme="vartaii"] {
+    --podium: url("assets/top100/vartaii-m.webp");
+  }
+}
