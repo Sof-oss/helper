@@ -1,52 +1,21 @@
 /* Топ-100 «Дорога к станции»: одна картина на весь экран, в ней название, «Моё место» и тройка лидеров;
    рейтинги - вдоль линии горизонта; ниже земля темнеет и сотня идёт одной спокойной колонкой. */
-@font-face {
-  font-family: "Road";
-  src: url("assets/fonts/sofia-xcond-cyrillic.woff2") format("woff2");
-  font-weight: 600 900;
-  font-display: swap;
-  unicode-range: U+0401, U+0410-044F, U+0451;
-}
-@font-face {
-  font-family: "Road";
-  src: url("assets/fonts/sofia-xcond-latin.woff2") format("woff2");
-  font-weight: 600 900;
-  font-display: swap;
-  unicode-range: U+0020-00BF, U+2009-2212, U+25B2, U+25BC;
-}
-@font-face {
-  font-family: "RoadText";
-  src: url("assets/fonts/zone-text-cyrillic.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0401, U+0410-044F, U+0451;
-}
-@font-face {
-  font-family: "RoadText";
-  src: url("assets/fonts/zone-text-latin.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0020-00BF, U+2009-2212, U+25B2, U+25BC;
-}
 
 .top100-content:where(:not(.achp-content)) {
-  --ground: #0a0f16;
+  --ground: var(--panel-2);
   --snow: #f1f4f7;
   --dusk: #b6c2ce;
   --dusk-2: #93a1b0;
-  --ember: #ff7b3d;
-  --ember-ink: #ffa26f;
+  --ember: var(--accent);
+  --ember-ink: var(--accent-2);
   --cold: #93bbdf;
   --sec-acc: var(--ember);
-  --accent: var(--ember);
-  --title: "Road", "Oswald", "Arial Narrow", sans-serif;
-  --text: "RoadText", "Segoe UI", system-ui, sans-serif;
   --page: min(1240px, 100% - 64px);
   position: relative;
   width: 100%;
   max-width: none;
   padding: 0 0 56px;
-  background: linear-gradient(180deg, transparent 420px, rgba(10, 15, 22, 0.9) 760px);
+  background: linear-gradient(180deg, transparent 420px, color-mix(in srgb, var(--ground) 90%, transparent) 760px);
   color: var(--dusk);
   font-family: var(--text);
   font-size: 16px;
@@ -57,13 +26,13 @@ body:has(> .top100-content:where(:not(.achp-content))) > .zone-bg {
   display: none;
 }
 body:has(> .top100-content:where(:not(.achp-content)))::before {
-  background: url("assets/top100/dusk.webp") 50% 60% / cover no-repeat #1b2633 !important;
+  background: var(--road) 50% 60% / cover no-repeat var(--panel-2) !important;
 }
 body:has(> .top100-content:where(:not(.achp-content)))::after {
   background: none !important;
 }
 body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
-  background: rgba(10, 15, 22, 0.9);
+  background: color-mix(in srgb, var(--panel-2) 90%, transparent);
 }
 .top100-content:where(:not(.achp-content)) :is(button, input, a) {
   font-family: inherit;
@@ -101,9 +70,20 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   -webkit-mask: linear-gradient(#000 72%, transparent);
   mask: linear-gradient(#000 72%, transparent);
   background:
-    linear-gradient(90deg, rgba(10, 15, 22, 0.62), rgba(10, 15, 22, 0.25) 34%, transparent 52%),
-    linear-gradient(180deg, rgba(10, 15, 22, 0.35), transparent 24%, transparent 62%, rgba(10, 15, 22, 0.9) 97%),
-    url("assets/top100/dusk.webp") 50% 54% / cover no-repeat var(--ground);
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ground) 62%, transparent),
+      color-mix(in srgb, var(--ground) 25%, transparent) 34%,
+      transparent 52%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--ground) 35%, transparent),
+      transparent 24%,
+      transparent 62%,
+      color-mix(in srgb, var(--ground) 90%, transparent) 97%
+    ),
+    var(--road) 50% 54% / cover no-repeat var(--ground);
 }
 .t100-title h1 {
   margin: 0;
@@ -163,12 +143,12 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   border: 0;
   border-radius: 3px;
   background: var(--ember);
-  color: #1b0d05;
+  color: var(--accent-ink);
   font-size: 15px;
   font-weight: 700;
 }
 .top100-content:where(:not(.achp-content)) .mp-btn:hover {
-  background: #ff9460;
+  background: color-mix(in srgb, var(--accent) 82%, #fff);
 }
 .top100-content:where(:not(.achp-content)) .mp-btn.ghost,
 .top100-content:where(:not(.achp-content)) .mp-bar.set .mp-btn {
@@ -236,7 +216,7 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   height: 42px;
   border: 0;
   border-radius: 3px;
-  background: rgba(8, 12, 18, 0.82);
+  background: color-mix(in srgb, var(--ground) 82%, transparent);
   color: var(--snow);
   font-size: 16px;
 }
@@ -252,7 +232,7 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   padding: 0 14px;
   border: 0;
   border-radius: 3px;
-  background: rgba(10, 15, 22, 0.75);
+  background: color-mix(in srgb, var(--ground) 75%, transparent);
   font-size: 15px;
 }
 .t100-me-note {
@@ -328,7 +308,10 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   justify-items: center;
   width: 100%;
   padding-bottom: 12px;
-  text-shadow: 0 1px 14px rgba(8, 12, 18, 0.9);
+  text-shadow:
+    0 0 3px rgba(6, 10, 16, 0.85),
+    0 1px 14px rgba(6, 10, 16, 0.95),
+    0 0 26px rgba(6, 10, 16, 0.7);
 }
 .t100-lead-rank {
   position: absolute;
@@ -370,6 +353,10 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   font-size: 56px;
 }
 .t100-lead-sub {
+  text-shadow:
+    0 0 2px rgba(6, 10, 16, 1),
+    0 0 6px rgba(6, 10, 16, 0.95),
+    0 0 16px rgba(6, 10, 16, 0.9);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -378,10 +365,10 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   font-size: 15px;
 }
 .t100-lead-sub .t100-delta.up {
-  color: #ffd9c2;
+  color: var(--accent-2);
 }
 .t100-lead-sub small {
-  color: #ccd6df;
+  color: #f1f4f7;
   font-size: 15px;
 }
 .t100-lead.is-me .t100-player {
@@ -496,8 +483,8 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   background: linear-gradient(
       90deg,
       transparent,
-      rgba(255, 150, 98, 0.55) 12%,
-      rgba(255, 150, 98, 0.55) 88%,
+      color-mix(in srgb, var(--accent) 55%, transparent) 12%,
+      color-mix(in srgb, var(--accent) 55%, transparent) 88%,
       transparent
     )
     0 52px / 100% 1px no-repeat;
@@ -532,8 +519,13 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   height: 50px;
   margin-left: -95px;
   background:
-    radial-gradient(circle at 50% 100%, #ffd9b8 0 11px, rgba(255, 138, 74, 0.9) 12px, transparent 30px),
-    radial-gradient(ellipse 95px 50px at 50% 100%, rgba(255, 110, 46, 0.6), transparent);
+    radial-gradient(
+      circle at 50% 100%,
+      var(--accent-2) 0 11px,
+      color-mix(in srgb, var(--accent) 90%, transparent) 12px,
+      transparent 30px
+    ),
+    radial-gradient(ellipse 95px 50px at 50% 100%, color-mix(in srgb, var(--accent) 60%, transparent), transparent);
   pointer-events: none;
 }
 .t100-mtab.active::after {
@@ -544,7 +536,11 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   width: 150px;
   height: 46px;
   margin-left: -75px;
-  background: radial-gradient(ellipse 50% 100% at 50% 0, rgba(255, 110, 46, 0.34), transparent);
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 0,
+    color-mix(in srgb, var(--accent) 34%, transparent),
+    transparent
+  );
   pointer-events: none;
 }
 
@@ -631,7 +627,7 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   overscroll-behavior: contain;
   padding: 8px 0;
   border-radius: 4px;
-  background: #1a232e;
+  background: var(--sec-solid);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 .t100-factions.open {
@@ -665,7 +661,7 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   background: rgba(182, 200, 218, 0.1);
 }
 .top100-content:where(:not(.achp-content)) .t100-chip.active {
-  background: rgba(255, 123, 61, 0.18);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: #fff;
 }
 .t100-chip-emb {
@@ -790,7 +786,7 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   top: var(--t100-head, 75px);
 }
 .t100-board.stuck thead {
-  background: linear-gradient(rgba(12, 18, 26, 0.97) 82%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--ground) 97%, transparent) 82%, transparent);
 }
 .top100-table .t100-head {
   height: 48px;
@@ -830,7 +826,12 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   position: relative;
   min-height: 52px;
   background:
-    linear-gradient(90deg, rgba(255, 123, 61, 0.7), rgba(255, 123, 61, 0.22)) 0 100% / var(--p, 0) 1px no-repeat,
+    linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--accent) 70%, transparent),
+        color-mix(in srgb, var(--accent) 22%, transparent)
+      )
+      0 100% / var(--p, 0) 1px no-repeat,
     linear-gradient(rgba(182, 200, 218, 0.13), rgba(182, 200, 218, 0.13)) 0 100% / 100% 1px no-repeat;
   font-size: 17px;
 }
@@ -909,7 +910,11 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
 }
 /* своя строка */
 .t100-row.mp-me::before {
-  background: linear-gradient(90deg, rgba(255, 123, 61, 0.36), rgba(255, 123, 61, 0.05));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 36%, transparent),
+    color-mix(in srgb, var(--accent) 5%, transparent)
+  );
   opacity: 1;
 }
 .t100-row.mp-me :is(.top100-rank-num, .t100-player, .top100-value) {
@@ -948,7 +953,7 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   padding: 0 20px;
   border-radius: 3px;
   background: var(--ember);
-  color: #1b0d05;
+  color: var(--accent-ink);
   font-weight: 700;
 }
 
@@ -1083,7 +1088,8 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
 }
 
 @media (max-width: 760px) {
-  body:has(> .top100-content:where(:not(.achp-content)))::before {
+  /* на телефоне под списком картины нет; «Смотреть фон» показывает её целиком */
+  html:not(.zone-preview) body:has(> .top100-content:where(:not(.achp-content)))::before {
     background-image: none !important;
   }
   .top100-content:where(:not(.achp-content)) {
@@ -1100,12 +1106,12 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
     background:
       linear-gradient(
         180deg,
-        rgba(10, 15, 22, 0.72),
-        rgba(10, 15, 22, 0.34) 52%,
+        color-mix(in srgb, var(--ground) 54%, transparent),
+        color-mix(in srgb, var(--ground) 16%, transparent) 52%,
         transparent 72%,
-        rgba(10, 15, 22, 0.9) 97%
+        color-mix(in srgb, var(--ground) 90%, transparent) 97%
       ),
-      url("assets/top100/dusk-m.webp") 41% 100% / auto 100% no-repeat;
+      var(--road) 50% 40% / cover no-repeat;
   }
   .t100-title {
     display: flex;
@@ -1213,6 +1219,10 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
     font-size: 40px;
   }
   .t100-lead-sub {
+    text-shadow:
+      0 0 2px rgba(6, 10, 16, 1),
+      0 0 6px rgba(6, 10, 16, 0.95),
+      0 0 16px rgba(6, 10, 16, 0.9);
     gap: 0 7px;
     margin-top: 2px;
     font-size: 14px;

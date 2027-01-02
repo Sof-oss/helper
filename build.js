@@ -1139,6 +1139,15 @@ const INTRO_FLAG = () =>
   const map = {};
   for (const t of THEMES)
     map[t] = ["", "-1280", "-m"].map(s => "/" + version("assets/bg-" + t + s + ".webp", "фоны тем"));
+  /* на «Информации» и «Топ-100» вместо фона темы её дорога (road.css) */
+  const roads = {};
+  for (const t of THEMES) roads[t] = ["", "-m"].map(s => "/" + version("assets/road/" + t + s + ".webp", "дороги тем"));
+  const roadTag =
+    "<script>/* preload фона темы (build.js) */(function(){try{var M=" +
+    JSON.stringify(roads) +
+    ',s=navigator.serviceWorker;if(s&&s.controller)return;var t=document.documentElement.dataset.theme,m=M[t]||M.merc,l=document.createElement("link");' +
+    'l.rel="preload";l.as="image";l.href=matchMedia("(max-width:760px)").matches?m[1]:m[0];l.setAttribute("fetchpriority","high");' +
+    "document.head.appendChild(l)}catch(e){}})();</script>\n";
   const tag =
     "<script>/* preload фона темы (build.js) */(function(){try{var M=" +
     JSON.stringify(map) +
@@ -1155,7 +1164,7 @@ const INTRO_FLAG = () =>
       file,
       html.slice(0, at) +
         `<script>${winterHeader}</script>\n` +
-        tag +
+        (/^(info.*|top100)\.html$/.test(name) ? roadTag : tag) +
         (introPage(name) ? INTRO_FLAG() : "") +
         html.slice(at)
     );
@@ -1697,7 +1706,7 @@ function addCsp(file) {
     for (const m of css.matchAll(/url\((["']?)([^"')]+\?v=[^"')]+)\1\)/g))
       if (
         !/^([a-z]+:)?\/\//i.test(m[2]) &&
-        !/(^|\/)assets\/(bg-|depth-|info\/|levels\/|top100\/)|\.(ttf|woff)\?/.test(m[2])
+        !/(^|\/)assets\/(bg-|depth-|road\/|levels\/|top100\/)|\.(ttf|woff)\?/.test(m[2])
       )
         urls.add(m[2].startsWith("/") ? m[2] : "/" + m[2]);
   }

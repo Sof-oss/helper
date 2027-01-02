@@ -1,24 +1,16 @@
 /* «Прогресс по уровням»: прокачка - дорога к станции. Картина во всю ширину, итог в небе, вы и цель на дороге,
-   у каждого вида прокачки свой свет. Ниже - та же дорога по десяткам. Заголовок, разделы, шрифты и цвета
+   картина и свет - в цветах темы (road.css). Ниже - та же дорога по десяткам. Заголовок, разделы, шрифты и цвета
    страницы - в info-page.css, здесь только сам раздел и его картины. */
 body:has(#infoPanelLevels:not([hidden])) {
   --top: 196px; /* заголовок, разделы и виды прокачки лежат поверх картины */
 }
 /* вместо фона сайта - та же картина: под таблицей она еле видна и не уходит при прокрутке */
 body:has(#infoPanelLevels:not([hidden]))::before {
-  background: url("assets/levels/talents.webp") 50% 40% / cover no-repeat #16202b !important;
-}
-body:has(#infoPanelLevels:not([hidden]) [data-track="char"])::before {
-  background-image: url("assets/levels/char.webp") !important;
-}
-body:has(#infoPanelLevels:not([hidden]) [data-track="pda"])::before {
-  background-image: url("assets/levels/pda.webp") !important;
-}
-body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
-  background-image: url("assets/levels/t21.webp") !important;
+  background: var(--road) 50% 40% / cover no-repeat var(--ground) !important;
 }
 
 .lv {
+  --c: var(--accent);
   color: var(--dusk);
   font-size: 16px;
   font-variant-numeric: tabular-nums lining-nums;
@@ -121,26 +113,20 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
   width: max(calc(100% + 4px), calc((var(--h) + 96px) * 1.5));
   aspect-ratio: 3 / 2;
   transform: translateX(-50%);
-  background: 50% / 100% 100% no-repeat;
-}
-#lvMain[data-track="talents"] .lv-stage {
-  background-image: url("assets/levels/talents.webp");
-}
-#lvMain[data-track="char"] .lv-stage {
-  background-image: url("assets/levels/char.webp");
-}
-#lvMain[data-track="pda"] .lv-stage {
-  background-image: url("assets/levels/pda.webp");
-}
-#lvMain[data-track="t21"] .lv-stage {
-  background-image: url("assets/levels/t21.webp");
+  background: var(--road) 50% / 100% 100% no-repeat;
 }
 .lv-stage::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(10, 15, 22, 0.42), transparent 34%, transparent 76%, var(--ground) 88.5%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--ground) 42%, transparent),
+      transparent 34%,
+      transparent 76%,
+      var(--ground) 88.5%
+    ),
     radial-gradient(ellipse 34% 30% at 84% 80%, rgba(8, 12, 18, 0.75), transparent);
   pointer-events: none;
 }
@@ -266,7 +252,7 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
 }
 .lv-mark-me b {
   background: var(--c);
-  color: #10151c;
+  color: var(--accent-ink);
 }
 .lv-mark-goal {
   z-index: 2;
@@ -283,7 +269,7 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
   height: calc(104px + 124px * var(--s));
 }
 .lv-mark-goal.is-near b {
-  background: rgba(10, 15, 22, 0.7);
+  background: color-mix(in srgb, var(--ground) 70%, transparent);
 }
 .lv-mark-goal b {
   color: #fff;
@@ -469,7 +455,7 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
 
 /* привал: цели, срок, что откроется */
 .lv-camp {
-  background: linear-gradient(var(--ground), rgba(10, 15, 22, 0.9));
+  background: linear-gradient(var(--ground), color-mix(in srgb, var(--ground) 90%, transparent));
   display: flex;
   flex-wrap: wrap;
   gap: 40px 72px;
@@ -567,7 +553,7 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
 
 /* вся дорога: один перегон - десять уровней */
 .lv-board {
-  background: rgba(10, 15, 22, 0.9);
+  background: color-mix(in srgb, var(--ground) 90%, transparent);
   padding: 56px var(--pad) 48px;
 }
 .lv-board > h2 {
@@ -583,7 +569,7 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
   justify-content: space-between;
   gap: 24px;
   height: 64px;
-  background: linear-gradient(rgba(10, 15, 22, 0.97) 84%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--ground) 97%, transparent) 84%, transparent);
 }
 .lv-mini {
   display: flex;
@@ -686,7 +672,7 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
   height: 16px;
   background:
     linear-gradient(90deg, rgba(214, 226, 238, 0.3) 50%, transparent 0) 0 7px / 18px 2px repeat-x,
-    linear-gradient(#3a4653, #252e39 14% 86%, #151b23);
+    linear-gradient(var(--sec-raise-2), var(--sec-raise) 14% 86%, var(--sec-solid));
 }
 .lv-leg:first-child .lv-cell:first-child::before {
   width: 50%;
@@ -743,9 +729,9 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
   background:
     linear-gradient(var(--c), var(--c)) 0 7px / 100% 2px no-repeat,
     linear-gradient(
-      color-mix(in srgb, var(--c) 34%, #3a4653),
-      color-mix(in srgb, var(--c) 20%, #252e39) 14% 86%,
-      color-mix(in srgb, var(--c) 10%, #151b23)
+      color-mix(in srgb, var(--c) 34%, var(--sec-raise-2)),
+      color-mix(in srgb, var(--c) 20%, var(--sec-raise)) 14% 86%,
+      color-mix(in srgb, var(--c) 10%, var(--sec-solid))
     );
 }
 .lv-cell.is-done::after {
@@ -801,6 +787,14 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
   .lv-stage {
     transform: translateX(calc(-50% + 28px));
   }
+  /* на узком экране «Сейчас» и «Цель» ложатся на дорогу: под ними тень */
+  .lv-ends::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -34px -60px -30px -70px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--ground) 88%, transparent) 45%, transparent);
+  }
   .lv-tracks {
     gap: 18px;
   }
@@ -827,18 +821,6 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
   }
 }
 @media (max-width: 760px) {
-  body:has(#infoPanelLevels:not([hidden]) [data-track="talents"])::before {
-    background-image: url("assets/levels/talents-m.webp") !important;
-  }
-  body:has(#infoPanelLevels:not([hidden]) [data-track="char"])::before {
-    background-image: url("assets/levels/char-m.webp") !important;
-  }
-  body:has(#infoPanelLevels:not([hidden]) [data-track="pda"])::before {
-    background-image: url("assets/levels/pda-m.webp") !important;
-  }
-  body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
-    background-image: url("assets/levels/t21-m.webp") !important;
-  }
   body:has(#infoPanelLevels:not([hidden])) {
     --top: 124px;
     --up: 50px;
@@ -874,20 +856,14 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
     width: max(116%, 440px);
     aspect-ratio: 2 / 3;
   }
-  #lvMain[data-track="talents"] .lv-stage {
-    background-image: url("assets/levels/talents-m.webp");
-  }
-  #lvMain[data-track="char"] .lv-stage {
-    background-image: url("assets/levels/char-m.webp");
-  }
-  #lvMain[data-track="pda"] .lv-stage {
-    background-image: url("assets/levels/pda-m.webp");
-  }
-  #lvMain[data-track="t21"] .lv-stage {
-    background-image: url("assets/levels/t21-m.webp");
-  }
   .lv-stage::after {
-    background: linear-gradient(180deg, rgba(10, 15, 22, 0.5), transparent 40%, transparent 66%, var(--ground) 90%);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--ground) 50%, transparent),
+      transparent 40%,
+      transparent 66%,
+      var(--ground) 90%
+    );
   }
   .lv-road-wide {
     display: none;
@@ -954,6 +930,9 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
   .lv-sum strong {
     margin: 4px 0 6px;
     font-size: clamp(58px, 17.5vw, 84px);
+  }
+  .lv-ends::before {
+    display: none;
   }
   .lv-ends {
     right: 16px;

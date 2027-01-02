@@ -15,8 +15,8 @@ description: Бери для уровней, заданий, энергии и �
 ## Карта файлов и адресов
 
 - `info.html`: **четыре** раздела `levels|tasks|bosses|map`; кнопки `#infoSections [data-section]`, панели `[data-section-panel]`; корни `#levelsRoot`, `#tasksRoot`, `#bossesRoot`, `#mapRoot`.
-- Общий вид страницы (название, строка разделов, фон, шрифты, цвета): `info-page.css`, картины разделов - `assets/info/`; устройство - `DEVELOPMENT.md`, «Информация», общий вид.
-- Уровни: `info-data.js` - таблицы и подписи; `info.js` - виды прокачки, «Сейчас»/«Цель», итог, дорога, таблица; `info-levels.css`, `assets/levels/` - оформление. Устройство - `DEVELOPMENT.md`, «Прогресс по уровням».
+- Общий вид страницы (название, строка разделов, фон, шрифты, цвета): `info-page.css`, фон всех разделов - дорога темы `--road` из `road.css`; устройство - `DEVELOPMENT.md`, «Информация», общий вид.
+- Уровни: `info-data.js` - таблицы и подписи; `info.js` - виды прокачки, «Сейчас»/«Цель», итог, дорога, таблица; `info-levels.css` - оформление, `road.css` - картины, `assets/levels/` - маска дороги и сталкер. Устройство - `DEVELOPMENT.md`, «Прогресс по уровням».
 - `tasks-data.js`: `window.TASKS_DATA`; `info-tasks.js`: лист «Распоряжение» (фотографии локаций, задания, итоги), `energyYield`, **маршрутизация всех разделов** (`SECTIONS`, `secFromPath`, `setSection`); `info-tasks.css`: задания/боссы.
 - Боссы: `info-bosses.js`; медиа - `assets/bosses/`. Общие ресурсы - `ICON` заданий и `RES` боссов, энергетик - `assets/energy-drink.webp`; переиспользуй иконки.
 - Карта: `info-map.js`/`info-map.css`, расчёты `zone-map-core.js`, данные игры `map-data.js`/`map-scene.js`, картинки `assets/map/`; устройство - `DEVELOPMENT.md`, «Карта Зоны». Слова как в игре: «клетка», «запас ходов», «прибытие», не «гекс» и не «активность». Подсказки видов точек - `ACTIVITY_META.hint`, правила под картой - `RULES`; имена мест в родительном падеже - `PLACE_GENITIVE`.
@@ -45,7 +45,7 @@ description: Бери для уровней, заданий, энергии и �
 
 1. `info-data.js`: новая таблица одной строкой; `eslint.config.mjs`: её имя в `globals` для `info.js`; инварианты - в `test/levels.test.mjs`.
 2. `info.js`: объект в `TRACKS` (`key/label/color/rows/base/units/need/gain/pace/store`), остальные подписи - в `DEFAULTS`.
-3. `info-levels.css`: `.lv-tracks` рассчитан на 4 вида; картинки `assets/levels/<key>.webp` и `<key>-m.webp` с той же дорогой (иначе разойдутся `ROADS` и маска) и селекторы `[data-track="<key>"]` у фона страницы и `.lv-stage`, отдельно для телефона.
+3. `info-levels.css`: `.lv-tracks` рассчитан на 4 вида; картинка и цвет берутся из темы группировки, своих у вида прокачки нет.
 4. Обнови `tour.js`, описание в `info.html` и `README.md`.
 
 ## Задания

@@ -157,7 +157,7 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     assert.ok(!precache.includes("/newyear.css"), "стили сезона не входят в статическую оболочку");
     assert.ok(!precache.includes("/"), "страницы не входят в статическую оболочку");
     assert.ok(
-      !precache.some(u => /^\/assets\/(info|levels|top100)\//.test(u)),
+      !precache.some(u => /^\/assets\/(road|levels|top100)\//.test(u)),
       "большие картины страниц грузятся, только когда страницу открыли"
     );
     assert.ok(!precache.includes("/top100"), "страница Топ-100 не входит в оболочку");

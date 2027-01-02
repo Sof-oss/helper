@@ -96,7 +96,7 @@
   position: relative;
   display: block;
   aspect-ratio: 16/9;
-  background: #081420;
+  background: var(--panel-2);
   overflow: hidden;
 }
 .guide-card-img::after {
@@ -134,8 +134,7 @@
 }
 .guide-card-body b {
   color: #fff;
-  font-size: var(--fs-lg);
-  line-height: 1.3;
+  font: 700 23px/1.12 var(--title);
 }
 .guide-card-body small {
   color: #a9bbc9;
@@ -151,19 +150,18 @@
   padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   color: color-mix(in srgb, var(--accent) 55%, #9fb1c1);
-  font-size: var(--fs-xs);
   font-weight: 600;
+  font-size: 14px;
 }
 .guide-card-meta::after {
   content: "Читать →";
   margin-left: auto;
   flex: none;
   color: color-mix(in srgb, var(--accent) 82%, #fff);
-  font-family: "ZoneMono", ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   transition: transform 0.15s ease;
+  font: 600 14px/1 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .guide-card:hover .guide-card-meta::after {
   transform: translateX(3px);
@@ -212,8 +210,7 @@
 .gf-preview > h2:first-child {
   margin: 0 0 8px;
   color: #fff;
-  font-size: 30px;
-  line-height: 1.2;
+  font: 800 40px/1.02 var(--title);
 }
 .guide-meta {
   margin: 0 0 20px;
@@ -246,16 +243,14 @@
   margin: 0 0 14px;
 }
 .guide-body h2 {
-  margin: 20px 0 8px;
   color: #fff;
-  font-size: 18px;
-  line-height: 1.3;
+  font: 700 27px/1.12 var(--title);
+  margin: 26px 0 8px;
 }
 .guide-body h3 {
   margin: 16px 0 6px;
   color: #fff;
-  font-size: var(--fs-lg);
-  line-height: 1.3;
+  font: 700 22px/1.15 var(--title);
 }
 .guide-body ul,
 .guide-body ol {
@@ -276,7 +271,7 @@
 .guide-body code {
   padding: 1px 5px;
   border-radius: 4px;
-  background: #081420;
+  background: var(--panel-2);
   font-size: 0.9em;
 }
 .guide-body blockquote {
@@ -949,9 +944,9 @@
 .gf-editor textarea {
   box-sizing: border-box;
   width: 100%;
-  border: 1px solid #2a4a63;
+  border: 1px solid var(--panel-line);
   border-radius: 6px;
-  background: #081420;
+  background: var(--panel-2);
   color: #fff;
   font: inherit;
 }
@@ -967,9 +962,9 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .gf-editor {
-  border: 1px solid #2a4a63;
+  border: 1px solid var(--panel-line);
   border-radius: 6px;
-  background: #081420;
+  background: var(--panel-2);
   overflow: hidden;
 }
 .gf-editor textarea {
@@ -991,8 +986,8 @@
   justify-content: space-between;
   gap: 8px;
   padding: 6px;
-  border-bottom: 1px solid #1b3346;
-  background: #0a1824;
+  border-bottom: 1px solid var(--panel-line);
+  background: var(--panel);
   flex-wrap: wrap;
 }
 .gf-tools {
@@ -1024,7 +1019,7 @@
   gap: 2px;
   padding: 2px;
   border-radius: 5px;
-  background: #06101a;
+  background: var(--panel-2);
 }
 .gf-tabs button {
   height: 28px;
@@ -1055,7 +1050,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 6px 12px;
-  border-top: 1px solid #1b3346;
+  border-top: 1px solid var(--panel-line);
   color: #71889b;
   font-size: var(--fs-xs);
   flex-wrap: wrap;
@@ -1084,9 +1079,9 @@
   position: relative;
   width: 150px;
   margin: 0;
-  border: 1px solid #2a4a63;
+  border: 1px solid var(--panel-line);
   border-radius: 6px;
-  background: #081420;
+  background: var(--panel-2);
   overflow: hidden;
 }
 .gf-img img {
@@ -1105,7 +1100,7 @@
 }
 .gf-img div {
   display: flex;
-  border-top: 1px solid #1b3346;
+  border-top: 1px solid var(--panel-line);
 }
 .gf-img button {
   flex: 1;
@@ -1120,7 +1115,7 @@
 }
 .gf-img button + button {
   flex: 0 0 32px;
-  border-left: 1px solid #1b3346;
+  border-left: 1px solid var(--panel-line);
 }
 .gf-img button:hover {
   color: #fff;
@@ -1140,7 +1135,7 @@
   width: 150px;
   height: 148px;
   box-sizing: border-box;
-  border: 1px dashed color-mix(in srgb, var(--accent) 45%, #2a4a63);
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--panel-line));
   border-radius: 6px;
   color: #a9bbc9;
   font-size: var(--fs-xs);
@@ -1264,21 +1259,18 @@
 
 /* читаемость поверх фоновой картинки: текст вне панелей получает тёмную подложку */
 .guides-head {
-  padding: 14px 18px;
-  border: 1px solid var(--panel-line);
-  border-radius: 9px;
-  background: linear-gradient(180deg, rgba(7, 19, 29, 0.88), rgba(5, 15, 23, 0.92));
-  box-shadow: 0 10px 25px #0005;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  padding: 0;
+  margin: 0 0 22px;
 }
 .guides-head p {
-  color: #d3dfe9;
+  color: #d5dde5;
+  font: 400 17px/1.45 var(--text);
+  text-shadow: 0 1px 12px rgba(6, 10, 16, 0.85);
 }
 .guides-empty {
   border-style: dashed;
   border-color: color-mix(in srgb, var(--accent) 45%, var(--panel-line));
-  background: rgba(5, 15, 23, 0.85);
+  background: color-mix(in srgb, var(--panel-2) 85%, transparent);
   color: #c3d1dd;
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
@@ -1287,14 +1279,14 @@
   padding: 6px 12px;
   border: 1px solid var(--panel-line);
   border-radius: 6px;
-  background: rgba(5, 15, 23, 0.85);
+  background: color-mix(in srgb, var(--panel-2) 85%, transparent);
   color: #d3dfe9;
 }
 .guide-write {
   padding: 12px 16px;
   border: 1px solid var(--panel-line);
   border-radius: 9px;
-  background: rgba(5, 15, 23, 0.85);
+  background: color-mix(in srgb, var(--panel-2) 85%, transparent);
   color: #c3d1dd;
 }
 .gf-muted,
@@ -1417,7 +1409,11 @@
 .guide-toc {
   border: 1px solid var(--panel-line);
   border-radius: 9px;
-  background: linear-gradient(180deg, rgba(7, 19, 29, 0.9), rgba(5, 15, 23, 0.94));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel) 90%, transparent),
+    color-mix(in srgb, var(--panel-2) 94%, transparent)
+  );
   box-shadow: 0 10px 25px #0005;
 }
 /* телефон и планшет: «Содержание» под лидом, по умолчанию свёрнуто */

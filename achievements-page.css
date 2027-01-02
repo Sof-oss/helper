@@ -6,7 +6,7 @@
   width: 100%;
   --achp-dim: #a5b7c7;
   --achp-gold: #f6c453;
-  --achp-on: color-mix(in srgb, var(--accent) 48%, #0f1b28);
+  --achp-on: color-mix(in srgb, var(--accent) 48%, var(--panel));
   color: #e6edf4;
   font:
     400 15px/1.4 "Rubik",
@@ -59,13 +59,11 @@
 }
 .achp-title h1 {
   margin: 0;
-  font:
-    600 38px/1.1 "Oswald",
-    sans-serif;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: #fff;
-  text-shadow: 0 2px 10px #000;
+  font: 800 46px/44px var(--title);
+  letter-spacing: -0.005em;
+  text-transform: none;
+  color: #f1f4f7;
+  text-shadow: 0 2px 24px rgba(6, 10, 16, 0.7);
 }
 /* вкладки страницы: выбранная сливается с панелью */
 .achp-views {
@@ -77,19 +75,17 @@
   min-height: 50px;
   padding: 0 26px;
   border-radius: 14px 14px 0 0;
-  background: rgba(10, 18, 27, 0.82);
-  font:
-    500 19px/1 "Oswald",
-    sans-serif;
-  letter-spacing: 0.03em;
+  background: color-mix(in srgb, var(--panel-2) 82%, transparent);
   text-align: center;
   color: #b6c6d4;
+  font: 700 23px/1 var(--title);
+  letter-spacing: 0;
 }
 .achp-content .achp-views button:hover {
   color: #fff;
 }
 .achp-content .achp-views button[aria-selected="true"] {
-  background: #121f2e;
+  background: var(--sec-solid);
   box-shadow: inset 0 3px var(--accent);
   color: #fff;
 }
@@ -106,7 +102,7 @@
   min-height: 72px;
   padding: 12px 16px;
   border-radius: 14px;
-  background: rgba(10, 18, 27, 0.9);
+  background: color-mix(in srgb, var(--panel-2) 90%, transparent);
 }
 .achp-me label {
   max-width: 210px;
@@ -190,13 +186,13 @@
   padding: 0 12px;
 }
 .achp-select option {
-  background: #101c29;
+  background: var(--panel);
 }
 
 .achp-panel {
   padding: 24px;
   border-radius: 0 16px 16px;
-  background: linear-gradient(180deg, #121f2e, #0b141e 420px);
+  background: linear-gradient(180deg, var(--sec-solid), var(--panel-2) 420px);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
 }
 .achp-start {
@@ -742,7 +738,8 @@
     margin-top: 6px;
   }
   .achp-title h1 {
-    font-size: 29px;
+    font-size: 36px;
+    line-height: 36px;
   }
   .achp-me,
   .achp-me .achp-field {

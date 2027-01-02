@@ -903,8 +903,8 @@
   function draw() {
     const dpr = canvas.dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#0b111c";
-    ctx.fillRect(0, 0, size.w, size.h);
+    /* подложку рисует .zm-stage: сквозь неё видна дорога темы */
+    ctx.clearRect(0, 0, size.w, size.h);
     if (!img.overview) return;
 
     /* мир игры */

@@ -1,60 +1,28 @@
 /* Страница «Информация»: общий вид всех четырёх разделов. Картина раздела на весь экран, слева название,
    справа разделы строкой, под ними содержимое без общей рамки. «Прогресс» - info-levels.css,
    «Задания» и «Боссы» - info-tasks.css, карта - info-map.css. */
-@font-face {
-  font-family: "Road";
-  src: url("assets/fonts/sofia-xcond-cyrillic.woff2") format("woff2");
-  font-weight: 600 900;
-  font-display: swap;
-  unicode-range: U+0401, U+0410-044F, U+0451;
-}
-@font-face {
-  font-family: "Road";
-  src: url("assets/fonts/sofia-xcond-latin.woff2") format("woff2");
-  font-weight: 600 900;
-  font-display: swap;
-  unicode-range: U+0020-00BF, U+2009-2212, U+25B2, U+25BC;
-}
-/* один знак «№»: в урезанных файлах выше его нет */
-@font-face {
-  font-family: "Road";
-  src: url("assets/fonts/sofia-xcond-number.woff2") format("woff2");
-  font-weight: 600 900;
-  font-display: swap;
-  unicode-range: U+2116;
-}
-@font-face {
-  font-family: "RoadText";
-  src: url("assets/fonts/zone-text-cyrillic.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0401, U+0410-044F, U+0451;
-}
-@font-face {
-  font-family: "RoadText";
-  src: url("assets/fonts/zone-text-latin.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0020-00BF, U+2009-2212, U+25B2, U+25BC;
-}
 
 body:has(#infoSections) {
-  --ground: #0a0f16;
+  --ground: var(--panel-2);
   --snow: #f1f4f7;
   --dusk: #b6c2ce;
   --dusk-2: #93a1b0;
-  --ember: #ff7b3d;
-  --ember-ink: #ffa26f;
-  --title: "Road", "Oswald", "Arial Narrow", sans-serif;
-  --text: "RoadText", "Segoe UI", system-ui, sans-serif;
+  --ember: var(--accent);
+  --ember-ink: var(--accent-2);
   --pad: max(32px, (100% - 1240px) / 2);
   --up: 70px; /* картина заходит под прозрачный низ новогодней гирлянды */
 }
+/* небо чуть темнее: строка разделов и вводный текст читаются на любом закате */
 body:has(#infoSections)::after {
-  background: none !important;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ground) 62%, transparent),
+    color-mix(in srgb, var(--ground) 34%, transparent) 240px,
+    transparent 400px
+  ) !important;
 }
 body:has(#infoSections) > .site-footer {
-  background: rgba(10, 15, 22, 0.9);
+  background: color-mix(in srgb, var(--ground) 90%, transparent);
 }
 body:has(#infoSections) > .zone-bg {
   display: none;
@@ -70,13 +38,13 @@ body:has(#infoSections) .info-content {
   padding-left: 0;
   font-family: var(--text);
 }
-html body:has(#infoSections) .result-title[data-sector] {
+html body:has(#infoSections) .result-title {
   position: absolute;
   z-index: 4;
   margin: 34px 0 0 var(--pad);
   padding: 0 !important;
 }
-html body:has(#infoSections) .result-title[data-sector]::before,
+html body:has(#infoSections) .result-title::before,
 body:has(#infoSections) .result-title .target-icon,
 body:has(#infoSections) .result-title h1::after {
   display: none;
@@ -154,14 +122,8 @@ body:has(#infoSections) {
 body:has(#infoPanelTasks:not([hidden])) {
   --hz: 346px; /* выше горизонта стоит щит, он не должен попасть под название */
 }
-body:has(#infoPanelTasks:not([hidden]))::before {
-  background: url("assets/info/tasks.webp") 50% calc(var(--hz) - 0.32 * var(--pic)) / var(--pic) auto no-repeat #0c1219 !important;
-}
-body:has(#infoPanelBosses:not([hidden]))::before {
-  background: url("assets/info/bosses.webp") 50% calc(var(--hz) - 0.32 * var(--pic)) / var(--pic) auto no-repeat #0c1219 !important;
-}
-body:has(#infoPanelMap:not([hidden]))::before {
-  background: url("assets/info/map.webp") 50% calc(var(--hz) - 0.32 * var(--pic)) / var(--pic) auto no-repeat #0c1219 !important;
+body:has(#infoPanelTasks:not([hidden]), #infoPanelBosses:not([hidden]), #infoPanelMap:not([hidden]))::before {
+  background: var(--road) 50% calc(var(--hz) - 0.32 * var(--pic)) / var(--pic) auto no-repeat var(--ground) !important;
 }
 #infoPanelTasks,
 #infoPanelBosses,
@@ -173,8 +135,7 @@ body:has(#infoPanelMap:not([hidden]))::before {
 /* ниже картины земля темнеет: содержимое читается, картина едва видна и не уходит при прокрутке */
 .info-content:has(#infoPanelTasks:not([hidden]), #infoPanelBosses:not([hidden]), #infoPanelMap:not([hidden])) {
   --sec-acc: var(--ember);
-  --accent: var(--ember);
-  background: linear-gradient(180deg, transparent 260px, rgba(10, 15, 22, 0.9) 680px);
+  background: linear-gradient(180deg, transparent 260px, color-mix(in srgb, var(--ground) 84%, transparent) 680px);
 }
 [data-section-panel] > .info-lead {
   max-width: 880px;
@@ -210,27 +171,18 @@ body:has(#infoPanelMap:not([hidden]))::before {
   body:has(#infoPanelTasks:not([hidden])) {
     --hz: 264px;
   }
-  /* квадратный кадр: линия горизонта на той же высоте 0,48 */
-  body:has(#infoPanelTasks:not([hidden]))::before {
-    background: url("assets/info/tasks-m.webp") 62% calc(var(--hz) - 0.48 * var(--pic)) / var(--pic) auto no-repeat
-      #0c1219 !important;
-  }
-  body:has(#infoPanelBosses:not([hidden]))::before {
-    background: url("assets/info/bosses-m.webp") 50% calc(var(--hz) - 0.48 * var(--pic)) / var(--pic) auto no-repeat
-      #0c1219 !important;
-  }
-  body:has(#infoPanelMap:not([hidden]))::before {
-    background: url("assets/info/map-m.webp") 50% calc(var(--hz) - 0.48 * var(--pic)) / var(--pic) auto no-repeat
-      #0c1219 !important;
+  /* стоячий кадр: горизонт на 0,45 его высоты, то есть на 0,675 ширины */
+  body:has(#infoPanelTasks:not([hidden]), #infoPanelBosses:not([hidden]), #infoPanelMap:not([hidden]))::before {
+    background-position: 50% calc(var(--hz) - 0.675 * var(--pic)) !important;
   }
   .info-content:has(#infoPanelTasks:not([hidden]), #infoPanelBosses:not([hidden]), #infoPanelMap:not([hidden])) {
-    background: linear-gradient(180deg, transparent 220px, rgba(10, 15, 22, 0.9) 560px);
+    background: linear-gradient(180deg, transparent 220px, color-mix(in srgb, var(--ground) 84%, transparent) 560px);
   }
   [data-section-panel] > .info-lead {
     margin-top: 10px;
     font-size: 15px;
   }
-  html body:has(#infoSections) .result-title[data-sector] {
+  html body:has(#infoSections) .result-title {
     margin: 0;
     width: 1px;
     height: 1px;

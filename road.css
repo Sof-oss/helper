@@ -1,0 +1,125 @@
+/* Дорога к станции в цветах темы: одна картина на «Информацию» и «Топ-100». Дорога и горизонт на всех картинах
+   стоят одинаково: по ним сняты точки ROADS (info.js) и маска assets/levels/road.webp. Промпт - tools/theme-bg-prompts.md. */
+:root {
+  --road: url("assets/road/merc.webp");
+}
+:root[data-theme="merc"] {
+  --road: url("assets/road/merc.webp");
+}
+:root[data-theme="dolg"] {
+  --road: url("assets/road/dolg.webp");
+}
+:root[data-theme="svoboda"] {
+  --road: url("assets/road/svoboda.webp");
+}
+:root[data-theme="science"] {
+  --road: url("assets/road/science.webp");
+}
+:root[data-theme="monolith"] {
+  --road: url("assets/road/monolith.webp");
+}
+:root[data-theme="rassvet"] {
+  --road: url("assets/road/rassvet.webp");
+}
+:root[data-theme="loners"] {
+  --road: url("assets/road/loners.webp");
+}
+:root[data-theme="traders"] {
+  --road: url("assets/road/traders.webp");
+}
+:root[data-theme="renegades"] {
+  --road: url("assets/road/renegades.webp");
+}
+:root[data-theme="clearsky"] {
+  --road: url("assets/road/clearsky.webp");
+}
+:root[data-theme="bandits"] {
+  --road: url("assets/road/bandits.webp");
+}
+:root[data-theme="military"] {
+  --road: url("assets/road/military.webp");
+}
+:root[data-theme="varta"] {
+  --road: url("assets/road/varta.webp");
+}
+:root[data-theme="mercs"] {
+  --road: url("assets/road/mercs.webp");
+}
+:root[data-theme="mstalkers"] {
+  --road: url("assets/road/mstalkers.webp");
+}
+:root[data-theme="authority"] {
+  --road: url("assets/road/authority.webp");
+}
+:root[data-theme="iig"] {
+  --road: url("assets/road/iig.webp");
+}
+:root[data-theme="karateli"] {
+  --road: url("assets/road/karateli.webp");
+}
+:root[data-theme="vartaii"] {
+  --road: url("assets/road/vartaii.webp");
+}
+/* телефон: стоячий кадр */
+@media (max-width: 760px) {
+  :root {
+    --road: url("assets/road/merc-m.webp");
+  }
+  :root[data-theme="merc"] {
+    --road: url("assets/road/merc-m.webp");
+  }
+  :root[data-theme="dolg"] {
+    --road: url("assets/road/dolg-m.webp");
+  }
+  :root[data-theme="svoboda"] {
+    --road: url("assets/road/svoboda-m.webp");
+  }
+  :root[data-theme="science"] {
+    --road: url("assets/road/science-m.webp");
+  }
+  :root[data-theme="monolith"] {
+    --road: url("assets/road/monolith-m.webp");
+  }
+  :root[data-theme="rassvet"] {
+    --road: url("assets/road/rassvet-m.webp");
+  }
+  :root[data-theme="loners"] {
+    --road: url("assets/road/loners-m.webp");
+  }
+  :root[data-theme="traders"] {
+    --road: url("assets/road/traders-m.webp");
+  }
+  :root[data-theme="renegades"] {
+    --road: url("assets/road/renegades-m.webp");
+  }
+  :root[data-theme="clearsky"] {
+    --road: url("assets/road/clearsky-m.webp");
+  }
+  :root[data-theme="bandits"] {
+    --road: url("assets/road/bandits-m.webp");
+  }
+  :root[data-theme="military"] {
+    --road: url("assets/road/military-m.webp");
+  }
+  :root[data-theme="varta"] {
+    --road: url("assets/road/varta-m.webp");
+  }
+  :root[data-theme="mercs"] {
+    --road: url("assets/road/mercs-m.webp");
+  }
+  :root[data-theme="mstalkers"] {
+    --road: url("assets/road/mstalkers-m.webp");
+  }
+  :root[data-theme="authority"] {
+    --road: url("assets/road/authority-m.webp");
+  }
+  :root[data-theme="iig"] {
+    --road: url("assets/road/iig-m.webp");
+  }
+  :root[data-theme="karateli"] {
+    --road: url("assets/road/karateli-m.webp");
+  }
+  :root[data-theme="vartaii"] {
+    --road: url("assets/road/vartaii-m.webp");
+  }
+}

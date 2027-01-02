@@ -54,8 +54,8 @@ node .claude/skills/verify-and-ship/screenshots.mjs --dist "$OUT" --pages /,/cal
    - ровно `<meta charset="UTF-8">`, viewport, свой `title`, description и canonical;
    - OG с абсолютным `https://heart-of-the-zone.ru/assets/...`, JSON-LD хлебных крошек, иконки, preload Oswald;
    - скрипт темы до первой отрисовки, как в существующих страницах;
-   - CSS точно `<link rel="stylesheet" href="/имя.css">`, `styles.css` первым, `sector.css` после стилей раздела;
-   - `<!-- @include header active="/new" -->`, `<main id="main" ...>` для skip-link, заголовок `.result-title` с `data-sector`/`data-zone`, `<!-- @include footer -->`;
+   - CSS точно `<link rel="stylesheet" href="/имя.css">`, `styles.css` первым, `page.css` после стилей раздела;
+   - `<!-- @include header active="/new" -->`, `<main id="main" ...>` для skip-link, заголовок `<div class="result-title"><h1>…</h1></div>` без значка и плашек, цвета только из темы, `<!-- @include footer -->`;
    - `ui.js`, `nav.js`, нужные обычные скрипты с `defer`; стили раздела в отдельном файле.
 2. В `partials/header.html` добавь настоящий `<a href="/new">` в `.main-nav` и в мобильную `.tabbar` либо `#tabbarMore`. `active` должен совпасть с href **буквально**, иначе сборка упадёт. Для подстраницы допустим active родителя. Пункт «Ещё» подсвечивается отдельно: обнови проверку `herePath` в `ui.js`, если новый раздел живёт там.
 3. Добавь страницу в `SHELL_PAGES` в `build.js`: это включает её **ресурсы**, не сам HTML, в офлайн-оболочку.
@@ -82,7 +82,7 @@ node .claude/skills/verify-and-ship/screenshots.mjs --dist "$OUT" --pages /,/cal
 - **CSP:** хэшируются только `<script>...</script>` без атрибутов. Политика: self по умолчанию; inline-стили разрешены; картинки self/data/blob; frame запрещён; worker self/blob. Капча и `functions.yandexcloud.net` разрешены только HTML с `guide-submit.js`. Новый внешний скрипт/fetch/iframe требует узкой правки соответствующей директивы `cspFor()`. Картинки лучше хранить локально. После `addCsp()` не меняй inline-JS/HTML без пересчёта хэшей.
 - **Падение структуры:** include с несуществующим active, `fill()` без цели, нет `</body>` или точного `<meta charset="UTF-8">` для view transitions - сборка падает.
 - **sitemap:** `lastmod` зависит от последнего коммита страницы, подключённых CSS/JS (для модулей - исходников `MODULES`) и partials; у top100/factions/achievements берётся `TOP100_UPDATED`. Для корректной истории в деплое стоит `fetch-depth: 0`.
-- **PWA:** оболочка содержит `/offline`, ресурсы страниц, тур, `calc/*.js`, картинки боссов; не содержит сами страницы (кроме offline), ежедневные данные и медиа новостей/гайдов из исключений. CSS-ресурсы фонов `bg-*`, глубины, картины `assets/info/`, `assets/levels/`, `assets/top100/`, запасные ttf/woff не предзагружаются. `networkFirst` обслуживает профили/шарды, рейтинги, штабы, достижения, индекс новостных ссылок; версии и `3d`/`calc`/шрифты - cache-first. Новую страницу сначала открой онлайн.
+- **PWA:** оболочка содержит `/offline`, ресурсы страниц, тур, `calc/*.js`, картинки боссов; не содержит сами страницы (кроме offline), ежедневные данные и медиа новостей/гайдов из исключений. CSS-ресурсы фонов `bg-*`, глубины, картины `assets/road/`, `assets/levels/`, `assets/top100/`, запасные ttf/woff не предзагружаются. `networkFirst` обслуживает профили/шарды, рейтинги, штабы, достижения, индекс новостных ссылок; версии и `3d`/`calc`/шрифты - cache-first. Новую страницу сначала открой онлайн.
 
 ## Локальный сервер и стиль кода
 

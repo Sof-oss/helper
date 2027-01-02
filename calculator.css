@@ -8,7 +8,7 @@
 }
 /* Боковая панель */
 .sidebar {
-  border: 1px solid #132838;
+  border: 1px solid var(--panel-line);
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(7, 18, 27, 0.98), rgba(5, 14, 22, 0.98));
   box-shadow: 0 12px 30px #0008;
@@ -16,7 +16,7 @@
 }
 .side-section {
   padding: 10px 14px 12px;
-  border-bottom: 1px solid #142735;
+  border-bottom: 1px solid var(--panel-line);
 }
 .side-title {
   display: flex;
@@ -55,20 +55,20 @@
 .level-row input {
   height: 40px;
   border: 0;
-  background: #091521;
+  background: var(--panel-2);
   color: #9db2c4;
   text-align: center;
   font-size: 18px;
 }
 .level-row button {
-  background: #102234;
+  background: var(--sec-raise);
   cursor: pointer;
 }
 .level-row button:hover {
-  background: #162d41;
+  background: var(--sec-raise-2);
 }
 .level-row button:first-child {
-  border-right-color: #102234;
+  border-right-color: var(--sec-raise);
 }
 .level-row input {
   color: #e7f0f8;
@@ -102,8 +102,8 @@
 .talent-open {
   width: 100%;
   height: 42px;
-  border: 1px solid #21445c;
-  background: linear-gradient(180deg, #0d2231, #091722);
+  border: 1px solid var(--panel-line);
+  background: linear-gradient(180deg, var(--sec-raise), var(--panel-2));
   display: grid;
   grid-template-columns: 25px 1fr auto;
   align-items: center;
@@ -113,7 +113,7 @@
   text-align: left;
 }
 .talent-open:hover {
-  background: #10293a;
+  background: var(--sec-raise);
 }
 .talent-open > span:first-child {
   font-size: 18px;
@@ -131,7 +131,7 @@
   max-height: 500px;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #31566f #08131d;
+  scrollbar-color: #31566f var(--panel-2);
 }
 .side-actions {
   padding: 10px 14px 14px;
@@ -145,7 +145,7 @@
 }
 .damage-card {
   min-height: 145px;
-  border: 1px solid #1a3346;
+  border: 1px solid var(--panel-line);
   border-radius: 9px;
   background: linear-gradient(135deg, #0b1925, #09141e);
   position: relative;
@@ -273,9 +273,9 @@
 }
 .extra-grid > div {
   position: relative;
-  border: 1px solid #193246;
+  border: 1px solid var(--panel-line);
   border-radius: 8px;
-  background: #091621;
+  background: var(--panel-2);
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr) auto auto;
   align-items: center;
@@ -1014,7 +1014,7 @@
   gap: 4px;
   padding: 3px 9px;
   border-radius: 20px;
-  background: #0d1d2a;
+  background: var(--sec-raise);
   border: 1px solid #234157;
   color: #a9bed0;
   font-size: var(--fs-xs);
@@ -1210,7 +1210,7 @@
 }
 /* сравнение билдов: синий - вы, янтарный - сравниваемый */
 .cmp-body {
-  --cmp-bg: #0c1a27;
+  --cmp-bg: var(--sec-solid);
   background: var(--cmp-bg);
 }
 .cmp-tools {
@@ -1225,7 +1225,7 @@
   padding: 0 10px;
   border: 1px solid #2a4a63;
   border-radius: 6px;
-  background: #081420;
+  background: var(--panel-2);
   color: #e7f0f8;
   font: inherit;
   font-size: var(--fs-sm);
@@ -1238,7 +1238,7 @@
   padding: 0 14px;
   border: 1px solid #2d5578;
   border-radius: 6px;
-  background: linear-gradient(180deg, #123049, #0a1c2b);
+  background: linear-gradient(180deg, var(--sec-raise), var(--sec-raise));
   color: #c3d4e2;
   font: inherit;
   font-size: var(--fs-xs);
@@ -1247,7 +1247,7 @@
   white-space: nowrap;
 }
 .cmp-btn:hover:not(:disabled) {
-  background: linear-gradient(180deg, #173a5c, #0d2536);
+  background: linear-gradient(180deg, var(--sec-raise-2), var(--sec-raise));
 }
 .cmp-note {
   color: #71889b;
@@ -1299,7 +1299,7 @@
   white-space: nowrap;
 }
 .cmp-table tbody tr:hover td {
-  background: #12293d;
+  background: var(--sec-raise);
 }
 .cmp-table th.cmp-h-a {
   color: #54bfff;
@@ -1314,7 +1314,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.6px;
-  border-top: 1px solid #193246;
+  border-top: 1px solid var(--panel-line);
 }
 .data-table tr.cmp-group:hover td {
   background: none;
@@ -1324,9 +1324,9 @@
 }
 .cmp-diff {
   margin-top: 14px;
-  border: 1px solid #1a3346;
+  border: 1px solid var(--panel-line);
   border-radius: 8px;
-  background: #10263a;
+  background: var(--sec-raise);
   padding: 10px 12px;
   font-size: var(--fs-xs);
   color: #a9bed0;
@@ -1413,7 +1413,7 @@
   font-weight: 500;
 }
 .side-btn.ghost:hover {
-  background: #0e2334;
+  background: var(--sec-raise);
   color: #c3d4e2;
 }
 .talent-hide {
@@ -1510,7 +1510,9 @@
   font-weight: 600;
 }
 .page .damage-card h3 {
-  font-weight: 600;
+  font: 700 22px/26px var(--title);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .page .damage-card strong {
   font-weight: 600;
@@ -1527,9 +1529,9 @@
   flex-direction: column;
   gap: 3px;
   padding: 12px 14px;
-  border: 1px solid #1d3446;
+  border: 1px solid var(--panel-line);
   border-radius: 12px;
-  background: linear-gradient(180deg, #0a1a27, #081420);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel-2));
   min-width: 0;
 }
 .cmp-card.a {
@@ -1667,9 +1669,9 @@
   max-width: 100%;
   margin: 16px auto 0;
   align-items: center;
-  border: 1px solid #1d3a4f;
+  border: 1px solid var(--panel-line);
   border-radius: 12px;
-  background: linear-gradient(180deg, #0a1a26, #081420);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel-2));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .tok-inp {
@@ -1701,9 +1703,9 @@
   height: 34px;
   padding: 0 11px;
   box-sizing: border-box;
-  border: 1px solid #22475f;
+  border: 1px solid var(--panel-line);
   border-radius: 8px;
-  background: #06121b;
+  background: var(--panel-2);
   color: #eaf6ff;
   font:
     700 17px/1 "ZoneMono",
@@ -1734,7 +1736,7 @@
 .tok-inp-sep {
   width: 1px;
   align-self: stretch;
-  background: #1a3244;
+  background: var(--panel-line);
   margin: 6px 0;
 }
 .tok-hint {
@@ -1751,9 +1753,9 @@
 }
 .tok-card {
   position: relative;
-  border: 1px solid #17364b;
+  border: 1px solid var(--panel-line);
   border-radius: 12px;
-  background: linear-gradient(180deg, #0a1a27, #081420);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel-2));
   padding: 14px 16px 15px;
   min-width: 0;
 }
@@ -1820,8 +1822,8 @@
 .tok-card-bar {
   height: 9px;
   border-radius: 6px;
-  background: #0d2130;
-  border: 1px solid #14293a;
+  background: var(--sec-raise);
+  border: 1px solid var(--panel-line);
   overflow: hidden;
 }
 .tok-card-bar i {
@@ -2005,7 +2007,7 @@
   gap: 6px;
   margin: 14px 0 0;
   padding: 10px 12px;
-  border: 1px solid #1d3446;
+  border: 1px solid var(--panel-line);
   border-radius: 10px;
   background: rgba(8, 14, 20, 0.5);
 }
@@ -2043,9 +2045,9 @@
   z-index: 4;
   width: 260px;
   padding: 12px 13px;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, #1d3446);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--panel-line));
   border-radius: 11px;
-  background: linear-gradient(180deg, #0d1d29, #0a1620);
+  background: linear-gradient(180deg, var(--sec-raise), var(--panel-2));
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
   pointer-events: none;
 }
@@ -2233,7 +2235,7 @@
 .tokens-btn,
 .cmp-btn {
   color: #f2f8fd;
-  border-color: color-mix(in srgb, var(--accent) 50%, #1d3a4f);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--panel-line));
   background-image: linear-gradient(
     180deg,
     color-mix(in srgb, var(--accent) 32%, var(--panel)),
@@ -2243,7 +2245,7 @@
 /* порядок как в styles.css: общее правило должно перекрывать правило выше */
 .data-table th {
   color: color-mix(in srgb, var(--accent) 45%, #dce7f2);
-  border-bottom-color: color-mix(in srgb, var(--accent) 32%, #23475f);
+  border-bottom-color: color-mix(in srgb, var(--accent) 32%, var(--panel-line));
 }
 /* порядок как в styles.css: общее правило должно перекрывать правило выше */
 .data-table tbody tr:hover td {
@@ -2251,11 +2253,11 @@
 }
 /* порядок как в styles.css: общее правило должно перекрывать правило выше */
 input[type="number"] {
-  border-color: color-mix(in srgb, var(--accent) 28%, #22475f);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--panel-line));
 }
 .cmp-tools input,
 .tok-inp input {
-  border-color: color-mix(in srgb, var(--accent) 28%, #22475f);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--panel-line));
 }
 /* порядок как в styles.css: общее правило должно перекрывать правило выше */
 input[type="text"]:focus {
@@ -2339,20 +2341,18 @@ input:focus-visible {
     linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, rgba(12, 15, 19, 0.95)), rgba(7, 9, 12, 0.96));
 }
 .side-title {
-  font-family: var(--f-display);
-  font-weight: 500;
-  font-size: 15.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: #fff;
-  padding-bottom: 12px;
   margin-bottom: 14px;
-  border-bottom: 1px dashed color-mix(in srgb, var(--accent) 28%, rgba(255, 255, 255, 0.08));
+  font: 700 21px/26px var(--title);
+  letter-spacing: 0;
+  text-transform: none;
+  border-bottom: 1px solid var(--sec-line);
+  padding-bottom: 10px;
 }
 .side-title b,
 .page .side-title b {
-  font-weight: 500;
   color: #fff;
+  font-weight: 700;
 }
 .side-title > span {
   display: grid;
@@ -2360,8 +2360,8 @@ input:focus-visible {
   width: 26px;
   height: 26px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: none;
+  border: 0;
 }
 .side-title > span .ic {
   width: 15px;
@@ -2390,19 +2390,17 @@ input:focus-visible {
 }
 .damage-card h3,
 .page .damage-card h3 {
-  font-family: var(--f-display);
-  font-weight: 500;
-  font-size: 17px;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--ink);
+  font: 700 22px/26px var(--title);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .damage-card strong,
 .page .damage-card strong,
 .dmg-main strong {
   font-family: var(--f-display);
-  font-weight: 600;
-  font-size: var(--fs-3xl);
+  font-weight: 800;
+  font-size: 46px;
   letter-spacing: 0.01em;
   color: #fff;
   text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
@@ -2410,14 +2408,13 @@ input:focus-visible {
 .tokens-btn,
 .cmp-btn {
   border-radius: var(--r-sm);
-  font-family: var(--f-display);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   transition:
     border-color 0.2s,
     box-shadow 0.2s,
     transform 0.15s;
+  font: 600 14px/1 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
 }
 /* порядок как в styles.css: общее правило должно перекрывать правило выше */
 .side-btn:hover {
@@ -2519,10 +2516,9 @@ input:focus-visible {
   }
 }
 .talent-game-header h2 {
-  font-family: var(--f-display);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 800 30px/1.05 var(--title);
+  letter-spacing: 0;
+  text-transform: none;
 }
 @media (min-width: 761px) and (max-width: 1100px) {
   .damage-card {
@@ -2740,9 +2736,9 @@ input:focus-visible {
   max-width: 100%;
   margin: 0 auto 4px;
   padding: 4px;
-  border: 1px solid #1d3a4f;
+  border: 1px solid var(--panel-line);
   border-radius: 10px;
-  background: #061019;
+  background: var(--panel-2);
 }
 .tok-tabs button {
   padding: 8px 18px;
@@ -2750,18 +2746,16 @@ input:focus-visible {
   border-radius: 7px;
   background: transparent;
   color: #9fb3c4;
-  font-family: var(--f-display);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   cursor: pointer;
+  font: 600 15px/1.2 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .tok-tabs button:hover {
   color: #fff;
 }
 .tok-tabs button.on {
-  background: #123049;
+  background: var(--sec-raise);
   color: #fff;
   box-shadow: inset 0 0 0 1px #2f6a93;
 }
@@ -2788,7 +2782,7 @@ input:focus-visible {
   align-items: center;
   gap: 9px;
   padding: 12px 14px 11px;
-  border: 1px solid #1a3346;
+  border: 1px solid var(--panel-line);
   border-left: 3px solid var(--c);
   border-radius: 9px;
   background:
@@ -2821,9 +2815,9 @@ input:focus-visible {
 .ars-step {
   display: inline-flex;
   align-items: stretch;
-  border: 1px solid color-mix(in srgb, var(--c) 42%, #1d3a4f);
+  border: 1px solid color-mix(in srgb, var(--c) 42%, var(--panel-line));
   border-radius: 10px;
-  background: #050d16;
+  background: var(--panel-2);
   box-shadow:
     inset 0 1px 6px rgba(0, 0, 0, 0.55),
     0 1px 0 rgba(255, 255, 255, 0.04);
@@ -2833,7 +2827,7 @@ input:focus-visible {
   width: 46px;
   height: 46px;
   border: 0;
-  background: color-mix(in srgb, var(--c) 10%, #0c2131);
+  background: color-mix(in srgb, var(--c) 10%, var(--sec-raise));
   color: color-mix(in srgb, var(--c) 55%, #fff);
   font-size: 24px;
   line-height: 1;
@@ -2843,7 +2837,7 @@ input:focus-visible {
     color 0.15s;
 }
 .ars-step button:hover {
-  background: color-mix(in srgb, var(--c) 26%, #123049);
+  background: color-mix(in srgb, var(--c) 26%, var(--sec-raise));
   color: #fff;
 }
 .ars-step input {
@@ -2851,8 +2845,8 @@ input:focus-visible {
   height: 46px;
   padding: 0 8px;
   border: 0;
-  border-left: 1px solid color-mix(in srgb, var(--c) 24%, #1d3a4f);
-  border-right: 1px solid color-mix(in srgb, var(--c) 24%, #1d3a4f);
+  border-left: 1px solid color-mix(in srgb, var(--c) 24%, var(--panel-line));
+  border-right: 1px solid color-mix(in srgb, var(--c) 24%, var(--panel-line));
   border-radius: 0;
   background: transparent;
   color: #fff;
@@ -2869,7 +2863,7 @@ input:focus-visible {
 .ars-step input:focus-visible {
   outline: 2px solid var(--c, #54bfff);
   outline-offset: -2px;
-  background: color-mix(in srgb, var(--c) 8%, #0a1c2a);
+  background: color-mix(in srgb, var(--c) 8%, var(--sec-raise));
 }
 .ars-total {
   display: flex;
@@ -2903,9 +2897,9 @@ input:focus-visible {
   justify-content: center;
   gap: 14px;
   padding: 18px;
-  border: 1px solid #1d3a4f;
+  border: 1px solid var(--panel-line);
   border-radius: 12px;
-  background: radial-gradient(circle at 50% 40%, #10293d, #08131d);
+  background: radial-gradient(circle at 50% 40%, var(--sec-raise), var(--panel-2));
 }
 .ars-donut {
   position: relative;
@@ -2914,7 +2908,7 @@ input:focus-visible {
   border-radius: 50%;
 }
 .ars-donut.empty {
-  background: repeating-conic-gradient(rgba(84, 191, 255, 0.14) 0 2deg, transparent 2deg 9deg), #0c1a27;
+  background: repeating-conic-gradient(rgba(84, 191, 255, 0.14) 0 2deg, transparent 2deg 9deg), var(--sec-solid);
 }
 .ars-donut::after {
   content: "";
@@ -3148,9 +3142,13 @@ input:focus-visible {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+#main .side-btn {
+  font: 600 13px/1.1 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
+}
 .side-actions .side-btn {
   white-space: nowrap;
-  letter-spacing: 0.3px;
   padding: 0 6px;
   gap: 6px;
 }
@@ -3533,12 +3531,9 @@ input:focus-visible {
   border-radius: var(--r-sm, 4px);
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, #0d1115), #080a0d);
   color: #fff;
-  font:
-    600 12px/1.2 Oswald,
-    "Segoe UI",
-    sans-serif;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font: 600 14px/1.2 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
   cursor: pointer;
 }
 .equipment-open b {
@@ -3591,7 +3586,7 @@ input:focus-visible {
   padding: 0 8px;
   border: 1px solid color-mix(in srgb, var(--arena-ac) 28%, #2b3e50);
   border-radius: var(--r-sm, 4px);
-  background: #061019;
+  background: var(--panel-2);
   color: var(--arena-ac-2);
   font:
     700 15px "ZoneMono",
@@ -3640,12 +3635,9 @@ input:focus-visible {
   gap: 5px;
   margin-bottom: 6px;
   color: #b5c8da;
-  font:
-    700 11px "ZoneMono",
-    "JetBrains Mono",
-    monospace;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 14px/1.2 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .arena-bonus-title::before {
   content: "";
@@ -3723,8 +3715,8 @@ input:focus-visible {
   background: none;
 }
 .damage-card .breakdown .bd-base small {
-  font-family: Oswald, "Segoe UI", sans-serif;
-  font-size: 11px;
+  font-family: var(--text);
+  font-size: 12px;
   letter-spacing: 0.04em;
   color: #8ea3b5;
   white-space: nowrap;
@@ -3746,8 +3738,8 @@ input:focus-visible {
   content: "+";
 }
 .damage-card .breakdown .bd-cell:not(.bd-base) small {
-  font-family: Oswald, "Segoe UI", sans-serif;
-  font-size: 11px;
+  font-family: var(--text);
+  font-size: 12px;
   letter-spacing: 0.02em;
   color: #b6c6d4;
   white-space: nowrap;
@@ -3767,8 +3759,8 @@ input:focus-visible {
   padding: 3px 9px 2px;
   border: 1px dashed #2c3f52;
   border-radius: 999px;
-  font-family: Oswald, "Segoe UI", sans-serif;
-  font-size: 11px;
+  font-family: var(--text);
+  font-size: 12px;
   letter-spacing: 0.03em;
   color: #7f95a8;
 }
@@ -3871,10 +3863,7 @@ input:focus-visible {
   min-width: 0;
   margin: 0;
   color: #e7eef5;
-  font:
-    600 12.5px/1.2 Oswald,
-    "Segoe UI",
-    sans-serif;
+  font: 700 17px/1.15 var(--title);
   letter-spacing: 0.02em;
 }
 .eq-ring {
@@ -3970,10 +3959,7 @@ input:focus-visible {
 .eq-slot b {
   min-height: 0;
   color: #eef4f8;
-  font:
-    600 12px/1.25 Oswald,
-    "Segoe UI",
-    sans-serif;
+  font: 700 15px/1.15 var(--title);
 }
 .eq-slot .eq-chips {
   display: flex;
@@ -4026,12 +4012,9 @@ input:focus-visible {
 .eq-total-title {
   margin-bottom: 4px;
   color: #d9a441;
-  font:
-    700 10.5px "ZoneMono",
-    "JetBrains Mono",
-    monospace;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  font: 700 20px/1.1 var(--title);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .eq-totals {
   flex: 0 0 auto;
@@ -4368,7 +4351,7 @@ input:focus-visible {
 }
 html body .sidebar {
   position: relative;
-  background: linear-gradient(180deg, rgba(18, 26, 40, 0.88), rgba(10, 14, 22, 0.92)) !important;
+  background: var(--sec-panel) !important;
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   border: 1px solid var(--sec-line) !important;
@@ -4377,26 +4360,17 @@ html body .sidebar {
     0 18px 40px rgba(0, 0, 0, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
 }
-html body .sidebar::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -1px;
-  height: 6px;
-  background: repeating-linear-gradient(-45deg, var(--sec-acc) 0 14px, transparent 14px 26px);
-  opacity: 0.85;
-  border-radius: 4px 4px 0 0;
-  pointer-events: none;
-  z-index: 1;
-}
 /* Карточки урона */
 html body .damage-card {
   position: relative;
   overflow: hidden;
   border-radius: 3px !important;
   border: 1px solid var(--sec-line) !important;
-  background: linear-gradient(160deg, rgba(30, 44, 66, 0.75), rgba(8, 12, 18, 0.9)) !important;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, color-mix(in srgb, var(--accent) 12%, var(--panel)) 78%, transparent),
+    color-mix(in srgb, var(--panel-2) 90%, transparent)
+  ) !important;
 }
 html body .damage-card::after {
   content: "";
@@ -4408,7 +4382,7 @@ html body .damage-card::after {
 }
 html body .damage-card strong {
   color: #fff;
-  text-shadow: 0 0 18px rgba(var(--sec-acc-rgb), 0.35);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--sec-acc) 35%, transparent);
 }
 /* Модальные окна (древо талантов, жетоны, бонусы, сравнение, подтверждение) */
 html body .talent-game-window {
@@ -4419,20 +4393,9 @@ html body .talent-game-window {
     0 30px 80px rgba(0, 0, 0, 0.7),
     0 0 0 1px rgba(0, 0, 0, 0.6) !important;
 }
-html body .talent-game-window::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 6px;
-  z-index: 3;
-  pointer-events: none;
-  background: repeating-linear-gradient(-45deg, var(--sec-acc) 0 14px, #0b0f16 14px 26px);
-}
 html body .talent-game-header {
   padding-top: 18px !important;
-  border-bottom: 1px dashed var(--sec-line) !important;
+  border-bottom: 1px solid var(--sec-line) !important;
 }
 @media (max-width: 720px) {
   html body .sidebar {
@@ -4502,7 +4465,7 @@ html body .talent-game-header {
   padding: 9px 11px;
   border: 1px solid #2c4660;
   border-radius: 6px;
-  background: #0c1a27;
+  background: var(--sec-solid);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   color: #c8d6e2;
   font:
@@ -4564,7 +4527,8 @@ html body .talent-game-header {
   .sidebar .side-title {
     padding-bottom: 7px;
     margin-bottom: 10px;
-    font-size: 14.5px;
+    font-size: 20px;
+    line-height: 24px;
   }
   .slots-section:empty {
     min-height: 152px;

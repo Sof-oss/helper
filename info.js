@@ -1,6 +1,6 @@
 /* Информация: «Прогресс по уровням» - таланты, персонаж, взлом ПДА и мастерство в картах «21».
    Прокачка - дорога к станции: вы и цель стоят на ней, столбы через десять уровней, сколько осталось - в небе.
-   У каждого вида свой свет (assets/levels). Ниже та же дорога по десяткам: одна отметка - один уровень. */
+   Картина дороги - в цветах темы (road.css). Ниже та же дорога по десяткам: одна отметка - один уровень. */
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -18,7 +18,6 @@
     {
       key: "talents",
       label: "Таланты",
-      color: "#ff8a4a",
       rows: TALENT_LEVELS,
       base: 0,
       units: POINTS,
@@ -36,7 +35,6 @@
     {
       key: "char",
       label: "Персонаж",
-      color: "#9ad4f5",
       rows: CHAR_LEVELS,
       base: 1,
       units: LEVELS,
@@ -48,7 +46,6 @@
     {
       key: "pda",
       label: "Взлом ПДА",
-      color: "#9fdcab",
       rows: PDA_LEVELS,
       base: 1,
       units: LEVELS,
@@ -59,7 +56,6 @@
     {
       key: "t21",
       label: "Карты «21»",
-      color: "#dba6ee",
       rows: T21_LEVELS,
       base: 1,
       units: LEVELS,
@@ -255,8 +251,6 @@
         on +
         '" tabindex="' +
         (on ? 0 : -1) +
-        '" style="--c:' +
-        t.color +
         '"><b>' +
         t.label +
         "</b><span>" +
@@ -642,8 +636,6 @@
     tracksMarkup() +
     '</div><div class="lv-main" id="lvMain" data-track="' +
     tab +
-    '" style="--c:' +
-    trackOf(tab).color +
     '">' +
     mainMarkup(trackOf(tab)) +
     "</div></div>";
@@ -786,7 +778,6 @@
     if (!$("lvMain")) root.innerHTML = shell();
     const main = $("lvMain");
     main.dataset.track = tab;
-    main.style.setProperty("--c", t.color);
     main.innerHTML = mainMarkup(t);
     shown = {};
     const pace = $("lvPace"),

@@ -2,18 +2,13 @@
 /* цвет сектора: 404 - тревожный красный, офлайн - янтарный */
 body.nf-404 {
   --sec-acc: #ff7a66;
-  --sec-acc-rgb: 255, 122, 102;
 }
 body.nf-offline {
   --sec-acc: #e3a82b;
-  --sec-acc-rgb: 227, 168, 43;
 }
 .nf-page > .result-title,
 .nf-offline-page > .result-title {
-  margin-bottom: 12px;
-  border: 1px solid color-mix(in srgb, var(--sec-acc, #54bfff) 30%, transparent);
-  border-radius: 8px;
-  background: linear-gradient(180deg, rgba(6, 10, 14, 0.88), rgba(6, 10, 14, 0.72));
+  margin-bottom: 0;
 }
 .nf-panel {
   padding: 30px 18px 32px;

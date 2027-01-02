@@ -515,7 +515,7 @@
   flex-direction: column;
   min-width: 0;
   border-radius: 3px;
-  background: #111922;
+  background: var(--sec-solid);
   overflow: hidden;
 }
 .boss-art {
@@ -528,13 +528,13 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: #0b1925;
+  background: var(--ground);
 }
 .boss-art::after {
   content: "";
   position: absolute;
   inset: 40% 0 0;
-  background: linear-gradient(transparent, #111922);
+  background: linear-gradient(transparent, var(--sec-solid));
   pointer-events: none;
 }
 .boss-name {
@@ -680,7 +680,7 @@
   height: auto;
   aspect-ratio: 1;
   border-radius: 3px;
-  background: #0a0f16;
+  background: var(--ground);
 }
 .boss-items figcaption {
   margin-top: 6px;
@@ -722,7 +722,7 @@
   gap: 7px;
   padding: 5px 10px;
   border-radius: 3px;
-  background: rgba(10, 15, 22, 0.86);
+  background: color-mix(in srgb, var(--ground) 86%, transparent);
   color: var(--snow);
   font: 600 14px/1.3 var(--text);
 }
@@ -793,7 +793,7 @@
 .boss-event-sum-art-btn:hover,
 .boss-event-sum-art-btn:focus-visible {
   border-color: var(--ember);
-  box-shadow: 0 0 0 2px rgba(255, 123, 61, 0.2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .boss-event-sum-art-btn:focus-visible {
   outline: 2px solid var(--ember);
@@ -827,7 +827,7 @@
   height: 18px;
   border: 1px solid rgba(182, 200, 218, 0.35);
   border-radius: 4px;
-  background: rgba(10, 15, 22, 0.78);
+  background: color-mix(in srgb, var(--ground) 78%, transparent);
   color: var(--snow);
   pointer-events: none;
   transition:
@@ -847,7 +847,7 @@
 .boss-event-sum-art-btn:hover .boss-event-sum-zoom,
 .boss-event-sum-art-btn:focus-visible .boss-event-sum-zoom {
   border-color: var(--ember);
-  background: rgba(10, 15, 22, 0.92);
+  background: color-mix(in srgb, var(--ground) 92%, transparent);
   color: var(--snow);
 }
 .boss-event-sum-name {
@@ -925,7 +925,7 @@
   font-variant-numeric: tabular-nums;
 }
 .boss-event-count.is-now {
-  background: rgba(255, 123, 61, 0.2);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .boss-event-schedule {
   display: grid;
@@ -1052,7 +1052,9 @@
   box-sizing: border-box;
   border: 1px solid #ffffff26;
   border-radius: 6px;
-  background: radial-gradient(circle at 50% 40%, #ffffff2e, transparent 70%), linear-gradient(160deg, #3a4d5e, #1b2935);
+  background:
+    radial-gradient(circle at 50% 40%, #ffffff2e, transparent 70%),
+    linear-gradient(160deg, var(--sec-raise-2), var(--sec-solid));
   box-shadow: inset 0 1px 0 #ffffff1f;
 }
 .boss-rw[style] .boss-rw-ico {
@@ -1070,13 +1072,13 @@
 }
 /* выстрел Гаусса - тёмный ящик: светлее подложка, чтобы иконка не терялась */
 .boss-rw-gauss .boss-rw-ico {
-  background: radial-gradient(circle at 50% 45%, #c9d6e0 0, #7f909e 45%, #3a4d5e 100%);
+  background: radial-gradient(circle at 50% 45%, #c9d6e0 0, #7f909e 45%, var(--sec-raise-2) 100%);
 }
 .boss-rw-gauss .boss-rw-ico img {
   filter: drop-shadow(0 0 2px #fff6);
 }
 .boss-rw-set .boss-rw-ico {
-  border-color: rgba(255, 123, 61, 0.5);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
   background: linear-gradient(160deg, #4a3320, #24190f);
 }
 .boss-rw b {

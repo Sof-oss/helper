@@ -3,7 +3,7 @@
   --ink: var(--snow);
   --dim: #9dabb9;
   --line: rgba(182, 200, 218, 0.14);
-  --base: #111922;
+  --base: var(--sec-solid);
   --up: #1c2732;
   --go: #12a150;
   position: relative;
@@ -112,11 +112,11 @@
   font-variant-numeric: tabular-nums;
 }
 .zm-kind:hover {
-  background: #273543;
+  background: var(--sec-raise);
 }
 .zm-kind[aria-pressed="true"] {
   border-color: var(--k);
-  background: #273543;
+  background: var(--sec-raise);
   background: color-mix(in srgb, var(--k) 30%, var(--base));
   box-shadow: inset 0 0 0 1px var(--k);
 }
@@ -195,12 +195,12 @@
 .zm-reserve input::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--go) var(--p), #2b3947 var(--p));
+  background: linear-gradient(90deg, var(--go) var(--p), var(--sec-raise) var(--p));
 }
 .zm-reserve input::-moz-range-track {
   height: 6px;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--go) var(--p), #2b3947 var(--p));
+  background: linear-gradient(90deg, var(--go) var(--p), var(--sec-raise) var(--p));
 }
 .zm-reserve input::-webkit-slider-thumb {
   width: 20px;
@@ -364,20 +364,20 @@
   padding: 0 14px;
   border: 0;
   border-radius: 3px;
-  background: #273543;
+  background: var(--sec-raise);
   font-weight: 500;
   white-space: nowrap;
 }
 .zm-b:hover {
-  background: #334454;
+  background: var(--sec-raise-2);
 }
 .zm-shell .zm-b-main {
   background: var(--sec-acc);
-  color: #1b0d05;
+  color: var(--accent-ink);
   font-weight: 700;
 }
 .zm-b-main:hover {
-  background: #ff9159;
+  background: color-mix(in srgb, var(--accent) 82%, #fff);
 }
 .zm-b-wide {
   width: 100%;
@@ -461,7 +461,7 @@
   grid-area: 1 / 2 / 3 / 3;
   min-height: 0;
   overflow: hidden;
-  background: rgba(10, 15, 22, 0.72);
+  background: color-mix(in srgb, var(--ground) 72%, transparent);
 }
 .zm-stage canvas {
   position: absolute;
@@ -496,7 +496,7 @@
 .zm-tools-g {
   overflow: hidden;
   border-radius: 3px;
-  background: rgba(17, 25, 34, 0.94);
+  background: color-mix(in srgb, var(--sec-solid) 94%, transparent);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 .zm-tool {
@@ -511,11 +511,11 @@
   border-top: 1px solid var(--line);
 }
 .zm-tool[aria-expanded="true"] {
-  background: #273543;
+  background: var(--sec-raise);
 }
 @media (hover: hover) {
   .zm-tool:hover {
-    background: #273543;
+    background: var(--sec-raise);
   }
 }
 .zm-tool:focus-visible {
@@ -530,7 +530,7 @@
   width: 250px;
   padding: 8px;
   border-radius: 3px;
-  background: rgba(17, 25, 34, 0.97);
+  background: color-mix(in srgb, var(--sec-solid) 97%, transparent);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
 }
 .zm-check {
@@ -561,7 +561,7 @@
   max-width: calc(100% - 24px);
   padding: 6px 6px 6px 16px;
   border-radius: 3px;
-  background: #111922;
+  background: var(--sec-solid);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
   font-weight: 500;
   transform: translateX(-50%);
@@ -576,7 +576,7 @@
   max-width: calc(100% - 24px);
   padding: 10px 16px;
   border-radius: 3px;
-  background: #111922;
+  background: var(--sec-solid);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
   text-align: center;
   transform: translateX(-50%);
@@ -587,7 +587,7 @@
   left: 0;
   padding: 5px 10px;
   border-radius: 3px;
-  background: #111922;
+  background: var(--sec-solid);
   pointer-events: none;
   white-space: nowrap;
 }
@@ -611,7 +611,7 @@
   max-width: calc(100% - 84px);
   padding: 8px 12px;
   border-radius: 3px;
-  background: rgba(17, 25, 34, 0.94);
+  background: color-mix(in srgb, var(--sec-solid) 94%, transparent);
   font-size: 12.5px;
 }
 .zm-legend b {

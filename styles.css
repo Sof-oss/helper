@@ -3370,11 +3370,9 @@ input[type="checkbox"] {
   max-width: 640px;
 }
 .home-grid {
-  counter-reset: hc;
   gap: 18px;
 }
 .home-card {
-  counter-increment: hc;
   border-radius: var(--r-lg);
   border: 1px solid color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, 0.07));
   background: linear-gradient(
@@ -3393,21 +3391,6 @@ input[type="checkbox"] {
 .home-card::before {
   height: 2px;
   background: linear-gradient(90deg, var(--accent), transparent);
-}
-.home-card::after {
-  content: "0" counter(hc);
-  /* номер декоративный: пустой альтернативный текст, чтобы диктор не дописывал «0» к названию карточки */
-  content: "0" counter(hc) / "";
-  position: absolute;
-  top: 16px;
-  right: 18px;
-  font-family: var(--f-display);
-  font-size: 34px;
-  font-weight: 600;
-  line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1px color-mix(in srgb, var(--accent) 45%, transparent);
-  letter-spacing: 0.02em;
 }
 .home-card:hover {
   transform: translateY(-4px);
@@ -3528,9 +3511,6 @@ input[type="checkbox"] {
   }
   .home-hero p {
     font-size: 14.5px;
-  }
-  .home-card::after {
-    font-size: var(--fs-2xl);
   }
 }
 @media (max-width: 760px) {

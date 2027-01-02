@@ -27,6 +27,22 @@ test("у каждой темы с фото есть сцена анимации 
   }
 });
 
+test("у каждой темы своя дорога для «Информации» и «Топ-100», лежачая и стоячая", () => {
+  const styles = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
+  const road = fs.readFileSync(path.join(ROOT, "road.css"), "utf8");
+  const themes = new Set([...styles.matchAll(/assets\/bg-([a-z]+)\.webp/g)].map(m => m[1]));
+  for (const key of themes)
+    for (const size of ["", "-m"]) {
+      const file = `assets/road/${key}${size}.webp`;
+      assert.ok(fs.existsSync(path.join(ROOT, file)), "нет " + file);
+      assert.match(
+        road,
+        new RegExp(`\\[data-theme="${key}"\\] \\{\\s*--road: url\\("${file}"\\)`),
+        "нет в road.css: " + file
+      );
+    }
+});
+
 test("у каждой группировки из ui.js на месте картинки, в меню - темы сайта, второй состав - в паре с первым", () => {
   const ui = fs.readFileSync(path.join(ROOT, "ui.js"), "utf8");
   const styles = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
