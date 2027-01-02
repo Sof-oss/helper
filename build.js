@@ -620,6 +620,7 @@ function homeLive(html) {
         upd[5] +
         '"'
     );
+  html = homeTrio(html);
   if (guides.length) {
     const g = guides.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
     const short = String(g.title).split(":")[0].trim();
@@ -633,6 +634,41 @@ function homeLive(html) {
       plural(fx.count, "группировка", "группировки", "группировок") + (fx.hiring ? " · набор у " + fx.hiring : "")
     );
   return html;
+}
+
+/* рейтинг достижений нужен и своей странице, и кнопке на «Топ-100»: считаем один раз */
+let achPage = null;
+function achievementsPage() {
+  if (!achPage) achPage = require("./build-achievements.js")(ROOT, { leaders: fx.cards.leaders, awards });
+  return achPage;
+}
+
+/* первые трое по репутации - на площадке под сценой главной (home-scene.css); ссылка открывает личное дело */
+function homeTrio(html) {
+  const src = fs.readFileSync(path.join(ROOT, "top100-data.js"), "utf8");
+  const sandbox = { window: {} };
+  vm.runInNewContext(src, sandbox, { filename: "top100-data.js" });
+  const rows = (sandbox.window.TOP100_REPUTATION || []).slice(0, 3);
+  if (rows.length < 3) return html;
+  const players = JSON.parse(fs.readFileSync(path.join(ROOT, "top100-players.json"), "utf8")).players;
+  const idOf = nick => Object.keys(players).find(id => players[id].n === nick);
+  const num = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+  const li = ([nick, , value], i) => {
+    const id = idOf(nick);
+    const attrs = id ? ' href="/p/' + id + '" data-pc-open="' + id + '" aria-haspopup="dialog"' : ' href="/top100"';
+    return (
+      "<li><a" +
+      attrs +
+      "><em>" +
+      (i + 1) +
+      "</em><b>" +
+      esc(nick) +
+      "</b><strong>" +
+      num(value) +
+      "</strong><i></i></a></li>"
+    );
+  };
+  return fill(html, "homeTrio", rows.map(li).join(""));
 }
 
 /* версия factions-cards.json - хэш содержимого: меняется при правке factions-info.json и данных группировок,
@@ -714,7 +750,7 @@ const PRERENDER = {
   },
   /* «Достижения»: рейтинг по очкам и статистика редкости по всем игрокам выгрузки */
   "achievements.html": html => {
-    const a = require("./build-achievements.js")(ROOT, { leaders: fx.cards.leaders, awards });
+    const a = achievementsPage();
     html = html.replaceAll("__ACH_COUNT__", String(a.data.totalAchievements));
     html = html.replace(
       'id="main" data-history=""',
@@ -749,6 +785,10 @@ const PRERENDER = {
     html = html.replace(
       '<main class="content top100-content" id="main">',
       '<main class="content top100-content" id="main" data-fcards="' + factionCardsVer(fx.cards) + '">'
+    );
+    html = html.replace(
+      "__ACH_COUNT__",
+      plural(achievementsPage().data.totalAchievements, "награда", "награды", "наград")
     );
     html = fill(html, "top100Tabs", els.top100Tabs.innerHTML);
     html = fill(html, "top100TableWrap", els.top100TableWrap.innerHTML);
@@ -1060,8 +1100,7 @@ function initWinterHeader(season, inSeason, key, modes, ice, v) {
     if (localStorage.getItem("hotzNyWarm") === v) {
       const page = location.pathname;
       const list = ["frost-corner", "frost-edge", "ny-stash"];
-      if (/^\/(index(\.html)?)?$/.test(page))
-        list.push(matchMedia("(max-width: 760px)").matches ? "bunker-hero-800" : "bunker-hero", "sidorovich-ded");
+      if (/^\/(index(\.html)?)?$/.test(page)) list.push("bunker-hero-800", "sidorovich-ded");
       if (/^\/calculator/.test(page)) list.push("snowman-target");
       window.HOTZ_NY_IMG = list.map(name => {
         const image = new Image();

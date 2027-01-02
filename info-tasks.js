@@ -304,7 +304,7 @@
     if (!s) return;
     const k = s.dataset.section;
     if (!SECTIONS[k] || k === secFromPath()) return;
-    /* смена раздела проходит через View Transition, если браузер умеет */
+    /* смена раздела - сразу, без View Transition: снимок сцены во весь экран закрывал собой строку разделов */
     const swap = () => {
       setSection(k);
       try {
@@ -314,7 +314,7 @@
         localStorage.setItem(SEC_KEY, k);
       } catch {}
     };
-    window.__vt ? window.__vt(swap) : swap();
+    swap();
   });
   if (hasLoc)
     window.addEventListener("popstate", () => {
@@ -322,10 +322,33 @@
       try {
         localStorage.setItem(SEC_KEY, k);
       } catch {}
-      window.__vt ? window.__vt(() => setSection(k)) : setSection(k);
+      setSection(k);
     });
   renderTasks();
   if (hasLoc) window.addEventListener("zone:info-section", e => e.detail === "tasks" && showPhoto());
+  /* картинки и шрифты закрытых разделов браузер сам не грузит - готовим их заранее, чтобы раздел открывался целиком */
+  function warmSections() {
+    const net = navigator.connection;
+    if (net && net.saveData) return;
+    const urls = new Set(),
+      fonts = new Set();
+    document.querySelectorAll("[data-section-panel][hidden] *").forEach(el => {
+      if (el.tagName === "IMG") return void (el.loading !== "lazy" && urls.add(el.src));
+      [null, "::before", "::after"].forEach(part => {
+        const s = getComputedStyle(el, part);
+        (s.backgroundImage + s.maskImage).replace(/url\("?([^")]+)"?\)/g, (m, u) => urls.add(u));
+        if (!part) fonts.add(s.fontWeight + " 16px " + s.fontFamily);
+      });
+    });
+    urls.forEach(u => {
+      if (!u.startsWith("data:")) new Image().src = u;
+    });
+    if (document.fonts) fonts.forEach(f => document.fonts.load(f, "Аа1").catch(() => {}));
+  }
+  if (hasLoc)
+    window.addEventListener("load", () =>
+      window.requestIdleCallback ? requestIdleCallback(warmSections, { timeout: 3000 }) : setTimeout(warmSections, 1200)
+    );
   const sec = secFromPath();
   setSection(sec);
   try {

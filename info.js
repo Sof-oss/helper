@@ -795,12 +795,19 @@
     hover = 0;
     note = "";
     pick = stateOf(t).set ? "to" : "from";
-    /* сами блоки остаются на месте, меняется их содержимое: по ним наводится тур и переход между вкладками */
-    if (!$("lvMain")) root.innerHTML = shell();
+    if (!$("lvMain")) {
+      root.innerHTML = shell();
+      shown = {};
+    }
     const main = $("lvMain");
     main.dataset.track = tab;
-    main.innerHTML = mainMarkup(t);
-    shown = {};
+    /* картина, дорога и сталкер - те же узлы на всех вкладках, меняются только отметки и цифры: иначе сцена моргает */
+    const next = document.createElement("div");
+    next.innerHTML = mainMarkup(t);
+    main.querySelectorAll(".lv-post").forEach(p => p.remove());
+    $("lvRoad").after(...next.querySelectorAll(".lv-post"));
+    [".lv-ends", ".lv-camp", ".lv-board"].forEach(s => main.querySelector(s).replaceWith(next.querySelector(s)));
+    shown = { lvTracks: shown.lvTracks, lvSum: shown.lvSum, lvRoad: shown.lvRoad, lvMarks: shown.lvMarks };
     const pace = $("lvPace"),
       mine = memo(PACE_KEY)[tab];
     if (pace && mine) pace.value = fmt(mine);
@@ -845,7 +852,7 @@
       draw();
       if (held) root.querySelector('.lv-track[aria-selected="true"]').focus({ preventScroll: true });
     };
-    window.__vt ? window.__vt(swap) : swap();
+    swap();
   }
 
   /* ваш персонаж в ночной выгрузке: «Моё место» с главной или ник, указанный здесь */

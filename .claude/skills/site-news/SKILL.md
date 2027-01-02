@@ -101,7 +101,7 @@ description: Бери для добавления, исправления, ск�
 | Красная точка и выбор непрочитанной новости | `news-bell.js`, `window.ZoneNewsBell` |
 | Автоссылки и их индекс | `news-links.js`, `build-news-links.js`; сборка пишет `dist/news-links-data.js` |
 | Контейнер и подключение скриптов | `index.html`; готовая разметка главной - `PRERENDER["index.html"]` в `build.js` |
-| Вид списка и листа | `styles.css`, `home.css` |
+| Вид списка и листа | `styles.css`, `home.css`, на главной поверх них `home-scene.css` |
 | Страницы и картинки для отправки ссылки | `build-previews.js`, `previews/news.html` |
 | Пересборка при сохранении исходных новостей | `dev.js`: при изменении `site-news.json` запускает генератор перед `build.js` |
 

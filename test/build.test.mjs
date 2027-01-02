@@ -28,6 +28,20 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
       "tools - служебная папка с исходниками, в dist её нельзя"
     );
     assert.match(index, /<meta http-equiv="Content-Security-Policy"/);
+    /* главная: пять разделов и тройка лидеров сразу в разметке */
+    assert.equal(index.split('class="home-card"').length - 1, 5);
+    /* плитки идут в том же порядке, что страницы в шапке */
+    const nav = index.match(/<nav class="main-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+    const cards = [...index.matchAll(/class="home-card" href="([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(
+      ["/", ...cards],
+      [...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1])
+    );
+    assert.match(
+      index,
+      /id="homeTrio">(<li><a [^>]*><em>[123]<\/em><b>[^<]+<\/b><strong>[\d\u00a0]+<\/strong><i><\/i><\/a><\/li>){3}<\/ol>/
+    );
+    assert.match(read("top100.html"), /class="t100-ach" href="\/achievements">.*?<small>\d+ наград[аы]? и рейтинг/);
     assert.match(index, /bundle-[\w-]+\.css\?v=/);
     assert.doesNotMatch(index, /<!--\s*@include/);
     assert.doesNotMatch(index, /\u2014/, "длинное тире сборка должна заменять на дефис");

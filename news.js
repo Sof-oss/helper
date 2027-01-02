@@ -1139,6 +1139,20 @@ window.ZONE_NEWS = [
         n.points.map(p => "<li>" + links(n, p, { promo: null, seen }) + "</li>").join("") +
         "</ul>"
       : "");
+  /* свежий выпуск в списке: длинный рассказ показан началом, целиком он открывается на листе кнопкой «Читать выпуск» */
+  const LONG = 700;
+  const story = (n, i, seen) => {
+    const html = paragraphs(n, seen);
+    const size = (String(n.text || "") + String((n.note && n.note.text) || "")).length;
+    if (i >= FULL || size < LONG) return html;
+    return (
+      '<div class="zn-clip">' +
+      html +
+      '</div><button type="button" class="zn-read" aria-haspopup="dialog">Читать выпуск<span class="sr-only">: ' +
+      esc(n.title) +
+      "</span></button>"
+    );
+  };
   const item = (n, i) => {
     const seen = new Set();
     return (
@@ -1159,7 +1173,7 @@ window.ZONE_NEWS = [
       '<b class="zn-title">' +
       esc(n.title) +
       "</b>" +
-      paragraphs(n, seen) +
+      story(n, i, seen) +
       raidReport(n) +
       shots(n) +
       photoLink(n) +
@@ -1290,7 +1304,7 @@ window.ZONE_NEWS = [
       open(el);
       return;
     }
-    const ob = e.target && e.target.closest ? e.target.closest(".zn-open") : null;
+    const ob = e.target && e.target.closest ? e.target.closest(".zn-open") || e.target.closest(".zn-read") : null;
     if (ob) {
       const li = ob.closest(".zn-item");
       if (li) openSheet(li, ob);

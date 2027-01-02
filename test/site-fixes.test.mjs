@@ -186,3 +186,18 @@ test("Топ-100: пропущенный в данных ноль - «Без и�
   assert.match(deltaCell(changes, "Новичок"), /class="t100-delta none" title="Нет данных/);
   assert.match(deltaCell({ delta: { talents: { Альфа: 50 } } }, "Бета"), /class="t100-delta none"/); // мест нет - судить не по чему
 });
+
+test("«Информация»: разделы и вкладки «Прогресса» меняются без View Transition - со снимком сцены пропадала строка разделов", () => {
+  for (const f of ["info.js", "info-tasks.js"]) assert.doesNotMatch(read(f), /__vt\(/, f);
+  assert.doesNotMatch(read("styles.css"), /#lvMain\s*\{[^}]*view-transition-name/);
+});
+
+test("новости Зоны: длинный выпуск в списке показан началом с кнопкой, на листе - целиком", () => {
+  const long = Array.from({ length: 40 }, (_, i) => "Предложение номер " + i + " про Зону.").join(" ");
+  const zone = openZoneNewsSheet({ date: "2026-12-24", title: "Выпуск", text: long });
+  assert.match(zone.list, /<div class="zn-clip"><p class="zn-text">/);
+  assert.match(zone.list, /class="zn-read"[^>]*>Читать выпуск</);
+  assert.ok(zone.sheet.body.includes("Предложение номер 39") && !zone.sheet.body.includes("zn-clip"));
+  const short = openZoneNewsSheet({ date: "2026-12-24", title: "Выпуск", text: "Коротко" });
+  assert.ok(!short.list.includes("zn-clip"));
+});

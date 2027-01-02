@@ -369,14 +369,6 @@ body::before {
   font-style: normal;
   font-display: swap;
 }
-/* шрифт урезан до букв «Сердце Зоны» (4 КБ вместо 41 КБ): им набран только заголовок главной. */
-@font-face {
-  font-family: "Graffiti1C";
-  src: url("assets/fonts/graffiti-logo.woff2") format("woff2");
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
 .logo-title {
   font-family: "Oswald", "Arial Narrow", sans-serif;
   font-weight: 700;
@@ -650,35 +642,6 @@ svg.target-icon {
   text-align: left;
   color: #cbd9e5;
 }
-/* Стартовая страница */
-.home-content {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 56px 20px 44px;
-  flex: 1;
-}
-.home-hero {
-  position: relative;
-  text-align: center;
-  padding: 8px 0 4px;
-  isolation: isolate;
-}
-.home-eyebrow {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #6fc3ff;
-  text-transform: uppercase;
-  margin-bottom: 20px;
-}
-.home-eyebrow i {
-  width: 6px;
-  height: 6px;
-  flex: 0 0 6px;
-  border-radius: 50%;
-  animation: radarPulse 1.8s ease-in-out infinite;
-}
 @keyframes radarPulse {
   0%,
   100% {
@@ -689,75 +652,6 @@ svg.target-icon {
     opacity: 1;
     transform: scale(1.2);
   }
-}
-.home-hero h1 {
-  font-family: "Graffiti1C", "Segoe UI", Arial, sans-serif;
-  font-weight: 400;
-  text-shadow:
-    0 2px 14px rgba(0, 0, 0, 0.85),
-    0 1px 3px rgba(0, 0, 0, 0.9),
-    0 0 22px rgba(90, 174, 255, 0.25);
-}
-.home-hero p {
-  margin: 0 auto;
-  text-shadow:
-    0 2px 10px rgba(0, 0, 0, 0.85),
-    0 1px 3px rgba(0, 0, 0, 0.9);
-}
-.home-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-/* акцент карточки задаётся инлайном (--accent, --accent-bg, --accent-border) */
-.home-card {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #1a3346;
-  background: linear-gradient(160deg, #0b1925, #08121b);
-  overflow: hidden;
-  color: inherit;
-  text-decoration: none;
-  position: relative;
-}
-.home-card::before {
-  content: "";
-  display: block;
-}
-.home-card-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-.home-card-icon {
-  display: grid;
-  place-items: center;
-  background: var(--accent-bg, rgba(84, 191, 255, 0.12));
-  border: 1px solid var(--accent-border, rgba(84, 191, 255, 0.35));
-  color: var(--accent, #54bfff);
-}
-.home-card-icon svg {
-  width: 24px;
-  height: 24px;
-}
-.home-card b {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.home-card small {
-  line-height: 1.55;
-  flex: 1;
-}
-.home-card-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--accent, #54bfff);
-  margin-top: 2px;
-}
-.home-card-cta svg {
-  width: 14px;
-  height: 14px;
 }
 /* Вкладка «Информация» */
 .info-content {
@@ -901,9 +795,6 @@ svg.target-icon {
   .page {
     grid-template-columns: 300px 1fr;
   }
-  .home-grid {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 /* Планшеты и телефоны */
 @media (max-width: 760px) {
@@ -942,12 +833,6 @@ svg.target-icon {
     height: 34px;
     padding: 0 12px;
   }
-  .home-content {
-    padding: 32px 16px 24px;
-  }
-  .home-grid {
-    grid-template-columns: 1fr;
-  }
 }
 @media (max-width: 650px) {
   .data-table {
@@ -985,9 +870,6 @@ svg.target-icon {
   .talent-branch-description b {
     font-size: var(--fs-md);
   }
-}
-@media (max-width: 650px) {
-  /* на узком экране «на сколько» уходит под число */
 }
 /* снаряжение на телефоне сворачивается под кнопку, чтобы результаты были ближе к началу страницы */
 .gear-toggle {
@@ -1515,8 +1397,7 @@ body::after {
 }
 .result-panel,
 .gear-toggle,
-.option,
-.home-card {
+.option {
   border-color: color-mix(in srgb, var(--accent) 22%, var(--panel-line));
   background-color: var(--panel);
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel-2));
@@ -1545,13 +1426,6 @@ body::after {
     color-mix(in srgb, var(--accent) 32%, var(--panel)),
     color-mix(in srgb, var(--accent) 12%, var(--panel-2))
   );
-}
-.home-card {
-  border-color: color-mix(in srgb, var(--accent) 26%, var(--panel-line));
-}
-.home-card .ic,
-.home-card svg {
-  color: var(--accent);
 }
 .data-table thead th,
 .data-table th {
@@ -2253,9 +2127,6 @@ html.tags-on body > :not(.site-header, .tags-dlg, .zone-bg, .ny-layer) {
   border-radius: var(--r-lg);
   box-shadow: var(--sh-2);
 }
-.home-card:hover {
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
-}
 .side-btn,
 .gear-toggle {
   transition:
@@ -2432,11 +2303,6 @@ html.tags-on body > :not(.site-header, .tags-dlg, .zone-bg, .ny-layer) {
     grid-area: desc;
   }
 }
-/* 8б. Акцент темы в мелких деталях */
-.home-eyebrow i {
-  background: var(--accent-3);
-  box-shadow: 0 0 8px var(--accent-3);
-}
 .section-heading span .ic,
 .section-heading .ic {
   color: var(--accent);
@@ -2472,28 +2338,14 @@ html.vt-same .site-header {
 ::view-transition-new(root) {
   animation: none;
 }
-html.vt-same #lvMain {
-  view-transition-name: infogroups;
-}
-::view-transition-old(infogroups),
-::view-transition-new(infogroups) {
-  animation-duration: 0.22s;
-  animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-::view-transition-group(infogroups) {
-  animation-duration: 0.22s;
-}
 /* 10. Уважение к настройкам системы */
 @media (prefers-reduced-motion: reduce) {
-  .home-card,
   .side-btn,
   .theme-pick * {
     transition: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(infogroups),
-  ::view-transition-new(infogroups),
   ::view-transition-old(app-header),
   ::view-transition-new(app-header),
   ::view-transition-old(app-tabbar),
@@ -2527,14 +2379,6 @@ select:focus-visible {
   outline: 2px solid #5aaeff;
   outline-offset: 2px;
   border-radius: 6px;
-}
-/* 5. Главная: описание карточек контрастнее */
-@media (min-width: 1000px) {
-  .home-content {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
 }
 /* 9. Информация: панель не «прыгает» по ширине при переключении вкладок */
 .info-content {
@@ -3333,107 +3177,6 @@ input[type="checkbox"] {
 .data-table thead th {
   background-color: color-mix(in srgb, var(--accent) 10%, #090b0e);
 }
-/* R9. Главная */
-.home-hero {
-  margin-bottom: 44px;
-}
-.home-eyebrow {
-  border-radius: 3px;
-  font-family: "ZoneMono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  font-size: var(--fs-xs);
-  border: 1px solid var(--line-strong);
-  background: rgba(6, 8, 10, 0.72);
-  padding: 7px 14px;
-  color: color-mix(in srgb, var(--accent) 60%, #fff);
-}
-.home-eyebrow::before {
-  content: "ПДА //";
-  opacity: 0.55;
-  margin-right: 2px;
-}
-.home-hero h1 {
-  font-size: 72px;
-  letter-spacing: 0.5px;
-  color: #fff;
-  margin: 6px 0 16px;
-  text-shadow:
-    0 3px 0 rgba(0, 0, 0, 0.65),
-    0 0 40px color-mix(in srgb, var(--accent) 40%, transparent),
-    0 10px 40px rgba(0, 0, 0, 0.9);
-}
-.home-hero p {
-  font-size: var(--fs-lg);
-  line-height: 1.6;
-  color: #d3dbe1;
-  max-width: 640px;
-}
-.home-grid {
-  gap: 18px;
-}
-.home-card {
-  border-radius: var(--r-lg);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, 0.07));
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent) 9%, rgba(13, 16, 20, 0.9)),
-    rgba(7, 9, 12, 0.94)
-  );
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-  transition:
-    transform 0.25s ease,
-    border-color 0.25s,
-    box-shadow 0.25s;
-}
-.home-card::before {
-  height: 2px;
-  background: linear-gradient(90deg, var(--accent), transparent);
-}
-.home-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--accent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent),
-    0 22px 50px rgba(0, 0, 0, 0.55),
-    0 0 30px color-mix(in srgb, var(--accent) 18%, transparent);
-}
-.home-card-body {
-  padding: 24px 22px 22px;
-  gap: 12px;
-}
-.home-card-icon {
-  border-radius: 4px;
-  width: 48px;
-  height: 48px;
-}
-.home-card b {
-  font-family: var(--f-display);
-  font-weight: 500;
-  font-size: 19px;
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
-  color: #fff;
-}
-.home-card small {
-  color: #b4bfc8;
-  font-size: var(--fs-sm);
-}
-.home-card-cta {
-  font-family: var(--f-display);
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-size: var(--fs-sm);
-}
-.home-card-cta svg {
-  transition: transform 0.2s;
-}
-.home-card:hover .home-card-cta svg {
-  transform: translateX(4px);
-}
 .site-footer > span {
   font-size: var(--fs-md);
   opacity: 0.9;
@@ -3506,12 +3249,6 @@ input[type="checkbox"] {
   .result-panel {
     padding: 14px 12px;
   }
-  .home-hero h1 {
-    font-size: var(--fs-3xl);
-  }
-  .home-hero p {
-    font-size: 14.5px;
-  }
 }
 @media (max-width: 760px) {
   :root {
@@ -3519,8 +3256,7 @@ input[type="checkbox"] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rad-logo,
-  .home-card {
+  .rad-logo {
     transition: none;
   }
   .rad-logo img,
@@ -3934,15 +3670,6 @@ input[type="checkbox"] {
     font-size: var(--fs-xs);
   }
 }
-/* на широком экране карточки главной стоят в центре свободного места, подвал прижат к низу */
-@media (min-width: 1000px) {
-  .home-content {
-    padding-bottom: 10px;
-  }
-  .home-content .home-hero {
-    margin-top: auto;
-  }
-}
 /* узкие планшеты: шесть пунктов меню не влезают с обычными отступами - сжимаем отступы, разрядку и логотип */
 @media (min-width: 761px) and (max-width: 900px) {
   html body .main-nav a {
@@ -3985,33 +3712,6 @@ input[type="checkbox"] {
     display: none;
   }
   /* калькулятор: компактнее карточки урона, разбивка 2×2 */
-}
-/* Главная: «Что нового?» (changelog.js) */
-.home-news {
-  position: relative;
-  margin: 28px 0 0;
-  padding: 20px 22px 16px;
-  border-radius: var(--r-lg, 8px);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, 0.07));
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent) 8%, rgba(13, 16, 20, 0.9)),
-    rgba(7, 9, 12, 0.94)
-  );
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-}
-.home-news:empty {
-  display: none;
-}
-.home-news::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-3), transparent);
 }
 .news-title {
   display: flex;
@@ -4280,10 +3980,6 @@ input[type="checkbox"] {
   transform: rotate(180deg);
 }
 @media (max-width: 760px) {
-  .home-news {
-    margin-top: 20px;
-    padding: 16px 14px 12px;
-  }
   .news-title h2 {
     font-size: 17px;
   }
@@ -4342,12 +4038,8 @@ input[type="checkbox"] {
 }
 /* правки по аудиту */
 /* две стандартные ширины: широкая (калькулятор, «Информация» - 1400) и обычная (главная, Топ-100, гайды, 404 - 1180) */
-main.content.home-content,
 main.content.page-narrow {
   max-width: 1180px;
-}
-@media (max-width: 760px) {
-  /* на телефоне - над нижним меню */
 }
 /* подвал: на узком экране «Правовая информация» уходит на новую строку - разделитель перед ней не нужен */
 @media (max-width: 520px) {
@@ -5468,7 +5160,6 @@ html.ecg-paused .ny-garland :is(.ny-bulb, i)::after {
     background-color: rgba(8, 12, 18, 0.94);
   }
   .result-panel,
-  .home-news,
   .scroll-top-btn {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

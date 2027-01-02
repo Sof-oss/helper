@@ -410,7 +410,8 @@
     var cornerSrc = img("frost-corner");
     var edgeSrc = img("frost-edge");
     var ps = perches().filter(function (p) {
-      return !p.classList.contains("site-header");
+      /* у разделов и лент главной рамок нет - инею не на чем лежать */
+      return !p.classList.contains("site-header") && !p.closest(".home-content");
     });
     ps.forEach(function (p) {
       var r = p.getBoundingClientRect();

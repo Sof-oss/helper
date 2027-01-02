@@ -28,7 +28,7 @@ node .claude/skills/verify-and-ship/screenshots.mjs --dist "$OUT" --pages /,/cal
 
 | Адрес / исходник | Владелец поведения |
 | --- | --- |
-| `/`, `index.html` | `news.js`, `changelog.js`, `news-sheet.js`, `characters.js`, `news-links.js`, `home-live.js`, `my-place.js`; стили `home.css`. Пререндер `#homeNews`, `#zoneNews`, `homeLive()` для `#hcInfo`, `#hcTop`, `#hcGuides`, `#hcFactions` |
+| `/`, `index.html` | `news.js`, `changelog.js`, `news-sheet.js`, `characters.js`, `news-links.js`, `home-live.js`, `my-place.js`; стили `home-scene.css` (сцена и разметка) и `home.css` (новости). Пререндер `#homeNews`, `#zoneNews`, `homeLive()` для `#hcInfo`, `#hcTop`, `#hcGuides`, `#hcFactions` |
 | `/calculator`, `calculator.html` | ES-вход `src/calculator.js`, `app.js`, модули `src/calc-*`, `calculator.css`; скилл **calculator** |
 | `/build` | Копия калькулятора из `build.js`, своё превью `BUILD_OG`, `noindex`; canonical остаётся `/calculator` |
 | `/info`, `info.html` | Уровни `info.js`/`info-data.js`; задания `info-tasks.js`/`tasks-data.js`; боссы `info-bosses.js`; карта `info-map.js`, `map-data.js`, `map-scene.js`, `zone-map-core.js`; скилл **game-info** |
@@ -61,7 +61,7 @@ node .claude/skills/verify-and-ship/screenshots.mjs --dist "$OUT" --pages /,/cal
 3. Добавь страницу в `SHELL_PAGES` в `build.js`: это включает её **ресурсы**, не сам HTML, в офлайн-оболочку.
 4. Для индексации добавь в исходный `sitemap.xml` строку `<url><loc>https://heart-of-the-zone.ru/new</loc></url>`. Неиндексируемой странице - robots noindex. Гайды сборка дописывает сама; `robots.txt` обычно менять не нужно.
 5. В `404.html` расширь список известных адресов для нормализации слеша/`.html`. Для основного раздела добавь ссылку в навигацию `404.html` и `offline.html` (сейчас `.nf-secs`).
-6. По задаче: карточка `a.home-card` в `.home-grid` главной, цвета `--accent*`, живая строка `.hc-live` и соответствующий `fill()` в `homeLive()`; обнови текст шага тура `.home-grid`.
+6. По задаче: раздел `a.home-card` в `.home-grid` главной (цвета из темы, колонок в `home-scene.css` станет больше), живая строка `.hc-live` и соответствующий `fill()` в `homeLive()`; обнови текст шага тура `.home-grid`.
 7. Если нужен тур: подключи `tour.css` и точно `<script src="/tour.js" defer></script>` (допустим путь без начального `/`). В `tour.js` добавь группу в `G`, последовательные шаги в `STEPS`: `{ g, page, sel?, title, text, list?, prep? }`. `sel` - строка или массив, без него окно по центру; `prep()` открывает нужное состояние. Сборка заменит подключение на `tourLoader`; без подключения место кнопки «?» будет скрыто через `data-no-tour`.
 8. Для собственной OG-обложки - [редкий сценарий превью](references/previews.md); иначе общий `assets/preview.jpg`. По необходимости добавь PWA shortcuts в `manifest.webmanifest`.
 9. Данные, меняющиеся отдельно от статики, включай в `networkFirst` в `sw.js` и исключай из оболочки в `build.js` по образцу `news-links-data.js`.
