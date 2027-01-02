@@ -1,35 +1,6 @@
-/* Задания и боссы на странице «Информация». */
+/* «Задания» и «Боссы» на странице «Информация». Общий вид страницы, шрифты и цвета - info-page.css. */
 [data-section-panel][hidden] {
   display: none !important;
-}
-.info-sections {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin: 0 0 16px;
-}
-.info-sections .top100-tab {
-  height: 42px;
-  padding: 0 10px;
-  border-radius: 8px;
-  font-size: var(--fs-sm);
-}
-.info-sections .top100-tab.active[data-section="levels"] {
-  --accent: #54bfff;
-}
-.info-sections .top100-tab.active[data-section="tasks"] {
-  --accent: #ffb74d;
-}
-.info-sections .top100-tab.active[data-section="bosses"] {
-  --accent: #ff6b6f;
-}
-.info-sections .top100-tab.active[data-section="map"] {
-  --accent: #9fdc9f;
-}
-.info-sections .top100-tab:not(.active) {
-  border-color: rgba(120, 160, 190, 0.18);
-  background: rgba(3, 8, 13, 0.5);
-  color: #9fb1c1;
 }
 .res-exp {
   --c: #54bfff;
@@ -69,16 +40,6 @@
   object-fit: contain;
 }
 
-@media (max-width: 760px) {
-  .info-sections {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
-  }
-  .info-sections .top100-tab {
-    font-size: var(--fs-xs);
-  }
-}
-
 /* Задания: лист «Распоряжение» с фотографиями локаций, как в игре (info-tasks.js) */
 /* рукописный шрифт листа: русские буквы, цифры и знаки, без латиницы */
 @font-face {
@@ -93,7 +54,7 @@
   --type: #2b2b2b;
   --red: #a3120c;
   --hand: "TaskHand", "Segoe Print", cursive;
-  padding-top: 20px;
+  padding-top: 44px;
   font-variant-numeric: tabular-nums;
 }
 .tq button {
@@ -546,22 +507,21 @@
 .bosses-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+  gap: 24px;
+  margin-top: 92px;
 }
 .boss-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid #1a3346;
-  border-radius: 10px;
-  background: linear-gradient(160deg, #0b1925, #09141e);
+  border-radius: 3px;
+  background: #111922;
   overflow: hidden;
 }
 .boss-art {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-bottom: 1px solid color-mix(in srgb, #ff9a2e 55%, transparent);
 }
 .boss-art video {
   display: block;
@@ -573,74 +533,59 @@
 .boss-art::after {
   content: "";
   position: absolute;
-  inset: 45% 0 0;
-  background: linear-gradient(transparent, #070d18e6);
+  inset: 40% 0 0;
+  background: linear-gradient(transparent, #111922);
   pointer-events: none;
 }
 .boss-name {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 8px;
+  left: 18px;
+  right: 18px;
+  bottom: 4px;
   z-index: 1;
   margin: 0;
-  font:
-    600 19px/1.15 "Oswald",
-    sans-serif;
-  letter-spacing: 0.4px;
-  color: #ffcf8a;
-  text-shadow: 0 1px 4px #000;
+  color: var(--snow);
+  font: 800 34px/1 var(--title);
+  text-shadow: 0 2px 14px rgba(6, 10, 16, 0.9);
 }
 .boss-num {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 12px;
+  left: 18px;
   z-index: 1;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: #070d18cc;
-  border: 1px solid #ff9a2e88;
-  color: #ffcf8a;
-  font:
-    700 12px/22px "ZoneMono",
-    ui-monospace,
-    monospace;
-  text-align: center;
+  color: var(--snow);
+  font: 800 26px/1 var(--title);
+  text-shadow:
+    0 0 8px rgba(6, 10, 16, 0.95),
+    0 1px 2px rgba(6, 10, 16, 0.9);
 }
 .boss-hp {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid #1a3346;
-  background: color-mix(in srgb, #ff6b6f 7%, transparent);
+  padding: 8px 18px 12px;
 }
 .boss-hp span {
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: #a9bbc9;
+  color: var(--dusk);
+  font-size: 16px;
 }
 .boss-hp b {
-  font:
-    700 20px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
-  color: #ff8a8d;
+  color: #ff8d80;
+  font: 800 30px/1 var(--title);
   white-space: nowrap;
 }
 .boss-hp small {
-  font-size: var(--fs-xs);
-  color: #c98385;
+  color: inherit;
+  font-size: 18px;
+  opacity: 0.8;
 }
 .boss-block {
-  padding: 10px 14px 12px;
+  padding: 14px 18px 16px;
 }
-.boss-block + .boss-block {
-  border-top: 1px solid #13283a;
+.boss-block + .boss-block,
+.boss-hp + .boss-block {
+  border-top: 1px solid rgba(182, 200, 218, 0.13);
 }
 .boss-block h3 {
   display: flex;
@@ -648,21 +593,15 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 2px 8px;
-  margin: 0 0 8px;
-  font:
-    600 13px/1.2 "Oswald",
-    sans-serif;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  color: #ff9a2e;
+  margin: 0 0 10px;
+  color: var(--snow);
+  font: 800 23px/1.1 var(--title);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .boss-block h3 small {
-  font-weight: 400;
-  font-size: var(--fs-xs);
-  line-height: 1.2;
-  text-transform: none;
-  letter-spacing: 0;
-  color: #8ea3b4;
+  color: var(--dusk-2);
+  font: 400 14px/1.2 var(--text);
 }
 .boss-card .res-ico {
   margin-right: 0;
@@ -675,63 +614,53 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--fs-sm);
-  color: #c3d1dc;
+  color: #d5dde5;
+  font-size: 16px;
 }
 .boss-req b {
-  font:
-    700 17px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
   color: var(--c);
+  font: 800 24px/1 var(--title);
 }
 /* две строки требований: значки уровня и ключа стоят друг под другом и при двузначном уровне */
 .boss-card .boss-req b {
   min-width: 2ch;
 }
 .boss-req-level {
-  --c: #ffcf8a;
+  --c: var(--snow);
   margin-bottom: 6px;
 }
 .boss-req-none {
-  color: #8ea3b4;
+  color: var(--dusk-2);
 }
 .boss-loot {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 10px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .boss-loot li {
   display: grid;
-  grid-template-columns: 24px auto;
+  grid-template-columns: 30px auto;
   grid-template-rows: auto auto;
-  column-gap: 8px;
+  column-gap: 10px;
   align-items: center;
-  padding: 6px 8px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--c) 7%, transparent);
-  border: 1px solid color-mix(in srgb, var(--c) 22%, transparent);
   min-width: 0;
 }
 .boss-loot .res-ico {
   grid-row: 1 / 3;
 }
 .boss-loot b {
-  font:
-    700 14px/1.15 "ZoneMono",
-    ui-monospace,
-    monospace;
   color: var(--c);
+  font: 800 23px/1 var(--title);
   white-space: nowrap;
 }
 .boss-loot span {
-  font-size: var(--fs-xs);
-  line-height: 1.2;
-  color: #8ea3b4;
   overflow: hidden;
+  color: var(--dusk-2);
+  font-size: 14px;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -750,15 +679,14 @@
   width: 100%;
   height: auto;
   aspect-ratio: 1;
-  border-radius: 7px;
-  border: 1px solid #2c4a35;
-  background: #111313;
+  border-radius: 3px;
+  background: #0a0f16;
 }
 .boss-items figcaption {
-  margin-top: 4px;
-  font-size: var(--fs-xs);
+  margin-top: 6px;
+  color: var(--dusk);
+  font-size: 14px;
   line-height: 1.25;
-  color: #8ea3b4;
 }
 .bosses-grid + .damage-footnote {
   margin-top: 14px;
@@ -767,85 +695,55 @@
 /* ивентовый босс: внизу списка, компактнее обычных карточек после завершения события */
 .boss-event {
   grid-column: 1/-1;
-  border-color: #4c3547;
-  background: linear-gradient(155deg, #17131d, #0b1925 48%, #09141e);
-  box-shadow: 0 0 0 1px #a565e81c;
 }
 .boss-event-art {
   aspect-ratio: auto;
   height: clamp(150px, 14vw, 190px);
-  border-bottom-color: #6a4c58;
 }
 .boss-event-art video {
   object-position: right top;
 }
 .boss-event-art::after {
   inset: 30% 0 0;
-  background: linear-gradient(transparent, #0a0710f2);
 }
 .boss-event-art .boss-name {
   left: 18px;
   right: 18px;
-  bottom: 12px;
-  font-size: clamp(20px, 2vw, 28px);
-  color: #e8c8b1;
+  bottom: 6px;
+  font-size: clamp(34px, 3.4vw, 48px);
 }
 .boss-event-badge {
   position: absolute;
   top: 14px;
-  left: 14px;
+  left: 18px;
   z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 11px;
-  border: 1px solid #ff9a2eb3;
-  border-radius: 999px;
-  background: #14081ecf;
-  color: #ffcf8a;
-  font:
-    700 10px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  box-shadow: 0 2px 10px #0007;
+  padding: 5px 10px;
+  border-radius: 3px;
+  background: rgba(10, 15, 22, 0.86);
+  color: var(--snow);
+  font: 600 14px/1.3 var(--text);
 }
 .boss-event-badge img {
   width: 16px;
   height: 20px;
   object-fit: contain;
-  filter: drop-shadow(0 0 4px #ff9a2e88);
 }
-/* новогодний ивентовый босс («Клешня под шубой»): холодный зимний оттенок и золотой бейдж */
-.boss-event-ny {
-  border-color: #3f5e76;
-  background: linear-gradient(155deg, #111c26, #0c1a27 48%, #09131c);
-  box-shadow: 0 0 0 1px #6cc7ea1c;
-}
+/* новогодний ивентовый босс («Клешня под шубой») */
 .boss-event-ny .boss-event-art {
   height: clamp(190px, 21vw, 290px);
-  border-bottom-color: #466983;
 }
 .boss-event-ny .boss-event-art video {
   object-position: center 55%;
 }
 .boss-event-ny .boss-event-art::after {
   inset: 46% 0 0;
-  background: linear-gradient(transparent, #08121bf0);
-}
-.boss-event-ny .boss-event-art .boss-name {
-  color: #f3e0c2;
-}
-.boss-event-ny .boss-event-badge {
-  border-color: #f0c25ab3;
-  background: #0c1926d9;
-  color: #ffe29e;
 }
 .boss-event-ny .boss-event-badge img {
   width: 18px;
   height: 18px;
-  filter: drop-shadow(0 0 4px #f0c25a88);
 }
 .boss-event-ny .boss-event-loot {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -856,26 +754,16 @@
 .boss-event-ny .boss-event-loot .res-mandarin .res-ico img {
   object-fit: contain;
 }
-.boss-event-ny .boss-event-sum-art-btn {
-  border-color: #466983;
-}
 .boss-event-ny .boss-event-sum-art {
   object-position: center 50%;
-}
-.boss-event-ny .boss-event-sum-name {
-  color: #f3e0c2;
-}
-.boss-event-ny .boss-event-sum-more {
-  border-color: #f0c25a59;
-  color: #ffe29e;
 }
 /* событие завершилось: карточка схлопнута в одну строку, подробности открываются по нажатию */
 .boss-event-sum {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 10px 14px;
+  gap: 8px 14px;
+  padding: 12px 18px;
   cursor: pointer;
   list-style: none;
 }
@@ -893,8 +781,8 @@
   display: inline-flex;
   flex: 0 0 auto;
   padding: 0;
-  border: 1px solid #6a4c58;
-  border-radius: 6px;
+  border: 1px solid rgba(182, 200, 218, 0.3);
+  border-radius: 3px;
   overflow: hidden;
   background: #0d0a12;
   cursor: zoom-in;
@@ -904,11 +792,11 @@
 }
 .boss-event-sum-art-btn:hover,
 .boss-event-sum-art-btn:focus-visible {
-  border-color: #ff9a2ec7;
-  box-shadow: 0 0 0 2px #ff9a2e2e;
+  border-color: var(--ember);
+  box-shadow: 0 0 0 2px rgba(255, 123, 61, 0.2);
 }
 .boss-event-sum-art-btn:focus-visible {
-  outline: 2px solid #ff9a2e;
+  outline: 2px solid var(--ember);
   outline-offset: 2px;
 }
 .boss-event-sum-art {
@@ -937,10 +825,10 @@
   place-items: center;
   width: 18px;
   height: 18px;
-  border: 1px solid rgba(255, 196, 130, 0.35);
+  border: 1px solid rgba(182, 200, 218, 0.35);
   border-radius: 4px;
-  background: rgba(10, 8, 16, 0.78);
-  color: #e8c8b1;
+  background: rgba(10, 15, 22, 0.78);
+  color: var(--snow);
   pointer-events: none;
   transition:
     border-color 0.16s,
@@ -958,40 +846,30 @@
 }
 .boss-event-sum-art-btn:hover .boss-event-sum-zoom,
 .boss-event-sum-art-btn:focus-visible .boss-event-sum-zoom {
-  border-color: #ff9a2e99;
-  background: rgba(16, 10, 22, 0.92);
-  color: #ffcf8a;
+  border-color: var(--ember);
+  background: rgba(10, 15, 22, 0.92);
+  color: var(--snow);
 }
 .boss-event-sum-name {
-  margin: 0;
-  font:
-    600 17px/1.2 "Oswald",
-    sans-serif;
-  color: #e8c8b1;
   min-width: 0;
+  margin: 0;
   overflow: hidden;
-  white-space: nowrap;
+  color: var(--snow);
+  font: 800 26px/1.1 var(--title);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .boss-event-sum-state {
-  color: #a9bbc9;
-  font-size: var(--fs-sm);
+  color: var(--dusk-2);
+  font-size: 15px;
 }
 .boss-event-sum-more {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin-left: auto;
-  padding: 5px 10px;
-  border: 1px solid #ff9a2e59;
-  border-radius: 999px;
-  color: #ffcf8a;
-  font:
-    700 10px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--snow);
+  font: 400 16px/1 var(--text);
 }
 .boss-event-sum-more svg {
   width: 14px;
@@ -1007,7 +885,7 @@
   transform: rotate(180deg);
 }
 .boss-event.is-ended .boss-event-body {
-  border-top: 1px solid #1d2c3d;
+  border-top: 1px solid rgba(182, 200, 218, 0.13);
 }
 .boss-event-body {
   display: grid;
@@ -1020,11 +898,11 @@
   min-width: 0;
 }
 .boss-event-body > * + * {
-  border-left: 1px solid #1d2c3d;
+  border-left: 1px solid rgba(182, 200, 218, 0.13);
 }
 .boss-event-body > .boss-block {
   border-top: 0;
-  padding: 10px 12px;
+  padding: 14px 18px 16px;
   min-width: 0;
 }
 .boss-event-count {
@@ -1032,38 +910,22 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 10px;
-  margin: 0 0 6px;
-  padding: 6px 8px;
-  border: 1px solid #ff9a2e59;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #ff9a2e14, #0000001f);
-  box-shadow: inset 0 1px 0 #ffcf8a1f;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 3px;
+  background: rgba(182, 200, 218, 0.07);
 }
 .boss-event-count-label {
-  color: #ffcf8a;
-  font:
-    700 10px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  color: var(--dusk);
+  font-size: 15px;
 }
 .boss-event-count b {
-  color: #fff;
-  font:
-    700 20px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
+  color: var(--snow);
+  font: 800 26px/1 var(--title);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  text-shadow: 0 0 12px #ff9a2e59;
 }
 .boss-event-count.is-now {
-  border-color: #ffcf8a99;
-  background: linear-gradient(180deg, #ffcf8a24, #0000001f);
-}
-.boss-event-count.is-now b {
-  color: #ffcf8a;
+  background: rgba(255, 123, 61, 0.2);
 }
 .boss-event-schedule {
   display: grid;
@@ -1071,11 +933,11 @@
 }
 .boss-event-schedule-row {
   display: grid;
-  grid-template-columns: 82px minmax(0, 1fr);
+  grid-template-columns: 92px minmax(0, 1fr);
   align-items: baseline;
   gap: 8px;
-  padding: 5px 0;
-  border-top: 1px solid #ffffff0d;
+  padding: 6px 0;
+  border-top: 1px solid rgba(182, 200, 218, 0.13);
 }
 .boss-event-schedule-row:first-child {
   padding-top: 0;
@@ -1085,42 +947,24 @@
   padding-bottom: 0;
 }
 .boss-event-schedule-row span {
-  color: #8ea3b4;
-  font:
-    600 9px/1.2 "ZoneMono",
-    ui-monospace,
-    monospace;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--dusk-2);
+  font-size: 15px;
 }
 .boss-event-schedule-row b {
-  color: #f1e4d3;
-  font:
-    600 13px/1.35 "Oswald",
-    sans-serif;
-  letter-spacing: 0.02em;
-}
-.boss-event-schedule-row .boss-event-time {
-  font:
-    600 12px/1.35 "ZoneMono",
-    ui-monospace,
-    monospace;
-  letter-spacing: 0;
-}
-.boss-event-schedule-row .boss-event-date {
-  color: #ffcf8a;
+  color: var(--snow);
+  font: 600 16px/1.35 var(--text);
 }
 .boss-event-rules {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   margin: 0;
-  padding-left: 16px;
-  color: #c3d1dc;
-  font-size: var(--fs-sm);
-  line-height: 1.35;
+  padding-left: 18px;
+  color: #d5dde5;
+  font-size: 16px;
+  line-height: 1.4;
 }
 .boss-event-rules li::marker {
-  color: #ff9a2e;
+  color: var(--ember);
 }
 .boss-event-rewards h3 small {
   white-space: normal;
@@ -1132,44 +976,33 @@
 .boss-reward-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--fs-sm);
+  font-size: 15px;
 }
 .boss-reward-table th,
 .boss-reward-table td {
-  padding: 5px 3px;
-  border-top: 1px solid #ffffff12;
+  padding: 9px 3px;
+  border-top: 1px solid rgba(182, 200, 218, 0.13);
+  color: #d5dde5;
+  font-variant-numeric: tabular-nums;
   text-align: center;
   vertical-align: middle;
   white-space: nowrap;
 }
 .boss-reward-table thead th {
+  padding-top: 0;
   border-top: 0;
-  color: #8ea3b4;
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  color: var(--dusk-2);
+  font-size: 14px;
+  font-weight: 400;
 }
 .boss-reward-table thead th:first-child,
 .boss-reward-table tbody th {
   text-align: left;
 }
 .boss-reward-table tbody th {
-  width: 44px;
-  color: #ffcf8a;
-  font:
-    700 12px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
-}
-.boss-reward-table tbody th,
-.boss-reward-table tbody td {
-  padding-top: 9px;
-  padding-bottom: 9px;
-}
-.boss-reward-table tbody td {
-  color: #dfe9f2;
-  font-variant-numeric: tabular-nums;
+  width: 48px;
+  color: var(--snow);
+  font: 800 20px/1 var(--title);
 }
 .boss-reward-table tbody tr.boss-place-1 {
   background: linear-gradient(90deg, #e8ae3d24, #e8ae3d08);
@@ -1189,9 +1022,7 @@
   padding-top: 6px;
   box-sizing: border-box;
   background: url("assets/medal-1.svg") center/contain no-repeat;
-  font:
-    600 12px/1 "Oswald",
-    sans-serif;
+  font: 800 15px/1 var(--title);
   color: #ffe08a;
   filter: drop-shadow(0 2px 3px #0009);
   vertical-align: middle;
@@ -1245,23 +1076,17 @@
   filter: drop-shadow(0 0 2px #fff6);
 }
 .boss-rw-set .boss-rw-ico {
-  border-color: #ff9a2e80;
+  border-color: rgba(255, 123, 61, 0.5);
   background: linear-gradient(160deg, #4a3320, #24190f);
 }
 .boss-rw b {
   min-width: 2.2em;
-  color: #dfe9f2;
-  font:
-    700 12px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
+  color: var(--snow);
+  font: 800 19px/1 var(--title);
   text-align: left;
 }
-.boss-rw-set b {
-  color: #ffcf8a;
-}
 .boss-rw-vest {
-  color: #ffcf8a;
+  color: #ffb07d;
 }
 .boss-rw-none {
   display: inline-grid;
@@ -1275,10 +1100,10 @@
   font-size: 12px;
 }
 .boss-reward-note {
-  margin: 7px 0 0;
-  color: #9fb0bf;
-  font-size: var(--fs-xs);
-  line-height: 1.35;
+  margin: 12px 0 0;
+  color: var(--dusk);
+  font-size: 15px;
+  line-height: 1.45;
 }
 /* комплект в широкой карточке - списком: картинка и название рядом, без пустоты под таблицей */
 .boss-event-set .boss-items {
@@ -1288,11 +1113,7 @@
 .boss-event-set .boss-items figure {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px;
-  border: 1px solid #ffffff0f;
-  border-radius: 8px;
-  background: #ffffff06;
+  gap: 14px;
   text-align: left;
 }
 .boss-event-set .boss-items img {
@@ -1301,8 +1122,8 @@
 }
 .boss-event-set .boss-items figcaption {
   margin: 0;
-  color: #c3d1dc;
-  font-size: var(--fs-sm);
+  color: #d5dde5;
+  font-size: 16px;
 }
 /* узкая колонка наград (планшет, телефон): плитка сверху, число под ней - столбцы ровные, подписи видны */
 .boss-event-rewards {
@@ -1317,19 +1138,18 @@
   }
   .boss-reward-table thead th {
     padding: 4px 0;
-    font-size: 8.5px;
-    letter-spacing: 0.02em;
+    font-size: clamp(10.5px, 3.3cqw, 14px);
     text-align: center;
   }
   .boss-reward-table thead th:first-child {
-    width: 34px;
+    width: clamp(36px, 12cqw, 48px);
   }
   .boss-reward-table tbody th,
   .boss-reward-table tbody td {
     padding: 6px 1px;
   }
   .boss-reward-table tbody th {
-    width: 34px;
+    width: clamp(36px, 12cqw, 48px);
     text-align: center;
   }
   .boss-rw {
@@ -1349,11 +1169,11 @@
   }
   .boss-rw b {
     min-width: 0;
-    font-size: 10.5px;
+    font-size: 17px;
     text-align: center;
   }
   .boss-rw-none {
-    margin-bottom: 13.5px;
+    margin-bottom: 20px;
   }
 }
 @media (max-width: 1100px) {
@@ -1368,7 +1188,7 @@
   }
   .boss-event-set {
     grid-column: 1/-1;
-    border-top: 1px solid #1d2c3d !important;
+    border-top: 1px solid rgba(182, 200, 218, 0.13) !important;
     border-left: 0 !important;
   }
   .boss-event-set .boss-items {
@@ -1376,11 +1196,6 @@
   }
 }
 @media (max-width: 760px) {
-  .info-sections .top100-tab {
-    padding: 0 6px;
-    font-size: var(--fs-xs);
-    line-height: 1.15;
-  }
   .bosses-grid {
     grid-template-columns: 1fr;
   }
@@ -1397,11 +1212,23 @@
     grid-template-columns: 1fr;
   }
   .boss-event-body > * + * {
-    border-top: 1px solid #1d2c3d;
+    border-top: 1px solid rgba(182, 200, 218, 0.13);
     border-left: 0;
   }
   .boss-event-body > .boss-block {
-    border-top: 1px solid #1d2c3d;
+    border-top: 1px solid rgba(182, 200, 218, 0.13);
+  }
+  .boss-loot {
+    gap: 10px;
+  }
+  .boss-loot li {
+    grid-template-columns: 24px auto;
+    column-gap: 8px;
+  }
+  .boss-event-ny .boss-event-loot {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 8px;
   }
   .boss-event-set .boss-items {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1419,7 +1246,7 @@
   .boss-event-set .boss-items figcaption {
     margin-top: 4px;
     font-size: var(--fs-xs);
-    color: #8ea3b4;
+    color: var(--dusk-2);
   }
   /* кадр целиком по высоте, плашка компактнее - голова босса не закрыта */
   .boss-event-art {
@@ -1469,12 +1296,16 @@
   white-space: nowrap;
   border: 0;
 }
-[data-section-panel] > .info-lead {
-  margin-top: 16px;
-}
 @media (max-width: 760px) {
+  /* высота карточки до отрисовки: близка к настоящей, иначе тур и прокрутка промахиваются мимо нижних карточек */
   .boss-card {
     content-visibility: auto;
-    contain-intrinsic-size: auto 460px;
+    contain-intrinsic-size: auto 790px;
+  }
+  .boss-event-ny {
+    contain-intrinsic-size: auto 1160px;
+  }
+  .boss-event.is-ended {
+    contain-intrinsic-size: auto 82px;
   }
 }

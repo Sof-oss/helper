@@ -15,8 +15,9 @@ description: Бери для уровней, заданий, энергии и �
 ## Карта файлов и адресов
 
 - `info.html`: **четыре** раздела `levels|tasks|bosses|map`; кнопки `#infoSections [data-section]`, панели `[data-section-panel]`; корни `#levelsRoot`, `#tasksRoot`, `#bossesRoot`, `#mapRoot`.
+- Общий вид страницы (название, строка разделов, фон, шрифты, цвета): `info-page.css`, картины разделов - `assets/info/`; устройство - `DEVELOPMENT.md`, «Информация», общий вид.
 - Уровни: `info-data.js` - таблицы и подписи; `info.js` - виды прокачки, «Сейчас»/«Цель», итог, дорога, таблица; `info-levels.css`, `assets/levels/` - оформление. Устройство - `DEVELOPMENT.md`, «Прогресс по уровням».
-- `tasks-data.js`: `window.TASKS_DATA`; `info-tasks.js`: лист «Распоряжение» (фотографии локаций, задания, итоги), `energyYield`, **маршрутизация всех разделов** (`SECTIONS`, `secFromPath`, `setSection`); `info-tasks.css`: задания/боссы/разделы.
+- `tasks-data.js`: `window.TASKS_DATA`; `info-tasks.js`: лист «Распоряжение» (фотографии локаций, задания, итоги), `energyYield`, **маршрутизация всех разделов** (`SECTIONS`, `secFromPath`, `setSection`); `info-tasks.css`: задания/боссы.
 - Боссы: `info-bosses.js`; медиа - `assets/bosses/`. Общие ресурсы - `ICON` заданий и `RES` боссов, энергетик - `assets/energy-drink.webp`; переиспользуй иконки.
 - Карта: `info-map.js`/`info-map.css`, расчёты `zone-map-core.js`, данные игры `map-data.js`/`map-scene.js`, картинки `assets/map/`; устройство - `DEVELOPMENT.md`, «Карта Зоны». Слова как в игре: «клетка», «запас ходов», «прибытие», не «гекс» и не «активность». Подсказки видов точек - `ACTIVITY_META.hint`, правила под картой - `RULES`; имена мест в родительном падеже - `PLACE_GENITIVE`.
 - Карта обновилась в игре: замени данные целиком, затем сверь `GAME_ROUTES` в `test/zone-map.test.mjs` с путями игры. Не ломай четвёртый раздел общей правкой.

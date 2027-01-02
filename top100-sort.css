@@ -828,7 +828,7 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
 /* черта под строкой светится на долю от показателя лидера: разрыв видно без чисел */
 .t100-row {
   position: relative;
-  min-height: 46px;
+  min-height: 52px;
   background:
     linear-gradient(90deg, rgba(255, 123, 61, 0.7), rgba(255, 123, 61, 0.22)) 0 100% / var(--p, 0) 1px no-repeat,
     linear-gradient(rgba(182, 200, 218, 0.13), rgba(182, 200, 218, 0.13)) 0 100% / 100% 1px no-repeat;
@@ -860,8 +860,8 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
 }
 .top100-rank-num {
   min-width: 34px;
-  color: var(--dusk);
-  font: 700 23px/1 var(--title);
+  color: var(--dusk-2);
+  font: 800 27px/1 var(--title);
 }
 .top100-nick {
   display: flex;
@@ -894,31 +894,12 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
 .t100-lvl small {
   display: none;
 }
-.top100-value {
+.t100-row .top100-value {
   color: var(--snow);
-  font-weight: 600;
-}
-.t100-near {
-  min-height: 76px;
+  font: 700 25px/1 var(--title);
 }
 .t100-near .top100-rank-num {
-  min-width: 44px;
   color: var(--snow);
-  font-size: 46px;
-  font-weight: 800;
-}
-.top100-content:where(:not(.achp-content)) .t100-near .top100-nick .t100-player {
-  font-size: 22px;
-}
-.t100-near .t100-emb {
-  width: 26px;
-  height: 29px;
-}
-.t100-near .top100-value {
-  font: 800 36px/1 var(--title);
-}
-.t100-near .t100-dcell {
-  font-size: 18px;
 }
 .top100-inactive :is(.top100-rank-num, .t100-player, .top100-value) {
   color: #8b98a6 !important;
@@ -1403,26 +1384,11 @@ body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
   }
   .t100-row .top100-value {
     grid-area: value;
+    font-size: 24px;
   }
   .t100-row .t100-dcell {
     grid-area: delta;
     font-size: 15px;
-  }
-  .t100-near {
-    min-height: 74px;
-  }
-  .t100-near .top100-rank-num {
-    min-width: 0;
-    font-size: 38px;
-  }
-  .top100-content:where(:not(.achp-content)) .t100-near .top100-nick .t100-player {
-    font-size: 19px;
-  }
-  .t100-near .top100-value {
-    font-size: 29px;
-  }
-  .t100-near .t100-dcell {
-    font-size: 16px;
   }
   .t100-row::before {
     inset: 0 -46px 0 -16px;

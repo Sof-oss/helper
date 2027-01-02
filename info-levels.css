@@ -1,45 +1,8 @@
 /* «Прогресс по уровням»: прокачка - дорога к станции. Картина во всю ширину, итог в небе, вы и цель на дороге,
-   у каждого вида прокачки свой свет. Ниже - та же дорога по десяткам. Остальные разделы «Информации» не трогаем:
-   всё, что снаружи .lv, включается только при открытой вкладке (L = body:has(#infoPanelLevels:not([hidden]))). */
-@font-face {
-  font-family: "Road";
-  src: url("assets/fonts/sofia-xcond-cyrillic.woff2") format("woff2");
-  font-weight: 600 900;
-  font-display: swap;
-  unicode-range: U+0401, U+0410-044F, U+0451;
-}
-@font-face {
-  font-family: "Road";
-  src: url("assets/fonts/sofia-xcond-latin.woff2") format("woff2");
-  font-weight: 600 900;
-  font-display: swap;
-  unicode-range: U+0020-00BF, U+2009-2212, U+25B2, U+25BC;
-}
-@font-face {
-  font-family: "RoadText";
-  src: url("assets/fonts/zone-text-cyrillic.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0401, U+0410-044F, U+0451;
-}
-@font-face {
-  font-family: "RoadText";
-  src: url("assets/fonts/zone-text-latin.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0020-00BF, U+2009-2212, U+25B2, U+25BC;
-}
-
+   у каждого вида прокачки свой свет. Ниже - та же дорога по десяткам. Заголовок, разделы, шрифты и цвета
+   страницы - в info-page.css, здесь только сам раздел и его картины. */
 body:has(#infoPanelLevels:not([hidden])) {
-  --ground: #0a0f16;
-  --snow: #f1f4f7;
-  --dusk: #b6c2ce;
-  --dusk-2: #93a1b0;
-  --title: "Road", "Oswald", "Arial Narrow", sans-serif;
-  --text: "RoadText", "Segoe UI", system-ui, sans-serif;
-  --pad: max(32px, (100% - 1240px) / 2);
   --top: 196px; /* заголовок, разделы и виды прокачки лежат поверх картины */
-  --up: 70px; /* картина заходит под прозрачный низ новогодней гирлянды */
 }
 /* вместо фона сайта - та же картина: под таблицей она еле видна и не уходит при прокрутке */
 body:has(#infoPanelLevels:not([hidden]))::before {
@@ -53,107 +16,6 @@ body:has(#infoPanelLevels:not([hidden]) [data-track="pda"])::before {
 }
 body:has(#infoPanelLevels:not([hidden]) [data-track="t21"])::before {
   background-image: url("assets/levels/t21.webp") !important;
-}
-body:has(#infoPanelLevels:not([hidden]))::after {
-  background: none !important;
-}
-body:has(#infoPanelLevels:not([hidden])) > .site-footer {
-  background: rgba(10, 15, 22, 0.9);
-}
-body:has(#infoPanelLevels:not([hidden])) > .zone-bg {
-  display: none;
-}
-body:has(#infoPanelLevels:not([hidden])) .info-content {
-  --sec-acc: #f1f4f7;
-  position: relative;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding-right: 0;
-  padding-bottom: 0;
-  padding-left: 0;
-  font-family: var(--text);
-}
-html body:has(#infoPanelLevels:not([hidden])) .result-title[data-sector] {
-  position: absolute;
-  z-index: 4;
-  margin: 34px 0 0 var(--pad);
-  padding: 0 !important;
-}
-html body:has(#infoPanelLevels:not([hidden])) .result-title[data-sector]::before,
-body:has(#infoPanelLevels:not([hidden])) .result-title .target-icon,
-body:has(#infoPanelLevels:not([hidden])) .result-title h1::after {
-  display: none;
-}
-body:has(#infoPanelLevels:not([hidden])) .result-title h1 {
-  margin: 0;
-  padding: 0;
-  color: var(--snow);
-  font: 800 46px/44px var(--title);
-  letter-spacing: -0.005em;
-  text-transform: none;
-  text-shadow: 0 2px 24px rgba(6, 10, 16, 0.5);
-}
-html body:has(#infoPanelLevels:not([hidden])) .result-panel {
-  position: static;
-  margin: 0;
-  padding: 0;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: none !important;
-  box-shadow: none !important;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-html body:has(#infoPanelLevels:not([hidden])) .result-panel::before {
-  display: none;
-}
-/* разделы: строка справа от заголовка */
-body:has(#infoPanelLevels:not([hidden])) .info-sections {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: 0;
-  padding: 34px var(--pad) 0;
-}
-html body:has(#infoPanelLevels:not([hidden])) .info-sections .top100-tab:not(.ec-loc) {
-  position: relative;
-  height: 44px;
-  padding: 0 14px;
-  border: 0 !important;
-  border-radius: 3px !important;
-  background: none !important;
-  box-shadow: none !important;
-  color: #d5dde5 !important;
-  font: 400 17px/1 var(--text);
-  letter-spacing: 0 !important;
-  text-transform: none;
-  text-shadow: 0 1px 12px rgba(6, 10, 16, 0.7);
-}
-html body:has(#infoPanelLevels:not([hidden])) .info-sections .top100-tab:not(.ec-loc):hover {
-  color: #fff !important;
-}
-html body:has(#infoPanelLevels:not([hidden])) .info-sections .top100-tab::before {
-  display: none;
-}
-html body:has(#infoPanelLevels:not([hidden])) .info-sections .top100-tab.active:not(.ec-loc) {
-  color: #fff !important;
-  font-weight: 600;
-}
-body:has(#infoPanelLevels:not([hidden])) .info-sections .top100-tab.active::after {
-  content: "";
-  position: absolute;
-  inset: auto 14px 5px;
-  height: 2px;
-  background: #fff;
-}
-.lv-tab-more {
-  display: none;
-}
-body:has(#infoPanelTasks:not([hidden]), #infoPanelBosses:not([hidden]), #infoPanelMap:not([hidden])) .lv-tab-more {
-  display: inline;
 }
 
 .lv {
@@ -939,9 +801,6 @@ body:has(#infoPanelTasks:not([hidden]), #infoPanelBosses:not([hidden]), #infoPan
   .lv-stage {
     transform: translateX(calc(-50% + 28px));
   }
-  body:has(#infoPanelLevels:not([hidden])) {
-    --pad: 20px;
-  }
   .lv-tracks {
     gap: 18px;
   }
@@ -981,28 +840,8 @@ body:has(#infoPanelTasks:not([hidden]), #infoPanelBosses:not([hidden]), #infoPan
     background-image: url("assets/levels/t21-m.webp") !important;
   }
   body:has(#infoPanelLevels:not([hidden])) {
-    --pad: 16px;
     --top: 124px;
     --up: 50px;
-  }
-  html body:has(#infoPanelLevels:not([hidden])) .result-title[data-sector] {
-    margin: 0;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  body:has(#infoPanelLevels:not([hidden])) .info-sections {
-    justify-content: space-between;
-    gap: 0;
-    padding: 10px 8px 0;
-  }
-  html body:has(#infoPanelLevels:not([hidden])) .info-sections .top100-tab:not(.ec-loc) {
-    padding: 0 8px;
-    font-size: 16px;
-  }
-  body:has(#infoPanelLevels:not([hidden])) .info-sections .top100-tab.active::after {
-    inset-inline: 8px;
   }
   .lv-tracks {
     grid-template-columns: repeat(4, auto);

@@ -1,0 +1,252 @@
+/* Страница «Информация»: общий вид всех четырёх разделов. Картина раздела на весь экран, слева название,
+   справа разделы строкой, под ними содержимое без общей рамки. «Прогресс» - info-levels.css,
+   «Задания» и «Боссы» - info-tasks.css, карта - info-map.css. */
+@font-face {
+  font-family: "Road";
+  src: url("assets/fonts/sofia-xcond-cyrillic.woff2") format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+0401, U+0410-044F, U+0451;
+}
+@font-face {
+  font-family: "Road";
+  src: url("assets/fonts/sofia-xcond-latin.woff2") format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+0020-00BF, U+2009-2212, U+25B2, U+25BC;
+}
+/* один знак «№»: в урезанных файлах выше его нет */
+@font-face {
+  font-family: "Road";
+  src: url("assets/fonts/sofia-xcond-number.woff2") format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+2116;
+}
+@font-face {
+  font-family: "RoadText";
+  src: url("assets/fonts/zone-text-cyrillic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0401, U+0410-044F, U+0451;
+}
+@font-face {
+  font-family: "RoadText";
+  src: url("assets/fonts/zone-text-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0020-00BF, U+2009-2212, U+25B2, U+25BC;
+}
+
+body:has(#infoSections) {
+  --ground: #0a0f16;
+  --snow: #f1f4f7;
+  --dusk: #b6c2ce;
+  --dusk-2: #93a1b0;
+  --ember: #ff7b3d;
+  --ember-ink: #ffa26f;
+  --title: "Road", "Oswald", "Arial Narrow", sans-serif;
+  --text: "RoadText", "Segoe UI", system-ui, sans-serif;
+  --pad: max(32px, (100% - 1240px) / 2);
+  --up: 70px; /* картина заходит под прозрачный низ новогодней гирлянды */
+}
+body:has(#infoSections)::after {
+  background: none !important;
+}
+body:has(#infoSections) > .site-footer {
+  background: rgba(10, 15, 22, 0.9);
+}
+body:has(#infoSections) > .zone-bg {
+  display: none;
+}
+body:has(#infoSections) .info-content {
+  --sec-acc: #f1f4f7;
+  position: relative;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  padding-left: 0;
+  font-family: var(--text);
+}
+html body:has(#infoSections) .result-title[data-sector] {
+  position: absolute;
+  z-index: 4;
+  margin: 34px 0 0 var(--pad);
+  padding: 0 !important;
+}
+html body:has(#infoSections) .result-title[data-sector]::before,
+body:has(#infoSections) .result-title .target-icon,
+body:has(#infoSections) .result-title h1::after {
+  display: none;
+}
+body:has(#infoSections) .result-title h1 {
+  margin: 0;
+  padding: 0;
+  color: var(--snow);
+  font: 800 46px/44px var(--title);
+  letter-spacing: -0.005em;
+  text-transform: none;
+  text-shadow: 0 2px 24px rgba(6, 10, 16, 0.5);
+}
+html body:has(#infoSections) .result-panel {
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html body:has(#infoSections) .result-panel::before {
+  display: none;
+}
+/* разделы: строка справа от заголовка */
+body:has(#infoSections) .info-sections {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 34px var(--pad) 0;
+}
+html body:has(#infoSections) .info-sections .top100-tab:not(.ec-loc) {
+  position: relative;
+  height: 44px;
+  padding: 0 14px;
+  border: 0 !important;
+  border-radius: 3px !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: #d5dde5 !important;
+  font: 400 17px/1 var(--text);
+  letter-spacing: 0 !important;
+  text-transform: none;
+  text-shadow: 0 1px 12px rgba(6, 10, 16, 0.7);
+}
+html body:has(#infoSections) .info-sections .top100-tab:not(.ec-loc):hover {
+  color: #fff !important;
+}
+html body:has(#infoSections) .info-sections .top100-tab::before {
+  display: none;
+}
+html body:has(#infoSections) .info-sections .top100-tab.active:not(.ec-loc) {
+  color: #fff !important;
+  font-weight: 600;
+}
+body:has(#infoSections) .info-sections .top100-tab.active::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 5px;
+  height: 2px;
+  background: #fff;
+}
+
+/* картина раздела: «Задания», «Боссы», «Карта Зоны». Линия горизонта всегда на --hz от верха экрана */
+body:has(#infoSections) {
+  --hz: 292px;
+  --pic: max(100vw, 1100px);
+}
+body:has(#infoPanelTasks:not([hidden])) {
+  --hz: 346px; /* выше горизонта стоит щит, он не должен попасть под название */
+}
+body:has(#infoPanelTasks:not([hidden]))::before {
+  background: url("assets/info/tasks.webp") 50% calc(var(--hz) - 0.32 * var(--pic)) / var(--pic) auto no-repeat #0c1219 !important;
+}
+body:has(#infoPanelBosses:not([hidden]))::before {
+  background: url("assets/info/bosses.webp") 50% calc(var(--hz) - 0.32 * var(--pic)) / var(--pic) auto no-repeat #0c1219 !important;
+}
+body:has(#infoPanelMap:not([hidden]))::before {
+  background: url("assets/info/map.webp") 50% calc(var(--hz) - 0.32 * var(--pic)) / var(--pic) auto no-repeat #0c1219 !important;
+}
+#infoPanelTasks,
+#infoPanelBosses,
+#infoPanelMap {
+  padding: 0 var(--pad) 48px;
+  color: var(--dusk);
+  font-size: 16px;
+}
+/* ниже картины земля темнеет: содержимое читается, картина едва видна и не уходит при прокрутке */
+.info-content:has(#infoPanelTasks:not([hidden]), #infoPanelBosses:not([hidden]), #infoPanelMap:not([hidden])) {
+  --sec-acc: var(--ember);
+  --accent: var(--ember);
+  background: linear-gradient(180deg, transparent 260px, rgba(10, 15, 22, 0.9) 680px);
+}
+[data-section-panel] > .info-lead {
+  max-width: 880px;
+  margin: 14px 0 0;
+  color: #d5dde5;
+  font-size: 17px;
+  line-height: 1.45;
+  text-shadow: 0 1px 12px rgba(6, 10, 16, 0.8);
+  text-wrap: pretty;
+}
+.info-content .damage-footnote {
+  color: var(--dusk-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1100px) {
+  body:has(#infoSections) {
+    --pad: 20px;
+  }
+}
+@media (max-width: 860px) {
+  body:has(#infoSections) .result-title h1 {
+    font-size: 34px;
+  }
+}
+@media (max-width: 760px) {
+  body:has(#infoSections) {
+    --pad: 16px;
+    --hz: 250px;
+    --pic: max(100vw, 560px);
+  }
+  body:has(#infoPanelTasks:not([hidden])) {
+    --hz: 264px;
+  }
+  /* квадратный кадр: линия горизонта на той же высоте 0,48 */
+  body:has(#infoPanelTasks:not([hidden]))::before {
+    background: url("assets/info/tasks-m.webp") 62% calc(var(--hz) - 0.48 * var(--pic)) / var(--pic) auto no-repeat
+      #0c1219 !important;
+  }
+  body:has(#infoPanelBosses:not([hidden]))::before {
+    background: url("assets/info/bosses-m.webp") 50% calc(var(--hz) - 0.48 * var(--pic)) / var(--pic) auto no-repeat
+      #0c1219 !important;
+  }
+  body:has(#infoPanelMap:not([hidden]))::before {
+    background: url("assets/info/map-m.webp") 50% calc(var(--hz) - 0.48 * var(--pic)) / var(--pic) auto no-repeat
+      #0c1219 !important;
+  }
+  .info-content:has(#infoPanelTasks:not([hidden]), #infoPanelBosses:not([hidden]), #infoPanelMap:not([hidden])) {
+    background: linear-gradient(180deg, transparent 220px, rgba(10, 15, 22, 0.9) 560px);
+  }
+  [data-section-panel] > .info-lead {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  html body:has(#infoSections) .result-title[data-sector] {
+    margin: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  body:has(#infoSections) .info-sections {
+    justify-content: space-between;
+    gap: 0;
+    padding: 10px 8px 0;
+  }
+  html body:has(#infoSections) .info-sections .top100-tab:not(.ec-loc) {
+    padding: 0 8px;
+    font-size: 16px;
+  }
+  body:has(#infoSections) .info-sections .top100-tab.active::after {
+    inset-inline: 8px;
+  }
+}
