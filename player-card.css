@@ -1,4 +1,4 @@
-/* Карточки игроков: окно на компьютере, шторка на телефоне. */
+/* Карточки игроков: «Личное дело», достижения в нём и окно награды. */
 
 /* ник в рейтинге - кнопка, открывающая карточку */
 .t100-player {
@@ -51,6 +51,8 @@
   stroke-linecap: round;
 }
 
+/* Личное дело игрока: окно во весь экран. Сверху площадка группировки со сталкером (как сцена «Топ-100»),
+   ниже разделы строкой с чертой и списки без рамок. Цвет окна - цвет группировки (--c), шрифты - page.css. */
 html.pc-lock,
 html.pc-lock body {
   overflow: hidden;
@@ -59,13 +61,7 @@ html.pc-lock body {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: rgba(3, 5, 8, 0.72);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: #07090d;
   animation: pc-fade 0.18s ease;
 }
 .pc-overlay[hidden] {
@@ -76,98 +72,151 @@ html.pc-lock body {
     opacity: 0;
   }
 }
-@keyframes pc-up {
-  from {
-    transform: translateY(16px);
-    opacity: 0;
+@keyframes pc-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 .pc-dialog {
+  --c: var(--accent);
+  --deep: color-mix(in oklab, var(--c) 7%, #080a0f);
+  --soft: color-mix(in srgb, var(--c) 52%, #fff);
+  --snow: #f1f4f7;
+  --dusk: #b9c5d0;
+  --dusk-2: #95a3b1;
+  --hair: rgba(182, 200, 218, 0.13);
+  --field: rgba(182, 200, 218, 0.13);
+  --edge: max(32px, (100% - 1240px) / 2);
+  --bar: 72px;
   position: relative;
-  width: min(920px, 100%);
-  max-height: calc(100vh - 48px);
-  overflow: auto;
+  height: 100%;
+  overflow: hidden auto;
   overscroll-behavior: contain;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, rgba(255, 255, 255, 0.08));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, #0d1117), #07090c);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
-  animation: pc-up 0.22s ease;
+  background: var(--deep);
   outline: none;
+  color: #d5dde5;
+  font: 400 16px/1.45 var(--text, "Segoe UI", system-ui, sans-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 }
-@media (prefers-reduced-motion: reduce) {
-  .pc-overlay,
-  .pc-dialog {
-    animation: none;
-  }
+/* окно получает фокус программно - общая рамка фокуса вокруг всей карточки не нужна */
+html body .pc-overlay .pc-dialog:focus-visible {
+  outline: none !important;
+}
+.pc-dialog :is(button, input, a) {
+  font-family: inherit;
+}
+.pc-dialog :is(p, h2, h3, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pc-dialog h3 {
+  color: var(--snow);
+  font: 700 26px/1.1 var(--title, "Oswald", sans-serif);
+}
+.pc-dialog h3 span {
+  margin-left: 4px;
+  color: var(--soft);
 }
 
-/* верхняя панель: поиск, ссылка, закрыть */
+/* верхняя полоса: поиск, ссылка, закрыть. Над сценой прозрачная, при прокрутке получает землю и ник */
 .pc-bar {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 5;
   display: flex;
-  gap: 8px;
   align-items: center;
-  padding: 12px 14px;
-  background: color-mix(in srgb, #090c10 92%, var(--accent));
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  gap: 10px;
+  height: var(--bar);
+  box-sizing: border-box;
+  padding: 0 var(--edge);
+}
+.pc-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--c) 22%, rgba(255, 255, 255, 0.08));
+  background: var(--deep);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.pc-stuck .pc-bar::before {
+  opacity: 1;
+}
+.pc-bar-name {
+  flex: 1;
+  min-width: 0;
+  padding-left: 14px;
+  overflow: hidden;
+  color: var(--snow);
+  font: 800 28px/1.2 var(--title, "Oswald", sans-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.pc-stuck .pc-bar-name {
+  opacity: 1;
 }
 .pc-search {
   position: relative;
-  flex: 1;
-  display: flex;
-  align-items: center;
+  flex: 0 1 280px;
 }
 .pc-search svg {
   position: absolute;
-  left: 11px;
-  width: 16px;
-  height: 16px;
+  top: 13px;
+  left: 14px;
+  width: 18px;
+  height: 18px;
   fill: none;
-  stroke: #7f95a8;
+  stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   pointer-events: none;
 }
 .pc-search input {
   width: 100%;
-  height: 38px;
-  padding: 0 12px 0 34px;
-  border: 1px solid #2a4a63;
-  border-radius: 6px;
-  background: #081420;
-  color: #e7f0f8;
-  font: inherit;
-  font-size: var(--fs-md);
+  height: 44px;
   box-sizing: border-box;
+  padding: 0 12px 0 42px;
+  border: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--deep) 62%, transparent);
+  box-shadow: inset 0 0 0 99px rgba(182, 200, 218, 0.1);
+  color: var(--snow);
+  font-size: 16px;
 }
-.pc-search input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+.pc-search input::placeholder {
+  color: var(--dusk);
+  opacity: 1;
+}
+.pc-search input::-webkit-search-cancel-button {
+  filter: invert(0.8);
 }
 .pc-icon-btn {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
-  border: 1px solid #2a4a63;
-  border-radius: 6px;
-  background: transparent;
-  color: #a9bbc9;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--deep) 62%, transparent);
+  box-shadow: inset 0 0 0 99px rgba(182, 200, 218, 0.1);
+  color: var(--snow);
   cursor: pointer;
 }
-.pc-icon-btn:hover,
-.pc-icon-btn:focus-visible {
-  color: #fff;
-  border-color: var(--accent);
+.pc-icon-btn:hover {
+  box-shadow: inset 0 0 0 99px rgba(182, 200, 218, 0.24);
 }
 .pc-icon-btn svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -175,46 +224,43 @@ html.pc-lock body {
   stroke-linejoin: round;
 }
 .pc-icon-btn.ok {
-  color: #5fd08a;
-  border-color: #5fd08a;
+  color: #7fe0a0;
 }
 .pc-icon-btn[hidden] {
   display: none;
 }
 .pc-suggest {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  top: calc(100% - 4px);
-  margin: 0;
-  padding: 6px;
-  list-style: none;
-  border: 1px solid #2a4a63;
-  border-radius: 6px;
-  background: #0a121b;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
-  max-height: 340px;
+  top: calc(100% - 8px);
+  left: var(--edge);
+  width: min(400px, 100% - 2 * var(--edge));
+  max-height: min(420px, 70vh);
   overflow: auto;
+  padding: 8px 0 !important;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--c) 10%, #10141a);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 .pc-suggest[hidden] {
   display: none;
 }
 .pc-suggest button {
-  all: unset;
-  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
-  border-radius: 4px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--snow);
+  font-size: 16px;
+  text-align: left;
   cursor: pointer;
-  color: #e7f0f8;
-  font-size: var(--fs-md);
 }
 .pc-suggest button:hover,
 .pc-suggest button:focus-visible {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  background: var(--field);
 }
 .pc-suggest button span {
   flex: 1;
@@ -224,560 +270,874 @@ html.pc-lock body {
   white-space: nowrap;
 }
 .pc-suggest small {
-  color: #8ea3b5;
-  font-size: 12.5px;
+  color: var(--dusk-2);
+  font-size: 14px;
   white-space: nowrap;
 }
 .pc-suggest .pc-sug-emb {
-  flex: 0 0 18px;
-  width: 18px;
-  height: 21px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+  flex: none;
+  width: 20px;
+  height: 23px;
 }
 .pc-suggest-empty {
-  padding: 10px;
-  color: #7f95a8;
-  font-size: var(--fs-sm);
+  padding: 10px 16px;
+  color: var(--dusk);
 }
 
-.pc-body {
-  padding: 18px 20px 20px;
-}
 .pc-loading,
 .pc-empty {
-  padding: 40px 10px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: calc(100vh - 2 * var(--bar));
+  padding: 0 24px;
+  color: var(--dusk);
+  font-size: 17px;
   text-align: center;
-  color: #a9bbc9;
 }
 .pc-empty b {
-  display: block;
-  margin-bottom: 8px;
-  font-family: var(--f-display);
-  font-weight: 500;
-  font-size: var(--fs-xl);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #fff;
+  margin-bottom: 10px;
+  color: var(--snow);
+  font: 800 44px/1 var(--title, "Oswald", sans-serif);
 }
 .pc-empty p {
   max-width: 460px;
-  margin: 0 auto;
-  font-size: var(--fs-md);
-  line-height: 1.5;
 }
 .pc-loading i {
-  display: block;
-  width: 26px;
-  height: 26px;
-  margin: 0 auto 12px;
-  border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  border-top-color: var(--accent);
+  width: 28px;
+  height: 28px;
+  margin-bottom: 14px;
+  border: 2px solid color-mix(in srgb, var(--c) 30%, transparent);
+  border-top-color: var(--c);
   border-radius: 50%;
   animation: pc-spin 0.8s linear infinite;
 }
-@keyframes pc-spin {
-  to {
-    transform: rotate(360deg);
-  }
+
+/* ---- сцена ---- */
+.pc-dialog .pc-head {
+  --h: clamp(520px, calc(100svh - 236px), 700px);
+  --fig: calc(0.8 * var(--h));
+  --feet: 78px;
+  /* горизонт картины: доля её высоты сверху (--hz) и место на экране от низа сцены (--low) - у колен сталкера */
+  --hz: 0.69;
+  --ratio: 1.5;
+  --low: calc(var(--feet) + 0.24 * var(--fig));
+  --pic: max(100vw + 24px, calc((var(--h) + 140px - var(--low)) / var(--hz) * var(--ratio)));
+  --view: var(--wide);
+  /* где стоит сталкер */
+  --x: calc(50% + 212px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  min-height: var(--h);
+  box-sizing: border-box;
+  margin-top: calc(-1 * var(--bar));
+  padding: calc(var(--bar) + 12px) var(--edge) 104px;
 }
-.pc-dialog {
-  border-radius: 4px;
-  border-color: color-mix(in srgb, var(--accent) 40%, rgba(255, 255, 255, 0.08));
-  background:
-    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, #0c1014), #06080a 60%);
+.pc-stage {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
 }
-.pc-bar {
-  background: linear-gradient(180deg, #0d1115, #090c0f);
-  border-bottom: 0;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-/* предупреждающая полоса под панелью поиска */
-.pc-bar::after {
+.pc-stage::before,
+.pc-stage::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -3px;
-  height: 3px;
+  inset: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(-45deg, rgba(255, 196, 64, 0.75) 0 7px, rgba(10, 10, 10, 0.9) 7px 14px);
-  opacity: 0.55;
 }
-.pc-search input,
-.pc-icon-btn {
-  border-radius: 3px;
-  border-color: color-mix(in srgb, var(--accent) 28%, #1c2733);
-  background: #05080b;
+.pc-stage::before {
+  z-index: -2;
+  inset: 0 -12px;
+  background: var(--view) 50% calc(100% - var(--low) + (1 - var(--hz)) * var(--pic) / var(--ratio)) / var(--pic) auto
+    no-repeat var(--deep);
+  -webkit-mask: linear-gradient(#000 84%, transparent);
+  mask: linear-gradient(#000 84%, transparent);
 }
-.pc-loading {
-  font-family: "ZoneMono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: var(--fs-sm);
-  letter-spacing: 0.03em;
-  color: color-mix(in srgb, var(--accent) 60%, #c4ced6);
+.is-tinted .pc-stage::before {
+  background-color: color-mix(in oklab, var(--c) 46%, #39434e);
+  background-blend-mode: luminosity;
 }
-.pc-body {
-  padding: 20px 20px 18px;
+.pc-stage::after {
+  z-index: -1;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--deep) 74%, transparent), transparent 58%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--deep) 46%, transparent),
+      transparent 30%,
+      transparent 76%,
+      color-mix(in srgb, var(--deep) 90%, transparent) 97%
+    );
+}
+.is-off .pc-stage::before {
+  filter: saturate(0.45) brightness(0.72);
+}
+.pc-stalker,
+.pc-stage > .pc-flag {
+  position: absolute;
+  bottom: var(--feet);
+  left: var(--x);
+  transform: translateX(-50%);
+}
+.pc-stalker {
+  height: var(--fig);
+  aspect-ratio: 2 / 3;
+  isolation: isolate;
+  background: var(--who) center bottom / contain no-repeat;
+  filter: brightness(0.86) contrast(1.06);
+}
+/* свет под ногами, как у сталкера на дороге «Информации»: сигнал активен */
+.pc-stalker::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: -5%;
+  width: 92%;
+  height: 11%;
+  background:
+    radial-gradient(closest-side, rgba(4, 6, 10, 0.9), rgba(4, 6, 10, 0.5) 50%, transparent),
+    radial-gradient(closest-side, color-mix(in srgb, var(--c) 75%, transparent), transparent);
+  transform: translateX(-50%);
+}
+/* отсвет площадки на фигуре */
+.pc-stalker::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, color-mix(in srgb, var(--deep) 62%, transparent));
+  -webkit-mask: var(--who) center bottom / contain no-repeat;
+  mask: var(--who) center bottom / contain no-repeat;
+}
+/* сигнал потерян: фигура уходит в туман */
+.is-off .pc-stalker {
+  filter: brightness(0.42) saturate(0.35);
+}
+.is-off .pc-stalker::before {
+  background: radial-gradient(closest-side, rgba(4, 6, 10, 0.8), transparent);
+}
+.pc-stage > .pc-flag {
+  --fl: calc(0.8 * var(--fig));
+  bottom: calc(var(--feet) + 0.07 * var(--fig));
+  left: calc(var(--x) + 0.5 * var(--fig));
+}
+.is-off .pc-flag {
+  filter: brightness(0.6) saturate(0.6);
 }
 
-/* шапка: личное дело */
-.pc-head {
-  --brk-c: var(--f);
-  --brk-s: 14px;
-  position: relative;
-  margin: 0 0 16px;
-  border: 1px solid color-mix(in srgb, var(--f) 35%, rgba(255, 255, 255, 0.06));
-  border-radius: 3px;
-  overflow: hidden;
-  background:
-    var(--brackets), linear-gradient(100deg, color-mix(in srgb, var(--f) 16%, #0a0d10) 0%, rgba(8, 10, 13, 0.96) 55%);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+/* глубина: за мышью дальний план едет медленнее ближнего (--mx ставит player-card.js) */
+.pc-stage > *,
+.pc-stage::before {
+  transition: translate 0.35s ease-out;
 }
-/* фото базы группировки справа, растворяется в корпусе */
-.pc-head.has-bg::before {
+.pc-stage::before {
+  translate: calc(var(--mx, 0) * 10px) 0;
+}
+.pc-place {
+  translate: calc(var(--mx, 0) * 6px) 0;
+}
+.pc-stage > .pc-flag {
+  translate: calc(var(--mx, 0) * -3px) 0;
+}
+.pc-stalker {
+  translate: calc(var(--mx, 0) * -9px) 0;
+}
+
+/* лучшее место - за спиной сталкера */
+.pc-place {
+  --size: calc(var(--fig) * 0.76 / (0.62 + 0.38 * var(--n)));
+  position: absolute;
+  isolation: isolate;
+  right: calc(100% - var(--x) + 0.1 * var(--fig));
+  bottom: calc(var(--feet) + 0.27 * var(--fig));
+  display: grid;
+  justify-items: center;
+  min-width: calc(0.52 * var(--fig));
+  color: var(--snow);
+  text-align: center;
+  text-shadow:
+    0 0 3px rgba(6, 10, 16, 0.85),
+    0 1px 10px rgba(6, 10, 16, 0.8),
+    0 0 22px rgba(6, 10, 16, 0.45);
+}
+/* светлое небо у горизонта не мешает читать место и название рейтинга */
+.pc-place::before {
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: var(--bg) right 30% / cover no-repeat;
-  opacity: 0.38;
-  filter: saturate(0.7) contrast(1.05);
-  -webkit-mask-image: linear-gradient(90deg, transparent 15%, #000 75%);
-  mask-image: linear-gradient(90deg, transparent 15%, #000 75%);
+  z-index: -1;
+  inset: -16% -24% -26%;
+  background: radial-gradient(closest-side, rgba(6, 10, 16, 0.62), rgba(6, 10, 16, 0.42) 55%, transparent);
 }
-/* строки развёртки экрана */
-.pc-head::after,
-.pc-screen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px);
+.pc-place small {
+  font-size: 16px;
 }
-.pc-head > * {
+.pc-place b {
+  margin: 6px 0;
+  color: color-mix(in srgb, var(--c) 18%, #fff);
+  font: 800 var(--size) / 0.74 var(--title, "Oswald", sans-serif);
+  letter-spacing: -0.03em;
+  text-shadow: 0 8px 60px rgba(6, 10, 16, 0.55);
+}
+.pc-place.is-top b {
+  color: color-mix(in srgb, var(--c) 42%, #fff);
+}
+.pc-place span {
+  font: 700 26px/1.1 var(--title, "Oswald", sans-serif);
+}
+
+/* кто это */
+.pc-id {
   position: relative;
-  z-index: 1;
+  max-width: 560px;
+  text-shadow: 0 1px 12px rgba(6, 10, 16, 0.85);
 }
-.pc-head-strip {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 16px;
-  border-bottom: 1px solid color-mix(in srgb, var(--f) 22%, rgba(255, 255, 255, 0.05));
-  background: rgba(0, 0, 0, 0.35);
-  font:
-    600 11px/1.3 "ZoneMono",
-    ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #7f8b95;
-}
-.pc-head-strip b {
-  color: color-mix(in srgb, var(--f) 55%, #e7f0f8);
-}
-.pc-signal {
+.pc-dialog .pc-faction {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  white-space: nowrap;
-  line-height: 1;
-  color: #7fe0a0;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--snow);
+  font-size: 19px;
+  font-weight: 600;
+  text-decoration: none;
 }
-.pc-signal > span {
-  text-box: trim-both cap alphabetic;
+.pc-dialog a.pc-faction:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--c);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
-@supports not (text-box: trim-both cap alphabetic) {
-  .pc-signal i {
-    position: relative;
-    top: -1px;
-  }
+.pc-dialog .pc-faction .pc-fac-emb {
+  flex: none;
+  width: 30px;
+  height: 34px;
 }
-.pc-signal i {
-  flex: 0 0 7px;
-  width: 7px;
-  height: 7px;
+.pc-id h2 {
+  margin-top: 6px;
+  color: var(--snow);
+  font: 800 clamp(64px, 6.6vw, 104px) / 0.86 var(--title, "Oswald", sans-serif);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+/* рядом стоит цифра места: длинный ник переносится, а не подпирает её */
+.pc-stage:has(.pc-place) + .pc-id h2 {
+  max-width: 490px;
+}
+.pc-id h2.is-mid {
+  font-size: clamp(54px, 5.2vw, 78px);
+}
+.pc-id h2.is-long {
+  font-size: clamp(40px, 3.8vw, 54px);
+  line-height: 0.95;
+}
+/* значок в нике шире букв узкого шрифта */
+.pc-emo {
+  font-size: 0.74em;
+  font-style: normal;
+  letter-spacing: 0;
+}
+.pc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  margin-top: 16px !important;
+  color: var(--snow);
+  font-size: 17px;
+}
+.pc-meta .achp-rk-pill {
+  font-weight: 600;
+}
+.pc-dialog .pc-signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pc-dialog .pc-signal i {
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 8px currentColor;
-  animation: radarPulse 1.8s ease-in-out infinite;
+  background: #6ee292;
+  box-shadow: 0 0 10px #6ee292;
 }
-.pc-signal.off {
-  color: #ff8a7a;
+.pc-dialog .pc-signal.off {
+  color: var(--dusk);
 }
-.pc-signal.off i {
-  animation: none;
-  opacity: 0.8;
+.pc-dialog .pc-signal.off i {
+  background: #7f8b97;
+  box-shadow: none;
 }
-.pc-head-main {
+.pc-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 44px;
+  margin-top: 26px !important;
+}
+.pc-facts dt {
+  color: #d5dde5;
+  font-size: 16px;
+}
+.pc-facts dd:not(.pc-sub) {
+  display: block;
+  color: var(--snow);
+  min-height: 57px;
+  font: 800 54px/0.95 var(--title, "Oswald", sans-serif);
+}
+.pc-facts .pc-sub {
+  margin-top: 4px;
+  color: #d5dde5;
+  font-size: 15px;
+}
+/* число, которое открывает подробности: черта в цвет группировки, как у полей на «Информации» */
+.pc-facts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 3px;
+  border: 0;
+  border-bottom: 2px solid var(--c);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+.pc-facts button:hover {
+  color: var(--soft);
+}
+.pc-act-num svg {
+  width: 24px;
+  height: 17px;
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 2;
+}
+.pc-awards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin-top: 20px !important;
+}
+.pc-awards li {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 16px 18px 14px;
+  gap: 12px;
 }
-.pc-patch {
-  flex: 0 0 74px;
-  width: 74px;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 14px color-mix(in srgb, var(--f) 35%, transparent));
-  transform: rotate(-4deg);
+.pc-awards b {
+  display: block;
+  color: var(--snow);
+  font-size: 16px;
+  font-weight: 600;
 }
-.pc-patch svg {
+.pc-awards small {
+  display: block;
+  max-width: 420px;
+  color: #d5dde5;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.pc-acts:empty {
+  display: none;
+}
+.pc-dialog .mp-card-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 0;
+}
+.pc-dialog .mp-btn {
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--deep) 58%, transparent);
+  box-shadow: inset 0 0 0 99px rgba(214, 226, 238, 0.14);
+  color: var(--snow);
+  font-size: 16px;
+  font-weight: 600;
+  text-shadow: none;
+}
+.pc-dialog .mp-btn:hover {
+  box-shadow: inset 0 0 0 99px rgba(214, 226, 238, 0.26);
+}
+.pc-dialog .mp-btn.on {
+  background: var(--c);
+  box-shadow: none;
+  color: color-mix(in srgb, var(--c) 10%, #05070a);
+}
+
+/* первое открытие: сталкер выходит из тумана, за ним проступает место */
+.is-fresh .pc-stalker {
+  animation: pc-come 0.8s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.is-fresh .pc-flag {
+  animation: pc-fade 0.9s 0.25s ease backwards;
+}
+.is-fresh .pc-place {
+  animation: pc-rise 0.8s 0.2s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+@keyframes pc-come {
+  from {
+    opacity: 0;
+    filter: brightness(0) blur(3px);
+    transform: translateX(-50%) scale(0.95);
+  }
+}
+@keyframes pc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-overlay,
+  .is-fresh :is(.pc-stalker, .pc-flag, .pc-place) {
+    animation: none;
+  }
+}
+
+/* ---- разделы вдоль кромки площадки: у выбранного встаёт солнце, как на «Топ-100» ---- */
+.pc-card-tabs {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  height: 110px;
+  box-sizing: border-box;
+  margin-top: -94px;
+  padding: 52px var(--edge) 0;
+  background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--c) 55%, transparent) 12%,
+      color-mix(in srgb, var(--c) 55%, transparent) 88%,
+      transparent
+    )
+    0 52px / 100% 1px no-repeat;
+}
+.pc-card-tab {
+  position: relative;
+  flex: none;
+  height: 54px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: #c6d0da;
+  font: 700 27px/1 var(--title, "Oswald", sans-serif) !important;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.pc-card-tab:first-child {
+  margin-left: -16px;
+}
+.pc-card-tab:is(:hover, .active) {
+  color: #fff;
+}
+.pc-card-tab-num {
+  margin-left: 4px;
+  color: var(--soft);
+}
+.pc-card-tab.active::before,
+.pc-card-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+}
+.pc-card-tab.active::before {
+  bottom: 100%;
+  width: 190px;
+  height: 50px;
+  margin-left: -95px;
+  background:
+    radial-gradient(
+      circle at 50% 100%,
+      var(--soft) 0 11px,
+      color-mix(in srgb, var(--c) 90%, transparent) 12px,
+      transparent 30px
+    ),
+    radial-gradient(ellipse 95px 50px at 50% 100%, color-mix(in srgb, var(--c) 60%, transparent), transparent);
+}
+.pc-card-tab.active::after {
+  top: 0;
+  width: 150px;
+  height: 46px;
+  margin-left: -75px;
+  background: radial-gradient(ellipse 50% 100% at 50% 0, color-mix(in srgb, var(--c) 34%, transparent), transparent);
+}
+
+/* ---- показатели ---- */
+#pcTab {
+  padding: 6px var(--edge) 0;
+}
+.pc-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 28px;
+}
+.pc-periods {
+  display: flex;
+  margin-left: -10px;
+}
+.pc-pbtn {
+  position: relative;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--dusk);
+  font-size: 16px;
+  cursor: pointer;
+}
+.pc-pbtn:hover {
+  color: #fff;
+}
+.pc-pbtn:is(.active, [aria-pressed="true"]) {
+  color: #fff;
+  font-weight: 600;
+}
+.pc-pbtn:is(.active, [aria-pressed="true"])::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 6px;
+  height: 2px;
+  background: var(--c);
+}
+.pc-period-note {
+  color: var(--dusk-2);
+  font-size: 15px;
+}
+.pc-tiles {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: min-content;
+  column-gap: 64px;
+  margin-top: 8px;
+}
+.pc-tile,
+.pc-th {
+  grid-column: 1;
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) 84px 104px 84px;
+  align-items: center;
+  column-gap: 12px;
+}
+.pc-th {
+  height: 40px;
+  color: var(--dusk-2);
+  font-size: 15px;
+}
+.pc-th span:nth-child(3) {
+  grid-column: 3 / 5;
+}
+.pc-th span:nth-child(n + 3) {
+  text-align: right;
+}
+.pc-tile {
+  position: relative;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--hair), var(--hair)) 0 100% / 100% 1px no-repeat;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pc-tile::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -18px;
+  background: linear-gradient(90deg, rgba(182, 200, 218, 0.11), rgba(182, 200, 218, 0.03));
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.pc-tile:hover::before,
+.pc-tile.active::before {
+  opacity: 1;
+}
+.pc-tile.active::before {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--c) 46%, transparent),
+    color-mix(in srgb, var(--c) 12%, transparent)
+  );
+}
+.pc-rank {
+  color: var(--dusk-2);
+  font: 800 27px/1 var(--title, "Oswald", sans-serif);
+  white-space: nowrap;
+}
+.pc-rank.top,
+.pc-tile.active .pc-rank {
+  color: var(--snow);
+}
+.pc-tile-lbl {
+  overflow: hidden;
+  color: var(--snow);
+  font-size: 17px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pc-spark {
+  display: block;
+  width: 84px;
+  height: 24px;
+}
+.pc-spark path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--c) 78%, #fff);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+.pc-tile b {
+  color: var(--snow);
+  font: 700 25px/1 var(--title, "Oswald", sans-serif);
+  text-align: right;
+}
+.pc-delta {
+  color: var(--dusk-2);
+  font-size: 16px;
+  text-align: right;
+  white-space: nowrap;
+}
+.pc-delta.up {
+  color: var(--soft);
+}
+.pc-delta.down {
+  color: #93bbdf;
+}
+.pc-chart-box {
+  grid-area: 1 / 2 / span 9 / 3;
+  min-width: 0;
+  padding-top: 8px;
+}
+.pc-dialog .pc-chart-box h3 {
+  font-size: 34px;
+}
+.pc-chart-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  margin: 4px 0 14px !important;
+  color: var(--dusk);
+}
+.pc-chart-meta b {
+  color: var(--snow);
+  font-weight: 600;
+}
+.pc-chart {
   display: block;
   width: 100%;
   height: auto;
 }
-.pc-head-text {
+.pc-chart .pc-grid,
+.pc-chart .pc-grid2 {
+  stroke: var(--hair);
+}
+.pc-chart .pc-area {
+  fill: var(--c);
+  fill-opacity: 0.16;
+}
+.pc-chart .pc-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--c) 80%, #fff);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.pc-chart circle {
+  fill: var(--snow);
+  stroke: var(--deep);
+  stroke-width: 1.5;
+}
+.pc-chart .pc-hit {
+  fill: transparent;
+  stroke: none;
+}
+.pc-chart .pc-hit:hover {
+  fill: var(--snow);
+}
+.pc-chart text {
+  fill: var(--dusk-2);
+  font: 14px var(--text, sans-serif);
+}
+.pc-chart text.pc-val {
+  fill: var(--snow);
+  font: 700 19px var(--title, "Oswald", sans-serif);
+}
+.pc-chart .pc-tick {
+  stroke: var(--dusk-2);
+}
+.pc-chart-empty {
+  max-width: 420px;
+  padding: 24px 0;
+  color: var(--dusk);
+}
+
+.pc-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px 64px;
+  margin-top: 52px;
+}
+.pc-dialog .pc-section h3 {
+  margin-bottom: 8px;
+  font-size: 34px;
+}
+.pc-dialog .pc-section ul + h3 {
+  margin-top: 32px;
+  font-size: 26px;
+}
+.pc-bars li,
+.pc-tl li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  background: linear-gradient(var(--hair), var(--hair)) 0 100% / 100% 1px no-repeat;
+}
+/* черта под строкой светится на долю от самого частого босса */
+.pc-bars li {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--c) 85%, transparent), color-mix(in srgb, var(--c) 40%, transparent))
+      0 100% / var(--p, 0) 2px no-repeat,
+    linear-gradient(var(--hair), var(--hair)) 0 100% / 100% 1px no-repeat;
+}
+.pc-bars span {
   flex: 1;
-  min-width: 0;
+  color: var(--snow);
+  font-size: 17px;
 }
-.pc-callsign {
-  display: block;
-  margin-bottom: 2px;
-  font:
-    600 10.5px/1 "ZoneMono",
-    ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--f) 70%, #7f8b95);
+.pc-bars b {
+  color: var(--snow);
+  font: 700 25px/1 var(--title, "Oswald", sans-serif);
 }
-.pc-head h2 {
-  margin: 0 0 10px;
-  font-family: var(--f-display);
-  font-weight: 600;
-  font-size: var(--fs-2xl);
-  line-height: 1.1;
-  letter-spacing: 0.03em;
-  color: #fff;
-  overflow-wrap: anywhere;
-  text-shadow:
-    0 2px 0 rgba(0, 0, 0, 0.6),
-    0 0 22px color-mix(in srgb, var(--f) 35%, transparent);
+.pc-bars .zero :is(span, b) {
+  color: var(--dusk-2);
 }
-.pc-dossier {
-  display: flex;
+.pc-tl li {
+  min-height: 54px;
   flex-wrap: wrap;
-  gap: 6px 22px;
-  margin: 0;
+  padding: 4px 0;
+  box-sizing: border-box;
 }
-.pc-dossier > div {
-  min-width: 0;
-}
-.pc-dossier dt {
-  font:
-    600 10px/1.2 "ZoneMono",
-    ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #8195a6;
-}
-.pc-dossier dd {
-  margin: 3px 0 0;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: #dfe7ee;
-  white-space: nowrap;
-}
-.pc-dossier dd b {
-  color: #fff;
-}
-.pc-faction {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #fff;
-  font-size: 15.5px;
-}
-a.pc-faction {
-  text-decoration: none;
-  border-bottom: 1px dashed color-mix(in srgb, var(--f) 60%, transparent);
-}
-a.pc-faction:hover,
-a.pc-faction:focus-visible {
-  border-bottom-style: solid;
-}
-.pc-faction .pc-fac-emb {
-  flex: 0 0 18px;
-  width: 18px;
-  height: 21px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
-}
-/* штамп за лучшее место */
-.pc-stamp {
-  flex: 0 0 auto;
-  align-self: flex-start;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 2px 4px 0 0;
-  padding: 6px 12px 5px;
-  border: 2px solid #e0574f;
-  border-radius: 4px;
-  box-shadow:
-    0 0 0 3px rgba(0, 0, 0, 0.25),
-    inset 0 0 0 2px rgba(224, 87, 79, 0.35);
-  color: #ff6b5f;
-  transform: rotate(7deg);
-  opacity: 0.9;
-  font-family: var(--f-display);
-  font-weight: 600;
-  font-size: var(--fs-xl);
-  line-height: 1.05;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  mix-blend-mode: screen;
-}
-/* знак «№» - обычным шрифтом: в моноширинном и трафаретном он мелкий и похож на «No» */
-.pc-no {
-  font-family: system-ui, "Segoe UI", Arial, sans-serif;
-  font-size: 1.25em;
-  font-weight: 700;
-  letter-spacing: 0;
-  margin-right: 0.08em;
-}
-.pc-stamp .pc-no {
-  font-size: 1em;
-  margin-right: 0.15em;
-}
-.pc-stamp small {
-  font-size: var(--fs-xs);
-  letter-spacing: 0.18em;
-  opacity: 0.9;
-}
-/* особые нашивки (awards.js) */
-.pc-awards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0 18px 10px;
-  list-style: none;
-}
-.pc-award {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 100%;
-  padding: 6px 14px 6px 8px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, #12171c), #0b0f13);
-  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-}
-.pc-award img {
+.pc-tl-emb {
   flex: none;
-  width: 40px;
-  height: 45px;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+  width: 30px;
+  height: 34px;
 }
-.pc-award span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+.pc-tl li > span:not(.pc-tl-emb) {
+  flex: 1;
+  min-width: 140px;
+  color: var(--dusk);
+  font-size: 17px;
+  overflow-wrap: anywhere;
 }
-.pc-award b {
-  font-family: var(--f-display);
-  font-size: var(--fs-sm);
+.pc-tl .now > span:not(.pc-tl-emb) {
+  color: var(--snow);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--c);
 }
-.pc-award small {
-  font-size: var(--fs-xs);
-  line-height: 1.3;
-  color: #aab5bf;
+.pc-tl small {
+  color: var(--dusk-2);
+  font-size: 15px;
 }
-/* нашивки за места */
-.pc-patches {
+.pc-nicks i {
+  color: var(--dusk-2);
+  font-style: normal;
+}
+.pc-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0 18px 14px;
-  list-style: none;
-}
-.pc-patch-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 24px;
-  padding: 0 10px 0 8px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: #cfd8df;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 16%, #12171c), #0b0f13);
-  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
-}
-.pc-patch-chip b {
-  font-family: var(--f-display);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--c);
-}
-.pc-patch-chip.m1 {
-  --c: #ffd27a;
-  color: #fff3d6;
-  box-shadow: inset 0 0 12px rgba(255, 210, 122, 0.25);
-}
-.pc-patch-chip.m2 {
-  --c: #d7e1ea;
-}
-.pc-patch-chip.m3 {
-  --c: #e3a46f;
-}
-.pc-patch-chip.t10 b {
-  color: #fff;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin: 44px var(--edge) 0 !important;
+  padding: 18px 0 32px !important;
+  border-top: 1px solid var(--hair);
+  color: var(--dusk-2);
+  font-size: 15px;
 }
 
-/* периоды */
-.pc-periods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.pc-periods .top100-tab {
-  flex: 0 0 auto;
-  height: 30px;
-  padding: 0 12px;
-  font-size: var(--fs-xs);
-  border-radius: 2px;
-}
-.pc-period-note {
-  margin: 0 2px 12px;
-  font:
-    11.5px/1.4 "ZoneMono",
-    ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
-  color: #8195a6;
-}
-
-/* История балла в шапке досье. Кнопка растянута на всю капсулу. */
-.pc-act-chip {
-  position: relative;
-  cursor: pointer;
-}
-.pc-act-num {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-  color: color-mix(in srgb, var(--f) 62%, white);
-}
-.pc-act-num::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 14px;
-}
-.pc-act-num:is(:hover, :focus-visible, [aria-expanded="true"])::after {
-  box-shadow: inset 0 0 0 2px currentColor;
-}
+/* ---- активность по дням: раскрывается под разделами ---- */
 #pcActivity {
-  --line: color-mix(in srgb, var(--f) 52%, #cff9ff);
-  margin: 0 clamp(8px, 2vw, 20px) 14px;
-  padding: 10px clamp(10px, 2vw, 20px) 14px;
-  border: 1px solid color-mix(in srgb, var(--line) 30%, transparent);
-  background: rgba(5, 13, 21, 0.87);
-  border-radius: 18px;
-  color: #dce8f5;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
+  margin: 8px var(--edge) 34px;
+  padding: 18px 22px 20px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--c) 9%, #10141a);
 }
 #pcActivity[hidden],
 .pc-act-marker i[hidden] {
   display: none;
 }
 .pc-act-top,
-.pc-act-periods,
 .pc-act-scrub,
-.pc-act-read,
 .pc-act-axis {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-}
-.pc-act-top {
-  font-size: 16px;
-  margin-bottom: 8px;
-}
-#pcActivity button {
-  font: inherit;
-  background: #ffffff0c;
-  border: 1px solid #ffffff26;
-  color: inherit;
-  border-radius: 20px;
-  padding: 0 12px;
-  min-height: 36px;
-  cursor: pointer;
-}
-#pcActivity :is(button:enabled:hover, button[aria-pressed="true"]) {
-  background: var(--line);
-  color: #06121a;
-}
-#pcActivity button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-#pcActivity :is(.pc-act-hide, [data-step]) {
-  font-size: 22px;
-  width: 36px;
-  padding: 0;
-  line-height: 1;
-  flex-shrink: 0;
+  gap: 8px;
 }
 .pc-act-periods {
-  justify-content: start;
-  flex-wrap: wrap;
-  font-size: 13px;
+  display: flex;
+  margin-left: -10px;
 }
 .pc-act-scrub {
-  margin: 12px 0 20px;
+  margin: 8px 0 22px;
+}
+.pc-act-scrub button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--field);
+  color: var(--snow);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pc-act-scrub button:enabled:hover {
+  background: rgba(182, 200, 218, 0.26);
+}
+.pc-act-scrub button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 .pc-act-read {
-  justify-content: center;
-  gap: clamp(5px, 1.5vw, 14px);
+  display: flex;
   flex-wrap: wrap;
-  font-size: 13px;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 14px;
 }
 .pc-act-read b {
-  font-size: 17px;
-  color: var(--line);
-  white-space: nowrap;
+  color: var(--snow);
+  font: 800 30px/1 var(--title, "Oswald", sans-serif);
 }
 .pc-act-read small {
-  font-size: 13px;
-  color: #c9d8e7;
+  color: var(--soft);
+  font-size: 16px;
 }
 .pc-act-scale {
   position: relative;
-  height: clamp(116px, 19vh, 190px);
+  height: clamp(120px, 19vh, 190px);
   margin-right: 9px;
 }
 .pc-act-scale > span {
   position: absolute;
   top: 0;
-  transform: translateY(-50%);
-  width: 25px;
+  width: 28px;
   text-align: right;
+  transform: translateY(-50%);
 }
 .pc-act-scale > span:nth-child(2) {
   top: 50%;
@@ -787,12 +1147,10 @@ a.pc-faction:focus-visible {
 }
 .pc-act-plot {
   position: absolute;
-  inset: 0 0 0 34px;
-  color: var(--line);
-  background:
-    linear-gradient(180deg, #ffffff05, transparent),
-    repeating-linear-gradient(to bottom, #ffffff24 0 1px, transparent 1px 25%);
-  box-shadow: 0 1px #ffffff33;
+  inset: 0 0 0 40px;
+  color: color-mix(in srgb, var(--c) 80%, #fff);
+  background: repeating-linear-gradient(to bottom, var(--hair) 0 1px, transparent 1px 25%);
+  box-shadow: 0 1px var(--hair);
 }
 .pc-act-plot svg {
   display: block;
@@ -801,27 +1159,24 @@ a.pc-faction:focus-visible {
   overflow: visible;
 }
 .pc-act-plot i {
-  left: 0;
   position: absolute;
+  left: 0;
   width: 5px;
   height: 5px;
-  background: currentColor;
   border-radius: 50%;
+  background: currentColor;
   transform: translate(-50%, -50%);
 }
 .pc-act-marker {
   position: absolute;
   inset: 0 auto 0 0;
   width: 1px;
-  background: #ffffff80;
+  background: rgba(255, 255, 255, 0.5);
 }
 .pc-act-marker i {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border: 2px solid #fff;
-  box-shadow:
-    0 0 0 3px #101821,
-    0 0 14px currentColor;
 }
 .pc-act-plot input {
   position: absolute;
@@ -834,1414 +1189,292 @@ a.pc-faction:focus-visible {
   touch-action: pan-y;
 }
 .pc-act-plot:focus-within {
-  outline: 2px solid var(--line);
+  outline: 2px solid var(--soft);
   outline-offset: 6px;
 }
 .pc-act-axis {
-  margin: 12px 0 0 30px;
+  margin: 12px 0 0 36px;
 }
 .pc-act-axis,
 .pc-act-scale,
 #pcActivity p {
-  color: #aabfd1;
-  font-size: 12px;
-  line-height: 1.45;
+  color: var(--dusk-2);
+  font-size: 14px;
 }
 #pcActivity p {
-  margin: 10px 0 0;
-}
-#pcActivity details {
-  margin-top: 12px;
-  border-top: 1px solid #ffffff24;
+  margin-top: 10px;
 }
 #pcActivity summary {
-  padding-top: 12px;
+  padding-top: 14px;
+  color: var(--snow);
   cursor: pointer;
-  color: var(--line);
-  font-size: 13px;
-}
-#pcActivity details[open] summary {
-  margin-bottom: 10px;
-}
-.pc-act-pop-list {
-  display: grid;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .pc-act-pop-list li {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  font-size: 13px;
-  color: #c4d4e2;
+  max-width: 420px;
+  padding-top: 6px;
+  color: var(--dusk);
 }
-.pc-act-pop-list li b {
-  white-space: nowrap;
-  font-family: "ZoneMono", monospace;
-  font-size: 12.5px;
-  color: #e8f3fb;
-}
-
-/* плитки показателей: блоки ПДА со скошенным углом */
-.pc-tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.pc-tile {
-  all: unset;
-  box-sizing: border-box;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  padding: 11px 12px 8px;
-  cursor: pointer;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, #0e1317), #080b0e);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 24%, rgba(255, 255, 255, 0.04));
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
-  transition:
-    box-shadow 0.2s,
-    background 0.2s,
-    transform 0.2s;
-}
-.pc-tile::before {
-  content: "";
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 17px;
-  height: 1px;
-  background: color-mix(in srgb, var(--c) 45%, transparent);
-  transform-origin: right top;
-  transform: rotate(45deg) translate(1px, -1px);
-}
-.pc-tile:hover {
-  transform: translateY(-2px);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent);
-}
-.pc-tile:focus-visible {
-  outline: 2px solid var(--c);
-  outline-offset: -4px;
-}
-.pc-tile.active {
-  --brk-c: var(--c);
-  --brk-s: 10px;
-  background:
-    var(--brackets),
-    linear-gradient(180deg, color-mix(in srgb, var(--c) 20%, #10161b), color-mix(in srgb, var(--c) 6%, #080b0e));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent),
-    inset 0 0 24px color-mix(in srgb, var(--c) 18%, transparent);
-}
-.pc-tile-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  padding-right: 6px;
-}
-.pc-tile-lbl {
-  font-family: var(--f-display);
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--c);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pc-rank {
-  font:
-    700 11px/1 "ZoneMono",
-    ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
-  color: #8b97a1;
-}
-.pc-rank.top {
-  color: #cfd8df;
-}
-.pc-rank.medal {
-  padding: 2px 5px;
-  border-radius: 2px;
-  color: #111;
-  background: #ffd27a;
-}
-.pc-rank.m2 {
-  background: #d7e1ea;
-}
-.pc-rank.m3 {
-  background: #e3a46f;
-}
-.pc-tile b {
-  font-family: var(--f-display);
-  font-size: 24px;
+.pc-act-pop-list b {
+  color: var(--snow);
   font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: 0.02em;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pc-delta {
-  font:
-    700 11.5px/1.3 "ZoneMono",
-    ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
   white-space: nowrap;
 }
-.pc-delta.up {
-  color: #7fe0a0;
-}
-.pc-delta.down {
-  color: #ff8a7a;
-}
-.pc-delta.same,
-.pc-delta.new {
-  color: #8195a6;
-  font-weight: 600;
-}
-.pc-spark {
-  display: block;
-  width: 100%;
-  height: 26px;
-  margin-top: 4px;
-}
 
-/* секции */
-.pc-section {
-  --brk-c: color-mix(in srgb, var(--accent) 60%, #fff 0%);
-  --brk-s: 10px;
-  position: relative;
-  margin-bottom: 14px;
-  padding: 14px;
-  border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: var(--brackets), linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(0, 0, 0, 0.15));
+@media (max-width: 1100px) {
+  .pc-dialog .pc-head {
+    --x: calc(50% + 21vw);
+  }
+  .pc-id {
+    max-width: 50%;
+  }
+  .pc-facts {
+    gap: 14px 30px;
+  }
+  .pc-tiles,
+  .pc-cols {
+    column-gap: 40px;
+  }
+  .pc-tile,
+  .pc-th {
+    grid-template-columns: 48px minmax(0, 1fr) 90px 72px;
+    column-gap: 10px;
+  }
+  .pc-tile .pc-spark {
+    display: none;
+  }
+  .pc-th span:nth-child(3) {
+    grid-column: auto;
+  }
 }
-.pc-sec-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 14px;
-  margin-bottom: 10px;
-}
-.pc-sec-head h3 {
-  margin: 0;
-  font-family: var(--f-display);
-  font-weight: 500;
-  font-size: 15px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #fff;
-}
-.pc-sec-pre {
-  color: #8195a6;
-  font-weight: 500;
-}
-.pc-sub,
-.pc-chart-meta {
-  font-size: var(--fs-xs);
-  color: #a3afb9;
-}
-.pc-sub {
-  font-family: "ZoneMono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: var(--fs-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.pc-chart-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-}
-.pc-sub b,
-.pc-chart-meta b {
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-}
-.pc-chart-box {
-  --brk-c: var(--c);
-}
-.pc-chart-box .pc-sec-head h3 {
-  color: var(--c);
-}
-/* экран графика */
-.pc-screen {
-  position: relative;
-  padding: 6px 4px 0;
-  border-radius: 2px;
-  background: radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, var(--c) 7%, #06090b), #030506);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
-    inset 0 0 30px rgba(0, 0, 0, 0.8);
-}
-.pc-chart {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.pc-chart .pc-grid {
-  stroke: color-mix(in srgb, var(--c) 30%, transparent);
-  stroke-dasharray: 4 4;
-}
-.pc-chart .pc-grid2 {
-  stroke: rgba(255, 255, 255, 0.045);
-}
-.pc-chart .pc-area {
-  fill: var(--c);
-  fill-opacity: 0.12;
-}
-.pc-chart .pc-line {
-  fill: none;
-  stroke: var(--c);
-  stroke-width: 2.2;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 4px var(--c));
-}
-.pc-chart circle {
-  fill: #05080a;
-  stroke: var(--c);
-  stroke-width: 2;
-}
-.pc-chart text {
-  fill: #8195a6;
-  font-size: var(--fs-xs);
-  font-family: "ZoneMono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-}
-.pc-chart text.pc-val {
-  fill: #d5dde3;
-  font-weight: 700;
-}
-.pc-chart text.pc-val-mid {
-  fill: #8d9aa5;
-  font-weight: 400;
-}
-.pc-chart .pc-tick {
-  stroke: #3a4650;
-  stroke-width: 1;
-}
-.pc-chart-empty {
-  padding: 22px 10px;
-  text-align: center;
-  font:
-    12.5px/1.5 "ZoneMono",
-    ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
-  color: #8195a6;
-}
-
-.pc-cols {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-.pc-cols .pc-section {
-  margin-bottom: 0;
-}
-/* боссы: сегментированные шкалы, как индикаторы ПДА */
-.pc-bars {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.pc-bars li {
-  display: grid;
-  grid-template-columns: 110px 1fr 54px;
-  align-items: center;
-  gap: 10px;
-  font-size: var(--fs-sm);
-  color: #c9d2d9;
-}
-.pc-bars li.zero {
-  color: #8195a6;
-}
-.pc-bars li span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pc-bars i {
-  position: relative;
-  height: 9px;
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 6px, transparent 6px 8px);
-}
-.pc-bars i::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--w);
-  background: repeating-linear-gradient(90deg, #ff8a65 0 6px, transparent 6px 8px);
-  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.65), #000);
-  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.65), #000);
-  filter: drop-shadow(0 0 3px rgba(255, 138, 101, 0.6));
-}
-.pc-bars b {
-  text-align: right;
-  color: #fff;
-  font-family: var(--f-display);
-  font-weight: 600;
-  font-size: var(--fs-md);
-  font-variant-numeric: tabular-nums;
-}
-
-/* послужной список */
-.pc-tl {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.pc-tl-item {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 0 0 14px;
-}
-.pc-tl-emb {
-  position: relative;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 27px;
-  margin-top: 1px;
-  display: grid;
-  place-items: center;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
-}
-.pc-tl-emb svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.pc-tl-item:not(.now) .pc-tl-emb {
-  opacity: 0.78;
-}
-.pc-tl-item:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  left: 11.5px;
-  top: 30px;
-  bottom: 2px;
-  width: 1px;
-  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0 3px, transparent 3px 6px);
-}
-.pc-tl-item b {
-  display: block;
-  color: #fff;
-  font-size: 15.5px;
-  line-height: 1.25;
-}
-.pc-tl-item small {
-  color: #8195a6;
-  font:
-    11.5px/1.5 "ZoneMono",
-    ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
-}
-.pc-nicks {
-  margin: 4px 0 0;
-  font-size: var(--fs-xs);
-  color: #a3afb9;
-}
-.pc-nicks small {
-  color: #8195a6;
-}
-.pc-foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 14px;
-  margin: 14px 2px 0;
-  font:
-    11px/1.4 "ZoneMono",
-    ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #8195a6;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pc-signal i {
-    animation: none;
+@media (max-width: 900px) {
+  .pc-tiles,
+  .pc-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pc-chart-box {
+    grid-area: auto;
+    padding: 18px 0 26px;
+  }
+  .pc-dialog .pc-chart-box h3 {
+    display: none;
+  }
+  .pc-chart-meta {
+    margin-top: 0 !important;
   }
 }
 
-@media (max-width: 760px) {
-  .t100-find {
-    height: 36px;
-    padding: 0 12px;
-    font-size: var(--fs-xs);
+/* телефон и стоячий планшет: имя сверху, под ним сталкер на площадке, числа у его ног */
+@media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
+  .pc-dialog .pc-head {
+    --fig: clamp(270px, 42svh, 380px);
+    --feet: 26px;
+    --hz: 0.73;
+    --ratio: 0.6667;
+    --up: 330px;
+    --down: 170px;
+    --low: calc(var(--down) + var(--feet) + 0.24 * var(--fig));
+    --pic: max(100vw, calc((var(--up) + var(--fig)) / var(--hz) * var(--ratio)));
+    --view: var(--tall);
+    --x: 56%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 0;
+    padding: calc(var(--bar) + 2px) var(--edge) 100px;
   }
-  .pc-overlay {
-    align-items: flex-end;
-    padding: 0;
+  .pc-id {
+    display: contents;
   }
-  .pc-dialog {
+  .pc-dialog .pc-head > *,
+  .pc-id > * {
+    position: relative;
+  }
+  .pc-stage {
+    order: 1;
+    z-index: -1;
+    inset: auto;
     width: 100%;
-    max-height: 92vh;
-    border-radius: 10px 10px 0 0;
-    border-bottom: 0;
+    height: calc(var(--fig) + var(--feet));
+    margin-top: 26px;
   }
-  .pc-bar {
-    padding: 10px;
+  .pc-stage::before,
+  .pc-stage::after {
+    inset: calc(-1 * var(--up)) calc(-1 * var(--edge)) calc(-1 * var(--down));
   }
-  .pc-body {
-    padding: 14px 12px 22px;
+  .pc-stage::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--deep) 62%, transparent) 20%,
+      transparent 52%,
+      transparent 70%,
+      color-mix(in srgb, var(--deep) 92%, transparent) 92%
+    );
   }
-  .pc-head-strip {
-    padding: 6px 12px;
-    font-size: var(--fs-xs);
-    letter-spacing: 0.08em;
+  .pc-stage > .pc-flag {
+    left: calc(var(--x) + 0.33 * var(--fig));
   }
-  .pc-head-main {
-    gap: 12px;
-    padding: 12px 12px 12px;
-    flex-wrap: wrap;
-  }
-  .pc-head-text {
-    flex: 1 1 calc(100% - 70px);
+  .pc-place {
+    --size: calc(var(--fig) * 0.7 / (0.62 + 0.38 * var(--n)));
+    bottom: calc(var(--feet) + 0.24 * var(--fig));
+    right: auto;
+    left: max(0px, calc(var(--x) - 0.92 * var(--fig)));
     min-width: 0;
+    justify-items: start;
+    text-align: left;
   }
-  .pc-patch {
-    flex-basis: 54px;
-    width: 54px;
+  .pc-place span {
+    font-size: 23px;
   }
-  .pc-head h2 {
-    font-size: 21px;
-    margin-bottom: 8px;
+  .pc-id h2,
+  .pc-id h2.is-mid,
+  .pc-id h2.is-long {
+    font-size: clamp(46px, 15vw, 64px);
+    text-shadow: 0 2px 16px rgba(6, 10, 16, 0.7);
   }
-  .pc-dossier {
+  .pc-id h2.is-mid {
+    font-size: clamp(38px, 11.5vw, 50px);
+  }
+  .pc-id h2.is-long {
+    font-size: clamp(30px, 8.6vw, 38px);
+  }
+  .pc-dialog .pc-faction {
+    font-size: 17px;
+  }
+  .pc-dialog .pc-faction .pc-fac-emb {
+    width: 24px;
+    height: 27px;
+  }
+  .pc-meta {
+    gap: 0 16px;
+    margin-top: 10px !important;
+    font-size: 16px;
+    text-shadow: 0 1px 8px rgba(6, 10, 16, 0.9);
+  }
+  .pc-facts {
+    order: 2;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 16px;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 12px;
+    width: 100%;
+    margin-top: 4px !important;
   }
-  .pc-dossier dd {
-    font-size: var(--fs-sm);
+  .pc-facts dt {
+    font-size: 15px;
   }
-  .pc-stamp {
-    position: static;
-    order: 3;
-    flex: 0 0 auto;
-    width: max-content;
-    margin: 6px 0 0 66px;
-    padding: 4px 9px 3px;
-    font-size: 13px;
-    transform: rotate(-3deg);
+  .pc-facts dd:not(.pc-sub) {
+    min-height: 46px;
+    font-size: 42px;
   }
-  .pc-stamp small {
-    font-size: var(--fs-xs);
-  }
-  .pc-head-main:has(.pc-stamp) .pc-head-text {
-    padding-right: 0;
-  }
-  .pc-head-main:has(.pc-stamp) h2 {
-    padding-right: 0;
-  }
-  .pc-patches {
-    padding: 0 12px 12px;
+  .pc-facts .pc-sub {
+    font-size: 14px;
+    line-height: 1.25;
   }
   .pc-awards {
-    padding: 0 12px 8px;
+    order: 3;
+    margin-top: 18px !important;
+  }
+  .pc-acts {
+    order: 4;
+    width: 100%;
+  }
+  .pc-dialog .mp-card-acts {
+    margin-top: 20px;
+  }
+  .pc-dialog .mp-btn {
+    flex: 1 1 auto;
+    padding: 0 12px;
+  }
+}
+@media (max-width: 760px) {
+  .pc-dialog {
+    --edge: 16px;
+    --bar: 60px;
+  }
+  .pc-bar {
+    gap: 8px;
+  }
+  .pc-search {
+    flex: 1;
+  }
+  .pc-bar-name {
+    display: none;
+  }
+  .pc-card-tab {
+    flex: 1 1 0;
+    padding: 0 6px;
+    font-size: 25px !important;
+  }
+  .pc-card-tab:first-child {
+    margin-left: 0;
+  }
+  #pcActivity {
+    margin: 4px 0 24px;
+    padding: 14px 16px 18px;
+    border-radius: 0;
   }
   .pc-periods {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    width: calc(100% + 20px);
+    margin-right: -10px;
+    overflow: auto hidden;
     scrollbar-width: none;
   }
-  .pc-periods::-webkit-scrollbar {
+  .pc-pbtn {
+    flex: none;
+    padding: 0 9px;
+  }
+  .pc-pbtn:is(.active, [aria-pressed="true"])::after {
+    inset-inline: 9px;
+  }
+  .pc-th {
     display: none;
   }
   .pc-tiles {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    margin-top: 14px;
+  }
+  .pc-tile {
+    grid-template-columns: 50px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 2px 8px;
+    min-height: 62px;
+    padding: 8px 0;
+  }
+  .pc-tile::before {
+    inset: 0 calc(-1 * var(--edge));
+  }
+  .pc-tile :is(.pc-rank, .pc-tile-lbl) {
+    grid-row: 1 / 3;
   }
   .pc-tile b {
-    font-size: var(--fs-xl);
+    grid-area: 1 / 3;
+  }
+  .pc-tile .pc-delta {
+    grid-area: 2 / 3;
+    font-size: 15px;
   }
   .pc-cols {
-    grid-template-columns: 1fr;
+    margin-top: 40px;
+    row-gap: 36px;
   }
-  .pc-bars li {
-    grid-template-columns: 96px 1fr 46px;
+  .pc-dialog .pc-section h3 {
+    font-size: 30px;
   }
   .pc-foot {
-    flex-direction: column;
+    margin-top: 34px !important;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important;
+  }
+}
+/* телефон боком: цифра легла бы на текст */
+@media (min-width: 761px) and (max-width: 1000px) and (orientation: landscape) {
+  .pc-place {
+    display: none;
   }
 }
 
-/* медали 1–3 мест (assets/medal-N.svg) - маленький жетон перед местом в плитках и нашивках карточки */
-.pc-rank.medal,
-.pc-patch-chip.m1,
-.pc-patch-chip.m2,
-.pc-patch-chip.m3 {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.pc-rank.medal::before,
-.pc-patch-chip.m1::before,
-.pc-patch-chip.m2::before,
-.pc-patch-chip.m3::before {
-  content: "";
-  flex: 0 0 auto;
-  width: 12px;
-  height: 14px;
-  background: url("assets/medal-1.svg") center/contain no-repeat;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
-}
-.pc-rank.m2::before,
-.pc-patch-chip.m2::before {
-  background-image: url("assets/medal-2.svg");
-}
-.pc-rank.m3::before,
-.pc-patch-chip.m3::before {
-  background-image: url("assets/medal-3.svg");
-}
-.pc-patch-chip.m1::before,
-.pc-patch-chip.m2::before,
-.pc-patch-chip.m3::before {
-  width: 15px;
-  height: 17px;
-}
-.pc-rank.medal {
-  padding: 0;
-  background: none;
-  color: #ffd27a;
-}
-.pc-rank.m2 {
-  background: none;
-  color: #e3eaf0;
-}
-.pc-rank.m3 {
-  background: none;
-  color: #eab088;
-}
-
-/* «Жидкое стекло» (как штаб группировки, faction-card.css): окно, шапка и блоки «Личного дела». Перекрывает базовые
-   стили выше только внутри .pc-dialog - сравнение игроков (compare.css) берёт шапку .pc-head без этого слоя. */
-
-/* окно: фото базы - неподвижный фон всего окна (как у штаба), сверху тонировка цвета группировки и затемнение */
-.pc-overlay .pc-dialog {
-  --g: var(--f, var(--accent));
-  width: min(960px, 100%);
-  border: 0;
-  border-radius: 28px;
-  background:
-    radial-gradient(80% 45% at 12% 0, color-mix(in srgb, var(--g) 34%, transparent), transparent 70%),
-    linear-gradient(180deg, rgba(5, 8, 12, 0.4) 0, rgba(5, 8, 12, 0.55) 45%, rgba(5, 8, 12, 0.75) 100%),
-    var(--bg, none) center 30% / cover no-repeat,
-    #070a0e;
-  box-shadow:
-    0 30px 80px rgba(0, 0, 0, 0.7),
-    0 0 60px color-mix(in srgb, var(--g) 18%, transparent),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  color: #e6eef5;
-  font-family: "Rubik", system-ui, sans-serif;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
-}
-.pc-overlay .pc-dialog.no-bg {
-  background:
-    radial-gradient(90% 50% at 15% 0, color-mix(in srgb, var(--g) 40%, transparent), transparent 70%),
-    radial-gradient(70% 50% at 100% 100%, color-mix(in srgb, var(--g) 16%, transparent), transparent 70%), #070a0e;
-}
-
-/* общий рецепт стекла (как .fc-glass) */
-.pc-dialog .pc-head,
-.pc-dialog .pc-tile,
-.pc-dialog .pc-section,
-.pc-dialog .pc-award,
-.pc-dialog .pc-dossier > div,
-.pc-dialog .pc-periods,
-.pc-dialog .mp-btn,
-.pc-dialog .pc-head-strip > span,
-.pc-dialog .pc-search input,
-.pc-dialog .pc-icon-btn {
-  -webkit-backdrop-filter: blur(10px) saturate(180%) brightness(1.06);
-  backdrop-filter: blur(10px) saturate(180%) brightness(1.06);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.38),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    0 8px 24px rgba(0, 0, 0, 0.28);
-}
-
-/* поиск: стеклянная полоса, без жёлто-чёрной ленты */
-.pc-dialog .pc-bar {
-  padding: 14px 16px;
-  background: linear-gradient(180deg, rgba(7, 10, 14, 0.82), rgba(7, 10, 14, 0.55));
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-.pc-dialog .pc-bar::after {
-  display: none;
-}
-.pc-dialog .pc-search input {
-  height: 40px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  padding-left: 38px;
-  font-size: 14px;
-}
-.pc-dialog .pc-search svg {
-  z-index: 1;
-  left: 14px;
-  stroke: #b3c4d2;
-}
-.pc-dialog .pc-search input:focus {
-  border-color: color-mix(in srgb, var(--g) 70%, #fff);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--g) 28%, transparent);
-}
-.pc-dialog .pc-icon-btn {
-  width: 40px;
-  height: 40px;
-  flex-basis: 40px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-}
-.pc-dialog .pc-icon-btn:hover,
-.pc-dialog .pc-icon-btn:focus-visible {
-  background: rgba(255, 255, 255, 0.18);
-}
-
-/* тело: сетка, чтобы вкладки («Показатели / Достижения») и «Это я / Сравнить» встали в одну строку */
-.pc-dialog .pc-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 12px;
-  padding: 18px 18px 18px;
-}
-.pc-dialog .pc-body > * {
-  grid-column: 1 / -1;
-}
-.pc-dialog .pc-body > .pc-head {
-  grid-row: 1;
-}
-.pc-dialog .pc-body > .pc-card-tabs {
-  grid-column: 1;
-  grid-row: 2;
-  justify-self: start;
-}
-.pc-dialog .pc-body > .pc-periods {
-  grid-column: 1 / -1;
-  justify-self: start;
-  margin-top: 12px;
-}
-.pc-dialog .pc-body > .mp-card-acts {
-  grid-column: 2;
-  grid-row: 2;
-  margin: 0;
-}
-
-/* шапка: фото базы крупно и ярко на весь блок, стекло поверх */
-.pc-dialog .pc-head {
-  margin: 0 0 14px;
-  border-radius: 24px;
-  overflow: hidden;
-  background:
-    radial-gradient(90% 120% at 0 0, color-mix(in srgb, var(--f) 30%, transparent), transparent 60%),
-    color-mix(in srgb, var(--f) 8%, rgba(10, 17, 26, 0.35));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 14px 40px rgba(0, 0, 0, 0.4),
-    0 0 40px color-mix(in srgb, var(--f) 22%, transparent);
-}
-.pc-dialog .pc-head.has-bg::before {
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--f) 42%, rgba(5, 8, 12, 0.7)) 0,
-      rgba(5, 8, 12, 0.3) 50%,
-      rgba(5, 8, 12, 0) 85%
-    ),
-    linear-gradient(0deg, rgba(5, 8, 12, 0.72) 0, rgba(5, 8, 12, 0) 55%),
-    var(--bg) center 38% / cover no-repeat;
-  opacity: 1;
-  filter: saturate(1.1) brightness(1.05);
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-/* вместо строк развёртки - блик по краю стекла */
-.pc-dialog .pc-head::after {
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.7),
-    rgba(255, 255, 255, 0.1) 22%,
-    rgba(255, 255, 255, 0.02) 50%,
-    rgba(255, 255, 255, 0.1) 78%,
-    rgba(255, 255, 255, 0.45)
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  z-index: 2;
-}
-.pc-dialog .pc-head-strip {
-  padding: 14px 16px 0;
-  border: 0;
-  background: none;
-  font:
-    500 12.5px/1 "Rubik",
-    system-ui,
-    sans-serif;
-  letter-spacing: 0;
-  text-transform: none;
-  color: #dbe6ef;
-}
-.pc-dialog .pc-head-strip > span {
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: rgba(6, 10, 15, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-.pc-dialog .pc-head-strip b {
-  color: #fff;
-  font-weight: 600;
-}
-.pc-dialog .pc-head-strip .pc-no {
-  font-size: 1em;
-}
-.pc-dialog .pc-signal {
-  color: #9ff0bb;
-}
-.pc-dialog .pc-signal.off {
-  color: #ffaaa0;
-}
-.pc-dialog .pc-signal > span {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.pc-dialog .pc-head-main {
-  gap: 20px;
-  padding: 18px 20px 16px;
-  align-items: center;
-}
-.pc-dialog .pc-patch {
-  flex: 0 0 104px;
-  width: 104px;
-  transform: none;
-  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.7))
-    drop-shadow(0 0 22px color-mix(in srgb, var(--f) 55%, transparent));
-}
-.pc-dialog .pc-callsign {
-  display: none;
-}
-.pc-dialog .pc-head h2 {
-  margin: 0 0 12px;
-  font:
-    600 36px/1.05 "Oswald",
-    "Arial Narrow",
-    sans-serif;
-  letter-spacing: 0.01em;
-  text-shadow:
-    0 2px 12px rgba(0, 0, 0, 0.65),
-    0 0 28px color-mix(in srgb, var(--f) 45%, transparent);
-}
-/* досье - ряд стеклянных капсул, подписи обычным шрифтом */
-.pc-dialog .pc-dossier {
-  gap: 6px;
-}
-.pc-dialog .pc-dossier > div {
-  padding: 6px 11px 7px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.07);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-.pc-dialog .pc-dossier dt {
-  font:
-    400 12px/1.2 "Rubik",
-    system-ui,
-    sans-serif;
-  letter-spacing: 0;
-  text-transform: none;
-  color: #b9c9d6;
-}
-.pc-dialog .pc-dossier dd {
-  margin-top: 2px;
-  font:
-    600 15px/1.25 "Rubik",
-    system-ui,
-    sans-serif;
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-.pc-dialog a.pc-faction {
-  border-bottom: 0;
-}
-.pc-dialog a.pc-faction:hover,
-.pc-dialog a.pc-faction:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.pc-dialog .pc-faction {
-  font-size: 15.5px;
-}
-.pc-dialog .pc-faction .pc-fac-emb {
-  flex: 0 0 19px;
-  width: 19px;
-  height: 22px;
-}
-/* особые нашивки - стеклянные капсулы */
-.pc-dialog .pc-awards {
-  padding: 0 20px 12px;
-}
-.pc-dialog .pc-award {
-  padding: 7px 16px 7px 8px;
-  border-radius: 18px;
-  clip-path: none;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--c) 20%, rgba(255, 255, 255, 0.06)),
-    rgba(10, 16, 24, 0.25)
-  );
-  border-color: color-mix(in srgb, var(--c) 45%, rgba(255, 255, 255, 0.14));
-}
-.pc-dialog .pc-award img {
-  width: 36px;
-  height: 40px;
-}
-.pc-dialog .pc-award b {
-  font:
-    600 15px/1.2 "Oswald",
-    sans-serif;
-  letter-spacing: 0.02em;
-  text-transform: none;
-  color: color-mix(in srgb, var(--c) 75%, #fff);
-}
-.pc-dialog .pc-award small {
-  font-size: 12.5px;
-  color: #d3dee8;
-}
-/* места в рейтингах - пилюли */
-.pc-dialog .pc-patches {
-  gap: 6px;
-  padding: 0 20px 18px;
-}
-.pc-dialog .pc-patch-chip {
-  height: 28px;
-  padding: 0 12px 0 10px;
-  gap: 6px;
-  border-radius: 999px;
-  clip-path: none;
-  border: 1px solid color-mix(in srgb, var(--c) 45%, rgba(255, 255, 255, 0.12));
-  background: color-mix(in srgb, var(--c) 16%, rgba(10, 16, 24, 0.35));
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  font:
-    500 13px/1 "Rubik",
-    system-ui,
-    sans-serif;
-  color: #e6eef5;
-  white-space: nowrap;
-}
-.pc-dialog .pc-patch-chip b {
-  font:
-    600 13px/1 "Rubik",
-    system-ui,
-    sans-serif;
-  color: color-mix(in srgb, var(--c) 70%, #fff);
-}
-.pc-dialog .pc-patch-chip.m1 {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 0 14px rgba(255, 210, 122, 0.35);
-}
-
-/* «Это я» / «Сравнить» - стеклянные пилюли */
-.pc-dialog .mp-card-acts {
-  gap: 8px;
-}
-.pc-dialog .mp-btn {
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  color: #e6eef5;
-  font:
-    500 13.5px/1 "Rubik",
-    system-ui,
-    sans-serif;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.pc-dialog .mp-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-.pc-dialog .mp-btn.on {
-  border-color: rgba(127, 224, 160, 0.7);
-  background: rgba(127, 224, 160, 0.16);
-  color: #c9f8da;
-}
-
-/* периоды - переключатель-«таблетка», как на странице «Топ-100» */
-.pc-dialog .pc-periods {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  gap: 2px;
-  margin: 0;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-/* sector.css задаёт вкладкам рамки через !important - перебиваем так же (по-настоящему: свой класс кнопки) */
-html body .pc-dialog .pc-periods .top100-tab {
-  min-height: 0;
-  height: 34px;
-  padding: 0 15px;
-  border: 0 !important;
-  border-radius: 999px !important;
-  background: none !important;
-  box-shadow: none !important;
-  clip-path: none;
-  color: #b8c7d4;
-  font:
-    500 13.5px/1 "Rubik",
-    system-ui,
-    sans-serif;
-  letter-spacing: 0 !important;
-  text-transform: none;
-  white-space: nowrap;
-}
-html body .pc-dialog .pc-periods .top100-tab::before,
-html body .pc-dialog .pc-periods .top100-tab::after {
-  display: none;
-}
-html body .pc-dialog .pc-periods .top100-tab:hover {
-  color: #fff;
-}
-html body .pc-dialog .pc-periods .top100-tab.active {
-  background: rgba(255, 255, 255, 0.16) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
-  color: #fff !important;
-}
-.pc-dialog .pc-period-note {
-  margin: 10px 4px 12px;
-  font:
-    400 12.5px/1.4 "Rubik",
-    system-ui,
-    sans-serif;
-  color: #a9bccc;
-}
-
-/* плитки - стеклянные капсулы с вуалью цвета показателя */
-.pc-dialog .pc-tiles {
-  gap: 10px;
-}
-.pc-dialog .pc-tile {
-  gap: 2px;
-  padding: 12px 14px 10px;
-  border-radius: 20px;
-  clip-path: none;
-  background:
-    radial-gradient(120% 80% at 10% 0, rgba(255, 255, 255, 0.08), transparent 55%),
-    linear-gradient(180deg, color-mix(in srgb, var(--c) 13%, rgba(255, 255, 255, 0.03)), rgba(10, 16, 24, 0.18));
-  border-color: color-mix(in srgb, var(--c) 22%, rgba(255, 255, 255, 0.12));
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-.pc-dialog .pc-tile::before {
-  display: none;
-}
-.pc-dialog .pc-tile:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--c) 50%, rgba(255, 255, 255, 0.2));
-}
-.pc-dialog .pc-tile.active {
-  background:
-    radial-gradient(120% 80% at 10% 0, rgba(255, 255, 255, 0.12), transparent 55%),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--c) 30%, rgba(255, 255, 255, 0.04)),
-      color-mix(in srgb, var(--c) 8%, rgba(10, 16, 24, 0.3))
-    );
-  border-color: color-mix(in srgb, var(--c) 75%, #fff 10%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent),
-    0 10px 30px color-mix(in srgb, var(--c) 28%, transparent);
-}
-.pc-dialog .pc-tile-top {
-  padding-right: 0;
-}
-.pc-dialog .pc-tile-lbl {
-  font:
-    500 13px/1.2 "Rubik",
-    system-ui,
-    sans-serif;
-  letter-spacing: 0;
-  text-transform: none;
-  color: color-mix(in srgb, var(--c) 80%, #fff);
-}
-.pc-dialog .pc-rank {
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.09);
-  font:
-    600 11.5px/1 "Rubik",
-    system-ui,
-    sans-serif;
-  color: #c3d0db;
-}
-.pc-dialog .pc-rank.top {
-  color: #fff;
-}
-.pc-dialog .pc-rank.medal {
-  padding: 2px 7px 2px 4px;
-  background: rgba(255, 210, 122, 0.16);
-}
-.pc-dialog .pc-tile b {
-  font:
-    600 27px/1.15 "Oswald",
-    sans-serif;
-  letter-spacing: 0.01em;
-}
-.pc-dialog .pc-delta {
-  font:
-    500 12.5px/1.3 "Rubik",
-    system-ui,
-    sans-serif;
-}
-.pc-dialog .pc-spark {
-  height: 28px;
-}
-
-/* секции - стеклянные панели */
-.pc-dialog .pc-section {
-  padding: 16px 18px;
-  border-radius: 22px;
-  background:
-    radial-gradient(120% 70% at 12% 0, rgba(255, 255, 255, 0.07), transparent 55%),
-    color-mix(in srgb, var(--g) 5%, rgba(10, 17, 26, 0.22));
-}
-.pc-dialog .pc-sec-head h3 {
-  font:
-    600 15px/1.3 "Oswald",
-    sans-serif;
-  letter-spacing: 0.08em;
-  color: color-mix(in srgb, var(--g) 45%, #fff);
-}
-.pc-dialog .pc-chart-box .pc-sec-head h3 {
-  color: var(--c);
-}
-.pc-dialog .pc-sec-pre {
-  color: #c8d6e2;
-}
-.pc-dialog .pc-sub,
-.pc-dialog .pc-chart-meta {
-  font:
-    400 13px/1.3 "Rubik",
-    system-ui,
-    sans-serif;
-  letter-spacing: 0;
-  text-transform: none;
-  color: #b3c4d2;
-}
-.pc-dialog .pc-screen {
-  border-radius: 16px;
-  background: radial-gradient(
-    120% 90% at 50% 30%,
-    color-mix(in srgb, var(--c) 9%, rgba(0, 0, 0, 0.2)),
-    rgba(0, 0, 0, 0.32)
-  );
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-}
-.pc-dialog .pc-screen::after {
-  display: none;
-}
-.pc-dialog .pc-chart text {
-  font-family: "Rubik", system-ui, sans-serif;
-}
-.pc-dialog .pc-chart circle {
-  fill: #0b1118;
-}
-/* боссы - плавные полосы вместо сегментов */
-.pc-dialog .pc-bars li {
-  font-size: 13.5px;
-  color: #dbe5ee;
-}
-.pc-dialog .pc-bars i {
-  height: 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-.pc-dialog .pc-bars i::after {
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ff9a6b, #ff7a59);
-  -webkit-mask-image: none;
-  mask-image: none;
-  filter: none;
-  box-shadow: 0 0 10px rgba(255, 138, 101, 0.55);
-}
-.pc-dialog .pc-bars b {
-  font:
-    600 15px/1 "Oswald",
-    sans-serif;
-}
-/* послужной список: патчи группировок */
-.pc-dialog .pc-tl-item:not(:last-child)::before {
-  background: rgba(255, 255, 255, 0.18);
-}
-.pc-dialog .pc-tl-item b {
-  font-weight: 500;
-  font-size: 15.5px;
-}
-.pc-dialog .pc-tl-item small,
-.pc-dialog .pc-nicks small {
-  font:
-    400 12.5px/1.5 "Rubik",
-    system-ui,
-    sans-serif;
-  color: #a9bccc;
-}
-.pc-dialog .pc-foot {
-  font:
-    400 12px/1.4 "Rubik",
-    system-ui,
-    sans-serif;
-  letter-spacing: 0;
-  text-transform: none;
-  color: #8fa3b4;
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .pc-dialog .pc-tile,
-  .pc-dialog .pc-section {
-    background: color-mix(in srgb, var(--g) 8%, rgba(10, 16, 24, 0.86));
-  }
-}
-
-/* телефон: компактная шапка - эмблема и ник в строку, капсулы досье с переносом по рядам, места - лентой */
-@media (max-width: 760px) {
-  .pc-overlay .pc-dialog {
-    border-radius: 24px 24px 0 0;
-    box-shadow:
-      0 -10px 40px rgba(0, 0, 0, 0.6),
-      inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  }
-  .pc-dialog .pc-bar {
-    padding: 10px 12px;
-  }
-  .pc-dialog .pc-body {
-    padding: 12px 10px 20px;
-  }
-  .pc-dialog .pc-body > .pc-card-tabs {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: stretch;
-    margin: 0 0 8px;
-  }
-  .pc-dialog .pc-body > .mp-card-acts {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    margin: 0 0 10px;
-  }
-  .pc-dialog .pc-body > .pc-periods {
-    grid-column: 1 / -1;
-    grid-row: 4;
-    justify-self: stretch;
-    margin-top: 0;
-  }
-  .pc-dialog .mp-card-acts .mp-btn {
-    flex: 1 1 0;
-    height: 36px;
-  }
-  .pc-dialog .pc-head {
-    border-radius: 22px;
-    margin-bottom: 10px;
-  }
-  .pc-dialog .pc-head.has-bg::before {
-    background:
-      linear-gradient(90deg, color-mix(in srgb, var(--f) 40%, rgba(5, 8, 12, 0.6)) 0, rgba(5, 8, 12, 0.2) 70%),
-      linear-gradient(0deg, rgba(5, 8, 12, 0.78) 0, rgba(5, 8, 12, 0.1) 70%),
-      var(--bg) 65% 35% / cover no-repeat;
-  }
-  .pc-dialog .pc-head-strip {
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 10px 10px 0;
-    font-size: 12px;
-  }
-  .pc-dialog .pc-head-strip > span {
-    max-width: 100%;
-    box-sizing: border-box;
-    padding: 6px 10px;
-  }
-  .pc-dialog .pc-head-main {
-    display: grid;
-    grid-template-columns: 60px minmax(0, 1fr);
-    align-items: center;
-    gap: 8px 12px;
-    padding: 10px 12px 10px;
-  }
-  .pc-dialog .pc-head-text {
-    display: contents;
-  }
-  .pc-dialog .pc-patch {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    width: 60px;
-  }
-  .pc-dialog .pc-head h2 {
-    grid-column: 2;
-    grid-row: 1;
-    margin: 0;
-    font-size: 25px;
-    align-self: end;
-  }
-  .pc-dialog .pc-head-main:not(:has(.pc-stamp)) h2 {
-    grid-row: 1 / span 2;
-    align-self: center;
-  }
-  /* печать - прежняя, только место в сетке: под ником */
-  .pc-dialog .pc-stamp {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: start;
-    align-self: start;
-    order: 0;
-    margin: 2px 0 0 2px;
-  }
-  .pc-dialog .hw-rank {
-    grid-column: 1 / -1;
-    grid-row: 4;
-  }
-  .pc-dialog .pc-dossier {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .pc-dialog .pc-dossier > div {
-    flex: 1 0 auto;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    padding: 6px 10px 7px;
-    border-radius: 12px;
-  }
-  .pc-dialog .pc-dossier dt {
-    font-size: 11px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .pc-dialog .pc-dossier dd {
-    font-size: 13px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .pc-dialog .pc-faction {
-    max-width: 100%;
-    min-width: 0;
-    font-size: 14px;
-  }
-  .pc-dialog .pc-faction .pc-fac-emb {
-    flex: 0 0 17px;
-    width: 17px;
-    height: 20px;
-  }
-  .pc-dialog .pc-awards {
-    padding: 0 12px 8px;
-  }
-  .pc-dialog .pc-award {
-    gap: 8px;
-    padding: 6px 12px 6px 6px;
-    border-radius: 16px;
-  }
-  .pc-dialog .pc-award img {
-    width: 30px;
-    height: 34px;
-  }
-  .pc-dialog .pc-award b {
-    font-size: 14px;
-  }
-  .pc-dialog .pc-award small {
-    font-size: 12px;
-  }
-  /* места - переносим на строки: ни один чип не режется посреди слова */
-  .pc-dialog .pc-patches {
-    flex-wrap: wrap;
-    gap: 5px;
-    padding: 0 12px 12px;
-  }
-  .pc-dialog .pc-patch-chip {
-    flex: 0 1 auto;
-    max-width: 100%;
-    height: 26px;
-    padding: 0 10px 0 8px;
-    gap: 5px;
-    font-size: 12px;
-  }
-  .pc-dialog .pc-patch-chip b {
-    font-size: 12px;
-  }
-  .pc-dialog .pc-periods {
-    display: flex;
-  }
-  html body .pc-dialog .pc-periods .top100-tab {
-    flex: 1 1 auto;
-    height: 32px;
-    padding: 0 6px;
-    font-size: 12.5px;
-  }
-  .pc-dialog .pc-period-note {
-    margin: 8px 4px 10px;
-    font-size: 11.5px;
-  }
-  .pc-dialog .pc-tiles {
-    gap: 8px;
-  }
-  .pc-dialog .pc-tile {
-    padding: 10px 12px 8px;
-    border-radius: 18px;
-  }
-  .pc-dialog .pc-tile b {
-    font-size: 23px;
-  }
-  .pc-dialog .pc-section {
-    padding: 14px 12px;
-    border-radius: 20px;
-  }
-}
-
-/* ── Достижения в «Личном деле» ── */
+/* ---- достижения: общее для досье, сравнения, рейтинга и окна награды ---- */
 /* Цвета званий общие для досье, сравнения, рейтинга и шкалы достижений. */
 .rk-novice {
   --rc: #a2b3c1;
@@ -2282,157 +1515,6 @@ html body .pc-dialog .pc-periods .top100-tab.active {
 .achp-rk-pill {
   color: color-mix(in srgb, var(--rc) 68%, white);
 }
-.pc-dossier .achp-rk-pill {
-  white-space: normal;
-  text-wrap: balance;
-}
-.pc-dossier-ach {
-  all: unset;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  cursor: pointer;
-  font: inherit;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-  transition: color 0.16s ease;
-}
-.pc-dossier-ach b {
-  color: #f6c453;
-}
-.pc-dossier-ach small {
-  font-size: 12px;
-  font-weight: 500;
-  color: #b7c8d6;
-}
-.pc-dossier-ach:hover,
-.pc-dossier-ach:focus-visible {
-  color: #ffe294;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.pc-dossier-ach:focus-visible {
-  outline: 2px solid #f6c453;
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-
-/* переключатель вкладок карточки: «Показатели» | «Достижения» */
-.pc-dialog .pc-card-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(5, 9, 14, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(10px) saturate(160%);
-  backdrop-filter: blur(10px) saturate(160%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 8px 22px rgba(0, 0, 0, 0.28);
-}
-.pc-card-tab {
-  all: unset;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 16px;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  font:
-    500 13.5px/1 "Rubik",
-    system-ui,
-    sans-serif;
-  color: #b9c9d6;
-  transition:
-    background 0.18s ease,
-    color 0.18s ease,
-    box-shadow 0.18s ease;
-}
-.pc-card-tab:hover {
-  color: #fff;
-}
-.pc-card-tab:focus-visible {
-  outline: 2px solid var(--g, var(--accent));
-  outline-offset: -2px;
-}
-.pc-card-tab.active {
-  background: color-mix(in srgb, var(--g, var(--accent)) 26%, rgba(255, 255, 255, 0.14));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
-  color: #fff;
-}
-.pc-card-tab-num {
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: #ffd87a;
-}
-.pc-card-tab:not(.active) .pc-card-tab-num {
-  color: #9cb0c0;
-}
-
-/* постоянная строка статистики обладателей достижения */
-
-@media (max-width: 760px) {
-  .pc-dialog .pc-card-tabs {
-    display: flex;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  .pc-card-tab {
-    flex: 1 1 0;
-    height: 36px;
-    padding: 0 10px;
-    font-size: 13px;
-  }
-}
-/* Мобильные: убираем множественный backdrop-filter внутри прокручиваемого досье */
-@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
-  .pc-overlay,
-  .pc-dialog .pc-bar,
-  .pc-dialog .pc-head,
-  .pc-dialog .pc-tile,
-  .pc-dialog .pc-section,
-  .pc-dialog .pc-award,
-  .pc-dialog .pc-dossier > div,
-  .pc-dialog .pc-periods,
-  .pc-dialog .mp-btn,
-  .pc-dialog .pc-head-strip > span,
-  .pc-dialog .pc-search input,
-  .pc-dialog .pc-icon-btn,
-  .pc-dialog .pc-patch-chip,
-  .pc-dialog .pc-card-tabs {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .pc-overlay {
-    background: rgba(3, 6, 10, 0.86);
-  }
-  .pc-dialog .pc-bar {
-    background: rgba(7, 10, 14, 0.92);
-  }
-  .pc-dialog .pc-tile,
-  .pc-dialog .pc-section {
-    background: color-mix(in srgb, var(--g) 8%, rgba(10, 16, 24, 0.88));
-  }
-  .pc-dialog .pc-head-strip > span,
-  .pc-dialog .pc-dossier > div,
-  .pc-dialog .pc-periods,
-  .pc-dialog .mp-btn,
-  .pc-dialog .pc-search input,
-  .pc-dialog .pc-icon-btn,
-  .pc-dialog .pc-card-tabs {
-    background-color: rgba(8, 13, 20, 0.78);
-  }
-}
-
-/* ── Достижения: вкладка досье «Хроника» и окно награды ── */
 .ach-img {
   display: block;
   flex: none;
@@ -2462,54 +1544,35 @@ html body .pc-dialog .pc-periods .top100-tab.active {
   background: #f6c453;
 }
 
-/* Лента читается на тёмной подложке: фото базы под ней только угадывается */
+/* ---- достижения в личном деле ---- */
 .pca {
-  margin-top: 14px;
-  padding: 24px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, rgba(9, 15, 23, 0.8), rgba(6, 10, 16, 0.88) 420px);
-  color: #e6edf4;
-  font:
-    400 15px/1.4 "Rubik",
-    system-ui,
-    sans-serif;
-}
-.pca p,
-.pca h3 {
-  margin: 0;
+  padding-top: 14px;
 }
 .pca button {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
 }
-.pca button:focus-visible,
-.pca a:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--g) 55%, #fff);
-  outline-offset: 2px;
-}
 .pca small {
   display: block;
-  font-size: 13px;
+  color: var(--dusk);
+  font-size: 15px;
   line-height: 1.3;
-  color: #a5b7c7;
 }
 .pca-sum {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px 34px;
+  gap: 14px 52px;
   align-items: end;
 }
 .pca-num {
-  font-size: 16px;
-  color: #c8d5e0;
+  color: var(--dusk);
+  font-size: 17px;
 }
 .pca-num b {
-  margin-right: 6px;
-  font:
-    600 56px/0.95 "Oswald",
-    sans-serif;
-  color: #f6c453;
+  margin-right: 8px;
+  color: var(--snow);
+  font: 800 92px/0.8 var(--title, "Oswald", sans-serif);
 }
 .pca-rank,
 .pca-next {
@@ -2517,133 +1580,130 @@ html body .pc-dialog .pc-periods .top100-tab.active {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 2px 14px;
-  color: #c8d5e0;
-}
-.pca-rank {
-  margin-bottom: 7px !important;
+  gap: 2px 16px;
+  color: var(--dusk);
 }
 .pca-rank b {
-  font:
-    500 20px/1.2 "Oswald",
-    sans-serif;
-  color: #fff;
+  color: var(--snow);
+  font: 700 28px/1.1 var(--title, "Oswald", sans-serif);
 }
-.pca-next {
-  margin-top: 7px !important;
-  font-size: 14px;
-  color: #a5b7c7;
+.pca .ach-bar {
+  border-radius: 0;
+  background: var(--hair);
+}
+.pca .ach-bar > i {
+  border-radius: 0;
+  background: var(--c);
+}
+.pca-sum .ach-bar {
+  height: 4px;
+  margin: 8px 0;
 }
 .pca-next a {
-  color: color-mix(in srgb, var(--g) 45%, #fff);
+  color: var(--snow);
   text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.3);
-  text-underline-offset: 3px;
+  text-decoration-color: var(--c);
+  text-underline-offset: 5px;
 }
 .pca-next a:hover {
-  color: #fff;
+  color: var(--soft);
 }
 .pca-goals {
-  margin-top: 26px;
-}
-.pca-goals h3 {
-  margin-bottom: 10px;
-  font:
-    500 15px/1.2 "Rubik",
-    sans-serif;
-  color: #c8d5e0;
+  margin-top: 38px;
 }
 .pca-goals > div {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 0 40px;
+  margin-top: 10px;
 }
 .pca .pca-goal {
   display: grid;
   grid-template-columns: 60px minmax(0, 1fr);
-  gap: 12px;
+  gap: 14px;
   align-items: center;
-  padding: 10px 14px 10px 10px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
-}
-.pca .pca-goal:hover {
-  background: rgba(255, 255, 255, 0.11);
+  padding: 10px 0;
 }
 .pca-goal b,
 .pca-row b {
   display: block;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.2;
-  color: #fff;
+  color: var(--snow);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.pca :is(.pca-goal, .pca-row, .pca-old button):hover :is(b, > span) {
+  color: var(--soft);
 }
 .pca-goal small,
 .pca-row small {
-  margin-top: 3px;
+  margin-top: 2px;
 }
 .pca-left {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
-  margin-top: 7px;
-  font-size: 13px;
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 15px;
   line-height: 1.2;
-  color: #f6c453;
+}
+.pca-left .ach-bar {
+  height: 3px;
 }
 
 .pca-order {
   display: flex;
-  gap: 4px;
-  width: fit-content;
-  margin-top: 28px;
-  padding: 4px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.3);
+  margin: 34px 0 0 -10px;
 }
+/* те же вкладки-черты, что у периодов */
 .pca .pca-order button {
-  min-height: 36px;
-  padding: 0 16px;
-  border-radius: 9px;
-  font-size: 14.5px;
-  font-weight: 500;
-  color: #a9bac9;
+  position: relative;
+  height: 44px;
+  padding: 0 10px;
+  color: var(--dusk);
+  line-height: 44px;
 }
 .pca .pca-order button:hover {
   color: #fff;
 }
 .pca .pca-order button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--g) 34%, rgba(255, 255, 255, 0.1));
   color: #fff;
+  font-weight: 600;
+}
+.pca .pca-order button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 6px;
+  height: 2px;
+  background: var(--c);
 }
 .pca-log {
   display: grid;
-  grid-template-columns: 154px minmax(0, 1fr);
-  gap: 24px;
-  margin-top: 18px;
+  grid-template-columns: 176px minmax(0, 1fr);
+  gap: 48px;
+  margin-top: 16px;
 }
 .pca-rail {
   position: sticky;
-  top: 84px;
+  top: calc(var(--bar) + 16px);
   align-self: start;
   display: grid;
-  gap: 2px;
-  max-height: calc(100vh - 156px);
+  max-height: calc(100vh - var(--bar) - 48px);
   overflow-y: auto;
   scrollbar-width: none;
 }
 .pca .pca-rail button {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  font-size: 14.5px;
-  font-weight: 500;
-  line-height: 1.3;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-left: 2px solid var(--hair);
+  color: var(--dusk);
   white-space: nowrap;
-  color: #a9bac9;
 }
 .pca .pca-rail button:hover {
   color: #fff;
@@ -2652,122 +1712,178 @@ html body .pc-dialog .pc-periods .top100-tab.active {
   outline-offset: -2px;
 }
 .pca .pca-rail button[aria-current] {
-  background: color-mix(in srgb, var(--g) 34%, rgba(255, 255, 255, 0.1));
+  border-left-color: var(--c);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 30%, transparent), transparent);
   color: #fff;
+  font-weight: 600;
 }
 .pca-rail b {
+  color: var(--dusk-2);
   font-weight: 400;
 }
-.pca-feed section + section {
-  margin-top: 34px;
+.pca-rail [aria-current] b {
+  color: inherit;
 }
-.pca-feed h3,
-.pca-none h3 {
+.pca-feed section + section {
+  margin-top: 44px;
+}
+.pc-dialog :is(.pca-feed, .pca-none) h3 {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 12px;
-  margin-bottom: 8px;
-  font:
-    600 26px/1.15 "Oswald",
-    sans-serif;
-  color: #fff;
+  gap: 4px 14px;
+  margin-bottom: 10px;
+  font-size: 34px;
 }
-.pca-feed h3 span {
-  font:
-    400 14px/1 "Rubik",
-    sans-serif;
-  color: #a5b7c7;
+.pc-dialog .pca-feed h3 span {
+  margin: 0;
+  color: var(--dusk);
+  font: 400 16px/1 var(--text, sans-serif);
 }
 .pca-feed section > p,
 .pca-none p {
-  max-width: 620px;
-  font-size: 14px;
-  color: #b4c4d2;
+  max-width: 660px;
+  color: var(--dusk);
 }
 .pca-none {
-  margin-top: 30px;
+  margin-top: 38px;
 }
 .pca-day {
   display: grid;
-  grid-template-columns: 98px minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
   padding: 12px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  border-top: 1px solid var(--hair);
 }
 .pca-day time b {
   display: block;
-  font:
-    600 34px/1 "Oswald",
-    sans-serif;
-  color: #f6c453;
+  color: var(--snow);
+  font: 800 44px/0.95 var(--title, "Oswald", sans-serif);
 }
 .pca-day time span {
-  font-size: 13px;
-  color: #a5b7c7;
+  color: var(--dusk-2);
+  font-size: 15px;
 }
 .pca-day .pca-wd-s {
   display: none;
 }
 .pca-rows {
   display: grid;
-  gap: 4px 14px;
+  gap: 4px 32px;
 }
 .pca-rows.is-two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pca .pca-row {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 6px 0;
+}
+.pca .pca-row.is-target,
+.pca .pca-old .is-target {
+  background: color-mix(in srgb, var(--c) 26%, transparent);
+}
+.pca-row em {
+  display: block;
+  margin-top: 2px;
+  color: var(--soft);
+  font-size: 15px;
+  font-style: normal;
+}
+.pca-pts {
+  color: var(--dusk);
+  font: 700 21px/1 var(--title, "Oswald", sans-serif);
+}
+.pca-old {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 18px 10px;
+  margin-top: 16px;
+}
+.pca .pca-old button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding: 4px 2px;
+  color: #d5dde5;
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: center;
 }
 /* узкое окно: в двух столбцах текст рвётся по слову */
 @media (max-width: 1000px) {
   .pca-rows.is-two {
     grid-template-columns: minmax(0, 1fr);
   }
+  .pca-goals > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pca-log {
+    gap: 32px;
+  }
 }
-.pca .pca-row {
-  display: grid;
-  grid-template-columns: 68px minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  padding: 6px 10px 6px 4px;
-  border-radius: 14px;
-}
-.pca .pca-row:hover,
-.pca .pca-old button:hover {
-  background: rgba(255, 255, 255, 0.07);
-}
-.pca .pca-row.is-target,
-.pca .pca-old .is-target {
-  background: rgba(246, 196, 83, 0.17);
-}
-.pca-row em {
-  display: block;
-  margin-top: 3px;
-  font-size: 13px;
-  font-style: normal;
-  color: #f6c453;
-}
-.pca-pts {
-  font:
-    500 16px/1 "Oswald",
-    sans-serif;
-  color: #c8d5e0;
-}
-.pca-old {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 14px 8px;
-  margin-top: 14px;
-}
-.pca .pca-old button {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 6px;
-  padding: 6px 2px;
-  border-radius: 12px;
-  text-align: center;
-  font-size: 13px;
-  line-height: 1.25;
-  color: #c8d5e0;
+@media (max-width: 760px) {
+  .pca-sum {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pca-num b {
+    font-size: 76px;
+  }
+  .pca-log {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: 6px;
+  }
+  /* лента месяцев прилипает под полосой поиска и сливается с ней */
+  .pca-rail {
+    z-index: 1;
+    top: var(--bar);
+    display: flex;
+    margin: 0 calc(-1 * var(--edge));
+    padding: 0 var(--edge);
+    overflow: auto hidden;
+    background: var(--deep);
+  }
+  .pca .pca-rail button {
+    flex: none;
+    min-height: 48px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .pca .pca-rail button[aria-current] {
+    border-bottom-color: var(--c);
+    background: none;
+  }
+  .pc-dialog :is(.pca-feed, .pca-none) h3 {
+    font-size: 30px;
+  }
+  .pca-day {
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .pca-day time b {
+    font-size: 34px;
+  }
+  .pca-day .pca-wd {
+    display: none;
+  }
+  .pca-day .pca-wd-s {
+    display: inline;
+  }
+  .pca .pca-row {
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .pca-row .ach-img {
+    width: 54px;
+    height: 54px;
+  }
+  .pca-old {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 /* окно награды: открывается и поверх досье (1000), и поверх листа новости */
@@ -3120,79 +2236,6 @@ html:has(.achm:not([hidden])) {
 }
 
 @media (max-width: 760px) {
-  .pca {
-    padding: 16px 14px;
-    border-radius: 20px;
-    background: linear-gradient(180deg, rgba(9, 15, 23, 0.9), rgba(6, 10, 16, 0.95) 420px);
-  }
-  .pca-sum {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .pca-num b {
-    font-size: 46px;
-  }
-  .pca-goals > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 7px;
-  }
-  .pca-log {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    margin-top: 12px;
-  }
-  .pca-order {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: auto;
-    margin-top: 22px;
-  }
-  .pca .pca-order button {
-    min-height: 40px;
-    text-align: center;
-  }
-  /* лента месяцев прилипает под панелью поиска и сливается с ней */
-  .pca-rail {
-    z-index: 1;
-    top: 60px;
-    display: flex;
-    gap: 4px;
-    max-width: none;
-    margin: 0 -14px;
-    padding: 8px 14px;
-    overflow: auto hidden;
-    background: #080d13;
-  }
-  .pca .pca-rail button {
-    flex: none;
-    gap: 7px;
-    padding: 10px 11px;
-    font-size: 14px;
-  }
-  .pca-day {
-    grid-template-columns: 46px minmax(0, 1fr);
-    gap: 8px;
-  }
-  .pca-day time b {
-    font-size: 27px;
-  }
-  .pca-day .pca-wd {
-    display: none;
-  }
-  .pca-day .pca-wd-s {
-    display: inline;
-  }
-  .pca .pca-row {
-    grid-template-columns: 54px minmax(0, 1fr) auto;
-    gap: 10px;
-    padding: 5px 4px 5px 0;
-  }
-  .pca-row .ach-img {
-    width: 54px;
-    height: 54px;
-  }
-  .pca-old {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .achm {
     padding: 10px;
   }

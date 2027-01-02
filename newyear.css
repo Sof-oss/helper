@@ -296,6 +296,10 @@ html.ny .home-hero {
 .ny-modal-frost-pin > .ny-modal-frost {
   border-radius: 26px 26px 0 0;
 }
+/* личное дело открывается во весь экран: углов у него нет */
+.pc-dialog > .ny-modal-frost-pin > .ny-modal-frost {
+  border-radius: 0;
+}
 .ny-mf-l,
 .ny-mf-r {
   position: absolute;

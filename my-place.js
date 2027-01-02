@@ -387,7 +387,7 @@
     '<circle class="ny-rank-core" cx="12" cy="12" r="2.2"/></svg>' +
     "<span><small>Особое звание · Новый год</small><b>Снежный сталкер</b></span></div>";
 
-  /* карточка игрока (player-card.js): «Это я» и «Сравнить» под шапкой «Личного дела» */
+  /* карточка игрока (player-card.js): «Это я» и «Сравнить» в сцене «Личного дела» */
   function initCard() {
     const curId = () => {
       const m = location.pathname.match(/^\/p\/([^/]+)/) || location.hash.match(/^#p=([^&]+)/);
@@ -409,28 +409,30 @@
       head.querySelectorAll(".hw-rank, .ny-rank").forEach(n => n.remove());
       if (mine && winterHunter()) h2.insertAdjacentHTML("afterend", NY_RANK);
       if (mine && pumpkinHunter()) h2.insertAdjacentHTML("afterend", HW_RANK);
-      head.insertAdjacentHTML(
-        "afterend",
-        '<div class="mp-card-acts"><button type="button" class="mp-btn' +
-          (mine ? " on" : " ghost") +
-          '" data-mp-card="me" aria-pressed="' +
-          mine +
-          '">' +
-          ICON.me +
-          (mine ? "Это вы" : "Это я") +
-          '</button><a class="mp-btn ghost" href="' +
-          compareHref(id, me && me.id) +
-          '">' +
-          ICON.vs +
-          (me && me.id && me.id !== id ? "Сравнить со мной" : "Сравнить") +
-          "</a>" +
-          (mine && nySeasonReady()
-            ? '<button type="button" class="mp-btn ny-pc-btn" data-mp-card="postcard">' +
-              ICON.postcard +
-              "Новогодняя открытка</button>"
-            : "") +
-          "</div>"
-      );
+      head
+        .querySelector(".pc-acts")
+        .insertAdjacentHTML(
+          "beforeend",
+          '<div class="mp-card-acts"><button type="button" class="mp-btn' +
+            (mine ? " on" : " ghost") +
+            '" data-mp-card="me" aria-pressed="' +
+            mine +
+            '">' +
+            ICON.me +
+            (mine ? "Это вы" : "Это я") +
+            '</button><a class="mp-btn ghost" href="' +
+            compareHref(id, me && me.id) +
+            '">' +
+            ICON.vs +
+            (me && me.id && me.id !== id ? "Сравнить со мной" : "Сравнить") +
+            "</a>" +
+            (mine && nySeasonReady()
+              ? '<button type="button" class="mp-btn ny-pc-btn" data-mp-card="postcard">' +
+                ICON.postcard +
+                "Новогодняя открытка</button>"
+              : "") +
+            "</div>"
+        );
     }
     let bodyObs = null;
     const hook = () => {

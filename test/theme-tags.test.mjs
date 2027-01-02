@@ -94,3 +94,18 @@ test("жетон в шапке лежит поверх новогодней ги
   };
   assert.ok(z(".theme-pick") > z(".ny-garland"), `${z(".theme-pick")} против ${z(".ny-garland")}`);
 });
+
+test("у каждой темы есть сталкер для «Личного дела»: в броне и в экзоскелете", () => {
+  const themes = [...read("ui.js").matchAll(/^ {2,}(?:\{ )?key: "([a-z]+)",(?: label:|$)/gm)].map(m => m[1]);
+  assert.equal(themes.length, 19);
+  const suits = read("player-card.js")
+    .match(/const SUITS =\s+"([^"]+)"/)[1]
+    .split(" ");
+  assert.deepEqual(suits.toSorted(), themes.toSorted());
+  const files = ["rookie", "zone", "zone-x", ...suits.flatMap(k => [k, k + "-x"])];
+  for (const f of files) assert.ok(fs.existsSync(path.join(ROOT, `assets/stalkers/${f}.webp`)), f);
+  /* площадка в карточке - та же, что у тройки «Топ-100» */
+  for (const k of suits)
+    for (const size of ["", "-m"])
+      assert.ok(fs.existsSync(path.join(ROOT, `assets/top100/${k}${size}.webp`)), k + size);
+});

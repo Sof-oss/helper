@@ -177,3 +177,19 @@ Single game asset on a fully transparent background: a tall military field stand
 ```text
 Wide cinematic establishing shot, painterly photorealistic concept art in the spirit of S.T.A.L.K.E.R., Chernobyl Exclusion Zone at dusk, strictly MONOCHROME neutral grey, full tonal range with a luminous misty sky and dark foreground. {scene} Layers of fog, rich detail, composition readable when small, main subject in the right half, calmer left half. No people, no text, no logos, no flags, no watermark, no frame.
 ```
+
+## Сталкеры «Личного дела» - `assets/stalkers/`
+
+Фигура стоит на площадке темы в карточке игрока. `<ключ>.webp` - броня группировки (10-24 уровень), `<ключ>-x.webp` - она же в экзоскелете
+(с 25 уровня), `rookie.webp` - новичок до 10 уровня, `zone.webp` и `zone-x.webp` - одиночки и группировки без своей темы. Фон прозрачный, кадр
+640×960, ступни на нижнем крае и по центру; новичок занимает 93% высоты, броня 96,5%, экзоскелет 100%.
+
+```text
+Full-body character concept art of one lone S.T.A.L.K.E.R.-style survivor standing still, for a game website hero. Photorealistic, gritty, cinematic, painterly detail, believable worn cloth, rubber and metal. Costume: {костюм в цветах группировки, противогаз или шлем закрывает лицо, оружие}. Camera: eye level at waist height, straight-on three-quarter front view, body turned slightly toward the left of the frame, head looking calmly past the viewer. Calm confident standing pose, both boots flat on the ground, feet on the same level. Entire figure visible from the top of the head to the soles of the boots, centered, filling 94% of the image height, nothing cropped, no part of the weapon cropped. Lighting: overcast dusk, soft dim light from the front so the costume colours are readable but moody and low-key, a thin warm pale rim light from behind on both shoulders and the head. Muted natural colours, deep shadows, no glow around the figure. Fully transparent background, clean crisp cut-out edges, no ground, no cast shadow, no smoke, no scenery, no text, no letters, no logos, no flags, no emblem, no blood.
+```
+
+Экзоскелет рисуется по готовой броне как по образцу, чтобы это был тот же человек:
+
+```text
+Redraw exactly the same character from the reference image as a hardened veteran: same faction colours, same mask and headgear style, same body direction, same lighting and same photorealistic painterly style, but now wearing a massive full-body powered exoskeleton armor in exactly the same colours and with the same coloured accents as the reference suit: thick chest and shoulder plates, mechanical frame along arms and legs, reinforced boots. Believable Soviet-industrial S.T.A.L.K.E.R. exoskeleton engineering: steel struts, hydraulic pistons, bolted plates, worn paint, scratches. Noticeably broader and more massive silhouette than the reference, calm standing pose, weapon held low, muzzle down, entire weapon inside the frame. Entire figure visible, nothing cropped. Fully transparent background, no ground, no cast shadow, no text, no logos, no glow.
+```

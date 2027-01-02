@@ -19,7 +19,7 @@ description: Для выгрузки игроков, рейтингов/стре
 - `build.js`: `build-factions.js` -> `build-awards-log.js` (догон в памяти) -> `build-shards.js` (индекс/шарды/обогащённые профили); `build-achievements.js` - `dist/achievements-data.json`.
 - `top100.html`, `top100.js`, `top100-sort.css`, `assets/top100/`: сцена с тройкой лидеров на площадке темы (`--podium`, `podium.css`), таблица с 4-го места, шкала мест. CSS подключён и на /achievements: новые правила - с `:not(.achp-content)`. Держи инструменты HTML и `SHELL_HTML` согласованными. `top100-common.js`: глобальные `TOP100_TABS`, `fmt/esc/escAttr/norm` (eslint.config.mjs).
 - `zone-players.js/.css`: `ZonePlayers`, поиск/загрузка/getMe/setMe. `my-place.js/.css`: главная и /top100; «Это я»/«Сравнить» в карточке подключаются на /top100.
-- `player-card.js/.css`: `data-pc-tab`, показатели/достижения/активность/нашивки на главной, /top100, /factions, /achievements.
+- `player-card.js/.css`: `data-pc-tab`, показатели/достижения/активность/нашивки на главной, /top100, /factions, /achievements. Окно во весь экран: сцена - картина `assets/top100/<тема>` (у группировок без темы красится в их цвет, у одиночек - тема сайта), фигура - `assets/stalkers/<тема>.webp`, с 25 уровня `<тема>-x.webp`, до 10 `rookie.webp`, без своей темы `zone*.webp`. Новая тема: добавь ключ в `SUITS` и обе картинки (проверяет тест). Клик по показателю, периоду или вкладке меняет только `#pcTab` (`renderTab`), сцена не перерисовывается. Шапка в /compare - прежняя, её стили в `compare.css`.
 - `compare.html/.js/.css`; `achievements.html`, `achievements-page.js/.css`, общий расчёт `achievements.js`; ручные нашивки `awards.js`/`assets/awards/*.svg`.
 - `build-previews.js` - /p и OG; `404.html` - fallback /p -> /top100#p.
 

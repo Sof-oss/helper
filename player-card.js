@@ -22,6 +22,26 @@
     { key: "all", label: "За всё время" }
   ];
   const TAB = Object.fromEntries(TOP100_TABS.map(t => [t.key, t]));
+  /* Сталкер на площадке: снаряжение растёт с уровнем. До 10 - куртка новичка, дальше броня своей группировки,
+     с 25 - она же в экзоскелете. Картинки: assets/stalkers/<тема>.webp и <тема>-x.webp; zone - одиночки
+     и группировки без своей темы. Промпты - tools/theme-bg-prompts.md. */
+  const GEAR = [
+    { level: 10, text: "броня" },
+    { level: 25, text: "экзоскелет" }
+  ];
+  const SUITS =
+    "merc dolg svoboda science monolith rassvet loners traders renegades clearsky bandits military varta mercs mstalkers authority iig karateli vartaii".split(
+      " "
+    );
+  function stalkerImg(level, key) {
+    if (level < GEAR[0].level) return "/assets/stalkers/rookie.webp";
+    return "/assets/stalkers/" + (SUITS.includes(key) ? key : "zone") + (level < GEAR[1].level ? "" : "-x") + ".webp";
+  }
+  /* площадка «Топ-100» в теме группировки игрока; у остальных - в теме сайта */
+  function sceneOf(key) {
+    const t = SUITS.includes(key) ? key : document.documentElement.dataset.theme;
+    return "/assets/top100/" + (SUITS.includes(t) ? t : "merc");
+  }
   /* нашивка группировки: каноничная эмблема из ui.js, для остальных - щиток в цвете группировки с буквой */
   function patchSvg(g, color, nick) {
     const e = g && window.__factionEmblem && window.__factionEmblem(g);
@@ -260,9 +280,9 @@
   function initActivityChart(chart, days) {
     if (days.length > 1) {
       chart.innerHTML = `<div class="pc-act-periods" role="group" aria-label="Период графика">
-          ${days.length > 7 ? '<button type="button" data-days="7">7 дней</button>' : ""}
-          ${days.length > 30 ? '<button type="button" data-days="30">30 дней</button>' : ""}
-          <button type="button" data-days="0">Всё время</button></div>
+          ${days.length > 7 ? '<button type="button" class="pc-pbtn" data-days="7">За неделю</button>' : ""}
+          ${days.length > 30 ? '<button type="button" class="pc-pbtn" data-days="30">За месяц</button>' : ""}
+          <button type="button" class="pc-pbtn" data-days="0">За всё время</button></div>
           <div class="pc-act-scrub"><button type="button" data-step="-1" aria-label="Предыдущий день">‹</button>
           <div class="pc-act-read" aria-live="polite"></div><button type="button" data-step="1" aria-label="Следующий день">›</button></div>
           <div class="pc-act-scale"><span>100</span><span>50</span><span>0</span><div class="pc-act-plot"></div></div>
@@ -367,7 +387,8 @@
     document.body.insertAdjacentHTML(
       "beforeend",
       '<div class="pc-overlay" id="pcOverlay" hidden><div class="pc-dialog" role="dialog" aria-modal="true" aria-labelledby="pcTitle" tabindex="-1">' +
-        '<div class="pc-bar"><label class="pc-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="pcSearch" type="search" placeholder="Найти игрока по нику" autocomplete="off" aria-label="Найти игрока по нику" aria-controls="pcSuggest"></label>' +
+        '<div class="pc-bar"><label class="pc-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="pcSearch" type="search" placeholder="Найти игрока" autocomplete="off" aria-label="Найти игрока по нику" aria-controls="pcSuggest"></label>' +
+        '<b class="pc-bar-name" id="pcBarName" aria-hidden="true"></b>' +
         '<button type="button" class="pc-icon-btn" id="pcShare" title="Скопировать ссылку на карточку" aria-label="Скопировать ссылку на карточку" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></button>' +
         '<button type="button" class="pc-icon-btn" id="pcClose" title="Закрыть" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
         '<ul class="pc-suggest" id="pcSuggest" role="listbox" hidden></ul></div>' +
@@ -375,7 +396,7 @@
     );
     root = document.getElementById("pcOverlay");
     root.addEventListener("click", e => {
-      if (e.target.closest(".pc-act-chip, .pc-act-hide")) {
+      if (e.target.closest(".pc-act-num, .pc-act-hide")) {
         toggleActivity(root.querySelector(".pc-act-num"));
         return;
       }
@@ -399,24 +420,21 @@
       const m = e.target.closest("[data-pc-metric]");
       if (m) {
         metric = m.dataset.pcMetric;
-        renderCard();
+        renderTab();
+        root.querySelector(`[data-pc-metric="${metric}"]`).focus({ preventScroll: true });
         return;
       }
       const per = e.target.closest("[data-pc-period]");
       if (per) {
         period = per.dataset.pcPeriod;
-        renderCard();
+        renderTab();
+        root.querySelector(`[data-pc-period="${period}"]`).focus({ preventScroll: true });
         return;
       }
       const tabBtn = e.target.closest("[data-pc-tab]");
       if (tabBtn) {
         cardTab = tabBtn.dataset.pcTab === "achievements" ? "achievements" : "stats";
-        const visible = root.querySelector("#pcActivity:not([hidden])");
-        renderCard();
-        if (visible) {
-          root.querySelector("#pcActivity").replaceWith(visible);
-          root.querySelector(".pc-act-num").setAttribute("aria-expanded", "true");
-        }
+        renderTab();
         root.querySelector(`.pc-card-tab[data-pc-tab="${cardTab}"]`)?.focus({ preventScroll: true });
         if (cardTab === "achievements") requestBoard(openSeq);
         return;
@@ -450,11 +468,17 @@
     dialog.addEventListener(
       "scroll",
       () => {
+        stick();
         cancelAnimationFrame(tick);
         tick = requestAnimationFrame(markMonth);
       },
       { passive: true }
     );
+    /* сцена чуть отзывается на мышь: сталкер ближе, площадка дальше */
+    if (matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches)
+      dialog.addEventListener("pointermove", e => {
+        root.querySelector(".pc-head")?.style.setProperty("--mx", ((e.clientX / innerWidth) * 2 - 1).toFixed(2));
+      });
     const inp = document.getElementById("pcSearch");
     inp.addEventListener("input", () => suggest(inp.value));
     inp.addEventListener("keydown", e => {
@@ -485,6 +509,13 @@
       }
     });
     return root;
+  }
+  /* сцена ушла вверх: под кнопками окна встаёт полоса с ником */
+  function stick() {
+    const dialog = root.querySelector(".pc-dialog");
+    const name = root.querySelector("#pcTitle");
+    const top = dialog.getBoundingClientRect().top + root.querySelector(".pc-bar").offsetHeight;
+    dialog.classList.toggle("pc-stuck", !!name && name.getBoundingClientRect().bottom < top);
   }
   function suggest(q) {
     const list = document.getElementById("pcSuggest"),
@@ -562,15 +593,11 @@
     else prompt("Ссылка на карточку:", url);
   }
 
-  /* цвет и фото базы группировки - фон всего окна (за стеклом), а не только шапки */
-  function skin(color, bg) {
-    const dlg = root && root.querySelector(".pc-dialog");
-    if (!dlg) return;
-    if (color) dlg.style.setProperty("--f", color);
-    else dlg.style.removeProperty("--f");
-    if (bg) dlg.style.setProperty("--bg", bg);
-    else dlg.style.removeProperty("--bg");
-    dlg.classList.toggle("no-bg", !bg);
+  /* окно красится в цвет группировки; у одиночек - в цвет темы сайта */
+  function skin(color) {
+    const dialog = root.querySelector(".pc-dialog");
+    if (color) dialog.style.setProperty("--c", color);
+    else dialog.style.removeProperty("--c");
   }
 
   let openSeq = 0;
@@ -592,7 +619,8 @@
         if (opts && opts.tab) cardTab = opts.tab === "achievements" ? "achievements" : "stats";
         document.getElementById("pcShare").hidden = !id;
         if (!id) {
-          skin(null, "");
+          skin(null);
+          document.getElementById("pcBarName").textContent = "";
           body.innerHTML =
             '<div class="pc-empty"><b>Карточки игроков</b><p>Найдите любого игрока по нику: показатели, места во всех рейтингах, прирост и история группировок.</p></div>';
           const inp = document.getElementById("pcSearch");
@@ -615,7 +643,7 @@
       })
       .then(loadedId => {
         if (!loadedId || seq !== openSeq) return;
-        renderCard();
+        renderCard(true);
 
         if (cardTab === "achievements") requestBoard(seq);
         if (!actData)
@@ -634,6 +662,7 @@
         history.replaceState(null, "", "/p/" + encodeURIComponent(loadedId));
         root.querySelector(".pc-dialog").focus({ preventScroll: true });
         root.querySelector(".pc-dialog").scrollTop = 0;
+        stick();
         if (opts?.award && cardTab === "achievements") {
           const jump = () => {
             if (seq === openSeq && cardTab === "achievements") showAward(opts.award);
@@ -658,41 +687,26 @@
     }
     return pts;
   }
-  function spark(pts, color) {
-    if (pts.length < 2)
-      return (
-        '<svg class="pc-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24H100" stroke="' +
-        color +
-        '" stroke-opacity=".35" stroke-dasharray="3 3"/></svg>'
-      );
+  function spark(pts) {
+    if (pts.length < 2) return '<svg class="pc-spark" viewBox="0 0 100 28" aria-hidden="true"></svg>';
     const t0 = pts[0][0],
-      t1 = pts[pts.length - 1][0] || t0 + 1,
+      t1 = pts.at(-1)[0],
       vs = pts.map(p => p[1]),
       mn = Math.min(...vs),
       mx = Math.max(...vs);
     const X = t => ((t - t0) / (t1 - t0 || 1)) * 100,
-      Y = v => (mx === mn ? 14 : 26 - ((v - mn) / (mx - mn)) * 22);
+      Y = v => (mx === mn ? 14 : 26 - ((v - mn) / (mx - mn)) * 24);
     const d = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
-    return (
-      '<svg class="pc-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="' +
-      d +
-      'V28H0Z" fill="' +
-      color +
-      '" fill-opacity=".14"/><path d="' +
-      d +
-      '" fill="none" stroke="' +
-      color +
-      '" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>'
-    );
+    return `<svg class="pc-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
   }
-  function bigChart(pts, color, label) {
+  function bigChart(pts, label) {
     if (pts.length < 2)
       return '<div class="pc-chart-empty">График появится после следующих обновлений рейтинга - пока известна одна точка.</div>';
     const narrow = window.innerWidth < 600,
       W = narrow ? 360 : 600,
-      H = narrow ? 190 : 180,
-      PL = 8,
-      PR = 8,
+      H = narrow ? 200 : 330,
+      PL = 2,
+      PR = narrow ? 58 : 66,
       PT = 14,
       PB = 24;
     const t0 = pts[0][0],
@@ -703,18 +717,12 @@
     const X = t => PL + ((t - t0) / (t1 - t0 || 1)) * (W - PL - PR),
       Y = v => (mx === mn ? (PT + H - PB) / 2 : H - PB - ((v - mn) / (mx - mn)) * (H - PT - PB));
     const d = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+    /* точки видны, пока их немного; при длинной истории остаётся последняя, остальные - только подсказки */
+    const few = pts.length <= 31;
     const dots = pts
       .map(
-        p =>
-          '<circle cx="' +
-          X(p[0]).toFixed(1) +
-          '" cy="' +
-          Y(p[1]).toFixed(1) +
-          '" r="3"><title>' +
-          dateFmt(p[0]) +
-          ": " +
-          fmt(p[1]) +
-          "</title></circle>"
+        (p, i) =>
+          `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${i === pts.length - 1 ? 4.5 : few ? 3 : 6}"${few || i === pts.length - 1 ? "" : ' class="pc-hit"'}><title>${dateFmt(p[0])}: ${fmt(p[1])}</title></circle>`
       )
       .join("");
     /* подписи оси времени: полночь по Москве между первой и последней точкой, без наложения на крайние даты */
@@ -747,17 +755,10 @@
           "</text>"
       )
       .join("");
-    /* середина шкалы значений - третья подпись по вертикали */
-    const midVal =
-      mx - mn > 2
-        ? '<text x="' +
-          (W - PR) +
-          '" y="' +
-          (Y((mx + mn) / 2) - 4).toFixed(1) +
-          '" text-anchor="end" class="pc-val pc-val-mid">' +
-          fmt(Math.round((mx + mn) / 2)) +
-          "</text>"
-        : "";
+    /* шкала значений - справа от графика: верх, середина, низ */
+    const scale = (mx === mn ? [mx] : mx - mn > 2 ? [mx, Math.round((mx + mn) / 2), mn] : [mx, mn])
+      .map(v => `<text x="${W - PR + 12}" y="${(Y(v) + 4.5).toFixed(1)}" class="pc-val">${fmt(v)}</text>`)
+      .join("");
     return (
       '<svg class="pc-chart" viewBox="0 0 ' +
       W +
@@ -769,8 +770,6 @@
       fmt(vs[0]) +
       " до " +
       fmt(vs[vs.length - 1]) +
-      '" style="--c:' +
-      color +
       '">' +
       '<line x1="' +
       PL +
@@ -803,20 +802,6 @@
             '" class="pc-grid2"/>'
         )
         .join("") +
-      pts
-        .map(
-          q =>
-            '<line x1="' +
-            X(q[0]).toFixed(1) +
-            '" x2="' +
-            X(q[0]).toFixed(1) +
-            '" y1="' +
-            PT +
-            '" y2="' +
-            (H - PB) +
-            '" class="pc-grid2"/>'
-        )
-        .join("") +
       '<path d="' +
       d +
       "L" +
@@ -845,17 +830,7 @@
       dateShort(t1) +
       "</text>" +
       ticks +
-      midVal +
-      '<text x="' +
-      (W - PR) +
-      '" y="' +
-      (Y(mx) - 4) +
-      '" text-anchor="end" class="pc-val">' +
-      fmt(mx) +
-      "</text>" +
-      (mx !== mn
-        ? '<text x="' + (W - PR) + '" y="' + (Y(mn) - 4) + '" text-anchor="end" class="pc-val">' + fmt(mn) + "</text>"
-        : "") +
+      scale +
       "</svg>"
     );
   }
@@ -1096,409 +1071,282 @@
     return html + "</div></div></div>";
   }
 
-  function renderCard() {
+  const patch = (g, cls) => (window.__factionPatch ? window.__factionPatch(g, factionColor(g), cls) : "");
+
+  function awardsOf(p) {
+    const ZA = window.ZoneAchievements;
+    const leaderInfo = p.leaderInfo ?? actData?.leaders?.[cur];
+    return ZA ? ZA.evaluate(p, { metrics: data.metrics, bosses: data.bosses, dates: data.dates, leaderInfo }) : null;
+  }
+
+  /* Лучшее место в первой сотне - крупной цифрой за спиной сталкера, как у тройки «Топ-100» */
+  function bestPlace(p) {
+    const places = data.metrics
+      .map((key, i) => ({ key, r: p.r[i] }))
+      .filter(x => x.r && x.r <= 100 && TAB[x.key])
+      .sort((a, b) => a.r - b.r || TOP100_TABS.indexOf(TAB[a.key]) - TOP100_TABS.indexOf(TAB[b.key]));
+    if (!places.length) return "";
+    const same = places.filter(x => x.r === places[0].r);
+    return (
+      `<p class="pc-place${same[0].r <= 3 ? " is-top" : ""}" style="--n:${String(same[0].r).length}"><small>Лучшее место</small>` +
+      `<b>${same[0].r}</b><span>${same
+        .slice(0, 2)
+        .map(x => esc(TAB[x.key].label))
+        .join("<br>")}</span></p>`
+    );
+  }
+
+  /* нашивки, выданные вручную (awards.js): ID игрока -> список нашивок */
+  function specialAwards() {
+    const AW = window.ZONE_AWARDS || {};
+    const list = ((AW.players && AW.players[cur]) || [])
+      .map(k => AW.types && AW.types[k])
+      .filter(a => a && a.name && a.icon);
+    if (!list.length) return "";
+    return (
+      '<ul class="pc-awards" aria-label="Особые нашивки">' +
+      list
+        .map(
+          a =>
+            `<li><img src="${escAttr(a.icon)}" alt="" width="40" height="45" decoding="async">` +
+            `<span><b>${esc(a.name)}</b>${a.desc ? `<small>${esc(a.desc)}</small>` : ""}</span></li>`
+        )
+        .join("") +
+      "</ul>"
+    );
+  }
+
+  /* активность за неделю - та же, что в штабе группировки (faction-card.js): build-factions.js считает
+     её для всех игроков выгрузки и кладёт в factions-cards.json (players). Число появляется, когда
+     данные дойдут (loadAct перерисовывает карточку), под ним - график и личный расклад по показателям. */
+  function activityParts() {
+    const row = actData && actData.players ? actData.players[String(cur)] : null;
+    if (!row) return ["", ""];
+    const parts = [];
+    if (row.length > 1 && Array.isArray(actData.actAnchors))
+      actData.actAnchors.forEach((anchor, i) => {
+        const gain = row[1 + i];
+        if (!(gain > 0 && anchor > 0)) return;
+        const t = TAB[actData.actMetrics[i]];
+        parts.push([t ? t.label : actData.actMetrics[i], gain, Math.min(100, Math.round((gain / anchor) * 100))]);
+      });
+    const breakdown = parts.length
+      ? `<ul class="pc-act-pop-list">${parts.map(([name, gain, points]) => `<li><span>${esc(name)}</span><b>+${fmt(gain)} (${points})</b></li>`).join("")}</ul>`
+      : "<p>За последние 7 дней прироста не было.</p>";
+    return [
+      `<div><dt>Активность</dt><dd><button type="button" class="pc-act-num" title="График по дням" aria-label="Активность: ${fmt(row[0])} из 100. График по дням" aria-expanded="false" aria-controls="pcActivity">
+        ${fmt(row[0])}<svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 12L7 5L11 9L19 1"/></svg></button></dd><dd class="pc-sub">из 100 за неделю</dd></div>`,
+      `<section id="pcActivity" hidden aria-label="Динамика активности">
+        <div class="pc-act-top"><h3>Активность по дням</h3><button type="button" class="pc-icon-btn pc-act-hide" aria-label="Свернуть график"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <div class="pc-act-chart"></div>
+        <details><summary>Разбор текущего балла · ${fmt(row[0])} из 100</summary>${breakdown}</details></section>`
+    ];
+  }
+
+  const nickHtml = n => esc(n).replace(/\p{Extended_Pictographic}\uFE0F?/gu, emoji => `<i class="pc-emo">${emoji}</i>`);
+
+  /* fresh - карточку только что открыли: сталкер выходит из тумана. Дорисовка активности сцену не повторяет. */
+  function renderCard(fresh) {
     const p = data.players[cur];
     if (!p) return;
+    const emb = p.g && window.__factionEmblem ? window.__factionEmblem(p.g) : null;
+    const key = emb ? emb.key : "";
+    const color = p.g ? factionColor(p.g) : "";
+    const scene = sceneOf(key);
+    /* группировка без своей темы: та же площадка, но в её цвет */
+    const tinted = !!p.g && !SUITS.includes(key);
+    const nick = [...p.n].length;
+    const open = root.querySelector("#pcActivity:not([hidden])");
+    const [actFact, actPanel] = activityParts();
+    const achEval = awardsOf(p);
+    const sum = achEval && achEval.summary;
+    const gear = GEAR.find(g => p.l < g.level);
+    const fact = (name, value, sub) => `<div><dt>${name}</dt><dd>${value}</dd><dd class="pc-sub">${sub}</dd></div>`;
+    const tab = (name, label) =>
+      `<button type="button" class="pc-card-tab${cardTab === name ? " active" : ""}" role="tab" aria-selected="${cardTab === name}" aria-controls="pcTab" data-pc-tab="${name}">${label}</button>`;
+
+    skin(color);
+    document.getElementById("pcBarName").textContent = p.n;
+    document.getElementById("pcBody").innerHTML =
+      `<header class="pc-head${fresh ? " is-fresh" : ""}${p.off ? " is-off" : ""}${tinted ? " is-tinted" : ""}" style="--wide:url(${scene}.webp);--tall:url(${scene}-m.webp);--who:url(${stalkerImg(p.l, key)})">` +
+      '<div class="pc-stage" aria-hidden="true">' +
+      bestPlace(p) +
+      (p.g ? `<i class="fx-flag pc-flag" style="--fx:${escAttr(color)}">${patchSvg(p.g, color, p.n)}</i>` : "") +
+      '<i class="pc-stalker"></i></div>' +
+      '<div class="pc-id">' +
+      (p.g
+        ? `<a class="pc-faction" href="/factions" data-fc-name="${escAttr(p.g)}" title="Открыть штаб группировки">${patch(p.g, "pc-fac-emb")}${esc(p.g)}</a>`
+        : '<span class="pc-faction">Одиночка</span>') +
+      `<h2 id="pcTitle"${nick > 22 ? ' class="is-long"' : nick > 13 ? ' class="is-mid"' : ""}>${nickHtml(p.n)}</h2>` +
+      '<p class="pc-meta">' +
+      (achEval ? window.ZoneAchievements.rankBadgeHtml(sum.rankTitle) : "") +
+      (p.z ? `<span>в Зоне ${esc(p.z)}</span>` : "") +
+      `<span class="pc-signal${p.off ? " off" : ""}"><i></i>${p.off ? "Сигнал потерян" : "Сигнал активен"}</span></p>` +
+      '<dl class="pc-facts">' +
+      fact("Уровень", p.l, gear ? `с ${gear.level} - ${gear.text}` : "в экзоскелете") +
+      actFact +
+      (sum
+        ? fact(
+            "Достижения",
+            `<button type="button" class="pc-dossier-ach" data-pc-tab="achievements" title="Открыть вкладку достижений">${sum.unlocked}</button>`,
+            `из ${sum.total}, ${fmt(sum.earnedPoints)} очк.`
+          )
+        : "") +
+      "</dl>" +
+      specialAwards() +
+      '<div class="pc-acts"></div></div></header>' +
+      (achEval
+        ? '<div class="pc-card-tabs" role="tablist" aria-label="Разделы личного дела">' +
+          tab("stats", "Показатели") +
+          tab("achievements", `Достижения <span class="pc-card-tab-num">${sum.unlocked}</span>`) +
+          "</div>"
+        : "") +
+      actPanel +
+      '<div id="pcTab"></div><p class="pc-foot"><span>Личное дело №' +
+      esc(String(cur).padStart(6, "0")) +
+      ", история с " +
+      dateFmt(data.dates[0]) +
+      "</span><span>Обновлено " +
+      esc(data.updated || "") +
+      " МСК</span></p>";
+    if (open && actPanel) {
+      root.querySelector("#pcActivity").replaceWith(open);
+      root.querySelector(".pc-act-num").setAttribute("aria-expanded", "true");
+    }
+    renderTab();
+  }
+
+  function renderTab() {
+    const p = data.players[cur];
+    if (!p) return;
+    for (const b of root.querySelectorAll(".pc-card-tab")) {
+      const on = b.dataset.pcTab === cardTab;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", String(on));
+    }
+    const achEval = cardTab === "achievements" ? awardsOf(p) : null;
+    document.getElementById("pcTab").innerHTML = achEval ? renderAchievements(achEval) : renderStats(p);
+  }
+
+  function renderStats(p) {
     const M = data.metrics,
       last = data.dates.length - 1;
     const pers = availablePeriods();
     if (!pers.some(x => x.key === period)) period = pers.length ? pers[0].key : null;
     const per = PERIODS.find(x => x.key === period),
       bi = per ? baseIndex(per) : null;
-    const color = factionColor(p.g);
-
-    const delta = mi => {
-      if (bi === null) return null;
-      const was = valueAt(p, mi, bi);
-      if (was === null) return undefined; // в начале периода данных нет
-      return cur_(p, mi) - was;
-    };
-    const deltaMarkup = dv =>
-      dv === null
-        ? ""
-        : dv === undefined
-          ? '<span class="pc-delta new">нет данных</span>'
-          : dv
-            ? '<span class="pc-delta ' +
-              (dv > 0 ? "up" : "down") +
-              '">' +
-              (dv > 0 ? "▲ " : "▼ ") +
-              fmt(Math.abs(dv)) +
-              "</span>"
-            : '<span class="pc-delta same">без изменений</span>';
-
     const order = TOP100_TABS.map(t => t.key)
       .filter(k => M.includes(k))
       .concat("level");
+    if (!order.includes(metric)) metric = "reputation";
+
+    const delta = mi => {
+      if (bi === null) return "";
+      const was = valueAt(p, mi, bi);
+      if (was === null) return '<span class="pc-delta">нет данных</span>'; // в начале периода данных нет
+      const dv = cur_(p, mi) - was;
+      return `<span class="pc-delta${dv > 0 ? " up" : dv < 0 ? " down" : ""}">${dv ? signed(dv) : "0"}</span>`;
+    };
+
+    /* выбранный показатель: график стоит сразу за его строкой (телефон), на компьютере - справа от списка */
+    const chart = () => {
+      const mi = metricIndex(metric),
+        t = metaOf(metric),
+        pts = series(p, mi),
+        rank = mi >= 0 ? p.r[mi] : null;
+      const days = pts.length > 1 ? (pts.at(-1)[0] - pts[0][0]) / DAY : 0;
+      const facts = [
+        mi < 0 ? "" : rank ? `<span><b>${fmt(rank)}</b>-е место</span>` : "<span>не в рейтинге</span>",
+        days >= 1
+          ? `<span>в среднем <b>${signed(Math.round((pts.at(-1)[1] - pts[0][1]) / days))}</b> в сутки</span>`
+          : ""
+      ];
+      return (
+        `<section class="pc-chart-box" id="pcChart"><h3>${esc(t.label)}</h3><p class="pc-chart-meta">${facts.join("")}</p>` +
+        bigChart(pts, t.label) +
+        "</section>"
+      );
+    };
     const tiles = order
       .map(k => {
         const mi = metricIndex(k),
-          t = metaOf(k),
+          on = k === metric,
           rank = mi >= 0 ? p.r[mi] : null;
         return (
-          '<button type="button" class="pc-tile' +
-          (k === metric ? " active" : "") +
-          '" data-pc-metric="' +
-          k +
-          '" aria-pressed="' +
-          (k === metric) +
-          '" style="--c:' +
-          t.accent +
-          '">' +
-          '<span class="pc-tile-top"><span class="pc-tile-lbl">' +
-          esc(t.label) +
-          "</span>" +
-          (rank
-            ? '<span class="pc-rank' +
-              (rank <= 3 ? " medal m" + rank : rank <= 100 ? " top" : "") +
-              '" title="Место в рейтинге">#' +
-              fmt(rank) +
-              "</span>"
-            : "") +
-          "</span>" +
-          "<b>" +
-          fmt(cur_(p, mi)) +
-          "</b>" +
-          deltaMarkup(delta(mi)) +
-          spark(series(p, mi), t.accent) +
-          "</button>"
+          `<button type="button" class="pc-tile${on ? " active" : ""}" data-pc-metric="${k}" aria-pressed="${on}">` +
+          `<span class="pc-rank${rank && rank <= 100 ? " top" : ""}"${rank ? ' title="Место в рейтинге"' : ""}>${rank ? fmt(rank) : mi < 0 ? "" : "-"}</span>` +
+          `<span class="pc-tile-lbl">${esc(metaOf(k).label)}</span>${spark(series(p, mi))}` +
+          `<b>${fmt(cur_(p, mi))}</b>${delta(mi)}</button>` +
+          (on ? chart() : "")
         );
       })
       .join("");
 
-    /* выбранный показатель крупно */
-    if (metricIndex(metric) < -1) metric = "reputation";
-    const mi = metricIndex(metric),
-      t = metaOf(metric),
-      pts = series(p, mi);
-    let perDay = "";
-    if (pts.length > 1) {
-      const days = (pts[pts.length - 1][0] - pts[0][0]) / DAY;
-      if (days >= 1)
-        perDay =
-          "<span>В среднем <b>" +
-          signed(Math.round((pts[pts.length - 1][1] - pts[0][1]) / days)) +
-          "</b> в сутки</span>";
-    }
-    const rank = mi >= 0 ? p.r[mi] : null;
-    const chart =
-      '<section class="pc-section pc-chart-box" style="--c:' +
-      t.accent +
-      '"><div class="pc-sec-head"><h3><span class="pc-sec-pre">Динамика ·</span> ' +
-      esc(t.label) +
-      '</h3><div class="pc-chart-meta">' +
-      (mi < 0
-        ? ""
-        : rank
-          ? "<span>Место <b>" + fmt(rank) + "</b>" + (rank <= 100 ? " · в топ-100" : "") + "</span>"
-          : "<span>Не в рейтинге</span>") +
-      perDay +
-      '</div></div><div class="pc-screen">' +
-      bigChart(pts, t.accent, t.label) +
-      "</div></section>";
-
-    /* боссы */
+    /* боссы: черта под строкой - доля от самого частого */
     let bosses = "";
     if (data.bosses && data.bosses.length) {
       const mx = Math.max(1, ...p.b);
       bosses =
-        '<section class="pc-section pc-bosses"><div class="pc-sec-head"><h3>Боссы</h3><span class="pc-sub">Уничтожено <b>' +
-        fmt(p.v[M.indexOf("bosses")]) +
-        '</b></span></div><ul class="pc-bars">' +
+        `<section class="pc-section"><h3>Боссы <span>${fmt(p.v[M.indexOf("bosses")])}</span></h3><ul class="pc-bars">` +
         data.bosses
-          .map((b, i) => ({ b: b, v: p.b[i] }))
+          .map((name, i) => ({ name, v: p.b[i] }))
           .sort((a, b) => b.v - a.v)
           .map(
             x =>
-              "<li" +
-              (x.v ? "" : ' class="zero"') +
-              "><span>" +
-              esc(x.b) +
-              '</span><i style="--w:' +
-              ((x.v / mx) * 100).toFixed(1) +
-              '%"></i><b>' +
-              fmt(x.v) +
-              "</b></li>"
+              `<li${x.v ? "" : ' class="zero"'} style="--p:${((x.v / mx) * 100).toFixed(1)}%"><span>${esc(x.name)}</span><b>${fmt(x.v)}</b></li>`
           )
           .join("") +
         "</ul></section>";
     }
 
     /* группировки и ники */
-    const gh = p.gh || [];
-    let fac;
-    const tlPatch = (name, col) =>
-      '<span class="pc-tl-emb" aria-hidden="true">' +
-      (window.__factionPatch ? window.__factionPatch(name, col) : patchSvg(name, col, p.n)) +
-      "</span>";
-    if (!gh.length)
-      fac =
-        '<li class="pc-tl-item now">' +
-        tlPatch(p.g, color) +
-        "<div><b>" +
-        (p.g ? esc(p.g) : "Без группировки") +
-        "</b><small>по последней выгрузке</small></div></li>";
-    else
-      fac = gh
-        .slice()
-        .reverse()
-        .map((g, i, arr) => {
-          const from = data.dates[g[0]],
-            isFirst = i === arr.length - 1,
-            to = i ? data.dates[arr[i - 1][0]] : null;
-          /* когда вступил в первую известную группировку, неизвестно - знаем только, что уже был в ней на эту дату */
-          const since = isFirst ? (g[1] ? "как минимум с " : "на ") + dateFmt(from) : "с " + dateFmt(from);
-          return (
-            '<li class="pc-tl-item' +
-            (i ? "" : " now") +
-            '">' +
-            tlPatch(g[1], factionColor(g[1])) +
-            "<div><b>" +
-            (g[1] ? esc(g[1]) : "Без группировки") +
-            "</b><small>" +
-            since +
-            (to ? " по " + dateFmt(to) : " · сейчас") +
-            "</small></div></li>"
-          );
-        })
-        .join("");
-    const nicks = (p.nh || []).length
-      ? '<p class="pc-nicks">Смена позывного: ' +
-        p.nh
-          .map(x => esc(x[1]) + " → " + esc(x[2]) + " <small>(" + dateFmt(data.dates[x[0]]) + ")</small>")
-          .join("; ") +
-        "</p>"
-      : "";
-    const faction =
-      '<section class="pc-section"><div class="pc-sec-head"><h3>Послужной список</h3><span class="pc-sub">группировки</span></div><ul class="pc-tl">' +
-      fac +
-      "</ul>" +
-      nicks +
-      "</section>";
+    const stay = (g, when, now) =>
+      `<li${now ? ' class="now"' : ""}>${patch(g, "pc-tl-emb") || `<span class="pc-tl-emb">${patchSvg(g, factionColor(g), p.n)}</span>`}` +
+      `<span>${g ? esc(g) : "Без группировки"}</span><small>${when}</small></li>`;
+    const gh = (p.gh || []).slice().reverse();
+    const service = gh.length
+      ? gh
+          .map((g, i) => {
+            const from = dateFmt(data.dates[g[0]]),
+              first = i === gh.length - 1;
+            /* когда вступил в первую известную группировку, неизвестно - знаем только, что уже был в ней на эту дату */
+            const since = first ? (g[1] ? "как минимум с " : "на ") + from : "с " + from;
+            return stay(g[1], since + (i ? " по " + dateFmt(data.dates[gh[i - 1][0]]) : ", сейчас"), !i);
+          })
+          .join("")
+      : stay(p.g, "по последней выгрузке", true);
+    const nicks = (p.nh || [])
+      .map(
+        x =>
+          `<li><span>${esc(x[1])} <i aria-label="стал">→</i> ${esc(x[2])}</span><small>${dateFmt(data.dates[x[0]])}</small></li>`
+      )
+      .join("");
 
-    const periodBtns =
-      pers.length > 0
+    return (
+      '<div class="pc-tools">' +
+      (pers.length
         ? '<div class="pc-periods" role="group" aria-label="Прирост за период">' +
           pers
             .map(
               x =>
-                '<button type="button" class="top100-tab' +
-                (x.key === period ? " active" : "") +
-                '" data-pc-period="' +
-                x.key +
-                '" aria-pressed="' +
-                (x.key === period) +
-                '">' +
-                x.label +
-                "</button>"
+                `<button type="button" class="pc-pbtn${x.key === period ? " active" : ""}" data-pc-period="${x.key}" aria-pressed="${x.key === period}">${x.label}</button>`
             )
             .join("") +
           "</div>"
-        : "";
-    const fromTxt =
-      bi !== null
-        ? '<p class="pc-period-note">Прирост с ' +
-          stamp(data.dates[bi]) +
-          " по " +
-          stamp(data.dates[last]) +
-          " (МСК)</p>"
-        : '<p class="pc-period-note">Прирост появится после следующего обновления рейтинга</p>';
-
-    /* нашивки за места в рейтингах: лучшие места первыми */
-    const places = M.map((k, i) => ({ k: k, r: p.r[i] }))
-      .filter(x => x.r && x.r <= 100 && TAB[x.k])
-      .sort((a, b) => a.r - b.r || TOP100_TABS.indexOf(TAB[a.k]) - TOP100_TABS.indexOf(TAB[b.k]));
-    const best = places[0];
-    const patches = places.length
-      ? '<ul class="pc-patches" aria-label="Места в рейтингах">' +
-        places
-          .map(
-            x =>
-              '<li class="pc-patch-chip' +
-              (x.r <= 3 ? " m" + x.r : x.r <= 10 ? " t10" : "") +
-              '" style="--c:' +
-              TAB[x.k].accent +
-              '"><b>#' +
-              x.r +
-              "</b>" +
-              esc(TAB[x.k].label) +
-              "</li>"
-          )
-          .join("") +
-        "</ul>"
-      : "";
-    /* особые нашивки, выданные вручную (awards.js): ID игрока -> список нашивок */
-    const AW = window.ZONE_AWARDS || {};
-    const awardList = ((AW.players && AW.players[cur]) || [])
-      .map(k => AW.types && AW.types[k])
-      .filter(a => a && a.name && a.icon);
-    const awards = awardList.length
-      ? '<ul class="pc-awards" aria-label="Особые нашивки">' +
-        awardList
-          .map(
-            a =>
-              '<li class="pc-award" style="--c:' +
-              escAttr(a.color || "#e3b53c") +
-              '"' +
-              (a.desc ? ' title="' + escAttr(a.desc) + '"' : "") +
-              '><img src="' +
-              escAttr(a.icon) +
-              '" alt="" width="40" height="45" decoding="async"><span><b>' +
-              esc(a.name) +
-              "</b>" +
-              (a.desc ? "<small>" + esc(a.desc) + "</small>" : "") +
-              "</span></li>"
-          )
-          .join("") +
-        "</ul>"
-      : "";
-    const stampTxt = !best
-      ? ""
-      : best.r === 1
-        ? '<span><span class="pc-no">№</span>1</span><small>' + esc(TAB[best.k].label) + "</small>"
-        : best.r <= 10
-          ? "Топ-10<small>Зоны</small>"
-          : "";
-    const emb = p.g && window.__factionEmblem ? window.__factionEmblem(p.g) : null;
-    const bgSuffix = window.matchMedia && matchMedia("(max-width: 760px)").matches ? "-m" : "-1280";
-    const bgUrl = emb ? "/assets/bg-" + emb.key + bgSuffix + ".webp" : "";
-    const bg = emb
-      ? ' style="--f:' + escAttr(color) + ";--bg:url(" + bgUrl + ')"'
-      : ' style="--f:' + escAttr(color) + '"';
-    const row = (k, v) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>";
-    skin(color, bgUrl ? "url(" + bgUrl + ")" : "");
-
-    /* активность за неделю - та же, что в штабе группировки (faction-card.js): build-factions.js считает
-       её для всех игроков выгрузки и кладёт в factions-cards.json (players). Капсула появляется, когда
-       данные дойдут (loadAct перерисовывает карточку); подсказка - личный расклад по показателям. */
-    const actRow = actData && actData.players ? actData.players[String(cur)] : null;
-    let actChip = "",
-      actPanel = "";
-    if (actRow) {
-      let tip = "Активность за неделю";
-      const parts = [];
-      if (actRow.length > 1 && Array.isArray(actData.actAnchors)) {
-        actData.actAnchors.forEach((anchor, mi) => {
-          const g = actRow[1 + mi];
-          if (!(g > 0 && anchor > 0)) return;
-          const t = TAB[actData.actMetrics[mi]];
-          parts.push([t ? t.label : actData.actMetrics[mi], g, Math.min(100, Math.round((g / anchor) * 100))]);
-        });
-        if (parts.length) tip += ": " + parts.map(x => x[0] + " +" + fmt(x[1]) + " (" + x[2] + ")").join(" · ");
-      }
-      actChip = `<div class="pc-act-chip" title="${escAttr(tip)}"><dt>Активность</dt><dd>
-        <button type="button" class="pc-act-num" aria-label="Активность: ${fmt(actRow[0])} из 100. График по дням" aria-expanded="false" aria-controls="pcActivity">
-        ${fmt(actRow[0])} <svg viewBox="0 0 20 14" width="18" height="14" aria-hidden="true"><path d="M1 12L7 5L11 9L19 1" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></dd></div>`;
-      const breakdown = parts.length
-        ? `<ul class="pc-act-pop-list">${parts.map(([name, gain, points]) => `<li><span>${esc(name)}</span><b>+${fmt(gain)} (${points})</b></li>`).join("")}</ul>`
-        : "<p>За последние 7 дней прироста не было.</p>";
-      actPanel = `<section id="pcActivity" hidden aria-label="Динамика активности">
-        <div class="pc-act-top"><strong>Активность по дням</strong><button type="button" class="pc-act-hide" aria-label="Свернуть график">×</button></div>
-        <div class="pc-act-chart"></div>
-        <details><summary>Разбор текущего балла · ${fmt(actRow[0])} из 100</summary>${breakdown}</details></section>`;
-    }
-
-    const ZA = window.ZoneAchievements;
-    const leaderInfo = p.leaderInfo ?? actData?.leaders?.[cur];
-    const achEval = ZA
-      ? ZA.evaluate(p, { metrics: data.metrics, bosses: data.bosses, dates: data.dates, leaderInfo })
-      : null;
-    const achChip = achEval
-      ? row(
-          "Достижения",
-          '<button type="button" class="pc-dossier-ach" data-pc-tab="achievements" title="Открыть вкладку достижений"><b>' +
-            fmt(achEval.summary.earnedPoints) +
-            "</b> <small>· " +
-            achEval.summary.unlocked +
-            "/" +
-            achEval.summary.total +
-            "</small></button>"
-        )
-      : "";
-    const cardTabs = achEval
-      ? '<div class="pc-card-tabs" role="tablist" aria-label="Разделы личного дела">' +
-        '<button type="button" class="pc-card-tab' +
-        (cardTab === "stats" ? " active" : "") +
-        '" role="tab" aria-selected="' +
-        (cardTab === "stats") +
-        '" data-pc-tab="stats">Показатели</button>' +
-        '<button type="button" class="pc-card-tab' +
-        (cardTab === "achievements" ? " active" : "") +
-        '" role="tab" aria-selected="' +
-        (cardTab === "achievements") +
-        '" data-pc-tab="achievements">Достижения <span class="pc-card-tab-num">' +
-        achEval.summary.unlocked +
-        "/" +
-        achEval.summary.total +
-        "</span></button></div>"
-      : "";
-    const tabContent =
-      achEval && cardTab === "achievements"
-        ? renderAchievements(achEval)
-        : periodBtns +
-          fromTxt +
-          '<div class="pc-tiles">' +
-          tiles +
-          "</div>" +
-          chart +
-          '<div class="pc-cols">' +
-          bosses +
-          faction +
-          "</div>";
-
-    document.getElementById("pcBody").innerHTML =
-      '<header class="pc-head' +
-      (emb ? " has-bg" : "") +
-      '"' +
-      bg +
-      ">" +
-      '<div class="pc-head-strip"><span>ПДА // Личное дело <b><span class="pc-no">№</span>' +
-      esc(String(cur).padStart(6, "0")) +
-      "</b></span>" +
-      '<span class="pc-signal' +
-      (p.off ? " off" : "") +
-      '"><i></i><span>' +
-      (p.off ? "Сигнал потерян" : "Сигнал активен") +
-      "</span></span></div>" +
-      '<div class="pc-head-main"><div class="pc-patch">' +
-      patchSvg(p.g, color, p.n) +
-      '</div><div class="pc-head-text">' +
-      '<span class="pc-callsign">Позывной</span><h2 id="pcTitle">' +
-      esc(p.n) +
-      "</h2>" +
-      '<dl class="pc-dossier">' +
-      row(
-        "Группировка",
-        p.g
-          ? '<a class="pc-faction" href="/factions" data-fc-name="' +
-              escAttr(p.g) +
-              '" title="Карточка группировки">' +
-              (window.__factionPatch ? window.__factionPatch(p.g, color, "pc-fac-emb") : "") +
-              esc(p.g) +
-              "</a>"
-          : '<span class="pc-faction">' +
-              (window.__factionPatch ? window.__factionPatch("", color, "pc-fac-emb") : "") +
-              "Одиночка</span>"
-      ) +
-      (achEval ? row("Звание", ZA.rankBadgeHtml(achEval.summary.rankTitle)) : "") +
-      row("Уровень", "<b>" + p.l + "</b>") +
-      (p.z ? row("В Зоне", esc(p.z)) : "") +
-      actChip +
-      achChip +
-      "</dl></div>" +
-      (stampTxt ? '<div class="pc-stamp" aria-hidden="true">' + stampTxt + "</div>" : "") +
-      "</div>" +
-      actPanel +
-      awards +
-      patches +
-      "</header>" +
-      cardTabs +
-      tabContent +
-      '<p class="pc-foot"><span>Сеть сталкеров · история с ' +
-      dateFmt(data.dates[0]) +
-      "</span><span>Синхронизация: " +
-      esc(data.updated || "") +
-      " МСК</span></p>";
+        : "") +
+      `<p class="pc-period-note">${
+        bi === null
+          ? "Прирост появится после следующего обновления рейтинга"
+          : stamp(data.dates[bi]) + " → " + stamp(data.dates[last]) + " МСК"
+      }</p></div>` +
+      '<div class="pc-tiles"><div class="pc-th" aria-hidden="true"><span>Место</span><span>Показатель</span><span>Значение</span><span>Прирост</span></div>' +
+      tiles +
+      '</div><div class="pc-cols">' +
+      bosses +
+      `<section class="pc-section"><h3>Послужной список</h3><ul class="pc-tl">${service}</ul>` +
+      (nicks ? `<h3>Прежние позывные</h3><ul class="pc-tl pc-nicks">${nicks}</ul>` : "") +
+      "</section></div>"
+    );
   }
 
   /* входы */
