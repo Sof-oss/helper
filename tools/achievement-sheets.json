@@ -206,6 +206,7 @@
       "meta-150",
       "meta-first"
     ],
-    "sheet-26": ["tabun-1", "tabun-5", "tabun-10", "tabun-25", null, null, null, null, null]
+    "sheet-26": ["tabun-1", "tabun-5", "tabun-10", "tabun-25", null, null, null, null, null],
+    "sheet-27": ["lvl-60", "lvl-70", "lvl-80", "lvl-90", "lvl-100", "tal-150", "tal-175", "tal-200", null]
   }
 }

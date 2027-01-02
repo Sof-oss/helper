@@ -2359,7 +2359,7 @@
     },
 
     /* === ЗАДЕЛ НА БУДУЩЕЕ И ПОЛНОЕ ПОКРЫТИЕ ВСЕХ АКТИВНОСТЕЙ (+45) === */
-    /* Путь сталкера: будущие потолки уровней (до 50 ур.) и стажа */
+    /* Путь сталкера: будущие потолки уровней (до 100 ур.) и стажа */
     {
       id: "lvl-40",
       category: "path",
@@ -2397,6 +2397,71 @@
       desc: "Достичь 50 уровня",
       target: 50,
       icon: "lvl-9",
+      value: s => s.level
+    },
+    {
+      id: "lvl-60",
+      category: "path",
+      series: "level",
+      tier: 11,
+      rarity: "legendary",
+      points: 260,
+      name: "Хозяин Припяти",
+      desc: "Достичь 60 уровня",
+      target: 60,
+      icon: "lvl-10",
+      value: s => s.level
+    },
+    {
+      id: "lvl-70",
+      category: "path",
+      series: "level",
+      tier: 12,
+      rarity: "legendary",
+      points: 290,
+      name: "Тень Саркофага",
+      desc: "Достичь 70 уровня",
+      target: 70,
+      icon: "lvl-11",
+      value: s => s.level
+    },
+    {
+      id: "lvl-80",
+      category: "path",
+      series: "level",
+      tier: 13,
+      rarity: "legendary",
+      points: 320,
+      name: "Говорящий с Зоной",
+      desc: "Достичь 80 уровня",
+      target: 80,
+      icon: "lvl-12",
+      value: s => s.level
+    },
+    {
+      id: "lvl-90",
+      category: "path",
+      series: "level",
+      tier: 14,
+      rarity: "legendary",
+      points: 350,
+      name: "Избранник Монолита",
+      desc: "Достичь 90 уровня",
+      target: 90,
+      icon: "lvl-13",
+      value: s => s.level
+    },
+    {
+      id: "lvl-100",
+      category: "path",
+      series: "level",
+      tier: 15,
+      rarity: "legendary",
+      points: 400,
+      name: "Сердце Зоны",
+      desc: "Достичь 100 уровня",
+      target: 100,
+      icon: "lvl-14",
       value: s => s.level
     },
     {
@@ -2812,9 +2877,48 @@
       rarity: "legendary",
       points: 170,
       name: "Предел мастерства",
-      desc: "Освоить все 135 уровней талантов",
+      desc: "Изучить 135 талантов - всё древо целиком",
       target: 135,
       icon: "tal-5",
+      value: s => s.talents
+    },
+    {
+      id: "tal-150",
+      category: "activities",
+      series: "talents",
+      tier: 8,
+      rarity: "legendary",
+      points: 200,
+      name: "За гранью мастерства",
+      desc: "Изучить 150 талантов",
+      target: 150,
+      icon: "tal-6",
+      value: s => s.talents
+    },
+    {
+      id: "tal-175",
+      category: "activities",
+      series: "talents",
+      tier: 9,
+      rarity: "legendary",
+      points: 230,
+      name: "Творец легенд",
+      desc: "Изучить 175 талантов",
+      target: 175,
+      icon: "tal-7",
+      value: s => s.talents
+    },
+    {
+      id: "tal-200",
+      category: "activities",
+      series: "talents",
+      tier: 10,
+      rarity: "legendary",
+      points: 260,
+      name: "Разум Зоны",
+      desc: "Изучить 200 талантов",
+      target: 200,
+      icon: "tal-8",
       value: s => s.talents
     },
     {
@@ -3456,7 +3560,23 @@
     {
       category: "path",
       name: "Уровень",
-      ids: ["lvl-5", "lvl-10", "lvl-15", "lvl-20", "lvl-25", "lvl-30", "lvl-35", "lvl-40", "lvl-45", "lvl-50"]
+      ids: [
+        "lvl-5",
+        "lvl-10",
+        "lvl-15",
+        "lvl-20",
+        "lvl-25",
+        "lvl-30",
+        "lvl-35",
+        "lvl-40",
+        "lvl-45",
+        "lvl-50",
+        "lvl-60",
+        "lvl-70",
+        "lvl-80",
+        "lvl-90",
+        "lvl-100"
+      ]
     },
     {
       category: "path",
@@ -3549,7 +3669,19 @@
     {
       category: "activities",
       name: "Таланты",
-      ids: ["tal-first", "tal-10", "tal-25", "tal-40", "tal-70", "tal-100", "tal-120", "tal-135"]
+      ids: [
+        "tal-first",
+        "tal-10",
+        "tal-25",
+        "tal-40",
+        "tal-70",
+        "tal-100",
+        "tal-120",
+        "tal-135",
+        "tal-150",
+        "tal-175",
+        "tal-200"
+      ]
     },
     {
       category: "activities",
@@ -3902,6 +4034,11 @@
     "lvl-40": "/assets/achievements/lvl-40.webp",
     "lvl-45": "/assets/achievements/lvl-45.webp",
     "lvl-50": "/assets/achievements/lvl-50.webp",
+    "lvl-60": "/assets/achievements/lvl-60.webp",
+    "lvl-70": "/assets/achievements/lvl-70.webp",
+    "lvl-80": "/assets/achievements/lvl-80.webp",
+    "lvl-90": "/assets/achievements/lvl-90.webp",
+    "lvl-100": "/assets/achievements/lvl-100.webp",
     "time-540": "/assets/achievements/time-540.webp",
     "rep-500k": "/assets/achievements/rep-500k.webp",
     "rep-750k": "/assets/achievements/rep-750k.webp",
@@ -3933,6 +4070,9 @@
     "stash-20000": "/assets/achievements/stash-20000.webp",
     "stash-50000": "/assets/achievements/stash-50000.webp",
     "tal-135": "/assets/achievements/tal-135.webp",
+    "tal-150": "/assets/achievements/tal-150.webp",
+    "tal-175": "/assets/achievements/tal-175.webp",
+    "tal-200": "/assets/achievements/tal-200.webp",
     "col-200": "/assets/achievements/col-200.webp",
     "exp-500": "/assets/achievements/exp-500.webp",
     "exp-1000": "/assets/achievements/exp-1000.webp",

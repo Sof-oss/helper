@@ -11,8 +11,8 @@ vm.runInNewContext(read("info-data.js"), box);
 
 test("таблицы уровней идут подряд, сумма равна цене шагов", () => {
   for (const [name, max] of [
-    ["TALENT_LEVELS", 135],
-    ["CHAR_LEVELS", 50],
+    ["TALENT_LEVELS", 200],
+    ["CHAR_LEVELS", 100],
     ["PDA_LEVELS", 50],
     ["T21_LEVELS", 50]
   ]) {
@@ -23,6 +23,11 @@ test("таблицы уровней идут подряд, сумма равна
       assert.equal(r[2], (i ? rows[i - 1][2] : 0) + r[1], name + " " + r[0]);
     });
   }
+});
+
+test("новые строки талантов и персонажа продолжают ту же формулу, что и начало таблиц", () => {
+  for (const [n, step] of box.TALENT_LEVELS) assert.equal(step, 7000 + 1500 * (n - 1), "таланты " + n);
+  for (const [n, step] of box.CHAR_LEVELS.slice(1)) assert.equal(step, 25 * n * n + 50 * n + 125, "персонаж " + n);
 });
 
 test("боссы в «Откроется по пути» - те же и с тех же уровней, что в разделе «Боссы»", () => {

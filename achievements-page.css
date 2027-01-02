@@ -726,6 +726,17 @@
     gap: 34px;
   }
 }
+/* компьютер: длинная лестница (уровни до 100) переходит на второй ряд, а не прячет верхние ступени за прокруткой;
+   11 ступеней талантов помещаются в один ряд */
+@media (min-width: 761px) {
+  .achp-steps {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .achp-content .achp-step {
+    flex-basis: 74px;
+  }
+}
 @media (max-width: 760px) {
   .achp-head {
     margin-top: 6px;

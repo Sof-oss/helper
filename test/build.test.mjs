@@ -169,7 +169,7 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     const achData = JSON.parse(read("achievements-data.json"));
     assert.equal(achData.top.length, 100);
     assert.ok(achData.totalPlayers > 100);
-    assert.equal(achData.totalAchievements, 224);
+    assert.equal(achData.totalAchievements, 232);
     assert.ok(achData.firsts && Object.keys(achData.firsts).length > 0, "первые получатели считаются по журналу дат");
     assert.ok(achData.rankDistribution && typeof achData.rankDistribution["Легенда Зоны"] === "number");
     /* три вкладки: открыты награды, рейтинг и звания скрыты до выбора */
@@ -186,8 +186,8 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
 
     /* «Прогресс по уровням» готов в HTML без скриптов: все клетки первой вкладки и итог; в чужих разделах его нет */
     const levels = read("info.html");
-    assert.equal([...levels.matchAll(/class="lv-cell[^"]*" data-l="\d+"/g)].length, 135);
-    assert.match(levels, /id="lvSum"[^>]*><small>[^<]+<\/small><strong>14\s512\s500<\/strong>/);
+    assert.equal([...levels.matchAll(/class="lv-cell[^"]*" data-l="\d+"/g)].length, 200);
+    assert.match(levels, /id="lvSum"[^>]*><small>[^<]+<\/small><strong>31\s250\s000<\/strong>/);
 
     const bosses = read("info-bosses.html");
     assert.doesNotMatch(bosses, /lv-cell/);

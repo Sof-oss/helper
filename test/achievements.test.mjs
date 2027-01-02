@@ -262,8 +262,8 @@ test("Легендой Зоны можно стать и в одиночку, и
   }
 });
 
-test("Новые достижения: 224 записи, одиночка, возвращение, суточные рекорды и особые испытания", () => {
-  assert.equal(ZA.DEFINITIONS.length, 224);
+test("Новые достижения: 232 записи, одиночка, возвращение, суточные рекорды и особые испытания", () => {
+  assert.equal(ZA.DEFINITIONS.length, 232);
   const d = 864e5;
   const t0 = Date.UTC(2026, 9, 1);
   const dates = [t0, t0 + d, t0 + 2 * d, t0 + 3 * d];
@@ -472,7 +472,22 @@ test("все пороги званий проверяются до, на и по
     assert.equal(ZA.rankProgress(rank.points).rankTitle, rank.title);
     assert.equal(ZA.rankProgress(rank.points + 1).rankTitle, rank.title);
   }
-  assert.equal(ZA.TOTAL_POINTS, 19125);
+  assert.equal(ZA.TOTAL_POINTS, 21435);
+});
+
+test("100 уровень и 200 талантов: ступень открывается ровно на пороге", () => {
+  const at = (l, talents) =>
+    Object.fromEntries(
+      ZA.evaluate({ l, v: [talents, 0, 0, 0, 0, 0, 0] }, { metrics: METRICS, bosses: BOSSES }).items.map(x => [x.id, x])
+    );
+  for (const n of [60, 70, 80, 90, 100]) {
+    assert.notEqual(at(n - 1, 0)["lvl-" + n].status, "unlocked", "уровень " + (n - 1));
+    assert.equal(at(n, 0)["lvl-" + n].status, "unlocked", "уровень " + n);
+  }
+  for (const n of [150, 175, 200]) {
+    assert.notEqual(at(1, n - 1)["tal-" + n].status, "unlocked", "таланты " + (n - 1));
+    assert.equal(at(1, n)["tal-" + n].status, "unlocked", "таланты " + n);
+  }
 });
 
 test("Табун: ступени лестницы и награды за всех семерых", () => {

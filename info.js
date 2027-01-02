@@ -27,8 +27,8 @@
       pickFrom: "Нажмите, сколько очков у вас сейчас",
       pickTo: "Нажмите, сколько очков хотите набрать",
       next: "Следующее",
-      last: "Всё древо",
-      full: "Древо талантов изучено полностью",
+      mark: [135, "Всё древо"], // 27 талантов по 5 рангов, дальше очки копятся в запас
+      full: "Набраны все очки талантов",
       pace: 200000,
       store: "gameHelperInfoTalentsFrom",
       icon: '<path d="M12 2.6 14.7 8l6 .9-4.3 4.2 1 5.9L12 16.2 6.6 19l1-5.9L3.3 8.9l6-.9z"/>'
@@ -309,6 +309,7 @@
     const list = [[s.from + 1, t.next]],
       ten = roundGoal(t, s.from + 1 === roundGoal(t, s.from) ? s.from + 1 : s.from);
     if (ten > s.from + 1 && ten < t.max) list.push([ten, "Ближайший рубеж"]);
+    if (t.mark && t.mark[0] > s.from + 1) list.push(t.mark);
     if (t.max > s.from + 1) list.push([t.max, t.last]);
     return list
       .map(

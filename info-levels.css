@@ -459,19 +459,19 @@
   transition: background 0.12s;
 }
 /* 50 уровней - пять рядов: клетки выше, чтобы поле было ростом с числа слева */
-.lv-main:not([data-track="talents"]) .lv-board {
+.lv-main:is([data-track="pda"], [data-track="t21"]) .lv-board {
   --pad: 9px;
   --em: 2.95;
   --most: 19px;
 }
-.lv-main:not([data-track="talents"]) .lv-grid:not([data-mode="step"]) {
+.lv-main:is([data-track="pda"], [data-track="t21"]) .lv-grid:not([data-mode="step"]) {
   --em: 4.3;
 }
-.lv-main:not([data-track="talents"]) .lv-cell {
+.lv-main:is([data-track="pda"], [data-track="t21"]) .lv-cell {
   min-height: 84px;
   padding-block: 8px 10px;
 }
-.lv-main:not([data-track="talents"]) .lv-cell b {
+.lv-main:is([data-track="pda"], [data-track="t21"]) .lv-cell b {
   font-size: 15px;
 }
 .lv-cell b {
@@ -558,11 +558,11 @@
     --pad: 7px;
     --most: 16px;
   }
-  .lv-main:not([data-track="talents"]) .lv-cell {
+  .lv-main:is([data-track="pda"], [data-track="t21"]) .lv-cell {
     min-height: 58px;
     padding-block: 5px 6px;
   }
-  .lv-main:not([data-track="talents"]) .lv-cell b {
+  .lv-main:is([data-track="pda"], [data-track="t21"]) .lv-cell b {
     font-size: 13px;
   }
 }
