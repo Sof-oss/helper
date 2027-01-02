@@ -486,7 +486,7 @@ window.__trapTab = function (box, e) {
 
   /* тень шапки при прокрутке и кнопка «Наверх» */
   var siteHeader = d.querySelector(".site-header");
-  /* высота липкой шапки в CSS-переменной: по ней прилипают шапки таблиц (.info-table thead th) и оглавления гайдов */
+  /* высота липкой шапки в CSS-переменной: по ней прилипают итог «Прогресса по уровням» (.lv-sum) и оглавления гайдов */
   var syncHeaderH = function () {
     if (!siteHeader) return;
     var h = Math.round(siteHeader.getBoundingClientRect().height);

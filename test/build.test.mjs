@@ -184,7 +184,13 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     assert.ok(achData.stats && typeof achData.stats["lvl-5"] === "number");
     assert.ok(typeof achData.stats["fac-frequent"] === "number");
 
+    /* «Прогресс по уровням» готов в HTML без скриптов: все клетки первой вкладки и итог; в чужих разделах его нет */
+    const levels = read("info.html");
+    assert.equal([...levels.matchAll(/class="lv-cell[^"]*" data-l="\d+"/g)].length, 135);
+    assert.match(levels, /id="lvSum"[^>]*><small>[^<]+<\/small><strong>14\s512\s500<\/strong>/);
+
     const bosses = read("info-bosses.html");
+    assert.doesNotMatch(bosses, /lv-cell/);
     assert.match(bosses, /data-boss-preview/);
     /* уровень персонажа для нападения - в карточке каждого обычного босса */
     const bossLevels = [...bosses.matchAll(/<article class="boss-card" data-boss="([^"]+)"[\s\S]*?<\/article>/g)].map(

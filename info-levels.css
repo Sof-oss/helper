@@ -1,0 +1,677 @@
+/* Информация: «Прогресс по уровням» (info.js). Виды прокачки, «Сейчас» и «Цель» с итогом, поле уровней. */
+.lv {
+  --ink: #e9eff7;
+  --dim: #9aabbf;
+  --line: rgba(140, 170, 220, 0.18);
+  --base: #0e1624;
+  --up: #18243a;
+  --gap: 5px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.lv button,
+.lv input {
+  font: inherit;
+  color: inherit;
+}
+.lv button {
+  cursor: pointer;
+}
+.lv [hidden] {
+  display: none !important;
+}
+.lv p,
+.lv h3,
+.lv ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lv b,
+.lv em,
+.lv i,
+.lv u {
+  font-style: normal;
+  text-decoration: none;
+}
+
+/* виды прокачки */
+.lv-tracks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.lv-track {
+  position: relative;
+  display: grid;
+  grid-template: auto auto / 40px 1fr;
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--base);
+  text-align: left;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.lv-track > i {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 18%, var(--base));
+  color: var(--c);
+}
+.lv-ico {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+.lv-track > b {
+  font: 500 17px/1.2 var(--f-display);
+  letter-spacing: 0.02em;
+}
+.lv-track > span {
+  color: var(--dim);
+  font-size: 13px;
+}
+.lv-track em {
+  color: var(--ink);
+  font-weight: 700;
+}
+/* сколько пройдено: полоса по нижнему краю */
+.lv-track > u {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 0 0 3px 3px;
+  background: rgba(140, 170, 220, 0.12);
+}
+.lv-track > u > u {
+  display: block;
+  height: 100%;
+  background: var(--c);
+}
+.lv-track:hover {
+  background: #131d30;
+}
+.lv-track[aria-selected="true"] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, var(--base));
+}
+.lv-track[aria-selected="true"] > i {
+  background: var(--c);
+  color: #0b1018;
+}
+
+/* слева числа, справа поле */
+.lv-main {
+  display: grid;
+  grid-template-columns: 332px minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--base);
+}
+.lv-side {
+  position: sticky;
+  top: calc(var(--hdr-h, 76px) + 8px);
+  align-self: start;
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+}
+.lv-ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.lv-end {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #0a101b;
+}
+.lv-end-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--dim);
+}
+/* тем же цветом клетка уровня и клетка цели на поле */
+.lv-end-name::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: #fff;
+}
+.lv-end[data-end="from"] .lv-end-name::before {
+  background: var(--c);
+}
+.lv-end.is-on {
+  border-color: var(--c);
+  box-shadow: 0 0 0 1px var(--c);
+}
+.lv-end.is-on .lv-end-name {
+  color: var(--ink);
+}
+.lv-step {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 34px;
+  align-items: center;
+}
+.lv-step button {
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--up);
+}
+/* знаки «меньше» и «больше» нарисованы: дефис в шрифте слишком короткий */
+.lv-step i {
+  display: block;
+  width: 13px;
+  height: 13px;
+  margin: auto;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+}
+.lv-step [data-by="1"] i {
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+}
+.lv-step button:hover:not(:disabled) {
+  background: #24344f;
+}
+.lv-step button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.lv .lv-step input {
+  width: 100%;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 26px/1 var(--f-display) !important;
+  text-align: center;
+  appearance: textfield;
+}
+.lv-step input:focus {
+  outline: 0 !important;
+}
+.lv-step input::-webkit-outer-spin-button,
+.lv-step input::-webkit-inner-spin-button {
+  margin: 0;
+  appearance: none;
+}
+.lv-step input::placeholder {
+  color: #66788f;
+  opacity: 1;
+}
+/* откуда взялось «Сейчас» и ник в игре */
+.lv-src {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.lv-src:empty {
+  display: none;
+}
+.lv-src > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lv-src button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: rgba(140, 170, 220, 0.5);
+  text-underline-offset: 3px;
+}
+.lv-src button:hover {
+  text-decoration-color: currentColor;
+}
+.lv-nick {
+  position: relative;
+  flex: 1 0 100%;
+}
+.lv-nick input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #0a101b;
+  font-size: 16px;
+}
+/* рамку фокуса рисует общий стиль сайта, вторая внутри неё не нужна */
+.lv-nick input:focus {
+  border-color: transparent;
+}
+.lv-nick input::placeholder {
+  color: #8394a8;
+  opacity: 1;
+}
+
+/* итог */
+.lv-sum small {
+  display: block;
+  color: var(--dim);
+  font-size: 14px;
+}
+.lv-sum strong {
+  display: block;
+  margin: 2px 0 4px;
+  color: var(--c);
+  font: 600 44px/1.1 var(--f-display);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.lv-quick {
+  display: grid;
+  gap: 4px;
+}
+.lv-quick:empty,
+.lv-more:empty {
+  display: none;
+}
+.lv-quick button {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--up);
+  text-align: left;
+}
+.lv-quick b {
+  font: 500 17px/1 var(--f-display);
+}
+.lv-quick span {
+  color: var(--dim);
+  font-size: 13px;
+}
+.lv-quick em {
+  font: 500 16px/1 var(--f-display);
+}
+.lv-quick button:hover {
+  background: #24344f;
+}
+.lv-quick button[aria-pressed="true"] {
+  border-color: #fff;
+}
+.lv-more h3,
+.lv-pace h3 {
+  margin: 0 0 8px;
+  font: 500 15px/1.3 var(--f-display);
+  letter-spacing: 0.02em;
+}
+.lv-more * + h3 {
+  margin-top: 16px;
+}
+/* срок при своём темпе */
+.lv-pace label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.lv-pace input {
+  width: 124px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #0a101b;
+  font: 400 17px/1 var(--f-display);
+}
+.lv-pace input::placeholder {
+  color: #66788f;
+  opacity: 1;
+}
+.lv-pace p {
+  margin-top: 8px;
+  color: var(--dim);
+}
+.lv-pace p b {
+  color: var(--ink);
+}
+.lv-pda {
+  display: grid;
+  gap: 4px;
+}
+.lv-pda li {
+  display: grid;
+  grid-template-columns: minmax(44px, auto) 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--p) 15%, #0b0f16);
+}
+.lv-pda b {
+  color: var(--p);
+  font: 500 19px/1.2 var(--f-display);
+}
+.lv-pda small {
+  color: var(--dim);
+  font-size: 13px;
+}
+.lv-un li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 8px;
+  padding: 3px 0;
+}
+.lv-un b {
+  color: var(--c);
+  font: 500 16px/1.25 var(--f-display);
+}
+
+/* поле уровней */
+.lv-board {
+  /* ширина клетки известна, поэтому размер числа считается от неё: самое длинное число поля влезает на любом экране.
+     --em - сколько ширин буквы «М» занимает это число */
+  container-type: inline-size;
+  --cols: 10;
+  --pad: 7px;
+  --em: 3.35;
+  --most: 15px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  border-left: 1px solid var(--line);
+}
+.lv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 36px;
+  margin-bottom: 12px;
+}
+.lv-modes {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 4px;
+  background: #0a101b;
+}
+.lv-modes button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--dim);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.lv-modes button:hover {
+  color: var(--ink);
+}
+.lv-modes button[aria-pressed="true"] {
+  background: var(--up);
+  color: var(--ink);
+}
+.lv-grid {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--gap);
+}
+.lv-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 5px var(--pad) 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--up);
+  text-align: left;
+  transition: background 0.12s;
+}
+/* 50 уровней - пять рядов: клетки выше, чтобы поле было ростом с числа слева */
+.lv-main:not([data-track="talents"]) .lv-board {
+  --pad: 9px;
+  --em: 2.95;
+  --most: 19px;
+}
+.lv-main:not([data-track="talents"]) .lv-grid:not([data-mode="step"]) {
+  --em: 4.3;
+}
+.lv-main:not([data-track="talents"]) .lv-cell {
+  min-height: 84px;
+  padding-block: 8px 10px;
+}
+.lv-main:not([data-track="talents"]) .lv-cell b {
+  font-size: 15px;
+}
+.lv-cell b {
+  color: var(--dim);
+  font: 400 13px/1.2 var(--f-display);
+}
+.lv-cell span {
+  --cell: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols) - 2 * var(--pad));
+  font: 400 clamp(8.5px, calc(var(--cell) / var(--em)), var(--most)) / 1.2 var(--f-display);
+  white-space: nowrap;
+}
+.lv-grid[data-mode="sum"],
+.lv-grid[data-mode="left"] {
+  --em: 4.75;
+}
+.lv-cell.is-ten b {
+  color: #fff;
+  font-weight: 600;
+}
+.lv-cell:hover {
+  background: #24344f;
+}
+/* что-то открывается: точка в углу */
+.lv-cell.has-un::after {
+  content: "!";
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 24%, transparent);
+  color: var(--c);
+  font: 600 11px/16px var(--f-display);
+  text-align: center;
+}
+.lv-cell.is-done {
+  background: color-mix(in srgb, var(--c) 27%, #0b0d12);
+}
+.lv-cell.is-done b {
+  color: color-mix(in srgb, var(--c) 70%, #fff);
+}
+/* цена пройденного уже не нужна так срочно: она тише, чем впереди */
+.lv-cell.is-done span {
+  color: color-mix(in srgb, var(--c) 55%, #8b94a3);
+}
+.lv-cell.is-done:hover {
+  background: color-mix(in srgb, var(--c) 37%, #0b0d12);
+}
+.lv-cell.is-me {
+  background: var(--c);
+}
+.lv-cell.is-me b,
+.lv-cell.is-me span {
+  color: #0b1018;
+  font-weight: 600;
+}
+.lv-cell.is-way {
+  background: #2b3d5c;
+}
+.lv-cell.is-way b {
+  color: #c4d1e2;
+}
+.lv-cell.is-goal {
+  background: #fff;
+}
+.lv-cell.is-goal b,
+.lv-cell.is-goal span {
+  color: #0b1018;
+  font-weight: 600;
+}
+.lv-cell.is-me::after,
+.lv-cell.is-goal::after {
+  background: #0b1018;
+  color: #fff;
+}
+
+@media (max-width: 1100px) {
+  .lv-main {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+  .lv-main[data-track] .lv-board {
+    --cols: 5;
+    --pad: 7px;
+    --most: 16px;
+  }
+  .lv-main:not([data-track="talents"]) .lv-cell {
+    min-height: 58px;
+    padding-block: 5px 6px;
+  }
+  .lv-main:not([data-track="talents"]) .lv-cell b {
+    font-size: 13px;
+  }
+}
+/* телефон: всё одной колонкой, итог прилипает под шапкой и виден, пока выбираешь клетку */
+@media (max-width: 760px) {
+  .lv-tracks {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .lv-track {
+    grid-template-columns: 34px 1fr;
+    column-gap: 9px;
+    padding: 9px 9px 12px;
+  }
+  .lv-track > i {
+    width: 34px;
+    height: 34px;
+  }
+  .lv-ico {
+    width: 19px;
+    height: 19px;
+  }
+  .lv-track > b {
+    font-size: 15px;
+  }
+  .lv-main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 10px;
+  }
+  .lv-side {
+    display: contents;
+  }
+  .lv-step {
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+  }
+  .lv-step button,
+  .lv-step input {
+    height: 42px;
+  }
+  .lv-src button {
+    padding: 8px 0;
+  }
+  .lv-sum {
+    position: sticky;
+    top: var(--hdr-h, 76px);
+    z-index: 5;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 12px;
+    margin: 0 -10px;
+    padding: 8px 10px;
+    border-block: 1px solid var(--line);
+    background: #0a101b;
+  }
+  .lv-sum strong {
+    grid-row: 1 / 3;
+    margin: 0;
+    font-size: 34px;
+  }
+  .lv-sum small,
+  .lv-sum p {
+    grid-column: 2;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .lv-sum small {
+    align-self: end;
+  }
+  .lv-sum p {
+    align-self: start;
+  }
+  .lv-quick button {
+    min-height: 44px;
+  }
+  .lv-pace,
+  .lv-more {
+    order: 5;
+  }
+  .lv-pace input {
+    height: 44px;
+  }
+  .lv-board {
+    padding: 0;
+    border: 0;
+  }
+  .lv-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lv-modes button {
+    flex: 1;
+    height: 38px;
+    padding: 0 6px;
+  }
+  .lv-main[data-track] .lv-board {
+    --gap: 4px;
+    --pad: 4px;
+  }
+  .lv-main .lv-grid .lv-cell {
+    min-height: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lv-track,
+  .lv-cell {
+    transition: none;
+  }
+}

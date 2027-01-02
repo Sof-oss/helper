@@ -7,7 +7,7 @@
 <script>/* тема до первой отрисовки, чтобы не мигало */(function(){try{var t=localStorage.getItem("zoneTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
 <script>/* адрес без .html: /calculator.html -> /calculator, /index.html -> / (на GitHub Pages нет серверных переадресаций, канонический адрес указан в rel=canonical) */(function(){var p=location.pathname;if(/\.html$/.test(p))history.replaceState(null,"",p.replace(/(^|\/)index\.html$/,"$1").replace(/\.html$/,"")+location.search+location.hash)})();</script>
 <title>Сердце Зоны - Информация</title>
-<meta name="description" content="Справочные таблицы для игры «Сердце Зоны»: стоимость улучшения таланта, опыт ПДА и персонажа, награды за задания по локациям, боссы и их награды.">
+<meta name="description" content="Сколько осталось до нужного уровня в игре «Сердце Зоны»: таланты, персонаж, взлом ПДА и карты «21», а ещё награды за задания по локациям, боссы и их награды.">
 <link rel="canonical" href="https://heart-of-the-zone.ru/info">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Сердце Зоны">
@@ -30,6 +30,8 @@
 <link rel="preload" href="assets/fonts/oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 
+<link rel="stylesheet" href="zone-players.css">
+<link rel="stylesheet" href="info-levels.css">
 <link rel="stylesheet" href="info-tasks.css">
 <link rel="stylesheet" href="info-map.css">
 <link rel="stylesheet" href="lightbox.css">
@@ -46,7 +48,7 @@
 <div class="result-title" data-sector="01" data-zone="Информация"><svg class="target-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="2.5" width="13" height="19" rx="2.2"/><rect x="8" y="5.4" width="8" height="7.6" rx=".8"/><path d="m9.5 10.9 1.7-2.1 1.4 1.3 1.9-2.5"/><path d="M8.8 16.4h.01M12 16.4h.01M15.2 16.4h.01" stroke-width="2.3"/><path d="M9 19h6"/></g></svg><div class="result-title-text"><h1 id="infoTitle">Прогресс по уровням</h1></div></div>
 <section class="result-panel">
   <noscript><p class="damage-footnote">Разделы «Задания», «Боссы» и «Карта Зоны» открываются только с включённым JavaScript.</p></noscript>
-  <!-- разделы страницы; на телефоне внутри «Прогресса по уровням» свои вкладки (#infoTabs) -->
+  <!-- разделы страницы -->
   <!-- цвет раздела - только у открытой вкладки (info-tasks.css), неактивные одного нейтрального цвета -->
   <div class="info-sections" id="infoSections" role="tablist" aria-label="Разделы">
     <button type="button" class="top100-tab active" data-section="levels" role="tab" aria-selected="true" aria-controls="infoPanelLevels">Прогресс по уровням</button>
@@ -57,28 +59,8 @@
 
   <div data-section-panel="levels" id="infoPanelLevels" role="tabpanel">
     <div class="section-heading"><span><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><h2><b>Прогресс по уровням</b></h2></div>
-    <p class="info-lead">Стоимость улучшения таланта на уровень, опыт ПДА, опыт персонажа и мастерство в картах «21» по уровням</p>
-    <!-- отметка полученных уровней по данным калькулятора, заполняет info.js -->
-    <p class="info-progress" id="infoProgress"></p>
-    <!-- вкладки блоков (в виде «График» - всегда, в виде «Таблицы» - только на телефоне) и переключатель вида -->
-    <div class="info-viewbar">
-      <div class="top100-tabs" id="infoTabs"></div>
-      <div class="info-view" role="group" aria-label="Вид">
-        <button type="button" class="active" data-info-view="chart" aria-pressed="true">График</button>
-        <button type="button" data-info-view="table" aria-pressed="false">Таблицы</button>
-      </div>
-    </div>
-    <!-- переход к уровню в виде «Таблицы»: блок, номер уровня и кнопка; заполняет info.js -->
-    <div class="info-jump-bar" id="infoJumpBar" hidden>
-      <div class="info-jump-tabs" id="infoJumpTabs" role="group" aria-label="Блок таблиц"></div>
-      <form class="info-jump-form" id="infoJumpForm" novalidate>
-        <label for="infoJumpLevel">Перейти к уровню</label>
-        <input id="infoJumpLevel" type="number" inputmode="numeric" min="1" max="135" step="1" placeholder="73" autocomplete="off">
-        <button type="submit" class="info-jump-go">Показать</button>
-      </form>
-      <p class="info-jump-hint" id="infoJumpHint" role="status" aria-live="polite"></p>
-    </div>
-    <div class="info-groups" id="infoGroups"></div>
+    <p class="info-lead">Отметьте свой уровень и цель, и увидите, сколько до неё осталось</p>
+    <div id="levelsRoot"></div>
   </div>
 
   <div data-section-panel="tasks" id="infoPanelTasks" role="tabpanel" hidden>
@@ -103,5 +85,5 @@
 
 <!-- @include footer -->
 
-<script src="ui.js" defer></script><script src="info-data.js" defer></script><script src="info.js" defer></script><script src="tasks-data.js" defer></script><script src="info-tasks.js" defer></script><script src="lightbox.js" defer></script><script src="info-bosses.js" defer></script><script src="map-data.js" defer></script><script src="map-scene.js" defer></script><script src="zone-map-core.js" defer></script><script src="info-map.js" defer></script><script src="nav.js" defer></script>
+<script src="ui.js" defer></script><script src="zone-players.js" defer></script><script src="info-data.js" defer></script><script src="info.js" defer></script><script src="tasks-data.js" defer></script><script src="info-tasks.js" defer></script><script src="lightbox.js" defer></script><script src="info-bosses.js" defer></script><script src="map-data.js" defer></script><script src="map-scene.js" defer></script><script src="zone-map-core.js" defer></script><script src="info-map.js" defer></script><script src="nav.js" defer></script>
   <script src="tour.js" defer></script></body></html>

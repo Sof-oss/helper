@@ -14,13 +14,13 @@ description: Бери для уровней, заданий, энергии и �
 
 ## Карта файлов и адресов
 
-- `info.html`: **четыре** раздела `levels|tasks|bosses|map`; кнопки `#infoSections [data-section]`, панели `[data-section-panel]`; корни `#infoTabs`, `#infoGroups`, `#infoProgress`, `#tasksRoot`, `#bossesRoot`, `#mapRoot`.
-- Уровни: `info-data.js` - таблицы; `info.js` - вкладки, график/план, таблицы, переход к уровню; `styles.css` - оформление. Точки расширения ниже.
+- `info.html`: **четыре** раздела `levels|tasks|bosses|map`; кнопки `#infoSections [data-section]`, панели `[data-section-panel]`; корни `#levelsRoot`, `#tasksRoot`, `#bossesRoot`, `#mapRoot`.
+- Уровни: `info-data.js` - таблицы и подписи; `info.js` - виды прокачки, «Сейчас»/«Цель», итог, клетки; `info-levels.css` - оформление. Устройство - `DEVELOPMENT.md`, «Прогресс по уровням».
 - `tasks-data.js`: `window.TASKS_DATA`; `info-tasks.js`: лист «Распоряжение» (фотографии локаций, задания, итоги), `energyYield`, **маршрутизация всех разделов** (`SECTIONS`, `secFromPath`, `setSection`); `info-tasks.css`: задания/боссы/разделы.
 - Боссы: `info-bosses.js`; медиа - `assets/bosses/`. Общие ресурсы - `ICON` заданий и `RES` боссов, энергетик - `assets/energy-drink.webp`; переиспользуй иконки.
 - Карта: `info-map.js`/`info-map.css`, расчёты `zone-map-core.js`, данные игры `map-data.js`/`map-scene.js`, картинки `assets/map/`; устройство - `DEVELOPMENT.md`, «Карта Зоны». Слова как в игре: «клетка», «запас ходов», «прибытие», не «гекс» и не «активность». Подсказки видов точек - `ACTIVITY_META.hint`, правила под картой - `RULES`; имена мест в родительном падеже - `PLACE_GENITIVE`.
 - Карта обновилась в игре: замени данные целиком, затем сверь `GAME_ROUTES` в `test/zone-map.test.mjs` с путями игры. Не ломай четвёртый раздел общей правкой.
-- Скрипты `info.html`: `ui.js`, `info-data.js`, `info.js`, `tasks-data.js`, `info-tasks.js`, **`lightbox.js`**, `info-bosses.js`, `map-data.js`, `map-scene.js`, `zone-map-core.js`, `info-map.js`, `nav.js`, `tour.js`. Lightbox нужен до боссов. Четыре скрипта карты `build.js` оставляет только в `/info-map`, с других вкладок их грузит `info-tasks.js` (`MAP_SCRIPTS`).
+- Скрипты `info.html`: `ui.js`, `zone-players.js` (ник и выгрузка для «Сейчас»), `info-data.js`, `info.js`, `tasks-data.js`, `info-tasks.js`, **`lightbox.js`**, `info-bosses.js`, `map-data.js`, `map-scene.js`, `zone-map-core.js`, `info-map.js`, `nav.js`, `tour.js`. Lightbox нужен до боссов. Четыре скрипта карты `build.js` оставляет только в `/info-map`, с других вкладок их грузит `info-tasks.js` (`MAP_SCRIPTS`).
 - `/info`, `/info-tasks`, `/info-bosses`, `/info-map` - одна клиентская страница; `build.js` создаёт четыре HTML. Метки `<!--sec:...-->` оставляют пререндер своего раздела, но не удаляют чужие панели/скрипты.
 - Якоря `/info#talents`, `#pda`, `#char`, `#t21` важнее сохранённой вкладки. Вкладка - `replaceState`, раздел - `pushState`; проверяй Back/Forward.
 - h1/title синхронизируй в `SECTIONS` и `build.js: INFO_SECTIONS`, для `/info` - `info.html`. Сборка проверяет наличие, не равенство конфигураций; `INFO_SECTIONS` задаёт также description/OG/canonical/крошки.
@@ -32,20 +32,20 @@ description: Бери для уровней, заданий, энергии и �
 
 - `row[0] === индекс + 1`; уровни идут с 1 без пропусков, `итого[i] = итого[i-1] + шаг[i]`, первая сумма равна первому шагу. Код обращается к `rows[lvl-1]`, максимум берёт из последней строки.
 - `TALENT_LEVELS`: 135 строк, начало `[1,7000,7000]`, шаг `7000 + 1500*(n-1)`. Это вложенные очки: 27 талантов по 5 рангов (`talents.js`), а не 135 разных талантов.
-- `PDA_LEVELS`: 50 строк, начало `[1,0,0]`, со второго уровня шаг `45 + 5*(n-2)`. `PDA_LEVEL_NOTES` - подписи; `infoNoteColor` распознаёт «ветерана» (оранжевый), «ученого»/«учёного» (бирюзовый), иначе зелёный.
+- `PDA_LEVELS`: 50 строк, начало `[1,0,0]`, со второго уровня шаг `45 + 5*(n-2)`. `PDA_GAIN` - опыт за взлом ПДА новичка, ветерана и учёного с цветом из игры.
+- `LEVEL_UNLOCKS` - «Откроется по пути» и «!» на клетке: усиления взлома из гайда «Взлом ПДА», боссы по `level` из `info-bosses.js`. Новый босс - добавь и сюда: `test/levels.test.mjs` сверяет.
 - `CHAR_LEVELS`: 50 строк, начало `[1,0,0]`, со второго уровня шаг `25*n*n + 50*n + 125` (325, 500, 725).
 - `T21_LEVELS`: 50 строк, начало `[1,0,0]`, со второго уровня шаг `30 + 3*(n-2)`; комментарий в данных называет 50 последним уровнем.
 - Формулы - описание данных, **не разрешение экстраполировать без Sof**. Новый максимум: обнови комментарии, упоминания в `tour.js`/новостях сайта. Новые таланты: согласуй расширение `TALENT_LEVELS` до числа талантов × 5.
 
-`readCalcProgress` читает `gameHelperState`: уровень персонажа ограничен длиной таблицы, таланты - сумма рангов 0..5, не больше `TALENT_LEVELS.length`. ПДА/«21» отмечаются по «С уровня» графика (`PLAN_FROM_KEYS`, `readPlanFrom`), включая подсветку таблиц. План - разность накопленных сумм, уже полученный уровень исключён.
+«Сейчас» считает `stateOf`: своя отметка, затем выгрузка игры по «Моему месту» (`ZonePlayers`), затем калькулятор (`gameHelperState`: уровень и сумма рангов 0..5). Для взлома ПДА и «21» есть только своя отметка. Очки сверх 135 показываются как запас: их цена неизвестна.
 
-### Новая вкладка прогресса
+### Новый вид прокачки
 
-1. `info-data.js`: новая глобальная таблица одной строкой; `eslint.config.mjs`: её имя в `globals` для `info.js`.
-2. `info.js`: `INFO_TABS` (`key/label/accent`), `infoGroupsData` (`key/title/color/rows/reached/step/need/gen`, опционально `notes`), `infoGroupMarkup` с колонками в табличной ветке `renderInfo`. График строят `chartMarkup`, `chartCardsMarkup`, `planMarkup`.
-3. Без уровня в калькуляторе: `PLAN_FROM_KEYS` (`gameHelperInfo<Name>From`), `readPlanFrom`, подсветка табличной ветки. **Также `INFO_JUMP_MAX`, `infoGroupReached` и подсказки `renderJumpBar`** - иначе ломается переход к уровню.
-4. `styles.css`: `.info-group-<key>` (фон/рамка, отдельно `--grp`), селекторы `.info-groups[data-active]` для телефона и `[data-view="chart"][data-active]`. Цвет един в CSS, `INFO_TABS`, группе и табличной ветке. При 5+ вкладках проверь `#infoTabs[data-view]` до 460px (2 колонки).
-5. Обнови `.info-lead` (`info.html`), комментарии якорей/максимумов, `tour.js`; проверь meta description и `README.md`.
+1. `info-data.js`: новая таблица одной строкой; `eslint.config.mjs`: её имя в `globals` для `info.js`; инварианты - в `test/levels.test.mjs`.
+2. `info.js`: объект в `TRACKS` (`key/label/color/rows/base/units/need/gain/pace/store/icon`), остальные подписи - в `DEFAULTS`.
+3. `info-levels.css`: `.lv-tracks` рассчитан на 4 вида (2×2 на телефоне); таблица длиннее 50 уровней - ещё и клетки, как у `data-track="talents"`.
+4. Обнови `tour.js`, описание в `info.html` и `README.md`.
 
 ## Задания
 
@@ -109,7 +109,7 @@ description: Бери для уровней, заданий, энергии и �
 ## Общие ловушки
 
 - Пререндер в `fakeDom` (`build.js`): защищай доступ к location/matchMedia/IntersectionObserver и другим браузерным API проверкой наличия. Пустой корень в `fill` валит сборку. Ивентовый статус в HTML - на момент сборки, в браузере пересчитывается при загрузке.
-- Не переименовывай ключи игроков: `gameHelperInfoTab`, `gameHelperInfoView`, `gameHelperInfoPdaFrom`, `gameHelperInfoT21From`, `gameHelperInfoSection`, `gameHelperTasksLoc`, `gameHelperEnergyCalc` (и читаемый `gameHelperState`). Иначе потеряется сохранённый выбор/прогресс.
+- Не переименовывай ключи игроков: `gameHelperInfoTab`, `gameHelperInfoTalentsFrom`, `gameHelperInfoCharFrom`, `gameHelperInfoPdaFrom`, `gameHelperInfoT21From`, `gameHelperInfoGoals`, `gameHelperInfoPace`, `gameHelperInfoSection`, `gameHelperTasksLoc`, `gameHelperEnergyCalc` (и читаемый `gameHelperState`). Иначе потеряется сохранённый выбор/прогресс.
 - Текст по-русски, «ёлочки», только дефис «-», числа в данных без разделителей (рендер форматирует `ru-RU`). В текущем `EVENT.rewards` диапазон 4-10 записан коротким тире: сборка его не исправляет, заменяет только длинное. В новых строках используй дефис.
 
 ## Чек-лист проверки
@@ -146,7 +146,7 @@ JS
 
 - Для кода: `npm test && npm run lint && npm run format:check`, `node build.js` (`verify-and-ship`). Для Markdown не запускай Prettier: `*.md` игнорируется.
 - Арифметика таблиц/заданий отдельно не тестируется. `test/build.test.mjs` проверяет сборку, превью боссов/lightbox и страницу карты/ресурсы/sitemap, не заменяет инварианты и ручную проверку.
-- Локальный сервер (`verify-and-ship`), компьютер/телефон до 460px: `/info` - оба вида/якоря, график/план, переход к введённому/текущему уровню, подсветка из калькулятора/«С уровня».
+- Локальный сервер (`verify-and-ship`), компьютер/телефон до 460px: `/info` - четыре вида и якоря, «Сейчас» и «Цель» клеткой, кнопками и вводом, три режима клеток, ник из игры, темп, максимум.
 - `/info-tasks`: фотографии/задания/награда по нажатию, сохранение выбора; энергия 0, ровно полный проход (лист закрыт целиком), остаток.
 - `/info-bosses`: ключи/награды/комплекты, видео/пауза; оба ивента до/после конца, раскрытие/превью мышью и клавиатурой. Не сломай `/info-map`.
 - Прямые адреса/клики/Back/Forward, h1/title/canonical, меню/тур, консоль/CSP; `dist/info-bosses.html` без чужого пререндера, `#hcInfo` на главной на месте. `git diff`/`git status`: только нужные правки.

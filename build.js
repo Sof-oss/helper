@@ -738,20 +738,7 @@ const PRERENDER = {
   "info.html": (html, els) => {
     /* каждый раздел «Информации» размечен метками sec */
     const mark = (k, inner) => "<!--sec:" + k + "-->" + inner + "<!--/sec:" + k + "-->";
-    html = fill(
-      html,
-      "infoTabs",
-      mark("levels", els.infoTabs.innerHTML),
-      ' data-view="' + els.infoTabs.dataset.view + '"'
-    );
-    html = fill(
-      html,
-      "infoGroups",
-      mark("levels", els.infoGroups.innerHTML),
-      ' data-active="' + els.infoGroups.dataset.active + '" data-view="' + els.infoGroups.dataset.view + '"'
-    );
-    /* подсказка «Укажите уровень… в калькуляторе» - сразу в HTML, иначе графики под ней сдвигаются (CLS) */
-    if (els.infoProgress && els.infoProgress.innerHTML) html = fill(html, "infoProgress", els.infoProgress.innerHTML);
+    html = fill(html, "levelsRoot", mark("levels", els.levelsRoot.innerHTML));
     html = fill(html, "tasksRoot", mark("tasks", els.tasksRoot.innerHTML));
     html = fill(html, "bossesRoot", mark("bosses", els.bossesRoot.innerHTML));
     return fill(html, "mapRoot", mark("map", els.mapRoot.innerHTML));

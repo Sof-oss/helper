@@ -120,9 +120,6 @@ html body .info-sections .top100-tab::before {
   margin-right: 10px;
   opacity: 0.9;
 }
-html body .info-view {
-  border-radius: 3px !important;
-}
 /* Удобство: заметный фокус с клавиатуры */
 html body :is(button, a, input, select, [tabindex]):focus-visible {
   outline: 2px solid var(--sec-acc) !important;
