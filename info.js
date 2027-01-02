@@ -1,5 +1,6 @@
 /* Информация: «Прогресс по уровням» - таланты, персонаж, взлом ПДА и мастерство в картах «21».
-   Сверху четыре вида прокачки, слева «Сейчас» и «Цель» с итогом, справа поле: одна клетка - один уровень. */
+   Прокачка - дорога к станции: вы и цель стоят на ней, столбы через десять уровней, сколько осталось - в небе.
+   У каждого вида свой свет (assets/levels). Ниже та же дорога по десяткам: одна отметка - один уровень. */
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -17,7 +18,7 @@
     {
       key: "talents",
       label: "Таланты",
-      color: "#ffb74d",
+      color: "#ff8a4a",
       rows: TALENT_LEVELS,
       base: 0,
       units: POINTS,
@@ -30,46 +31,42 @@
       mark: [135, "Всё древо"], // 27 талантов по 5 рангов, дальше очки копятся в запас
       full: "Набраны все очки талантов",
       pace: 200000,
-      store: "gameHelperInfoTalentsFrom",
-      icon: '<path d="M12 2.6 14.7 8l6 .9-4.3 4.2 1 5.9L12 16.2 6.6 19l1-5.9L3.3 8.9l6-.9z"/>'
+      store: "gameHelperInfoTalentsFrom"
     },
     {
       key: "char",
       label: "Персонаж",
-      color: "#54bfff",
+      color: "#9ad4f5",
       rows: CHAR_LEVELS,
       base: 1,
       units: LEVELS,
       need: "Нужно опыта",
       gain: "опыта",
       pace: 3000,
-      store: "gameHelperInfoCharFrom",
-      icon: '<path d="M12 2.5a6 6 0 0 0-6 6V11a6 6 0 0 0 12 0V8.5a6 6 0 0 0-6-6zM8 8.6h8v1.6a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 10.2z" fill-rule="evenodd"/><path d="M4 21.5c.4-3.6 2.6-5.3 5-5.8l3 2.3 3-2.3c2.4.5 4.6 2.2 5 5.8z"/>'
+      store: "gameHelperInfoCharFrom"
     },
     {
       key: "pda",
       label: "Взлом ПДА",
-      color: "#9fdc9f",
+      color: "#9fdcab",
       rows: PDA_LEVELS,
       base: 1,
       units: LEVELS,
       need: "Нужно опыта взлома",
       gain: "опыта",
-      store: "gameHelperInfoPdaFrom",
-      icon: '<path d="M7 2.5h10A1.5 1.5 0 0 1 18.5 4v16a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V4A1.5 1.5 0 0 1 7 2.5zM8 5v7.5h8V5zm0 10v1.8h2V15zm3 0v1.8h2V15zm3 0v1.8h2V15zm-6 2.9v1.6h2v-1.6zm3 0v1.6h2v-1.6zm3 0v1.6h2v-1.6z" fill-rule="evenodd"/>'
+      store: "gameHelperInfoPdaFrom"
     },
     {
       key: "t21",
       label: "Карты «21»",
-      color: "#c792ea",
+      color: "#dba6ee",
       rows: T21_LEVELS,
       base: 1,
       units: LEVELS,
       need: "Нужно мастерства",
       gain: "мастерства",
       pace: 30,
-      store: "gameHelperInfoT21From",
-      icon: '<path d="M3.2 6.3 10.7 4a1.3 1.3 0 0 1 1.6.9l.3 1-2.4.7a2.9 2.9 0 0 0-2 3.6l2.3 7.6-1.9.6a1.3 1.3 0 0 1-1.6-.9L2.3 7.9a1.3 1.3 0 0 1 .9-1.6z" opacity=".55"/><path d="m11 7.8 8.5.9a1.3 1.3 0 0 1 1.2 1.4l-1.1 10.5a1.3 1.3 0 0 1-1.4 1.2l-8.5-.9a1.3 1.3 0 0 1-1.2-1.4L9.6 9a1.3 1.3 0 0 1 1.4-1.2zm4.3 3.8c-1.6 1.3-2.7 2.2-2.8 3.3-.1 1 .6 1.6 1.3 1.7.4 0 .8-.1 1.1-.3l-.5 1.4 1.8.2-.2-1.5c.3.3.6.5 1 .5.8.1 1.5-.4 1.6-1.3.1-1.1-.9-2.3-2.3-3.9z" fill-rule="evenodd"/>'
+      store: "gameHelperInfoT21From"
     }
   ];
   const DEFAULTS = {
@@ -87,6 +84,86 @@
   const trackOf = key => TRACKS.find(t => t.key === key);
   const sum = (t, lvl) => (lvl > 0 ? t.rows[lvl - 1][2] : 0);
   const step = (t, lvl) => t.rows[lvl - 1][1];
+
+  /* осевая линия дороги на картинках: [x, y, полуширина] от нижнего края к станции. Дорога одна и та же при любом
+     свете, на компьютере картинка лежачая, на телефоне стоячая. Картинку перерисовали - сними точки заново */
+  const ROADS = {
+    wide: {
+      w: 1536,
+      h: 1024,
+      pts: "300,900,84 430,858,82 580,818,68 700,784,58 800,752,52 890,718,52 952,690,66 972,666,88 945,647,58 880,633,26 800,621,19 735,609,24 697,598,42 690,588,48 712,576,30 760,567,14 850,557,8 950,551,7 1050,546,6 1105,540,14 1125,533,20 1105,528,12 1040,524,4 985,520,8 968,516,11 990,512,5 1060,506,3 1130,501,2 1172,498,2"
+    },
+    tall: {
+      w: 1024,
+      h: 1536,
+      pts: "458,1240,250 446,1150,225 470,1075,160 560,1018,95 640,985,78 715,956,78 772,925,92 775,898,98 738,872,60 680,855,32 600,838,22 500,820,17 410,800,26 340,785,38 320,772,44 345,757,26 400,745,13 500,732,8 600,723,5 690,712,5 733,705,8 722,698,4 695,693,2"
+    }
+  };
+  /* точки линии через равные куски пути; вдали куски короче, но не настолько, чтобы столбы слиплись */
+  Object.values(ROADS).forEach(road => {
+    const p = road.pts.split(" ").map(x => x.split(",").map(Number)),
+      fine = [];
+    const spline = (a, b, c, d, u) =>
+      0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u);
+    for (let i = 0; i < p.length - 1; i++)
+      for (let u = 0; u < 1; u += 0.05)
+        fine.push(
+          [0, 1, 2].map(k => spline(...[-1, 0, 1, 2].map(o => p[Math.max(0, Math.min(p.length - 1, i + o))][k]), u))
+        );
+    fine.push(p[p.length - 1]);
+    const near = p[0][1],
+      far = p[p.length - 1][1],
+      size = y => Math.max(0, (y - far) / (near - far));
+    let way = 0;
+    const path = fine.map((q, i) => {
+      if (i) way += Math.hypot(q[0] - fine[i - 1][0], q[1] - fine[i - 1][1]) / (0.3 + Math.pow(size(q[1]), 0.6));
+      return [way, q[0], q[1], Math.max(1.5, q[2])];
+    });
+    /* место на дороге: u от 0 (у ног) до 1 (станция) */
+    road.at = u => {
+      const need = Math.max(0, Math.min(1, u)) * way;
+      let lo = 1,
+        hi = path.length - 1;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (path[m][0] < need) lo = m + 1;
+        else hi = m;
+      }
+      const a = path[lo - 1],
+        b = path[lo],
+        k = (need - a[0]) / (b[0] - a[0] || 1),
+        mix = i => a[i] + (b[i] - a[i]) * k;
+      return { x: mix(1), y: mix(2), r: mix(3), s: size(mix(2)), dx: b[1] - a[1], dy: b[2] - a[2] };
+    };
+    /* пройденное - цепочка овалов поперёк дороги: форму по кромке асфальта вырежет маска (road.webp),
+       поэтому точность здесь не нужна, а на поворотах овалы, в отличие от контура, не пересекают сами себя */
+    road.glow = to => {
+      const n = Math.max(1, Math.ceil(to * 150));
+      let out = road.feet;
+      for (let i = 0; i <= n; i++) {
+        const q = road.at((to * i) / n),
+          flat = Math.abs(q.dx) / (Math.hypot(q.dx, q.dy) || 1),
+          rx = Math.round(q.r * 1.2),
+          ry = Math.round(q.r * Math.min(1.2, flat * 1.1 + 0.25));
+        out += `M${Math.round(q.x) - rx} ${Math.round(q.y)}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0z`;
+      }
+      return out;
+    };
+    /* штрих разметки по оси; вдали тоньше */
+    road.dash = (from, to) => {
+      const side = u => {
+        const q = road.at(u),
+          k = (1.1 + 7 * q.s) / (Math.hypot(q.dx, q.dy) || 1);
+        return [q.x + q.dy * k, q.y - q.dx * k, q.x - q.dy * k, q.y + q.dx * k].map(v => Math.round(v * 10) / 10);
+      };
+      const [a, b] = [side(from), side(to)];
+      return `M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${b[2]} ${b[3]}L${a[2]} ${a[3]}Z`;
+    };
+    /* дорога под ногами, ближе первой точки */
+    const low = road.w > road.h ? 0.86 : 0.8;
+    road.feet = `M0 ${road.h}L${road.w * (road.w > road.h ? 0.5 : 1)} ${road.h}L${p[0][0] + p[0][2] * 1.3} ${near * low}H0Z`;
+  });
+  const onRoad = (t, n) => (n - t.base) / (t.max - t.base);
 
   /* память браузера: вкладка, свой уровень и цели */
   const TAB_KEY = "gameHelperInfoTab";
@@ -166,7 +243,6 @@
   }
 
   /* разметка */
-  const svg = (body, cls) => '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + body + "</svg>";
   function tracksMarkup() {
     return TRACKS.map(t => {
       const s = stateOf(t),
@@ -181,9 +257,7 @@
         (on ? 0 : -1) +
         '" style="--c:' +
         t.color +
-        '"><i>' +
-        svg(t.icon, "lv-ico") +
-        "</i><b>" +
+        '"><b>' +
         t.label +
         "</b><span>" +
         (s.set ? "<em>" + s.from + "</em> из " + t.max : t.max + " " + plural(t.max, ...t.units)) +
@@ -216,23 +290,142 @@
       ': больше"><i></i></button></div></div>'
     );
   }
+  /* столбы через десять уровней и сама дорога: места сразу для обеих картинок, нужное выбирает CSS */
+  function spotStyle(t, n, edge) {
+    return Object.entries(ROADS)
+      .map(([k, road]) => {
+        const q = road.at(onRoad(t, n)),
+          a = k === "wide" ? "w" : "t",
+          len = edge ? (Math.hypot(q.dx, q.dy) * (q.dx < 0 ? -1 : 1)) / (q.r * 1.08) || 1 : 0;
+        /* столб - на дальней обочине, отметка - посреди дороги */
+        if (edge) {
+          q.x += q.dy / len;
+          q.y -= q.dx / len;
+        }
+        return (
+          "--" +
+          a +
+          "x:" +
+          ((q.x / road.w) * 100).toFixed(2) +
+          "%;--" +
+          a +
+          "y:" +
+          ((q.y / road.h) * 100).toFixed(2) +
+          "%;--" +
+          a +
+          "s:" +
+          q.s.toFixed(3)
+        );
+      })
+      .join(";");
+  }
+  function postsMarkup(t) {
+    let html = "";
+    for (let n = 10; n <= t.max; n += 10)
+      html +=
+        '<button type="button" class="lv-post' +
+        (n === t.max ? " is-last" : n % (t.max > 100 ? 50 : t.max > 50 ? 20 : 10) ? "" : " is-big") +
+        (ROADS.wide.at(onRoad(t, n)).s < 0.075 ? " is-far" : "") +
+        '" data-l="' +
+        n +
+        '" tabindex="-1" aria-hidden="true" style="' +
+        spotStyle(t, n, true) +
+        '"><b>' +
+        n +
+        "</b></button>";
+    return html;
+  }
+  /* пройденное светится, впереди до цели - разметка по оси */
+  function roadMarkup(t, s, to) {
+    return Object.entries(ROADS)
+      .map(([k, road]) => {
+        const me = s.set ? onRoad(t, s.from) : 0,
+          goal = s.done ? 1 : onRoad(t, to);
+        let dash = "";
+        for (let u = me + 0.012; u < goal - 0.004; u += 0.021) dash += road.dash(u, Math.min(goal, u + 0.009));
+        return (
+          '<svg class="lv-road lv-road-' +
+          k +
+          '" viewBox="0 0 ' +
+          road.w +
+          " " +
+          road.h +
+          '" aria-hidden="true">' +
+          (me > 0.002 ? '<path class="lv-road-done" d="' + road.glow(me) + '"/>' : "") +
+          (dash ? '<path class="lv-road-way" d="' + dash + '"/>' : "") +
+          "</svg>"
+        );
+      })
+      .join("");
+  }
+  /* вы и цель на дороге: обе отметки можно тянуть мышью или пальцем */
+  const isNear = (t, s, to) => !s.done && (to - s.from) / (t.max - t.base) < 0.3;
+  /* подписи рядом: у ног встают друг над другом, вдали на телефоне (is-wide) - по сторонам, goal-left - цель левее вас */
+  function nearClass(t, s, to) {
+    if (!isNear(t, s, to)) return "";
+    const me = ROADS.tall.at(onRoad(t, s.from)),
+      goal = ROADS.tall.at(onRoad(t, to));
+    if (me.s >= 0.4 && me.s - goal.s > 0.15) return ""; // цель намного выше по картине, подписи не встретятся
+    return " is-near" + (me.s < 0.4 ? " is-wide" : "") + (goal.x < me.x ? " goal-left" : "");
+  }
+  function marksMarkup(t, s, to) {
+    const near = nearClass(t, s, to);
+    return (
+      (s.done
+        ? ""
+        : '<div class="lv-mark lv-mark-goal' +
+          near +
+          '" data-drag="to" aria-hidden="true" style="' +
+          spotStyle(t, to) +
+          '"><i></i><b>цель ' +
+          to +
+          "</b></div>") +
+      '<div class="lv-mark lv-mark-me' +
+      near +
+      (s.set ? "" : " is-unset") +
+      '" data-drag="from" aria-hidden="true" style="' +
+      spotStyle(t, s.set ? s.from : t.base) +
+      '"><i></i><b>' +
+      (s.set ? "вы " + s.from : "где вы?") +
+      "</b></div>"
+    );
+  }
   function boardMarkup(t) {
     const un = LEVEL_UNLOCKS[t.key] || {};
-    return t.rows
-      .map(
-        ([n]) =>
-          '<button type="button" class="lv-cell' +
-          (n % 10 ? "" : " is-ten") +
-          (un[n] ? " has-un" : "") +
-          '" data-l="' +
-          n +
-          '" tabindex="-1"' +
-          (un[n] ? ' title="' + n + " уровень: " + un[n] + '"' : "") +
-          "><b>" +
-          n +
-          "</b><span></span></button>"
-      )
-      .join("");
+    let html = "";
+    for (let i = 0; i < t.max; i += 10) {
+      html +=
+        '<div class="lv-leg" data-leg="' +
+        (i + 1) +
+        '"><p><b>' +
+        (i + 10) +
+        "</b><span></span></p><div>" +
+        t.rows
+          .slice(i, i + 10)
+          .map(
+            ([n]) =>
+              '<button type="button" class="lv-cell' +
+              (n % 10 ? "" : " is-ten") +
+              (un[n] ? " has-un" : "") +
+              '" data-l="' +
+              n +
+              '" tabindex="-1"' +
+              (un[n] ? ' title="' + n + " уровень: " + un[n] + '"' : "") +
+              "><b>" +
+              n +
+              "</b><span></span></button>"
+          )
+          .join("") +
+        "</div></div>";
+    }
+    return html;
+  }
+  /* сколько стоит весь десяток: уже пройден, идёте сейчас или впереди */
+  function legText(t, s, first) {
+    const last = first + 9;
+    if (s.set && s.from >= last) return "пройдено";
+    if (s.set && s.from >= first) return "осталось " + fmt(sum(t, last) - sum(t, s.from));
+    return fmt(sum(t, last) - sum(t, first - 1)) + " " + t.gain;
   }
   const MODES = [
     ["step", t => t.cell, t => "сколько " + t.gain + " стоит " + t.units[0]],
@@ -241,25 +434,28 @@
   ];
   function mainMarkup(t) {
     return (
-      '<div class="lv-side"><div class="lv-ends">' +
+      '<div class="lv-scene"><div class="lv-stage" id="lvStage"><div id="lvRoad"></div>' +
+      postsMarkup(t) +
+      '<div id="lvMarks"></div></div><div class="lv-sum" id="lvSum" role="status"></div>' +
+      '<div class="lv-ends">' +
       endMarkup(t, "from", "Сейчас") +
       endMarkup(t, "to", "Цель") +
-      '<div class="lv-src" id="lvSrc"></div></div>' +
-      '<div class="lv-sum" id="lvSum" role="status"></div><div class="lv-quick" id="lvQuick"></div>' +
+      '<div class="lv-src" id="lvSrc"></div></div></div>' +
+      '<div class="lv-camp"><section><h2>Куда идёте</h2><div class="lv-quick" id="lvQuick"></div></section>' +
       (t.key === "pda"
         ? ""
-        : '<div class="lv-pace"><h3>Когда дойдёте</h3><label><input type="text" inputmode="numeric" id="lvPace" maxlength="11" placeholder="' +
+        : '<section class="lv-pace"><h2>Когда дойдёте</h2><label><input type="text" inputmode="numeric" id="lvPace" maxlength="11" placeholder="' +
           fmt(t.pace) +
           '"><span>' +
           t.gain +
-          ' в день</span></label><p id="lvDays" role="status"></p></div>') +
+          ' в день</span></label><p id="lvDays" role="status"></p></section>') +
       '<div class="lv-more" id="lvMore"></div></div>' +
-      '<div class="lv-board"><div class="lv-head"><p id="lvHint"></p><div class="lv-modes" role="group" aria-label="Что показать в клетках">' +
+      '<div class="lv-board"><h2>Вся дорога</h2><div class="lv-head"><div class="lv-mini" id="lvMini"></div><div class="lv-modes" role="group" aria-label="Что показать под уровнями">' +
       MODES.map(
         ([k, name, about]) =>
-          '<button type="button" data-mode="' + k + '" title="В клетках: ' + about(t) + '">' + name(t) + "</button>"
+          '<button type="button" data-mode="' + k + '" title="Под уровнями: ' + about(t) + '">' + name(t) + "</button>"
       ).join("") +
-      '</div></div><div class="lv-grid" id="lvGrid" role="group" aria-label="' +
+      '</div></div><p class="lv-hint" id="lvHint"></p><div class="lv-grid" id="lvGrid" role="group" aria-label="' +
       t.label +
       ": " +
       t.max +
@@ -268,6 +464,26 @@
       '">' +
       boardMarkup(t) +
       "</div></div>"
+    );
+  }
+  /* строка над таблицей: она прилипает, и итог не теряется, когда выбираете уровень внизу */
+  function miniMarkup(t, s, to) {
+    const side = (which, name, v) =>
+      '<button type="button" data-pick="' +
+      which +
+      '" aria-pressed="' +
+      (pick === which) +
+      '">' +
+      name +
+      " <b>" +
+      v +
+      "</b></button>";
+    return (
+      side("from", "Сейчас", s.set ? s.from : "?") +
+      side("to", "Цель", s.done ? t.max : to) +
+      "<strong>" +
+      (s.done ? "Всё пройдено" : fmt(sum(t, to) - sum(t, s.from)) + " <small>" + t.gain + "</small>") +
+      "</strong>"
     );
   }
 
@@ -333,7 +549,7 @@
     if (t.key === "pda" && !s.done) {
       const need = sum(t, to) - sum(t, s.from);
       html +=
-        '<h3>Сколько ПДА взломать, на выбор</h3><ul class="lv-pda">' +
+        '<section><h2>Сколько ПДА взломать, на выбор</h2><ul class="lv-pda">' +
         PDA_GAIN.map(
           ([name, xp, color]) =>
             '<li style="--p:' +
@@ -346,15 +562,15 @@
             xp +
             " опыта</small></li>"
         ).join("") +
-        "</ul>";
+        "</ul></section>";
     }
     const un = LEVEL_UNLOCKS[t.key];
     const open = un ? Object.keys(un).filter(n => n > s.from && n <= to) : [];
     if (open.length)
       html +=
-        '<h3>Откроется по пути</h3><ul class="lv-un">' +
+        '<section><h2>Откроется по пути</h2><ul class="lv-un">' +
         open.map(n => "<li><b>" + n + "</b><span>" + un[n] + "</span></li>").join("") +
-        "</ul>";
+        "</ul></section>";
     return html;
   }
   /* срок при своём темпе: сегодняшний день не считаем, дата - по часам игрока */
@@ -437,6 +653,10 @@
     root.innerHTML = shell()
       .replace('id="lvSrc">', m => m + srcMarkup(t, s))
       .replace('id="lvSum" role="status">', m => m + sumMarkup(t, s, s.to))
+      .replace('id="lvRoad">', m => m + roadMarkup(t, s, s.to))
+      .replace('id="lvMarks">', m => m + marksMarkup(t, s, s.to))
+      .replace('id="lvMini">', m => m + miniMarkup(t, s, s.to))
+      .replace(/data-leg="(\d+)"><p><b>\d+<\/b><span>/g, (m, n) => m + legText(t, s, +n))
       .replace('id="lvQuick">', m => m + quickMarkup(t, s))
       .replace('id="lvHint">', m => m + t.pickFrom)
       .replace(/data-l="(\d+)"([^>]*)><b>\d+<\/b><span>/g, (m, n) => m + cellText(t, s, +n));
@@ -450,7 +670,23 @@
     /* ссылка /info#talents, #char, #pda, #t21 важнее запомненной вкладки */
     tab = trackOf(hash) ? hash : trackOf(saved) ? saved : tab;
   }
-  let shown = {};
+  let shown = {},
+    dragging = null;
+  function moveMarks(t, s, to) {
+    const me = root.querySelector(".lv-mark-me"),
+      goal = root.querySelector(".lv-mark-goal");
+    if (me) {
+      me.setAttribute("style", spotStyle(t, s.from));
+      me.lastChild.textContent = "вы " + s.from;
+    }
+    if (goal) {
+      goal.setAttribute("style", spotStyle(t, to));
+      goal.lastChild.textContent = "цель " + to;
+    }
+    if (me) me.className = "lv-mark lv-mark-me" + nearClass(t, s, to) + (s.set ? "" : " is-unset");
+    if (goal) goal.className = "lv-mark lv-mark-goal" + nearClass(t, s, to);
+    shown.lvMarks = null;
+  }
   /* перерисовываем только то, что изменилось; фокус с клавиатуры остаётся на той же по счёту кнопке */
   function put(id, html) {
     const el = $(id);
@@ -468,6 +704,27 @@
     if (!s.set && mode === "left") mode = "step";
     put("lvTracks", tracksMarkup());
     put("lvSum", sumMarkup(t, s, to));
+    put("lvRoad", roadMarkup(t, s, to));
+    if (!dragging) put("lvMarks", marksMarkup(t, s, to));
+    else moveMarks(t, s, to);
+    put("lvMini", miniMarkup(t, s, to));
+    root.querySelectorAll(".lv-leg").forEach(leg => {
+      const first = +leg.dataset.leg,
+        text = legText(t, s, first),
+        out = leg.querySelector("p span");
+      leg.classList.toggle("is-done", s.set && s.from >= first + 9);
+      leg.classList.toggle("is-here", s.set && !s.done && s.from >= first - 1 && s.from < first + 9);
+      if (out.textContent !== text) out.textContent = text;
+    });
+    root.querySelectorAll(".lv-post").forEach(p => {
+      const n = +p.dataset.l;
+      p.classList.toggle("is-done", s.set && n <= s.from);
+      p.classList.toggle("is-way", n > s.from && n <= to);
+      p.classList.toggle(
+        "is-hid",
+        (s.set && Math.abs(n - s.from) < t.max / 45) || (!s.done && Math.abs(n - to) < t.max / 45)
+      );
+    });
     put("lvQuick", quickMarkup(t, s));
     put("lvMore", moreMarkup(t, s, to));
     if ($("lvDays")) put("lvDays", daysText(t, s, to));
@@ -703,15 +960,64 @@
   };
   root.addEventListener("pointerover", look);
   root.addEventListener("pointerout", look);
+  /* отметки на дороге: ближайшее к пальцу место пути, считаем по той картинке, что на экране */
+  root.addEventListener("pointerdown", e => {
+    const mark = e.target.closest("[data-drag]");
+    if (!mark || e.button) return;
+    e.preventDefault();
+    const t = trackOf(tab),
+      stage = $("lvStage"),
+      road = ROADS[matchMedia("(max-width: 760px)").matches ? "tall" : "wide"],
+      from = mark.dataset.drag === "from",
+      foot = mark.getBoundingClientRect(),
+      dx = foot.left + foot.width / 2 - e.clientX, // взяли за подпись - ведём всё равно от подножия отметки
+      dy = foot.bottom - e.clientY,
+      typed = document.activeElement;
+    /* в поле с курсором число не обновляется, пока из него не выйдут */
+    if (typed && typed.closest(".lv-end")) typed.blur();
+    hover = 0;
+    note = "";
+    dragging = mark;
+    stage.classList.add("is-drag");
+    stage.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const box = stage.getBoundingClientRect(),
+        x = ((ev.clientX + dx - box.left) / box.width) * road.w,
+        y = ((ev.clientY + dy - box.top) / box.height) * road.h,
+        s = stateOf(t),
+        low = from ? t.base : s.from + 1;
+      let best = low,
+        min = Infinity;
+      for (let n = low; n <= t.max; n++) {
+        const q = road.at(onRoad(t, n)),
+          d = Math.hypot(q.x - x, (q.y - y) * 2);
+        if (d < min) {
+          min = d;
+          best = n;
+        }
+      }
+      if (from) setFrom(best);
+      else if (!s.done) setTo(best);
+    };
+    const stop = () => {
+      dragging = null;
+      stage.classList.remove("is-drag");
+      stage.removeEventListener("pointermove", move);
+      paint();
+    };
+    stage.addEventListener("pointermove", move);
+    stage.addEventListener("pointerup", stop, { once: true });
+    stage.addEventListener("pointercancel", stop, { once: true });
+  });
   /* стрелки по клеткам; виды прокачки листает общий обработчик вкладок в nav.js */
   root.addEventListener("keydown", e => {
     const a = document.activeElement,
       key = e.key;
     if (a.id === "lvNick" && key === "Escape") return onMe("close");
     if (!a.classList.contains("lv-cell")) return;
-    const cols = getComputedStyle($("lvGrid")).gridTemplateColumns.split(" ").length,
+    const cols = getComputedStyle(a.parentElement).gridTemplateColumns.split(" ").length,
       by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[key];
-    const cells = $("lvGrid").children,
+    const cells = root.querySelectorAll(".lv-cell"),
       to = key === "Home" ? 0 : key === "End" ? cells.length - 1 : by ? +a.dataset.l - 1 + by : -1;
     if (!cells[to]) return;
     e.preventDefault();

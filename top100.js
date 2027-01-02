@@ -1,4 +1,4 @@
-/* Топ-100: вкладки, сортировка, периоды и фильтры. */
+/* Топ-100: сцена с тройкой лидеров, рейтинги, сортировка, периоды, фильтры и дорожка 1-100. */
 const $ = id => document.getElementById(id);
 const TOP100_TAB_KEY = "gameHelperTop100Tab";
 const TOP100_PERIOD_KEY = "gameHelperTop100Period";
@@ -84,12 +84,6 @@ function periodPhrase() {
   return p ? p.label.charAt(0).toLowerCase() + p.label.slice(1) : "с прошлого обновления";
 }
 
-/* место: 1–3 - медаль (круг цвета металла), дальше - просто номер */
-function rankCell(rank) {
-  if (rank > 3) return '<span class="top100-rank-num">' + rank + "</span>";
-  return '<span class="top100-medal top100-medal-' + rank + '" title="' + rank + ' место">' + rank + "</span>";
-}
-
 /* эмблемы группировок: один спрайт <symbol id="t100e-N"> на страницу, в строках - <use>.
    Каноничные эмблемы - из ui.js (window.__factionEmblem), для остальных - щиток цвета группировки с буквой */
 function emblemSymbol(f) {
@@ -133,7 +127,7 @@ function rankMoveMarkup(nick, tabKey) {
     d = r && r[tabKey];
   if (!d || !(nick in d)) return "";
   const v = d[nick];
-  if (v === null) return '<i class="t100-move new" title="Не было в списке (' + periodPhrase() + ')">new</i>';
+  if (v === null) return '<i class="t100-move new" title="Не было в списке (' + periodPhrase() + ')">новый</i>';
   if (!v) return "";
   return (
     '<i class="t100-move ' +
@@ -177,29 +171,30 @@ function metricDeltaMarkup(nick, tabKey) {
 const INACTIVE_TITLE = "не заходил в игру больше 5 дней";
 const INACTIVE_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
-/* строка - отдельная стеклянная капсула (display: grid в top100-sort.css), поэтому роли таблицы прописаны явно.
-   rank - реальное место. plain - без медалей и подсветки (при сортировке по уровню или приросту места вразброс) */
-function top100RowMarkup(row, rank, plain, tabKey, hasDelta) {
+/* строка таблицы (display: grid в top100-sort.css, поэтому роли прописаны явно). rank - реальное место.
+   inScene - тройка лидеров уже стоит в сцене наверху: в обычном порядке её строки не повторяем.
+   --p - доля от показателя лидера: до неё светится черта под строкой */
+function top100RowMarkup(row, rank, inScene, tabKey, hasDelta, lead) {
   const [nick, level, value, inactive] = row;
-  const podium = !plain && rank <= 3;
   const f = factionOf(nick);
   return (
-    '<tr role="row" class="t100-row' +
-    (podium ? " top100-podium top100-podium-" + rank : "") +
+    '<tr role="row" data-rank="' +
+    rank +
+    '" class="t100-row' +
+    (rank <= 10 ? " t100-near" : "") +
+    (inScene && rank <= 3 ? " t100-in-scene" : "") +
     (inactive ? " top100-inactive" : "") +
-    '"' +
-    (f ? ' style="--c:' + escAttr(f.color) + '"' : "") +
+    '" style="--p:' +
+    (lead > 0 ? Math.max(0, Math.min(100, (value / lead) * 100)).toFixed(1) : 0) +
+    '%"' +
     (inactive ? ' title="' + INACTIVE_TITLE + '"' : "") +
-    '><td role="cell" class="top100-rank"><div class="top100-rank-in">' +
-    (plain ? '<span class="top100-rank-num">' + rank + "</span>" : rankCell(rank)) +
+    '><td role="cell" class="top100-rank"><span class="top100-rank-num">' +
+    rank +
+    "</span>" +
     rankMoveMarkup(nick, tabKey) +
-    '</div></td><td role="cell" class="top100-nick">' +
+    '</td><td role="cell" class="top100-nick">' +
     emblemMarkup(f) +
-    '<button type="button" class="t100-player" data-t100-player="' +
-    escAttr(nick) +
-    '" title="Карточка игрока">' +
-    esc(nick) +
-    "</button>" +
+    playerButton(nick) +
     (inactive
       ? '<span class="t100-off" aria-hidden="true">' +
         INACTIVE_ICON +
@@ -208,18 +203,22 @@ function top100RowMarkup(row, rank, plain, tabKey, hasDelta) {
         "</span>"
       : "") +
     '</td><td role="cell" class="t100-fac">' +
-    (f
-      ? esc(f.label)
-      : '<span class="t100-fac-none" aria-hidden="true">-</span><span class="sr-only">без группировки</span>') +
-    '</td><td role="cell" class="t100-lvl"><span title="Уровень">' +
+    (f ? esc(f.label) : "без группировки") +
+    '</td><td role="cell" class="t100-lvl"><small>ур.</small> ' +
     level +
-    '</span></td><td role="cell" class="top100-value">' +
+    '</td><td role="cell" class="top100-value">' +
     fmt(value) +
     "</td>" +
     (hasDelta ? '<td role="cell" class="t100-dcell">' + metricDeltaMarkup(nick, tabKey) + "</td>" : "") +
     "</tr>"
   );
 }
+const playerButton = nick =>
+  '<button type="button" class="t100-player" data-t100-player="' +
+  escAttr(nick) +
+  '" title="Карточка игрока">' +
+  esc(nick) +
+  "</button>";
 
 /* строки после поиска и фильтра; место = 5-й элемент, если в выгрузке был пропуск, иначе индекс+1 */
 function top100Entries(tab) {
@@ -264,26 +263,26 @@ function top100TableMarkup(tab) {
   else if (deltaSorted)
     entries.sort((a, b) => (deltaMap[b.row[0]] || 0) - (deltaMap[a.row[0]] || 0) || a.rank - b.rank);
   /* у колонки показателя сортировка «по месту» - обычный порядок, по умолчанию включена */
-  const metricTh = sortTh("rank", tab.metric, !(sorted || deltaSorted), "Сортировать по месту", "top100-value");
+  const metricTh = sortTh("rank", esc(tab.metric), !(sorted || deltaSorted), "Сортировать по месту", "top100-value");
   const levelTh = tab.sortLevel
-    ? sortTh("level", "Ур.", sorted, "Сортировать по уровню", "t100-lvl")
-    : '<th role="columnheader" class="t100-lvl">Ур.</th>';
+    ? sortTh("level", "Уровень", sorted, "Сортировать по уровню", "t100-lvl")
+    : '<th role="columnheader" class="t100-lvl">Уровень</th>';
   const deltaTh = hasDelta
     ? sortTh("delta", "Прирост", deltaSorted, "Сортировать по приросту (" + periodPhrase() + ")", "t100-dcell")
     : "";
+  const plain = !sorted && !deltaSorted && !top100Query.trim() && !top100Faction;
+  const lead = (tab.data()[0] || [])[2] || 0;
   const body = entries.length
-    ? entries.map(e => top100RowMarkup(e.row, e.rank, sorted || deltaSorted, tab.key, hasDelta)).join("")
-    : '<tr role="row" class="t100-empty"><td role="cell" colspan="6">Никого не нашли. Попробуй другой ник или сбрось фильтр</td></tr>';
+    ? entries.map(e => top100RowMarkup(e.row, e.rank, plain, tab.key, hasDelta, lead)).join("")
+    : '<tr role="row" class="t100-empty"><td role="cell" colspan="6"><b>Никого не нашли</b>Проверьте ник или уберите фильтр<button type="button" data-t100-reset>Показать всю сотню</button></td></tr>';
   return (
     '<div class="t100-board' +
     (hasDelta ? "" : " t100-nodelta") +
-    '" style="--accent:' +
-    tab.accent +
     '"><table class="top100-table' +
     (tab.sortLevel ? " top100-sortable" : "") +
     '" role="table" aria-label="' +
     escAttr("Рейтинг: " + tab.label) +
-    '"><thead role="rowgroup"><tr role="row" class="t100-head"><th role="columnheader" class="top100-rank">#</th><th role="columnheader" class="top100-nick">Сталкер</th><th role="columnheader" class="t100-fac">Группировка</th>' +
+    '"><thead role="rowgroup"><tr role="row" class="t100-head"><th role="columnheader" class="top100-rank">Место</th><th role="columnheader" class="top100-nick">Сталкер</th><th role="columnheader" class="t100-fac">Группировка</th>' +
     levelTh +
     metricTh +
     deltaTh +
@@ -293,7 +292,7 @@ function top100TableMarkup(tab) {
   );
 }
 
-/* в свёрнутом виде (телефон) заголовок фильтра показывает, что выбрано */
+/* кнопка фильтра показывает, что выбрано; сами группировки - в списке под ней */
 function factionCounts() {
   const rows = currentTab().data(),
     count = {};
@@ -307,22 +306,13 @@ function factionCounts() {
 function renderFactionSummary() {
   const el = $("top100FactionSummary");
   if (!el) return;
-  const { rows, count } = factionCounts(),
+  const { count } = factionCounts(),
     cur = FACTIONS.find(f => f.key === top100Faction);
   el.textContent = cur
-    ? cur.label + " " + (count[cur.key] || 0)
+    ? cur.label + ", " + (count[cur.key] || 0)
     : top100Faction === NO_FACTION
-      ? "Прочие " + (count[NO_FACTION] || 0)
-      : "Все " + rows;
-}
-let factionsExpanded = false;
-function updateFiltersBadge() {
-  const b = $("top100FiltersBadge");
-  if (!b) return;
-  const defPeriod = periodList()[0] ? periodList()[0].key : "last";
-  const n = (top100Faction ? 1 : 0) + (top100Period && top100Period !== defPeriod ? 1 : 0);
-  b.hidden = !n;
-  b.textContent = n ? String(n) : "";
+      ? "Без группировки, " + (count[NO_FACTION] || 0)
+      : "Все группировки";
 }
 function renderFactions() {
   const { rows, count } = factionCounts();
@@ -337,10 +327,9 @@ function renderFactions() {
     }
     return window.__factionPatch ? window.__factionPatch(key, color, "t100-chip-emb") : "";
   };
-  const chip = (key, label, color, n, extra) =>
+  const chip = (key, label, color, n) =>
     '<button type="button" class="t100-chip' +
     (top100Faction === key ? " active" : "") +
-    (extra ? " t100-chip-extra" : "") +
     '" data-t100-faction="' +
     escAttr(key) +
     '" style="--f:' +
@@ -349,53 +338,32 @@ function renderFactions() {
     (top100Faction === key) +
     '">' +
     chipIcon(key, color) +
+    "<span>" +
     esc(label) +
-    "<small>" +
+    "</span><small>" +
     n +
     "</small></button>";
   const list = FACTIONS.map((f, i) => ({ f: f, i: i, n: count[f.key] || 0 }))
     /* пустые отряды не показываем (кроме выбранного, чтобы его можно было снять) */
     .filter(x => x.n > 0 || top100Faction === x.f.key)
     .sort((a, b) => b.n - a.n || a.i - b.i);
-  const TOP_VISIBLE = 6;
-  let extraCount = 0;
-  const chipsHtml = list
-    .map((x, idx) => {
-      const extra = idx >= TOP_VISIBLE && top100Faction !== x.f.key;
-      if (extra) extraCount++;
-      return chip(x.f.key, x.f.label, x.f.color, x.n, extra);
-    })
-    .join("");
-  const box = $("top100Factions");
-  box.classList.toggle("expanded", factionsExpanded);
-  box.innerHTML =
-    chip("", "Все", "#54bfff", rows, false) +
-    chipsHtml +
+  $("top100Factions").innerHTML =
+    chip("", "Все группировки", "#93a1b0", rows) +
+    list.map(x => chip(x.f.key, x.f.label, x.f.color, x.n)).join("") +
     (count[NO_FACTION] || top100Faction === NO_FACTION
-      ? chip(NO_FACTION, "Прочие", "#8196a9", count[NO_FACTION] || 0, false)
-      : "") +
-    (extraCount
-      ? '<button type="button" class="t100-chips-more" id="top100FactionsMore" aria-expanded="' +
-        (factionsExpanded ? "true" : "false") +
-        '">' +
-        (factionsExpanded ? "Скрыть ▴" : "Ещё " + extraCount + " ▾") +
-        "</button>"
+      ? chip(NO_FACTION, "Без группировки", "#93a1b0", count[NO_FACTION] || 0)
       : "");
   renderFactionSummary();
-  updateFiltersBadge();
+}
+/* список группировок открывается под кнопкой; закрывается выбором, Esc и нажатием мимо */
+function openFactions(open) {
+  const list = $("top100Factions"),
+    btn = $("top100FactionsToggle");
+  if (!list || !btn) return;
+  list.classList.toggle("open", open);
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
 }
 
-/* иконки вкладок (ключи как в TOP100_TABS) */
-const TAB_ICONS = {
-  reputation: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
-  bosses:
-    '<path d="M12 3c-4.4 0-8 3.2-8 7.3 0 2.4 1.2 4.4 3 5.7V20h3v-2h4v2h3v-4c1.8-1.3 3-3.3 3-5.7C20 6.2 16.4 3 12 3zm-3 9.5a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm6 0a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z"/>',
-  stashes: '<path d="M3 8l9-4 9 4v9l-9 4-9-4zm9 1.8L6.2 7.3 12 5l5.8 2.3z"/>',
-  talents: '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
-  collections: '<path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/>',
-  expeditions: '<path d="M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zm0 2.2v11.6l6 2V8.2z"/>',
-  defense: '<path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/>'
-};
 let tabsRendered = false;
 function renderTop100Tabs() {
   $("top100Tabs").innerHTML = TOP100_TABS.map(
@@ -408,11 +376,9 @@ function renderTop100Tabs() {
       (t.key === currentTop100Tab ? 0 : -1) +
       '" data-top100-tab="' +
       t.key +
-      '" style="--accent:' +
-      t.accent +
-      '">' +
-      (TAB_ICONS[t.key] ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + TAB_ICONS[t.key] + "</svg>" : "") +
+      '"><span>' +
       t.label +
+      "</span>" +
       "</button>"
   ).join("");
   /* при загрузке активная вкладка сразу на месте, при смене раздела - плавно */
@@ -451,6 +417,7 @@ function renderTop100Table() {
     status.textContent =
       top100Query.trim() || top100Faction ? (entries.length ? "Найдено: " + entries.length : "Никого не нашли") : "";
   syncUrl();
+  renderMe();
 }
 
 /* кнопки периодов и подпись, за какие именно даты показаны изменения. */
@@ -532,29 +499,42 @@ const MONTHS = [
   "ноября",
   "декабря"
 ];
-function statTile(cls, label, main, sub, title) {
+/* тройка лидеров: имя и показатель над фигурой сталкера, первый - ближе всех к нам */
+function leaderMarkup(row, i, tabKey, hasDelta) {
+  const rank = row[4] || i + 1,
+    nick = row[0],
+    f = factionOf(nick);
   return (
-    '<div class="t100-stat ' +
-    cls +
-    '"' +
-    (title ? ' title="' + escAttr(title) + '"' : "") +
-    "><small>" +
-    label +
-    "</small><b>" +
-    main +
-    "</b><span>" +
-    sub +
-    "</span></div>"
+    '<li class="t100-lead t100-lead-' +
+    (i + 1) +
+    (row[3] ? " top100-inactive" : "") +
+    '" data-t100-lead="' +
+    escAttr(nick) +
+    '"><div class="t100-lead-text"><span class="t100-lead-rank">' +
+    rank +
+    '</span><span class="t100-lead-nick">' +
+    emblemMarkup(f) +
+    playerButton(nick) +
+    "</span><strong>" +
+    fmt(row[2]) +
+    '</strong><span class="t100-lead-sub">' +
+    (hasDelta ? metricDeltaMarkup(nick, tabKey) : "") +
+    rankMoveMarkup(nick, tabKey) +
+    "<small>ур. " +
+    row[1] +
+    "</small></span></div><i></i></li>"
   );
 }
-const statNick = nick =>
-  '<button type="button" class="t100-stat-nick" data-t100-player="' +
-  escAttr(nick) +
-  '" title="Карточка игрока: ' +
-  escAttr(nick) +
-  '">' +
-  esc(nick) +
-  "</button>";
+const fact = (label, main, sub, title) =>
+  "<div" +
+  (title ? ' title="' + escAttr(title) + '"' : "") +
+  "><dt>" +
+  label +
+  "</dt><dd><b>" +
+  main +
+  "</b> " +
+  sub +
+  "</dd></div>";
 function renderStats() {
   const box = $("top100Stats");
   if (!box) return;
@@ -564,58 +544,173 @@ function renderStats() {
     box.innerHTML = "";
     return;
   }
-  const lead = rows[0],
-    last = rows[rows.length - 1],
+  const last = rows[rows.length - 1],
     lastRank = last[4] || rows.length;
-  /* лучший прирост за выбранный период - среди строк, которые сейчас видны (поиск и отряд) */
+  /* лучший прирост за выбранный период - среди всей сотни */
   const pd = periodChanges().delta,
-    dm = (pd && pd[tab.key]) || {};
+    dm = (pd && pd[tab.key]) || {},
+    hasDelta = Object.keys(dm).length > 0;
   let best = null;
-  top100Entries(tab).forEach(e => {
-    const nick = e.row[0];
-    if (dm[nick] > 0 && (!best || dm[nick] > dm[best])) best = nick;
+  rows.forEach(r => {
+    if (dm[r[0]] > 0 && (!best || dm[r[0]] > dm[best])) best = r[0];
   });
-  const p = currentPeriod(),
-    growLabel = p ? "Рост " + p.label.charAt(0).toLowerCase() + p.label.slice(1) : "Рост";
   const upd = String(window.TOP100_UPDATED || ""),
     m = upd.match(/^(\d\d)\.(\d\d)\.\d{4}\s+(\d\d:\d\d)/);
   box.innerHTML =
-    statTile("lead", "Лидер", statNick(lead[0]), fmt(lead[2]) + " · " + esc(tab.metric.toLowerCase())) +
-    (best
-      ? statTile("grow", growLabel, "+" + fmt(dm[best]), statNick(best))
-      : statTile("grow", growLabel, "-", "пока без изменений")) +
-    statTile("gate", "Порог входа", fmt(last[2]), lastRank + "-е место") +
-    (m
-      ? statTile("time", "Обновлено", m[3], +m[1] + " " + MONTHS[+m[2] - 1], "Обновлено: " + upd + " (МСК)")
-      : upd
-        ? statTile("time", "Обновлено", esc(upd), "МСК")
-        : "");
+    '<ol class="t100-leaders">' +
+    rows
+      .slice(0, 3)
+      .map((r, i) => leaderMarkup(r, i, tab.key, hasDelta))
+      .join("") +
+    '</ol><dl class="t100-facts">' +
+    fact("Порог входа", fmt(last[2]), lastRank + "-е место") +
+    (best ? fact("Больше всех " + periodPhrase(), "+" + fmt(dm[best]), playerButton(best)) : "") +
+    (upd
+      ? fact("Обновлено", m ? m[3] : esc(upd), m ? +m[1] + " " + MONTHS[+m[2] - 1] : "", "Время московское: " + upd)
+      : "") +
+    "</dl>";
 }
 
-const SHELL_HTML =
-  '<div class="t100-tools"><label class="t100-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="top100Search" type="search" placeholder="Найти ник" autocomplete="off" aria-label="Поиск по нику"></label>' +
-  '<button type="button" class="t100-filters-toggle" id="top100FiltersToggle" aria-expanded="false" aria-controls="top100ToolsDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Фильтры</span><b class="t100-filters-badge" id="top100FiltersBadge" hidden></b><svg class="t100-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' +
-  '<div class="t100-tools-drawer" id="top100ToolsDrawer">' +
-  '<div class="t100-period" id="top100Period" role="group" aria-label="За какой период показывать изменения" hidden><span class="t100-period-title">Изменения</span><p class="t100-period-range" id="top100PeriodRange" role="status" aria-live="polite"></p><div class="t100-period-btns" id="top100PeriodBtns"></div></div>' +
-  '<button type="button" class="t100-factions-toggle" id="top100FactionsToggle" aria-expanded="false" aria-controls="top100Factions">Отряды: <b id="top100FactionSummary">Все</b><svg class="t100-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' +
-  '<div class="t100-factions" id="top100Factions"></div></div></div>';
+/* «Моё место» рисует my-place.js; здесь - чего не хватает до соседа сверху и сколько прибавилось */
+let meRun = 0;
+function renderMe() {
+  const note = $("top100MeNote"),
+    zp = window.ZonePlayers;
+  if (!note || !zp || !zp.getMe) return;
+  const run = ++meRun,
+    me = zp.getMe(),
+    tab = currentTab(),
+    rows = tab.data() || [];
+  const show = text => {
+    note.hidden = !text;
+    note.innerHTML = text;
+  };
+  document.querySelectorAll("[data-t100-lead]").forEach(el => {
+    el.classList.toggle("is-me", !!me && el.dataset.t100Lead === me.n);
+  });
+  renderRail();
+  if (!me) return show("");
+  const i = rows.findIndex(r => r[0] === me.n);
+  if (i >= 0) {
+    const d = (periodChanges().delta || {})[tab.key],
+      grow = d && d[me.n] > 0 ? "<b>+" + fmt(d[me.n]) + "</b> " + esc(periodPhrase()) : "";
+    const up = rows[i - 1],
+      down = rows[i + 1],
+      gap = up
+        ? "До " + (up[4] || i) + "-го места <b>" + fmt(up[2] - rows[i][2]) + "</b>"
+        : down
+          ? "Отрыв от второго <b>" + fmt(rows[i][2] - down[2]) + "</b>"
+          : "";
+    return show([grow, gap].filter(Boolean).join(". "));
+  }
+  show("");
+  zp.load()
+    .then(data => {
+      if (run !== meRun) return;
+      const id = me.id || (data.idByNick && data.idByNick[me.n]),
+        p = id && data.players[id],
+        k = data.metrics.indexOf(tab.key),
+        last = rows[rows.length - 1];
+      if (!p || k < 0 || !last) return;
+      const gap = last[2] - p.v[k];
+      show(
+        (p.r[k] ? "Вы на " + fmt(p.r[k]) + "-м месте" : "Вас пока нет в рейтинге") +
+          (gap > 0 ? ". До сотни <b>" + fmt(gap) + "</b>" : "")
+      );
+    })
+    .catch(() => {});
+}
+
+/* дорожка сбоку: вся сотня одной чертой, бегунок - место на экране, огонёк - вы. Бегунок можно тянуть.
+   Нужна только в обычном порядке: после поиска и сортировки места идут вразброс */
+const railRows = () => [...document.querySelectorAll("#top100TableWrap tr[data-rank]")];
+function renderRail() {
+  const rail = $("top100Rail");
+  if (!rail || !rail.querySelector || typeof window.addEventListener !== "function") return;
+  const plain = !levelSortDesc && !deltaSortDesc && !top100Query.trim() && !top100Faction,
+    rows = currentTab().data() || [],
+    top = rows.length ? rows[rows.length - 1][4] || rows.length : 0;
+  rail.hidden = !plain || top < 20;
+  if (rail.hidden) return;
+  const at = n => (((n - 1) / (top - 1)) * 100).toFixed(2) + "%",
+    me = window.ZonePlayers && window.ZonePlayers.getMe && window.ZonePlayers.getMe(),
+    mine = me ? rows.findIndex(r => r[0] === me.n) : -1,
+    marks = [1];
+  for (let n = 10; n <= top; n += 10) marks.push(n);
+  rail.dataset.top = top;
+  rail.innerHTML =
+    '<div class="t100-rail-line">' +
+    marks
+      .map(
+        n => '<button type="button" tabindex="-1" data-rail="' + n + '" style="top:' + at(n) + '">' + n + "</button>"
+      )
+      .join("") +
+    (mine >= 0
+      ? '<button type="button" tabindex="-1" class="t100-rail-me" data-rail="' +
+        (rows[mine][4] || mine + 1) +
+        '" style="top:' +
+        at(rows[mine][4] || mine + 1) +
+        '" title="Вы здесь">вы</button>'
+      : "") +
+    '<span class="t100-rail-thumb" id="top100RailThumb"><b></b></span></div>';
+  syncRail();
+}
+/* строка, которая сейчас на середине экрана */
+function syncRail() {
+  const rail = $("top100Rail"),
+    thumb = $("top100RailThumb"),
+    wrap = $("top100TableWrap"),
+    head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t100-head")) || 76;
+  /* подложка под шапкой таблицы нужна, только когда она прилипла */
+  if (wrap && wrap.firstChild && wrap.firstChild.classList)
+    wrap.firstChild.classList.toggle("stuck", wrap.getBoundingClientRect().top <= head);
+  if (!rail || rail.hidden || !thumb) return;
+  const box = wrap.getBoundingClientRect(),
+    mid = window.innerHeight * 0.5;
+  rail.classList.toggle("on", box.top < mid && box.bottom > mid);
+  if (rail.classList.contains("drag")) return;
+  const rows = railRows().filter(r => r.offsetHeight);
+  let lo = 0,
+    hi = rows.length - 1;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (rows[m].getBoundingClientRect().bottom < mid) lo = m + 1;
+    else hi = m;
+  }
+  if (rows[lo]) setThumb(+rows[lo].dataset.rank);
+}
+function setThumb(n) {
+  const thumb = $("top100RailThumb"),
+    top = +$("top100Rail").dataset.top;
+  thumb.style.top = ((n - 1) / (top - 1)) * 100 + "%";
+  thumb.firstChild.textContent = n;
+}
+function goToRank(n, smooth) {
+  const row = railRows().find(r => +r.dataset.rank >= n && r.offsetHeight),
+    calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const scene = document.querySelector(".t100-scene");
+  (n <= 3 && scene ? scene : row || scene).scrollIntoView({
+    block: n <= 3 ? "start" : "center",
+    behavior: smooth && !calm ? "smooth" : "auto"
+  });
+}
+
+/* лидеры занимают почти весь экран: чтобы найденное не осталось под его краем, подводим страницу к поиску */
+function showFound() {
+  const tools = document.querySelector(".t100-tools"),
+    calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!tools || tools.getBoundingClientRect().top < window.innerHeight * 0.4) return;
+  tools.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+}
+
 let shellReady = false;
 function ensureShell() {
   if (shellReady) return;
   shellReady = true;
-  if (!$("top100Search")) $("top100Tabs").insertAdjacentHTML("afterend", SHELL_HTML);
-  /* на старой странице без статуса поиска добавляем его после таблицы */
-  if (!$("top100Results")) {
-    const wrap = $("top100TableWrap");
-    if (wrap)
-      wrap.insertAdjacentHTML(
-        "afterend",
-        '<p class="sr-only" id="top100Results" role="status" aria-live="polite"></p>'
-      );
-  }
   $("top100Search").addEventListener("input", e => {
     top100Query = e.target.value;
     renderTop100Table();
+    if (top100Query.trim()) showFound();
   });
 }
 function renderTop100() {
@@ -663,32 +758,38 @@ document.addEventListener("click", e => {
     renderPeriod();
     renderStats();
     renderTop100Table();
-    updateFiltersBadge();
     const again = document.querySelector('[data-t100-period="' + top100Period + '"]');
     if (again) again.focus();
     return;
   }
-  const filtersBtn = e.target.closest("#top100FiltersToggle");
-  if (filtersBtn) {
-    const drawer = $("top100ToolsDrawer"),
-      open = drawer && drawer.classList.toggle("open");
-    filtersBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    return;
-  }
-  const moreBtn = e.target.closest("#top100FactionsMore");
-  if (moreBtn) {
-    factionsExpanded = !factionsExpanded;
+  if (e.target.closest("[data-t100-reset]")) {
+    top100Query = "";
+    top100Faction = "";
+    $("top100Search").value = "";
     renderFactions();
-    const again = $("top100FactionsMore");
-    if (again) again.focus();
+    renderTop100Table();
+    $("top100Search").focus();
     return;
   }
-  /* на телефоне список отрядов открывается по кнопке */
-  const toggle = e.target.closest("#top100FactionsToggle");
-  if (toggle) {
-    const list = $("top100Factions"),
-      open = list && list.classList.toggle("open");
-    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  if (e.target.closest("#top100FactionsToggle")) {
+    openFactions(!$("top100Factions").classList.contains("open"));
+    return;
+  }
+  if (!e.target.closest("#top100Factions")) openFactions(false);
+  const railTo = e.target.closest("[data-rail]");
+  if (railTo) {
+    goToRank(+railTo.dataset.rail, true);
+    return;
+  }
+  /* «К моему месту», когда вы в тройке: ваша строка стоит в сцене, а не в таблице */
+  if (e.target.closest('[data-mp="go"]')) {
+    const mine = document.querySelector(".t100-lead.is-me");
+    if (mine && document.querySelector(".t100-row.t100-in-scene.mp-me")) {
+      goToRank(1, true);
+      mine.classList.remove("mp-flash");
+      void mine.offsetWidth;
+      mine.classList.add("mp-flash");
+    }
     return;
   }
   const chip = e.target.closest("[data-t100-faction]");
@@ -697,18 +798,15 @@ document.addEventListener("click", e => {
     top100Faction = v && top100Faction === v ? "" : v;
     renderFactions();
     renderTop100Table();
-    /* после выбора отряда список прячется, чтобы сразу был виден рейтинг */
-    const list = $("top100Factions"),
-      btn = $("top100FactionsToggle");
-    if (list && window.matchMedia && window.matchMedia("(max-width:760px)").matches) {
-      list.classList.remove("open");
-      if (btn) btn.setAttribute("aria-expanded", "false");
-    }
+    const typed = e.detail === 0;
+    openFactions(false);
+    if (typed) $("top100FactionsToggle").focus({ preventScroll: true });
+    if (top100Faction) showFound();
     return;
   }
   const btn = e.target.closest("[data-top100-tab]");
   if (!btn) return;
-  /* смена раздела сразу без View Transition: иначе снимок 100 строк с backdrop-filter мигает полупрозрачностью */
+  /* смена раздела сразу, без View Transition: снимок ста строк на телефоне заметно тормозит */
   currentTop100Tab = btn.dataset.top100Tab;
   levelSortDesc = false;
   deltaSortDesc = false; // сортировка не переносится на другую вкладку
@@ -718,6 +816,50 @@ document.addEventListener("click", e => {
   renderTop100();
 });
 renderTop100();
+if (typeof window.addEventListener === "function") {
+  /* zone-players.js и my-place.js подключены после этого файла */
+  document.addEventListener("DOMContentLoaded", renderMe);
+  document.addEventListener("zone:me", renderMe);
+  document.addEventListener("keydown", e => {
+    const list = $("top100Factions");
+    if (e.key !== "Escape" || !list || !list.classList.contains("open")) return;
+    openFactions(false);
+    $("top100FactionsToggle").focus();
+  });
+  let queued = false;
+  const later = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      syncRail();
+    });
+  };
+  window.addEventListener("scroll", later, { passive: true });
+  window.addEventListener("resize", later);
+  const rail = $("top100Rail");
+  rail.addEventListener("pointerdown", e => {
+    if (!e.target.closest(".t100-rail-thumb")) return;
+    e.preventDefault();
+    const line = rail.querySelector(".t100-rail-line").getBoundingClientRect(),
+      top = +rail.dataset.top;
+    rail.setPointerCapture(e.pointerId);
+    rail.classList.add("drag");
+    const move = ev => {
+      const n = Math.round(1 + Math.max(0, Math.min(1, (ev.clientY - line.top) / line.height)) * (top - 1));
+      setThumb(n);
+      goToRank(Math.max(4, n), false);
+    };
+    const stop = () => {
+      rail.classList.remove("drag");
+      rail.removeEventListener("pointermove", move);
+      later();
+    };
+    rail.addEventListener("pointermove", move);
+    rail.addEventListener("pointerup", stop, { once: true });
+    rail.addEventListener("pointercancel", stop, { once: true });
+  });
+}
 {
   const t = $("top100Tabs");
   if (t && typeof window.addEventListener === "function") {

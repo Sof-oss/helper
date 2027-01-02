@@ -51,15 +51,13 @@
   <!-- разделы страницы -->
   <!-- цвет раздела - только у открытой вкладки (info-tasks.css), неактивные одного нейтрального цвета -->
   <div class="info-sections" id="infoSections" role="tablist" aria-label="Разделы">
-    <button type="button" class="top100-tab active" data-section="levels" role="tab" aria-selected="true" aria-controls="infoPanelLevels">Прогресс по уровням</button>
+    <button type="button" class="top100-tab active" data-section="levels" role="tab" aria-selected="true" aria-controls="infoPanelLevels"><span>Прогресс<span class="lv-tab-more"> по уровням</span></span></button>
     <button type="button" class="top100-tab" data-section="tasks" role="tab" aria-selected="false" aria-controls="infoPanelTasks">Задания</button>
     <button type="button" class="top100-tab" data-section="bosses" role="tab" aria-selected="false" aria-controls="infoPanelBosses">Боссы</button>
     <button type="button" class="top100-tab" data-section="map" role="tab" aria-selected="false" aria-controls="infoPanelMap">Карта Зоны</button>
   </div>
 
   <div data-section-panel="levels" id="infoPanelLevels" role="tabpanel">
-    <div class="section-heading"><span><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><h2><b>Прогресс по уровням</b></h2></div>
-    <p class="info-lead">Отметьте свой уровень и цель, и увидите, сколько до неё осталось</p>
     <div id="levelsRoot"></div>
   </div>
 

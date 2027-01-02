@@ -17,7 +17,7 @@ description: Для выгрузки игроков, рейтингов/стре
 - `.github/workflows/top100.yml`: `fetch-players.js` -> `build-top100.js` -> коммит -> dispatch `pages.yml`. Fetch пишет CSV `top100/heart-of-the-zone-top100-all.csv`, `top100/clans*.json`, `top100/registered.json`; build - `top100-data.js`, `top100/history`, цвета; `build-players.js` `buildPlayers` - `top100/players`, `top100-players.json`.
 - `build-top100.js` после профилей дописывает `top100/achievements-log.json` через `build-awards-log.js`; сбой журнала не отменяет выгрузку.
 - `build.js`: `build-factions.js` -> `build-awards-log.js` (догон в памяти) -> `build-shards.js` (индекс/шарды/обогащённые профили); `build-achievements.js` - `dist/achievements-data.json`.
-- `top100.html`, `top100.js` (`TAB_ICONS`), `top100-sort.css`: таблица. Держи инструменты HTML и `SHELL_HTML` согласованными. `top100-common.js`: глобальные `TOP100_TABS`, `fmt/esc/escAttr/norm` (eslint.config.mjs).
+- `top100.html`, `top100.js`, `top100-sort.css`, `assets/top100/`: сцена с тройкой лидеров, таблица с 4-го места, шкала мест. CSS подключён и на /achievements: новые правила - с `:not(.achp-content)`. Держи инструменты HTML и `SHELL_HTML` согласованными. `top100-common.js`: глобальные `TOP100_TABS`, `fmt/esc/escAttr/norm` (eslint.config.mjs).
 - `zone-players.js/.css`: `ZonePlayers`, поиск/загрузка/getMe/setMe. `my-place.js/.css`: главная и /top100; «Это я»/«Сравнить» в карточке подключаются на /top100.
 - `player-card.js/.css`: `data-pc-tab`, показатели/достижения/активность/нашивки на главной, /top100, /factions, /achievements.
 - `compare.html/.js/.css`; `achievements.html`, `achievements-page.js/.css`, общий расчёт `achievements.js`; ручные нашивки `awards.js`/`assets/awards/*.svg`.
@@ -55,7 +55,7 @@ description: Для выгрузки игроков, рейтингов/стре
 ### Рейтинг/стрелки
 
 - Поле API подтверди схемой/обезличенным примером от Sof, не токеном. `fetch-players.js`: `head`/`cells` на одной позиции; `build-top100.js`: в конец `SOURCES` запись `column,varName,key`.
-- Согласуй `TOP100_TABS`, `zone-players.js` `TABS`, `top100.js` `TAB_ICONS`; `build-factions.js` `METRICS`, если нужно группировкам. Тест: `HEAD/row/KEYS` в `test/build-top100.test.mjs`; проверь потребителей истории/достижений, `rg -n -i 'семи|семь'`.
+- Согласуй `TOP100_TABS`, `zone-players.js` `TABS`; `build-factions.js` `METRICS`, если нужно группировкам. Тест: `HEAD/row/KEYS` в `test/build-top100.test.mjs`; проверь потребителей истории/достижений, `rg -n -i 'семи|семь'`.
 - `key` не меняй (история, ссылки, localStorage); название - `label` и копии; старую колонку сохрани в `alt`. Старые снимки без метрики допустимы, прирост требует сопоставимой пары.
 - Сначала падающий тест `setup(csvRows,snaps)`/`run(dir)`, `snapName/snapAll`; затем `periodBase/compareWith/prevEntry/sameData`. Отображение: `top100.js`, `my-place.js` `lastPeriod`, карточка/compare. Новая формула попадёт в данные после выгрузки.
 

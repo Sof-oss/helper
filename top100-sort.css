@@ -1,1339 +1,1521 @@
-/* Топ-100 (top100.html): «жидкое стекло», как у «Группировок» (factions.css) - шапка со сводкой, вкладки-капсулы,
-   панель поиска и фильтров, строки рейтинга отдельными капсулами. Разметку рисует top100.js, стартовую вкладку
-   build.js кладёт сразу в HTML. Файл подключается только на этой странице. */
-
-.top100-content {
-  /* оттенок стекла от цвета темы; считается здесь, поэтому у строк с --accent вкладки он не меняется */
-  --t100-tint: color-mix(in srgb, var(--accent) 8%, rgba(8, 13, 20, 0.78));
-  --t100-up: #5fd08a;
-  --t100-down: #ef6a5a;
-  --t100-gold: #e8b84a;
-  --t100-silver: #c9d3dd;
-  --t100-bronze: #cf8a52;
+/* Топ-100 «Дорога к станции»: одна картина на весь экран, в ней название, «Моё место» и тройка лидеров;
+   рейтинги - вдоль линии горизонта; ниже земля темнеет и сотня идёт одной спокойной колонкой. */
+@font-face {
+  font-family: "Road";
+  src: url("assets/fonts/sofia-xcond-cyrillic.woff2") format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+0401, U+0410-044F, U+0451;
+}
+@font-face {
+  font-family: "Road";
+  src: url("assets/fonts/sofia-xcond-latin.woff2") format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+0020-00BF, U+2009-2212, U+25B2, U+25BC;
+}
+@font-face {
+  font-family: "RoadText";
+  src: url("assets/fonts/zone-text-cyrillic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0401, U+0410-044F, U+0451;
+}
+@font-face {
+  font-family: "RoadText";
+  src: url("assets/fonts/zone-text-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0020-00BF, U+2009-2212, U+25B2, U+25BC;
 }
 
-/* затемнённое стекло ПДА: высокий контраст поверх любого фона, спокойный верхний блик */
-.t100-hero,
-.t100-tools,
-.top100-panel .mp-bar,
-.t100-head,
-.t100-empty {
+.top100-content:where(:not(.achp-content)) {
+  --ground: #0a0f16;
+  --snow: #f1f4f7;
+  --dusk: #b6c2ce;
+  --dusk-2: #93a1b0;
+  --ember: #ff7b3d;
+  --ember-ink: #ffa26f;
+  --cold: #93bbdf;
+  --sec-acc: var(--ember);
+  --accent: var(--ember);
+  --title: "Road", "Oswald", "Arial Narrow", sans-serif;
+  --text: "RoadText", "Segoe UI", system-ui, sans-serif;
+  --page: min(1240px, 100% - 64px);
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 42%), var(--t100-tint);
-  -webkit-backdrop-filter: blur(10px) saturate(140%);
-  backdrop-filter: blur(10px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-    0 12px 30px rgba(0, 0, 0, 0.36);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-/* акцентная верхняя кромка в стиле ПДА */
-.t100-hero::after,
-.t100-tools::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  border-radius: 10px 10px 0 0;
-  background: linear-gradient(90deg, var(--accent), transparent 68%);
-  opacity: 0.85;
-  pointer-events: none;
-}
-
-/* Шапка: заголовок, вводный текст и сводка */
-.t100-hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px 28px;
-  margin: 0 0 14px;
-  padding: 20px 24px 22px;
-  border-radius: 10px;
-}
-.t100-hero-text {
-  flex: 1 1 380px;
-  min-width: 0;
-}
-.t100-hero .result-title h1 {
-  font-size: 38px;
-}
-.t100-intro {
-  max-width: 560px;
-  margin: 10px 0 0;
-  color: #cbd8e3;
-  font-size: var(--fs-md);
-  line-height: 1.55;
-}
-.t100-stats {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 178px) repeat(3, minmax(0, 138px));
-  gap: 10px;
-}
-.t100-stat {
-  min-width: 0;
-  padding: 12px 14px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 6%, rgba(6, 11, 18, 0.72));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-.t100-stat small {
-  display: block;
-  color: #9db2c4;
-  font:
-    600 11px/1.2 "ZoneMono",
-    ui-monospace,
-    monospace;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.t100-stat b {
-  display: block;
-  margin-top: 6px;
-  overflow: hidden;
-  color: #fff;
-  font-family: var(--f-display);
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.t100-stat span {
-  display: block;
-  margin-top: 3px;
-  overflow: hidden;
-  color: #b4c6d5;
-  font-size: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.t100-stat.lead b {
-  font-size: 18px;
-  line-height: 26px;
-}
-.t100-stat.lead span {
-  color: #f3cf6e;
-}
-.t100-stat.grow b {
-  color: #8fe6ad;
-}
-/* ник в плитке открывает карточку игрока */
-.t100-stat-nick {
-  all: unset;
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-.t100-stat-nick:hover {
-  text-decoration: underline dashed rgba(255, 255, 255, 0.45);
-  text-underline-offset: 3px;
-}
-.t100-stat span .t100-stat-nick {
-  color: #e6eef5;
-}
-
-/* Вкладки рейтингов: строгие вкладки ПДА с нижним акцентом */
-.t100-mtabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 12px;
-}
-.t100-mtab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 15px;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 5%, rgba(8, 13, 20, 0.8));
-  -webkit-backdrop-filter: blur(8px) saturate(135%);
-  backdrop-filter: blur(8px) saturate(135%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 4px 12px rgba(0, 0, 0, 0.25);
-  color: #c8d6e1;
-  font-family: var(--f-display);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
-}
-.t100-mtab svg {
-  flex: 0 0 16px;
-  width: 16px;
-  height: 16px;
-  fill: color-mix(in srgb, var(--accent) 82%, #fff);
-}
-.t100-mtab:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.16));
-  background: color-mix(in srgb, var(--accent) 12%, rgba(8, 13, 20, 0.86));
-  color: #fff;
-}
-.t100-mtab.active {
-  border-color: color-mix(in srgb, var(--accent) 75%, rgba(255, 255, 255, 0.2));
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent) 28%, rgba(10, 17, 26, 0.9)),
-    color-mix(in srgb, var(--accent) 14%, rgba(8, 13, 20, 0.94))
-  );
-  box-shadow:
-    inset 0 -3px 0 var(--accent),
-    0 4px 16px color-mix(in srgb, var(--accent) 24%, transparent);
-  color: #fff;
-}
-.t100-mtab.active svg {
-  fill: #fff;
-}
-
-/* Панель: поиск, карточка игрока, период, сравнение и группировки */
-.t100-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-}
-.t100-tools > * {
-  position: relative;
-  z-index: 1;
-}
-.t100-search {
-  flex: 0 1 300px;
-  min-width: 200px;
-}
-.t100-search svg {
-  position: absolute;
-  left: 15px;
-  top: 50%;
-  width: 17px;
-  height: 17px;
-  transform: translateY(-50%);
-  fill: none;
-  stroke: #9fb2c2;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  pointer-events: none;
-}
-/* по id: общие правила полей в styles.css (input:not(...)) иначе сильнее */
-#top100Search {
   width: 100%;
-  height: 40px;
-  padding: 0 14px 0 40px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 6px;
-  background: rgba(5, 10, 16, 0.68);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
-  color: #eef4fa;
-  font: inherit;
-  font-size: var(--fs-sm);
+  max-width: none;
+  padding: 0 0 56px;
+  background: linear-gradient(180deg, transparent 420px, rgba(10, 15, 22, 0.9) 760px);
+  color: var(--dusk);
+  font-family: var(--text);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums lining-nums;
 }
-#top100Search::placeholder {
-  color: #93a6b6;
-}
-#top100Search:focus {
-  outline: none;
-  border-color: color-mix(in srgb, var(--accent) 75%, rgba(255, 255, 255, 0.2));
-  background: rgba(6, 12, 19, 0.85);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-.t100-tools .t100-find,
-.t100-tools .t100-vs-link,
-.t100-factions-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  color: #eef4fa;
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-.t100-tools .t100-find:hover,
-.t100-tools .t100-vs-link:hover,
-.t100-factions-toggle:hover {
-  border-color: color-mix(in srgb, var(--accent) 60%, rgba(255, 255, 255, 0.2));
-  background: rgba(255, 255, 255, 0.11);
-  color: #fff;
-}
-.t100-tools .t100-find svg,
-.t100-tools .t100-vs-link svg {
-  flex: 0 0 17px;
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.t100-tools .t100-vs-link {
-  order: 3;
-}
-
-/* период изменений: подпись с датами и сегментный переключатель */
-.t100-period {
-  order: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-}
-.t100-period[hidden],
-.t100-period [hidden] {
-  display: none !important;
-}
-.t100-period-title {
+/* вместо фона сайта - та же картина: под списком она еле видна и не уходит при прокрутке */
+body:has(> .top100-content:where(:not(.achp-content))) > .zone-bg {
   display: none;
 }
-.t100-period-btns {
-  display: inline-flex;
-  padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 7px;
-  background: rgba(4, 9, 15, 0.62);
+body:has(> .top100-content:where(:not(.achp-content)))::before {
+  background: url("assets/top100/dusk.webp") 50% 60% / cover no-repeat #1b2633 !important;
 }
-.t100-pbtn {
-  height: 32px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 5px;
-  background: none;
-  color: #b8c7d4;
-  font: inherit;
-  font-size: 13px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    color 0.2s;
+body:has(> .top100-content:where(:not(.achp-content)))::after {
+  background: none !important;
 }
-.t100-pbtn:hover {
-  color: #fff;
+body:has(> .top100-content:where(:not(.achp-content))) > .site-footer {
+  background: rgba(10, 15, 22, 0.9);
 }
-.t100-pbtn.active {
-  background: color-mix(in srgb, var(--accent) 28%, rgba(255, 255, 255, 0.12));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  color: #fff;
+.top100-content:where(:not(.achp-content)) :is(button, input, a) {
+  font-family: inherit;
 }
-.t100-period-range {
-  margin: 0;
-  color: #a9bccb;
-  font-size: var(--fs-xs);
-  white-space: nowrap;
-}
-.t100-period-range b {
-  color: #eef4fa;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.t100-partial {
-  margin-left: 2px;
-  color: #ffd36a;
-  font-style: normal;
-}
-
-/* группировки: цветные капсулы с числом бойцов в сотне */
-.t100-filters-toggle {
-  display: none;
-}
-.t100-filters-badge[hidden] {
-  display: none;
-}
-.t100-tools-drawer {
-  display: contents;
-}
-.t100-factions-toggle {
-  order: 4;
-  display: none;
-}
-.t100-factions {
-  order: 5;
-  display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 2px 2px;
-}
-@media (min-width: 761px) {
-  .t100-factions:not(.expanded) .t100-chip-extra {
-    display: none;
-  }
-}
-.t100-chips-more {
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 11px;
-  border: 1px dashed rgba(255, 255, 255, 0.22);
-  border-radius: 6px;
-  background: rgba(6, 12, 19, 0.45);
-  color: #b7c8d6;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
-}
-.t100-chips-more:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.28));
-  background: rgba(255, 255, 255, 0.09);
-  color: #fff;
-}
-@media (max-width: 760px) {
-  .t100-chips-more {
-    display: none;
-  }
-}
-.t100-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 11px 0 9px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  background: rgba(6, 12, 19, 0.56);
-  color: #dce7f0;
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-.t100-chip-emb {
-  flex: 0 0 18px;
-  width: 18px;
-  height: 21px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
-}
-.t100-chip small {
-  color: #9fb2c2;
-  font:
-    600 11.5px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
-}
-.t100-chip:hover {
-  border-color: color-mix(in srgb, var(--f) 45%, rgba(255, 255, 255, 0.14));
-  background: rgba(255, 255, 255, 0.09);
-}
-.t100-chip.active {
-  border-color: color-mix(in srgb, var(--f) 75%, rgba(255, 255, 255, 0.25));
-  background: color-mix(in srgb, var(--f) 28%, rgba(8, 13, 20, 0.85));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  color: #fff;
-}
-.t100-chip.active small {
-  color: #fff;
-}
-/* точка группировки в подсказках поиска карточки игрока (player-card.js) */
-.t100-dot {
-  display: inline-block;
-  flex: 0 0 7px;
-  width: 7px;
-  height: 7px;
-  margin-right: 7px;
-  border-radius: 50%;
-  background: var(--f);
-  box-shadow: 0 0 5px var(--f);
-  vertical-align: 1px;
-}
-
-/* «Моё место» - тоже стекло; цвет и раскладку содержимого задаёт my-place.css */
-.top100-panel .mp-bar {
-  margin: 0 0 10px;
-  padding: 8px 12px;
-  border-radius: 8px;
-}
-.top100-panel .mp-bar.empty {
-  border-style: dashed;
-  border-color: rgba(255, 255, 255, 0.2);
-}
-.top100-panel .mp-btn,
-.top100-panel .mp-ic,
-.top100-panel .mp-bar-place,
-.top100-panel .mp-pick input,
-.top100-panel .mp-chip {
-  border-radius: 6px;
-}
-.top100-legend {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 4px 12px;
-  color: #a9bccb;
-  font-size: var(--fs-xs);
-}
-.t100-off {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 6px;
-  color: #8ba0b3;
-}
-.t100-off svg {
-  width: 13px;
-  height: 13px;
-}
-.top100-legend .t100-off {
-  margin: 0;
-}
-.top100-legend svg {
-  width: 14px;
-  height: 14px;
-}
-
-/* Таблица: шапка и строки - отдельные капсулы. Сетка колонок общая у шапки и строк */
-.t100-board {
-  --c: rgba(143, 163, 180, 0.45); /* полоска слева у игроков без группировки */
-  --t100-cols: 84px minmax(0, 1fr) minmax(110px, 170px) 52px 132px 108px;
-}
-.t100-board.t100-nodelta {
-  --t100-cols: 84px minmax(0, 1fr) minmax(110px, 170px) 52px 132px;
-}
-.top100-table {
-  display: block;
-  width: 100%;
-}
-.top100-table thead,
-.top100-table tbody {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-/* шапка прилипает под шапкой сайта (её высоту top100.js кладёт в --t100-head) */
-.top100-table thead {
-  position: sticky;
-  top: var(--t100-head, 76px);
-  z-index: 2;
-  margin-bottom: 7px;
-}
-.t100-head,
-.t100-row {
-  display: grid;
-  grid-template-columns: var(--t100-cols);
-  align-items: center;
-  column-gap: 12px;
-  /* сотня строк не обязана рисоваться целиком: вне экрана браузер пропускает раскладку */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 64px;
-}
-.top100-table th,
-.top100-table td {
-  display: block;
-  min-width: 0;
+.top100-content:where(:not(.achp-content)) button {
+  font-size: inherit;
   padding: 0;
   border: 0;
   background: none;
-  text-align: left;
-}
-/* шапка таблицы плотнее остального стекла: под ней проезжают строки */
-.t100-head {
-  padding: 6px 16px 6px 12px;
-  border-radius: 8px;
-  background-color: rgba(7, 12, 19, 0.94);
-  color: #a9bccb;
-  font-family: var(--f-display);
-  font-size: 11.5px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.t100-head .top100-rank {
-  padding-left: 10px;
-}
-.t100-head .t100-lvl,
-.t100-head .t100-dcell {
-  text-align: center;
-}
-.t100-head .top100-value {
-  text-align: right;
-}
-.t100-sort-btn {
-  all: unset;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  padding: 4px 6px;
-  margin: -4px -6px;
-  border-radius: 4px;
+  color: inherit;
   cursor: pointer;
 }
-.t100-sort-btn:hover {
-  color: #fff;
-}
-/* all:unset сбрасывает и рамку фокуса - возвращаем её явно */
-.t100-sort-btn:focus-visible {
-  outline: 2px solid #54bfff;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.t100-sort-btn i {
-  font-size: 9px;
-  font-style: normal;
-  opacity: 0.5;
-}
-.top100-sort.active {
-  color: #fff;
-}
-.top100-sort.active i {
-  color: var(--accent);
-  opacity: 1;
+.top100-content:where(:not(.achp-content)) :is(button, input, a):focus-visible {
+  border-radius: 3px;
 }
 
-/* строка: строгая карточка ПДА с полоской цвета группировки слева, вся строка открывает карточку */
-.t100-row {
-  --hi: 0.06;
+/* сцена */
+.t100-scene {
+  --h: clamp(540px, calc(100svh - 318px), 740px);
   position: relative;
-  min-height: 54px;
-  padding: 8px 16px 8px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 8px;
-  background:
-    var(--podium, linear-gradient(transparent, transparent)),
-    linear-gradient(180deg, rgba(255, 255, 255, var(--hi)), rgba(255, 255, 255, 0) 45%),
-    color-mix(in srgb, var(--accent) 4%, rgba(9, 15, 23, 0.82));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 4px 14px rgba(0, 0, 0, 0.25);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-  cursor: pointer;
-  scroll-margin-top: calc(var(--t100-head, 64px) + 64px);
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 24px;
+  height: var(--h);
+  padding: 44px max(32px, (100% - 1240px) / 2) 78px;
+  scroll-margin-top: 80px;
 }
-.t100-row::after {
+.t100-scene::before {
   content: "";
   position: absolute;
-  left: -1px;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--c);
-  box-shadow: 0 0 10px var(--c);
-  pointer-events: none;
+  z-index: -1;
+  /* выше края - под прозрачный низ новогодней гирлянды */
+  inset: -70px 0 0;
+  -webkit-mask: linear-gradient(#000 72%, transparent);
+  mask: linear-gradient(#000 72%, transparent);
+  background:
+    linear-gradient(90deg, rgba(10, 15, 22, 0.62), rgba(10, 15, 22, 0.25) 34%, transparent 52%),
+    linear-gradient(180deg, rgba(10, 15, 22, 0.35), transparent 24%, transparent 62%, rgba(10, 15, 22, 0.9) 97%),
+    url("assets/top100/dusk.webp") 50% 54% / cover no-repeat var(--ground);
 }
-.t100-row:hover {
-  --hi: 0.11;
-  border-color: rgba(255, 255, 255, 0.22);
+.t100-title h1 {
+  margin: 0;
+  color: var(--snow);
+  font: 800 clamp(110px, 11.2vw, 164px) / 0.8 var(--title);
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  text-shadow: 0 6px 50px rgba(6, 10, 16, 0.55);
 }
-/* на компьютере под строками размытие, как у остального стекла; на телефоне - без него (100 строк) */
-@media (min-width: 761px) {
-  .t100-row {
-    -webkit-backdrop-filter: blur(8px) saturate(135%);
-    backdrop-filter: blur(8px) saturate(135%);
-  }
+.t100-title p {
+  max-width: 330px;
+  margin: 26px 0 0;
+  color: #d5dde5;
+  font-size: 17px;
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 
-/* место: медали 1–3 и движение за период */
-.top100-rank-in {
-  display: flex;
+/* «Моё место»: строка в сцене, а не плашка */
+.t100-me {
+  align-self: end;
+  min-width: 0;
+  padding-bottom: 34px;
+}
+.top100-content:where(:not(.achp-content)) .mp-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  border: 0;
+  border-left: 2px solid var(--ember);
+  border-radius: 0;
+  background: none;
 }
-.top100-rank-num {
-  min-width: 30px;
-  color: #d6e0e9;
-  font-family: var(--f-display);
-  font-size: 16px;
+.top100-content:where(:not(.achp-content)) .mp-bar-ic {
+  display: none;
+}
+.top100-content:where(:not(.achp-content)) .mp-bar .mp-bar-text {
+  gap: 2px;
+}
+.top100-content:where(:not(.achp-content)) .mp-bar-text b {
+  color: var(--snow);
+  font-size: 19px;
   font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
 }
-.top100-medal {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 30px;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff3c4, var(--t100-gold) 55%, #8a6418);
-  box-shadow:
-    0 0 14px rgba(232, 184, 74, 0.55),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.25);
-  color: #1a1206;
-  font-family: var(--f-display);
+.top100-content:where(:not(.achp-content)) .mp-bar .mp-bar-text small {
+  color: var(--dusk);
+  font: 400 15px/1.4 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.top100-content:where(:not(.achp-content)) .mp-btn {
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--ember);
+  color: #1b0d05;
   font-size: 15px;
   font-weight: 700;
-  line-height: 1;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
 }
-.top100-medal-2 {
-  background: radial-gradient(circle at 35% 30%, #fff, var(--t100-silver) 55%, #6b7682);
-  box-shadow:
-    0 0 12px rgba(201, 211, 221, 0.35),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.25);
+.top100-content:where(:not(.achp-content)) .mp-btn:hover {
+  background: #ff9460;
 }
-.top100-medal-3 {
-  background: radial-gradient(circle at 35% 30%, #ffd9b8, var(--t100-bronze) 55%, #6e4120);
-  box-shadow:
-    0 0 12px rgba(207, 138, 82, 0.4),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.25);
+.top100-content:where(:not(.achp-content)) .mp-btn.ghost,
+.top100-content:where(:not(.achp-content)) .mp-bar.set .mp-btn {
+  background: rgba(214, 226, 238, 0.14);
+  color: var(--snow);
+  font-weight: 600;
 }
-.top100-podium-1 {
-  --podium: radial-gradient(120% 140% at 0 50%, rgba(232, 184, 74, 0.32), transparent 50%);
-  border-color: rgba(232, 184, 74, 0.32);
+.top100-content:where(:not(.achp-content)) .mp-btn.ghost:hover,
+.top100-content:where(:not(.achp-content)) .mp-bar.set .mp-btn:hover {
+  background: rgba(214, 226, 238, 0.24);
 }
-.top100-podium-2 {
-  --podium: radial-gradient(120% 140% at 0 50%, rgba(201, 211, 221, 0.24), transparent 50%);
+.top100-content:where(:not(.achp-content)) .mp-bar.set .mp-bar-text {
+  grid-area: 1 / 1;
 }
-.top100-podium-3 {
-  --podium: radial-gradient(120% 140% at 0 50%, rgba(207, 138, 82, 0.3), transparent 50%);
+.top100-content:where(:not(.achp-content)) .mp-bar.set .mp-bar-place {
+  --c: var(--ember-ink) !important;
+  grid-area: 1 / 2;
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  background: none;
 }
-.top100-podium-1 .top100-value {
-  color: #ffe7a6;
+.top100-content:where(:not(.achp-content)) .mp-bar.set .mp-bar-place b {
+  color: var(--snow);
+  font: 800 60px/0.85 var(--title);
 }
-.t100-move {
-  font:
-    700 11px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.top100-content:where(:not(.achp-content)) .mp-bar.set .mp-bar-place b ~ small {
+  display: none;
 }
-.t100-move.up {
-  color: var(--t100-up);
+.top100-content:where(:not(.achp-content)) .mp-bar-place small {
+  color: var(--dusk);
+  font-size: 15px;
 }
-.t100-move.down {
-  color: var(--t100-down);
+.top100-content:where(:not(.achp-content)) .mp-move {
+  font-size: 15px;
 }
-.t100-move.new {
-  color: #ffd36a;
-  font-size: 9px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.top100-content:where(:not(.achp-content)) .mp-move.up {
+  color: var(--ember-ink);
+}
+.top100-content:where(:not(.achp-content)) .mp-move.down {
+  color: var(--cold);
+}
+.top100-content:where(:not(.achp-content)) .mp-bar.set .mp-bar-btns {
+  grid-column: 1 / -1;
+  order: 3;
+  margin: 8px 0 0;
+}
+.top100-content:where(:not(.achp-content)) .mp-bar.set .mp-btn.ny-pc-btn {
+  display: none;
+}
+.top100-content:where(:not(.achp-content)) .mp-ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 3px;
+  color: var(--dusk);
+}
+.top100-content:where(:not(.achp-content)) .mp-ic:hover {
+  border-color: transparent;
+  background: rgba(214, 226, 238, 0.14);
+}
+.top100-content:where(:not(.achp-content)) .mp-pick {
+  max-width: none;
+}
+.top100-content:where(:not(.achp-content)) .mp-pick input {
+  height: 42px;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(8, 12, 18, 0.82);
+  color: var(--snow);
+  font-size: 16px;
+}
+.top100-content:where(:not(.achp-content)) .mp-status {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: #d5dde5;
+  font-size: 15px;
+}
+.top100-content:where(:not(.achp-content)) .mp-chip {
+  --c: var(--ember-ink) !important;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(10, 15, 22, 0.75);
+  font-size: 15px;
+}
+.t100-me-note {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: #d5dde5;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.t100-me-note b {
+  color: var(--ember-ink);
+  font-weight: 600;
 }
 
-/* сталкер: эмблема группировки и ник */
-.top100-table td.top100-nick {
+/* тройка лидеров стоит на лугу: чем дальше место, тем дальше фигура */
+.t100-stats {
+  grid-area: 1 / 2 / 3 / 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.t100-leaders {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.t100-lead {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+}
+.t100-lead-1 {
+  grid-area: 1 / 2;
+  --fig: clamp(215px, 35svh, 330px);
+}
+.t100-lead-2 {
+  grid-area: 1 / 1;
+  --fig: clamp(172px, 27.5svh, 255px);
+  bottom: 24px;
+}
+.t100-lead-3 {
+  grid-area: 1 / 3;
+  --fig: clamp(150px, 23svh, 212px);
+  bottom: 40px;
+}
+.t100-lead > i {
+  display: block;
+  width: 100%;
+  height: var(--fig);
+  background: center bottom / auto 100% no-repeat;
+  -webkit-mask: linear-gradient(#000 84%, transparent 98%);
+  mask: linear-gradient(#000 84%, transparent 98%);
+}
+.t100-lead-1 > i {
+  background-image: url("assets/top100/stalker-1.webp");
+}
+.t100-lead-2 > i {
+  background-image: url("assets/top100/stalker-2.webp");
+}
+.t100-lead-3 > i {
+  background-image: url("assets/top100/stalker-3.webp");
+}
+.t100-lead-text {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding-bottom: 12px;
+  text-shadow: 0 1px 14px rgba(8, 12, 18, 0.9);
+}
+.t100-lead-rank {
+  position: absolute;
+  z-index: -1;
+  bottom: 100%;
+  color: #cfd8e1;
+  font: 800 30px/1 var(--title);
+}
+.t100-lead-1 .t100-lead-rank {
+  color: var(--ember-ink);
+  font-size: 38px;
+}
+.t100-lead-nick {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
 }
-.t100-emb {
-  flex: 0 0 22px;
-  width: 22px;
-  height: 25px;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
-}
-.t100-emb-none {
-  height: 22px;
-  border: 1px dashed rgba(255, 255, 255, 0.18);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
-  filter: none;
-}
-.top100-table .t100-player {
-  display: block;
+.top100-content:where(:not(.achp-content)) .t100-lead .t100-player {
   min-width: 0;
+  min-height: 32px;
   overflow: hidden;
-  color: #fff;
+  color: var(--snow);
+  font-size: 19px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: inherit;
+}
+.top100-content:where(:not(.achp-content)) .t100-lead-1 .t100-player {
+  font-size: 24px;
+}
+.t100-lead strong {
+  color: var(--snow);
+  font: 800 38px/0.95 var(--title);
+}
+.t100-lead-1 strong {
+  font-size: 56px;
+}
+.t100-lead-sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 10px;
+  margin-top: 4px;
   font-size: 15px;
-  font-weight: 500;
-  line-height: 32px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow-wrap: normal;
-  word-break: normal;
 }
-.t100-fac {
+.t100-lead-sub .t100-delta.up {
+  color: #ffd9c2;
+}
+.t100-lead-sub small {
+  color: #ccd6df;
+  font-size: 15px;
+}
+.t100-lead.is-me .t100-player {
+  color: var(--ember-ink);
+}
+.t100-lead.is-me.mp-flash .t100-lead-text {
+  animation: t100-flash 1.6s ease-out;
+}
+.t100-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 34px;
+  margin: -8px 0 0;
+  font-size: 15px;
+}
+.t100-facts div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+.t100-facts dt {
+  color: #aab7c4;
+}
+.t100-facts dd {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  color: #d5dde5;
+}
+.t100-facts b {
+  color: var(--snow);
+  font-weight: 600;
+}
+.top100-content:where(:not(.achp-content)) .t100-facts .t100-player {
+  max-width: 150px;
   overflow: hidden;
-  color: #b4c3d0;
-  font-size: 13.5px;
-  white-space: nowrap;
+  color: #d5dde5;
+  font-size: 15px;
+  font-weight: 400;
   text-overflow: ellipsis;
-}
-.t100-fac-none {
-  color: #75899a;
-}
-.t100-lvl {
-  text-align: center;
-}
-.t100-lvl span {
-  display: inline-grid;
-  place-items: center;
-  min-width: 30px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  color: #dfe8f0;
-  font:
-    700 11px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
-}
-.top100-table td.top100-value {
-  color: #fff;
-  font:
-    700 17px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
   white-space: nowrap;
 }
-.t100-dcell {
-  text-align: center;
+
+/* эмблема, стрелка места и прирост - общие для сцены и списка */
+.t100-emb {
+  flex: none;
+  width: 20px;
+  height: 23px;
+}
+.t100-lead .t100-emb-none {
+  display: none;
+}
+.t100-player {
+  text-align: inherit;
+  text-decoration: none;
+}
+.top100-content:where(:not(.achp-content)) .t100-player:hover {
+  color: var(--ember-ink);
+}
+.t100-move {
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.t100-move.up,
+.t100-delta.up {
+  color: var(--ember-ink);
+}
+.t100-move.new {
+  color: var(--snow);
+}
+.t100-move.down,
+.t100-delta.down {
+  color: var(--cold);
 }
 .t100-delta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 88px;
-  height: 26px;
-  padding: 0 10px;
-  box-sizing: border-box;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.04);
-  color: #8ea3b4;
-  font:
-    600 12px/1 "ZoneMono",
-    ui-monospace,
-    monospace;
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   white-space: nowrap;
 }
+.t100-delta.same,
+.t100-delta.none {
+  color: var(--dusk-2);
+  font-weight: 400;
+}
 .t100-delta svg {
-  flex: 0 0 13px;
-  width: 13px;
-  height: 13px;
+  display: none;
+}
+.t100-off {
+  display: inline-flex;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--dusk-2);
+}
+
+/* рейтинги вдоль горизонта: у выбранного встаёт солнце */
+.top100-panel {
+  position: relative;
+}
+.t100-mtabs {
+  display: flex;
+  justify-content: space-between;
+  width: var(--page);
+  height: 110px;
+  margin: -94px auto 0;
+  padding-top: 52px;
+  background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 150, 98, 0.55) 12%,
+      rgba(255, 150, 98, 0.55) 88%,
+      transparent
+    )
+    0 52px / 100% 1px no-repeat;
+  scrollbar-width: none;
+}
+.t100-mtabs::-webkit-scrollbar {
+  display: none;
+}
+.top100-content:where(:not(.achp-content)) .t100-mtab {
+  position: relative;
+  flex: none;
+  height: 54px;
+  padding: 0 16px;
+  color: #c6d0da;
+  font: 700 25px/1 var(--title);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+.top100-content:where(:not(.achp-content)) .t100-mtab:hover {
+  color: #fff;
+}
+.top100-content:where(:not(.achp-content)) .t100-mtab.active {
+  color: #fff;
+}
+.t100-mtab.active::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 190px;
+  height: 50px;
+  margin-left: -95px;
+  background:
+    radial-gradient(circle at 50% 100%, #ffd9b8 0 11px, rgba(255, 138, 74, 0.9) 12px, transparent 30px),
+    radial-gradient(ellipse 95px 50px at 50% 100%, rgba(255, 110, 46, 0.6), transparent);
+  pointer-events: none;
+}
+.t100-mtab.active::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 150px;
+  height: 46px;
+  margin-left: -75px;
+  background: radial-gradient(ellipse 50% 100% at 50% 0, rgba(255, 110, 46, 0.34), transparent);
+  pointer-events: none;
+}
+
+/* поиск, группировка, период */
+.t100-tools {
+  scroll-margin-top: 28px;
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px 28px;
+  width: var(--page);
+  margin: 6px auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.t100-search {
+  position: relative;
+  flex: 0 1 280px;
+}
+.t100-tools svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.t100-delta.up {
-  border-color: rgba(95, 208, 138, 0.3);
-  background: rgba(95, 208, 138, 0.1);
-  color: var(--t100-up);
+.t100-search svg {
+  position: absolute;
+  top: 13px;
+  left: 14px;
+  pointer-events: none;
 }
-.t100-delta.down {
-  border-color: rgba(239, 106, 90, 0.3);
-  background: rgba(239, 106, 90, 0.1);
-  color: var(--t100-down);
+.top100-content:where(:not(.achp-content)) .t100-search input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px 0 42px;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(182, 200, 218, 0.13) !important;
+  color: var(--snow);
+  font-size: 16px;
 }
-
-/* давно не заходил: строка приглушена */
-.top100-inactive > td {
-  opacity: 0.5;
+.t100-search input::placeholder {
+  color: var(--dusk);
+  opacity: 1;
 }
-.top100-inactive::after {
-  opacity: 0.4;
+.t100-search input::-webkit-search-cancel-button {
+  filter: invert(0.8);
 }
-.top100-inactive:hover > td {
-  opacity: 0.8;
+.t100-filter {
+  position: relative;
 }
-
-/* своя строка («Моё место», my-place.js): рамка цвета раздела и метка «вы» */
-.top100-table tr.mp-me {
-  --hi: 0.12;
-  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
-    0 0 24px color-mix(in srgb, var(--accent) 26%, transparent);
+.top100-content:where(:not(.achp-content)) .t100-factions-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 280px;
+  height: 44px;
+  color: var(--snow);
+  font-size: 16px;
 }
-.top100-table tr.mp-me .t100-player {
-  font-weight: 700;
+.t100-factions-toggle b {
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.top100-table tr.mp-me .t100-player::after {
-  content: "вы";
-  display: inline-block;
-  margin-left: 7px;
-  padding: 1px 7px;
+.t100-factions-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.t100-factions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -16px;
+  display: none;
+  width: 300px;
+  max-height: min(460px, 60vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px 0;
   border-radius: 4px;
-  background: var(--accent);
-  color: var(--accent-ink, #000);
-  font:
-    700 10px/1.4 "ZoneMono",
-    ui-monospace,
-    monospace;
-  letter-spacing: 0.08em;
-  text-shadow: none;
-  text-transform: uppercase;
-  vertical-align: 2px;
+  background: #1a232e;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+.t100-factions.open {
+  display: block;
+}
+.top100-content:where(:not(.achp-content)) .t100-chip {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 18px;
+  color: #d5dde5;
+  font-size: 16px;
+  text-align: left;
+}
+.t100-chip span {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t100-chip small {
+  grid-column: 3;
+  color: #aab7c4;
+  font-size: 15px;
+}
+.top100-content:where(:not(.achp-content)) .t100-chip:hover {
+  background: rgba(182, 200, 218, 0.1);
+}
+.top100-content:where(:not(.achp-content)) .t100-chip.active {
+  background: rgba(255, 123, 61, 0.18);
+  color: #fff;
+}
+.t100-chip-emb {
+  grid-column: 1;
+  width: 22px;
+  height: 25px;
+}
+.t100-period {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+.t100-period[hidden] {
+  display: none;
+}
+.t100-period-range {
+  order: -1;
+  margin: 0;
+  color: var(--dusk-2);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.t100-period-range b {
+  font-weight: 400;
+}
+.t100-partial {
+  font-style: normal;
+}
+.t100-period-btns {
+  display: flex;
+  gap: 2px;
+}
+.top100-content:where(:not(.achp-content)) .t100-pbtn {
+  position: relative;
+  height: 44px;
+  padding: 0 10px;
+  color: var(--dusk);
+  font-size: 16px;
+}
+.top100-content:where(:not(.achp-content)) .t100-pbtn:hover {
+  color: #fff;
+}
+.top100-content:where(:not(.achp-content)) .t100-pbtn.active {
+  color: #fff;
+  font-weight: 600;
+}
+.t100-pbtn.active::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 6px;
+  height: 2px;
+  background: var(--ember);
+}
+.t100-vs-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  color: var(--snow);
+  font-size: 16px;
+  text-decoration: none;
+}
+.t100-vs-link:hover {
+  color: var(--ember-ink);
+}
+.t100-note {
+  width: var(--page);
+  margin: 20px auto 0;
+  color: var(--dusk-2);
+  font-size: 15px;
+}
+.t100-legend .t100-off {
+  margin-right: 8px;
+  vertical-align: -2px;
+}
+
+/* сотня */
+.t100-run {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  width: var(--page);
+  margin: 22px auto 0;
+}
+/* после поиска строк мало: запас высоты, чтобы страница могла подняться к ним */
+.top100-panel:has(> #top100Results:not(:empty)) .t100-run {
+  align-content: start;
+  min-height: 60vh;
+}
+.top100-table-wrap {
+  grid-column: 2;
+  min-width: 0;
+}
+.top100-table,
+.top100-table :is(thead, tbody) {
+  display: block;
+  width: 100%;
+}
+.top100-table tr {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 190px 84px 150px 120px;
+  align-items: center;
+  column-gap: 12px;
+}
+.t100-nodelta .top100-table tr {
+  grid-template-columns: 104px minmax(0, 1fr) 190px 84px 150px;
+}
+.top100-table :is(td, th) {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+.top100-table :is(.t100-lvl, .top100-value, .t100-dcell) {
+  text-align: right;
+}
+.top100-table thead {
+  position: sticky;
+  z-index: 3;
+  top: var(--t100-head, 75px);
+}
+.t100-board.stuck thead {
+  background: linear-gradient(rgba(12, 18, 26, 0.97) 82%, transparent);
+}
+.top100-table .t100-head {
+  height: 48px;
+  color: var(--dusk-2);
+  font-size: 15px;
+}
+.top100-content:where(:not(.achp-content)) .t100-sort-btn {
+  position: relative;
+  height: 40px;
+  color: var(--dusk);
+  font-size: 15px;
+}
+.top100-content:where(:not(.achp-content)) .t100-sort-btn:hover {
+  color: #fff;
+}
+.t100-sort-btn i {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 4px);
+  line-height: 0;
+  font-size: 10px;
+  font-style: normal;
+  opacity: 0;
+}
+.t100-sort-btn:hover i {
+  opacity: 0.6;
+}
+.top100-sort.active .t100-sort-btn {
+  color: #fff;
+}
+.top100-sort.active i {
+  color: var(--ember);
+  opacity: 1;
+}
+/* черта под строкой светится на долю от показателя лидера: разрыв видно без чисел */
+.t100-row {
+  position: relative;
+  min-height: 46px;
+  background:
+    linear-gradient(90deg, rgba(255, 123, 61, 0.7), rgba(255, 123, 61, 0.22)) 0 100% / var(--p, 0) 1px no-repeat,
+    linear-gradient(rgba(182, 200, 218, 0.13), rgba(182, 200, 218, 0.13)) 0 100% / 100% 1px no-repeat;
+  font-size: 17px;
+}
+.t100-in-scene {
+  display: none !important;
+}
+.t100-row::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -20px;
+  background: linear-gradient(90deg, rgba(182, 200, 218, 0.11), rgba(182, 200, 218, 0.03));
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.t100-board {
+  position: relative;
+  z-index: 0;
+}
+.t100-row:hover::before {
+  opacity: 1;
+}
+.top100-rank {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.top100-rank-num {
+  min-width: 34px;
+  color: var(--dusk);
+  font: 700 23px/1 var(--title);
+}
+.top100-nick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.top100-content:where(:not(.achp-content)) .top100-nick .t100-player {
+  min-width: 0;
+  min-height: 44px;
+  overflow: hidden;
+  color: var(--snow);
+  font-size: 17px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top100-content:where(:not(.achp-content)) .top100-nick .t100-player:hover {
+  color: var(--ember-ink);
+}
+.t100-fac {
+  overflow: hidden;
+  color: var(--dusk-2);
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t100-lvl {
+  color: var(--dusk);
+}
+.t100-lvl small {
+  display: none;
+}
+.top100-value {
+  color: var(--snow);
+  font-weight: 600;
+}
+.t100-near {
+  min-height: 76px;
+}
+.t100-near .top100-rank-num {
+  min-width: 44px;
+  color: var(--snow);
+  font-size: 46px;
+  font-weight: 800;
+}
+.top100-content:where(:not(.achp-content)) .t100-near .top100-nick .t100-player {
+  font-size: 22px;
+}
+.t100-near .t100-emb {
+  width: 26px;
+  height: 29px;
+}
+.t100-near .top100-value {
+  font: 800 36px/1 var(--title);
+}
+.t100-near .t100-dcell {
+  font-size: 18px;
+}
+.top100-inactive :is(.top100-rank-num, .t100-player, .top100-value) {
+  color: #8b98a6 !important;
+}
+.top100-inactive .t100-emb {
+  opacity: 0.55;
+}
+/* своя строка */
+.t100-row.mp-me::before {
+  background: linear-gradient(90deg, rgba(255, 123, 61, 0.36), rgba(255, 123, 61, 0.05));
+  opacity: 1;
+}
+.t100-row.mp-me :is(.top100-rank-num, .t100-player, .top100-value) {
+  color: #fff !important;
+}
+.t100-row.mp-flash::before {
+  animation: t100-flash 1.6s ease-out;
 }
 @keyframes t100-flash {
   0%,
-  60% {
-    box-shadow:
-      0 0 0 2px var(--accent),
-      0 0 34px color-mix(in srgb, var(--accent) 65%, transparent);
+  45% {
+    filter: brightness(2.2);
+  }
+  100% {
+    filter: none;
   }
 }
-.top100-table tr.mp-flash {
-  animation: t100-flash 1.6s ease-out;
+.t100-empty {
+  display: block !important;
+  padding: 72px 0;
+}
+.t100-empty td {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  color: var(--dusk);
+  font-size: 17px;
+}
+.t100-empty b {
+  color: var(--snow);
+  font: 800 56px/1 var(--title);
+}
+.top100-content:where(:not(.achp-content)) .t100-empty button {
+  height: 44px;
+  margin-top: 12px;
+  padding: 0 20px;
+  border-radius: 3px;
+  background: var(--ember);
+  color: #1b0d05;
+  font-weight: 700;
 }
 
-/* никого не нашли */
-.t100-empty {
-  display: block;
-  border-radius: 8px;
+/* дорожка 1-100 */
+.t100-rail {
+  position: sticky;
+  grid-column: 1;
+  grid-row: 1;
+  top: calc(var(--t100-head, 75px) + 30px);
+  height: min(620px, calc(100vh - var(--t100-head, 75px) - 90px));
+  padding: 18px 0;
 }
-.top100-table .t100-empty td {
-  padding: 22px 12px;
-  color: #9db2c4;
+.t100-rail[hidden] {
+  display: none;
+}
+.t100-rail-line {
+  position: relative;
+  width: 2px;
+  height: 100%;
+  margin-left: 30px;
+  background: linear-gradient(var(--ember), rgba(182, 200, 218, 0.4) 22%, rgba(182, 200, 218, 0.16));
+}
+.top100-content:where(:not(.achp-content)) .t100-rail-line button {
+  position: absolute;
+  right: 0;
+  width: 40px;
+  height: 24px;
+  margin-top: -12px;
+  padding-right: 12px;
+  color: var(--dusk-2);
+  font: 700 16px/24px var(--title);
+  text-align: right;
+}
+.top100-content:where(:not(.achp-content)) .t100-rail-line button:hover {
+  color: #fff;
+}
+.t100-rail-line button::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  right: 0;
+  width: 7px;
+  height: 1px;
+  background: rgba(182, 200, 218, 0.5);
+}
+.top100-content:where(:not(.achp-content)) .t100-rail-line .t100-rail-me {
+  right: auto;
+  left: 6px;
+  z-index: 2;
+  width: auto;
+  padding: 0 0 0 10px;
+  color: var(--ember-ink);
+  font: 600 15px/24px var(--text);
+}
+.t100-rail-line .t100-rail-me::after {
+  top: 7px;
+  right: auto;
+  left: -10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ember);
+  box-shadow: 0 0 14px var(--ember);
+}
+.t100-rail-thumb {
+  position: absolute;
+  z-index: 1;
+  left: -6px;
+  width: 44px;
+  height: 40px;
+  margin-top: -20px;
+  cursor: grab;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.t100-rail.on .t100-rail-thumb {
+  opacity: 1;
+}
+.t100-rail.drag .t100-rail-thumb {
+  cursor: grabbing;
+}
+.t100-rail-thumb b {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  min-width: 34px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--snow);
+  color: #10161e;
+  font: 800 18px/24px var(--title);
   text-align: center;
 }
 
-/* без поддержки размытия стекло плотнее, чтобы текст читался */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .t100-hero,
-  .t100-tools,
-  .top100-panel .mp-bar,
-  .t100-head,
-  .t100-empty,
-  .t100-mtab,
-  .t100-row {
-    background-color: rgba(10, 16, 24, 0.88);
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .t100-hero,
-  .t100-tools,
-  .top100-panel .mp-bar,
-  .t100-head,
-  .t100-empty,
-  .t100-mtab,
-  .t100-row {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background-color: rgba(10, 16, 24, 0.92);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .top100-table tr.mp-flash {
-    animation: none;
-  }
-}
-
-/* Планшет: сводка уходит под заголовок */
 @media (max-width: 1100px) {
-  .t100-stats {
-    flex: 1 1 100%;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .top100-content:where(:not(.achp-content)) {
+    --page: min(1240px, 100% - 40px);
   }
-}
-
-/* Телефон */
-@media (max-width: 760px) {
-  /* страница может «раздуться» из-за однострочных вкладок - фиксируем ширину по экрану */
-  .top100-content {
-    width: 100%;
+  .t100-scene {
+    grid-template-columns: minmax(250px, 300px) minmax(0, 1fr);
+    padding-inline: 20px;
   }
-  .t100-hero {
-    gap: 8px;
-    margin-bottom: 8px;
-    padding: 10px 12px;
-    border-radius: 8px;
+  .t100-title h1 {
+    font-size: 108px;
   }
-  .t100-hero-text {
-    flex-basis: 100%;
+  .t100-run {
+    grid-template-columns: 64px minmax(0, 1fr);
   }
-  .t100-hero .result-title h1 {
-    font-size: 24px;
+  .top100-table tr {
+    grid-template-columns: 84px minmax(0, 1fr) 130px 60px 110px 90px;
   }
-  /* вводный текст на телефоне не показываем (как и раньше): рейтинг ближе к началу экрана */
-  .t100-intro {
-    display: none;
+  .t100-nodelta .top100-table tr {
+    grid-template-columns: 84px minmax(0, 1fr) 130px 60px 110px;
   }
-  .t100-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
-  }
-  .t100-stat {
-    padding: 6px 8px;
-    border-radius: 6px;
-  }
-  .t100-stat small {
-    font-size: 11px;
-    letter-spacing: 0.06em;
-  }
-  .t100-stat b {
-    margin-top: 2px;
-    font-size: 16px;
-  }
-  .t100-stat.lead b {
-    font-size: 15px;
-    line-height: 19px;
-  }
-  .t100-stat span {
-    margin-top: 1px;
-    font-size: 11.5px;
-  }
-
-  /* вкладки одной строкой с прокруткой; края гаснут, если есть что листать (классы ставит top100.js) */
-  .t100-mtabs {
-    flex-wrap: nowrap;
-    gap: 6px;
-    margin: 0 -10px 8px;
-    padding: 2px 10px 4px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scroll-padding: 0 10px;
-    scrollbar-width: none;
-  }
-  .t100-mtabs::-webkit-scrollbar {
-    display: none;
-  }
-  .t100-mtabs.fade-r {
-    -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent);
-    mask-image: linear-gradient(90deg, #000 82%, transparent);
-  }
-  .t100-mtabs.fade-l {
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%);
-    mask-image: linear-gradient(90deg, transparent, #000 18%);
-  }
-  .t100-mtabs.fade-l.fade-r {
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
-  }
-  .t100-mtab {
-    flex: 0 0 auto;
-    height: 36px;
-    padding: 0 12px;
-    border-radius: 6px;
-    font-size: 12.5px;
-    scroll-snap-align: start;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background-color: rgba(8, 13, 20, 0.84);
-  }
-
   .t100-tools {
-    gap: 7px;
-    margin-bottom: 8px;
-    padding: 7px;
-    border-radius: 8px;
-  }
-  .t100-search {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-  #top100Search {
-    height: 38px;
-  }
-  .t100-filters-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex: 0 0 auto;
-    height: 38px;
-    padding: 0 12px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.08);
-    color: #e4edf5;
-    font: inherit;
-    font-size: var(--fs-sm);
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .t100-filters-toggle > svg:first-child {
-    width: 15px;
-    height: 15px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.9;
-    stroke-linecap: round;
-  }
-  .t100-filters-toggle .t100-chev {
-    margin-left: 0;
-  }
-  .t100-filters-toggle[aria-expanded="true"] {
-    border-color: color-mix(in srgb, var(--accent) 60%, rgba(255, 255, 255, 0.25));
-    background: color-mix(in srgb, var(--accent) 20%, rgba(255, 255, 255, 0.08));
-    color: #fff;
-  }
-  .t100-filters-toggle[aria-expanded="true"] .t100-chev {
-    transform: rotate(180deg);
-  }
-  .t100-filters-badge {
-    display: inline-grid;
-    place-items: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 4px;
-    background: var(--accent);
-    color: var(--accent-ink, #061018);
-    font:
-      700 11px/1 "ZoneMono",
-      ui-monospace,
-      monospace;
-  }
-  .t100-tools-drawer {
-    display: none;
-    flex: 1 1 100%;
     flex-wrap: wrap;
-    gap: 8px;
   }
-  .t100-tools-drawer.open {
-    display: flex;
-  }
-  .t100-tools .t100-find,
-  .t100-tools .t100-vs-link {
-    flex: 1 1 0;
-    justify-content: center;
-    height: 38px;
-    padding: 0 12px;
-  }
-  .t100-tools .t100-vs-link {
-    order: 0;
+  .t100-vs-link {
+    margin-left: auto;
   }
   .t100-period {
-    flex: 1 1 100%;
-    flex-direction: column-reverse;
-    align-items: stretch;
-    gap: 6px;
     margin-left: 0;
   }
-  .t100-period-btns {
+  .top100-content:where(:not(.achp-content)) .t100-mtab {
+    padding: 0 10px;
+    font-size: 22px;
+  }
+  .t100-facts {
+    gap: 2px 20px;
+  }
+}
+
+@media (max-width: 760px) {
+  body:has(> .top100-content:where(:not(.achp-content)))::before {
+    background-image: none !important;
+  }
+  .top100-content:where(:not(.achp-content)) {
+    --page: calc(100% - 32px);
+    padding-bottom: 32px;
+  }
+  .t100-scene {
     display: flex;
+    flex-direction: column;
+    height: auto;
+    padding: 20px 16px 72px;
   }
-  .t100-pbtn {
-    flex: 1 1 0;
-    height: 36px;
-    padding: 0 8px;
+  .t100-scene::before {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(10, 15, 22, 0.72),
+        rgba(10, 15, 22, 0.34) 52%,
+        transparent 72%,
+        rgba(10, 15, 22, 0.9) 97%
+      ),
+      url("assets/top100/dusk-m.webp") 41% 100% / auto 100% no-repeat;
   }
-  .t100-period-range {
-    text-align: center;
-  }
-  .t100-factions-toggle {
+  .t100-title {
     display: flex;
-    flex: 1 1 100%;
-    height: 38px;
-    color: #cbd9e5;
+    align-items: baseline;
+    gap: 14px;
   }
-  .t100-factions-toggle b {
-    color: #fff;
-    font-weight: 600;
+  .t100-title h1 {
+    font-size: 66px;
   }
-  .t100-chev {
-    width: 16px;
-    height: 16px;
-    margin-left: auto;
-    fill: none;
-    stroke: #9fb2c2;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform 0.15s;
-  }
-  .t100-factions-toggle[aria-expanded="true"] .t100-chev {
-    transform: rotate(180deg);
-  }
-  .t100-factions {
+  .t100-title p {
     display: none;
   }
-  .t100-factions.open {
+  .t100-me {
+    align-self: stretch;
+    margin-top: 12px;
+    padding: 0;
+  }
+  .top100-content:where(:not(.achp-content)) .mp-bar {
+    padding-left: 12px;
+  }
+  .top100-content:where(:not(.achp-content)) .mp-bar.empty .mp-bar-text small {
+    display: none;
+  }
+  .top100-content:where(:not(.achp-content)) .mp-bar.set {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 10px;
+  }
+  .top100-content:where(:not(.achp-content)) .mp-bar.set .mp-bar-text small {
+    font-size: 14px;
+  }
+  .top100-content:where(:not(.achp-content)) .mp-bar.set .mp-bar-place b {
+    font-size: 44px;
+  }
+  .top100-content:where(:not(.achp-content)) .mp-bar.set .mp-bar-btns {
+    grid-area: 1 / 3;
+    gap: 0;
+    margin: 0;
+  }
+  .top100-content:where(:not(.achp-content)) .mp-bar.set .mp-btn[data-mp="go"] {
+    gap: 0;
+    width: 42px;
+    padding: 0;
+    font-size: 0;
+  }
+  .top100-content:where(:not(.achp-content)) .mp-bar.set .mp-btn[data-mp="go"] svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  .top100-content:where(:not(.achp-content)) .mp-ic {
+    width: 40px;
+  }
+  .t100-me-note {
+    margin-top: 6px;
+    padding-left: 14px;
+    font-size: 15px;
+  }
+  .t100-stats {
+    margin-top: 36px;
+  }
+  .t100-leaders {
+    grid-template-columns: 1fr 1.1fr 1fr;
+    gap: 6px;
+    margin-inline: -8px;
+  }
+  .t100-lead-1 {
+    --fig: 166px;
+  }
+  .t100-lead-2 {
+    --fig: 132px;
+    bottom: 10px;
+  }
+  .t100-lead-3 {
+    --fig: 114px;
+    bottom: 18px;
+  }
+  .t100-lead-text {
+    padding-bottom: 8px;
+  }
+  .t100-lead-rank {
+    font-size: 24px;
+  }
+  .t100-lead-1 .t100-lead-rank {
+    font-size: 30px;
+  }
+  .t100-lead-nick {
+    gap: 5px;
+  }
+  .t100-lead .t100-emb {
+    width: 15px;
+    height: 17px;
+  }
+  .top100-content:where(:not(.achp-content)) .t100-lead .t100-player {
+    min-height: 40px;
+    margin-block: -6px;
+    font-size: 15px;
+  }
+  .top100-content:where(:not(.achp-content)) .t100-lead-1 .t100-player {
+    font-size: 18px;
+  }
+  .t100-lead strong {
+    font-size: 28px;
+  }
+  .t100-lead-1 strong {
+    font-size: 40px;
+  }
+  .t100-lead-sub {
+    gap: 0 7px;
+    margin-top: 2px;
+    font-size: 14px;
+  }
+  .t100-lead-sub small {
+    display: none;
+  }
+  .t100-facts {
+    justify-content: space-between;
+    gap: 0 12px;
+    margin-top: -6px;
+    font-size: 14px;
+  }
+  .t100-facts div {
+    flex-direction: column;
+    gap: 0;
+  }
+  .t100-facts dd {
+    gap: 5px;
+  }
+  .top100-content:where(:not(.achp-content)) .t100-facts .t100-player {
+    min-height: 40px;
+    max-width: 78px;
+    margin-block: -10px;
+    font-size: 14px;
+  }
+  .t100-facts dt {
+    font-size: 13px;
+  }
+  .t100-mtabs {
+    justify-content: flex-start;
+    width: 100%;
+    height: 96px;
+    margin-top: -84px;
+    padding: 46px 12px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background-position: 0 46px;
+    background-size: 100% 1px;
+  }
+  .top100-content:where(:not(.achp-content)) .t100-mtab {
+    height: 48px;
+    padding: 0 13px;
+    font-size: 23px;
+  }
+  .t100-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px 14px;
+    margin-top: 2px;
+  }
+  .top100-content:where(:not(.achp-content)) .t100-factions-toggle {
+    justify-content: space-between;
+    width: 100%;
+    max-width: none;
+  }
+  .t100-factions {
+    right: 0;
+    left: auto;
+    width: min(320px, calc(100vw - 32px));
+  }
+  .top100-content:where(:not(.achp-content)) .t100-chip {
+    min-height: 46px;
+  }
+  .t100-period {
+    display: contents;
+  }
+  .t100-period[hidden] {
+    display: none;
+  }
+  .t100-period-btns {
+    grid-column: 1 / -1;
+    margin-left: -10px;
+  }
+  .top100-content:where(:not(.achp-content)) .t100-pbtn {
+    white-space: nowrap;
+  }
+  .t100-period-range {
+    order: 2;
+    align-self: center;
+    margin-top: -8px;
+    font-size: 14px;
+  }
+  .t100-vs-link {
+    order: 3;
+    justify-self: end;
+    height: 40px;
+    margin: -8px 0 0;
+  }
+  .t100-run {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding-left: 16px;
+  }
+  .top100-table-wrap {
+    margin-right: 46px;
+  }
+  .t100-run:has(> .t100-rail[hidden]) .top100-table-wrap {
+    margin-right: 16px;
+  }
+  .top100-table thead {
+    top: var(--t100-head, 62px);
+  }
+  .top100-table .t100-head,
+  .t100-nodelta .top100-table .t100-head {
     display: flex;
+    gap: 22px;
+    height: 46px;
   }
-  .t100-chip {
-    height: 36px;
+  .t100-head > :is(.top100-rank, .top100-nick, .t100-fac),
+  .t100-head > .t100-lvl:not(.top100-sort) {
+    display: none;
   }
-  .top100-panel .mp-bar {
-    margin-bottom: 6px;
-    padding: 6px 10px;
-    border-radius: 8px;
+  .t100-head .top100-value {
+    font-weight: 400;
   }
-  .top100-legend {
-    margin: 2px 4px 8px;
+  .t100-head .t100-lvl {
+    order: 3;
   }
-
-  /* строка в две линии: место | эмблема и ник | показатель, ниже - уровень, группировка и прирост */
-  .t100-row {
-    grid-template-columns: 38px auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "rank nick nick value"
-      "rank lvl fac delta";
-    row-gap: 4px;
+  .top100-table .t100-row,
+  .t100-nodelta .top100-table .t100-row {
+    grid-template:
+      "rank nick value" auto
+      "move info delta" auto / 44px minmax(0, 1fr) auto;
+    row-gap: 1px;
     column-gap: 8px;
-    min-height: 0;
-    padding: 8px 12px 8px 8px;
-    border-radius: 8px;
+    align-content: center;
+    min-height: 62px;
   }
-  .t100-nodelta .t100-row {
-    grid-template-areas:
-      "rank nick nick value"
-      "rank lvl fac fac";
+  .top100-rank {
+    display: contents;
   }
-  .t100-row .top100-rank {
+  .top100-rank-num {
     grid-area: rank;
+    min-width: 0;
+    font-size: 25px;
+  }
+  .t100-row .t100-move {
+    grid-area: move;
   }
   .t100-row .top100-nick {
     grid-area: nick;
+    gap: 7px;
+  }
+  .top100-content:where(:not(.achp-content)) .t100-row .top100-nick .t100-player {
+    min-height: 40px;
+    margin-block: -8px;
+    font-size: 17px;
+  }
+  .t100-row .t100-emb {
+    width: 17px;
+    height: 20px;
   }
   .t100-row .t100-fac {
-    grid-area: fac;
-    font-size: 12px;
+    grid-area: info;
+    padding-right: 52px;
+    font-size: 14px;
   }
   .t100-row .t100-lvl {
-    grid-area: lvl;
+    grid-area: info;
+    justify-self: end;
+    color: var(--dusk-2);
+    font-size: 14px;
+  }
+  .t100-lvl small {
+    display: inline;
+    font-size: inherit;
   }
   .t100-row .top100-value {
     grid-area: value;
   }
   .t100-row .t100-dcell {
     grid-area: delta;
-    text-align: right;
-  }
-  .top100-rank-in {
-    flex-direction: column;
-    gap: 3px;
-  }
-  .top100-rank-num {
-    min-width: 0;
     font-size: 15px;
   }
-  .top100-medal {
-    flex-basis: 28px;
-    width: 28px;
-    height: 28px;
-    font-size: 14px;
+  .t100-near {
+    min-height: 74px;
   }
-  .t100-move {
-    font-size: 11.5px;
-  }
-  .top100-table td.top100-nick {
-    gap: 8px;
-  }
-  .t100-emb {
-    flex-basis: 18px;
-    width: 18px;
-    height: 21px;
-  }
-  .t100-emb-none {
-    height: 18px;
-    border-radius: 5px;
-  }
-  .top100-table .t100-player {
-    font-size: 14px;
-    line-height: 24px;
-  }
-  .t100-lvl span {
-    min-width: 28px;
-    height: 22px;
-    font-size: 11.5px;
-  }
-  .top100-table td.top100-value {
-    font-size: 15px;
-  }
-  .t100-delta {
+  .t100-near .top100-rank-num {
     min-width: 0;
-    height: 22px;
-    padding: 0 8px;
-    font-size: 11.5px;
+    font-size: 38px;
   }
-  .t100-delta svg {
-    flex-basis: 11px;
-    width: 11px;
-    height: 11px;
+  .top100-content:where(:not(.achp-content)) .t100-near .top100-nick .t100-player {
+    font-size: 19px;
   }
-  .t100-row::after {
-    top: 10px;
-    bottom: 10px;
+  .t100-near .top100-value {
+    font-size: 29px;
   }
-
-  /* шапка на телефоне - только переключатели сортировки с крупными зонами нажатия */
-  .t100-head {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-    padding: 3px 8px 3px 12px;
-    border-radius: 7px;
+  .t100-near .t100-dcell {
+    font-size: 16px;
   }
-  .t100-head::before {
-    content: "Сортировка";
-    margin-right: auto;
-    color: #93a8ba;
-    font-size: 11.5px;
+  .t100-row::before {
+    inset: 0 -46px 0 -16px;
   }
-  .t100-sort-btn {
-    min-height: 36px;
-    padding: 6px 8px;
-    margin: 0;
-    font-size: 12px;
+  .t100-empty {
+    padding: 40px 0;
   }
-  .t100-head .top100-rank,
-  .t100-head .top100-nick,
-  .t100-head .t100-fac,
-  .t100-head > th:not(.top100-sort) {
+  .t100-empty b {
+    font-size: 42px;
+  }
+  /* на телефоне дорожка - тонкая черта у правого края, видна только над списком */
+  .t100-rail {
+    position: fixed;
+    z-index: 4;
+    top: calc(var(--t100-head, 62px) + 66px);
+    right: 0;
+    bottom: calc(var(--tabbar-h) + 84px);
+    width: 44px;
+    height: auto;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .t100-rail.on {
+    opacity: 1;
+  }
+  .t100-rail.on .t100-rail-thumb {
+    pointer-events: auto;
+  }
+  .t100-rail-line {
+    margin: 0 0 0 30px;
+  }
+  .top100-content:where(:not(.achp-content)) .t100-rail-line button {
     display: none;
   }
-  .top100-table thead {
-    top: var(--t100-head, 65px);
+  .top100-content:where(:not(.achp-content)) .t100-rail-line .t100-rail-me {
+    display: block;
+    width: 10px;
+    padding: 0;
+    pointer-events: none;
+    color: transparent;
+    font-size: 0;
+  }
+  .t100-rail-thumb {
+    z-index: 3;
+    left: -30px;
+  }
+  .t100-rail-thumb b {
+    left: 9px;
+    min-width: 30px;
   }
 }
-@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
-  .t100-hero,
-  .t100-tools,
-  .top100-panel .mp-bar,
-  .t100-head,
-  .t100-empty,
-  .t100-mtab {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background-color: rgba(10, 16, 24, 0.9);
+@media (prefers-reduced-motion: reduce) {
+  .top100-content:where(:not(.achp-content)) * {
+    animation: none !important;
+    transition: none !important;
   }
-  .t100-head {
-    background-color: rgba(7, 12, 19, 0.96);
+}
+
+/* медали призовых мест на /achievements */
+.achp-content .top100-medal {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #e8b84a 55%, #8a6418);
+  box-shadow:
+    0 0 14px rgba(232, 184, 74, 0.55),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.25);
+  color: #1a1206;
+  font-family: Oswald, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.achp-content .top100-medal-2 {
+  background: radial-gradient(circle at 35% 30%, #fff, #c9d3dd 55%, #6b7682);
+  box-shadow:
+    0 0 12px rgba(201, 211, 221, 0.35),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.25);
+}
+.achp-content .top100-medal-3 {
+  background: radial-gradient(circle at 35% 30%, #ffd9b8, #cf8a52 55%, #6e4120);
+  box-shadow:
+    0 0 12px rgba(207, 138, 82, 0.4),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.25);
+}
+@media (max-width: 760px) {
+  .achp-content .top100-medal {
+    flex-basis: 28px;
   }
 }

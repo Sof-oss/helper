@@ -64,9 +64,17 @@ test("build.js синхронизирует счётчик снаряжения,
     assert.match(calcHtml, /id="calcDockClose"/);
 
     const top100Html = fs.readFileSync(path.join(out, "top100.html"), "utf8");
-    assert.match(top100Html, /id="top100FiltersToggle"/);
-    assert.match(top100Html, /id="top100ToolsDrawer"/);
-    assert.match(top100Html, /id="top100FactionsMore"/);
+    /* фильтр собран без скриптов: кнопка, за ней список - вся сотня и каждая группировка с числом игроков */
+    assert.match(top100Html, /id="top100FactionsToggle" aria-expanded="false" aria-controls="top100Factions"/);
+    assert.match(top100Html, /id="top100FactionSummary">Все группировки</);
+    const chips = [...top100Html.matchAll(/data-t100-faction="([^"]*)"[\s\S]*?<small>(\d+)<\/small>/g)];
+    assert.ok(chips.length > 2, "группировки в списке фильтра");
+    assert.equal(chips[0][1], "");
+    assert.equal(
+      chips.slice(1).reduce((sum, c) => sum + Number(c[2]), 0),
+      Number(chips[0][2])
+    );
+    assert.match(top100Html, /data-t100-period="[^"]+" aria-pressed="true"/);
 
     const swJs = fs.readFileSync(path.join(out, "sw.js"), "utf8");
     assert.match(swJs, /index\\\.json/);

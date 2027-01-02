@@ -66,9 +66,12 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     const top100Css = read(/href="\/?(bundle-[\w-]+\.css)\?v=/.exec(top100)[1]);
     assert.match(top100Css, /\.pc-card-tabs/);
     assert.match(top100Css, /\.pca-row/);
-    /* сводка в шапке, строки-капсулы и спрайт эмблем - сразу в HTML; эмблемы из ui.js, а не только щитки с буквой */
-    assert.match(top100, /class="t100-stat lead"/);
-    assert.match(top100, /<tr role="row" class="t100-row/);
+    /* тройка лидеров в сцене, порог входа с временем, строки и спрайт эмблем - сразу в HTML; эмблемы из ui.js, а не только щитки с буквой */
+    assert.equal([...top100.matchAll(/<li class="t100-lead t100-lead-\d[^"]*" data-t100-lead="[^"]+"/g)].length, 3);
+    assert.match(top100, /<dt>Порог входа<\/dt>/);
+    assert.match(top100, /<dt>Обновлено<\/dt>/);
+    assert.equal([...top100.matchAll(/<tr role="row" data-rank="\d+"/g)].length, 100);
+    assert.match(top100, /<tr role="row" data-rank="4" class="t100-row/);
     const sprite = /<svg id="top100Emblems"[^>]*>([\s\S]*?)<\/svg>/.exec(top100);
     assert.ok(sprite && /<symbol id="t100e-0"/.test(sprite[1]), "спрайт эмблем группировок в HTML");
     assert.ok(
@@ -153,6 +156,10 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     assert.ok(fs.existsSync(path.join(out, "newyear.css")), "стили декора копируются в сборку");
     assert.ok(!precache.includes("/newyear.css"), "стили сезона не входят в статическую оболочку");
     assert.ok(!precache.includes("/"), "страницы не входят в статическую оболочку");
+    assert.ok(
+      !precache.some(u => /^\/assets\/(levels|top100)\//.test(u)),
+      "большие картины страниц грузятся, только когда страницу открыли"
+    );
     assert.ok(!precache.includes("/top100"), "страница Топ-100 не входит в оболочку");
     assert.ok(!precache.some(u => /^\/top100-data\.js/.test(u)), "данные Топ-100 не входят в оболочку");
     assert.ok(!precache.some(u => /^\/achievements-data\.json/.test(u)), "данные достижений не входят в оболочку");
@@ -188,6 +195,10 @@ test("build.js: страницы, CSP, sitemap и статическая обо�
     const levels = read("info.html");
     assert.equal([...levels.matchAll(/class="lv-cell[^"]*" data-l="\d+"/g)].length, 200);
     assert.match(levels, /id="lvSum"[^>]*><small>[^<]+<\/small><strong>31\s250\s000<\/strong>/);
+    /* дорога: столбы через десять очков и обе отметки уже на ней, строка над таблицей заполнена */
+    assert.equal([...levels.matchAll(/class="lv-post[^"]*" data-l="\d+"/g)].length, 20);
+    assert.match(levels, /class="lv-mark lv-mark-goal[^>]*>.*?цель 200/);
+    assert.match(levels, /data-pick="to"[^>]*>Цель <b>200<\/b>/);
 
     const bosses = read("info-bosses.html");
     assert.doesNotMatch(bosses, /lv-cell/);

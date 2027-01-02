@@ -1690,11 +1690,12 @@ function addCsp(file) {
     /* тур грузит загрузчик (lazyTour) - адреса нет в <script src>, но офлайн тур тоже должен открываться */
     for (const m of html.matchAll(/,u="(\/tour\.js\?v=[0-9a-f]+)"/g)) urls.add(m[1]);
   }
-  /* картинки и шрифты из стилей оболочки (иконки оружия, woff2), кроме фонов тем, их карт глубины и запасных ttf/woff */
+  /* картинки и шрифты из стилей оболочки (иконки оружия, woff2), кроме фонов тем, их карт глубины, картин
+     «Прогресса» и Топ-100 (кэшируются, когда страницу открыли) и запасных ttf/woff */
   for (const u of [...urls].filter(x => /\.css\?/.test(x))) {
     const css = fs.readFileSync(path.join(OUT, u.split("?")[0].slice(1)), "utf8");
     for (const m of css.matchAll(/url\((["']?)([^"')]+\?v=[^"')]+)\1\)/g))
-      if (!/^([a-z]+:)?\/\//i.test(m[2]) && !/(^|\/)assets\/(bg|depth)-|\.(ttf|woff)\?/.test(m[2]))
+      if (!/^([a-z]+:)?\/\//i.test(m[2]) && !/(^|\/)assets\/(bg-|depth-|levels\/|top100\/)|\.(ttf|woff)\?/.test(m[2]))
         urls.add(m[2].startsWith("/") ? m[2] : "/" + m[2]);
   }
 
